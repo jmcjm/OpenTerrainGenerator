@@ -1,5 +1,13 @@
 ## Minecraft 1.21.1 — Fabric + NeoForge
 
+**2026-07-21 — Fixed: teleporting could freeze the server for 30 s and drop players through the world**
+
+Structure data was still loaded lazily, by whichever chunk decoration touched a dimension first. On a production server that decoration was the one the server thread was blocked on while a player walked back through a portal: the level change at 21:35:30 triggered `Loading structure data` one second later, the load ran 30.2 s, and the tick loop reported `Running 31688ms or 633 ticks behind` 0.6 s after it finished. For those 30 s the client received no chunks and no position corrections, so the player fell through terrain that had not arrived yet. The server had been up 22 minutes at that point — nothing had needed the cache until the teleport did, which is exactly why it hit mid-session instead of at boot.
+
+`StructureCacheWarmer` now loads every OTG dimension's structure data on a low-priority daemon thread as soon as the server has started, from `DimensionManager.initialize`, so the lazy path in `getStructureCache()` is only a fallback. Warming is sequential on one thread by design: the six-way parallel load seen before the previous fix took ~100 s in total against ~56 s for a single load, i.e. concurrent loads only thrashed the disk. The freeze window is not gone in theory — a decoration during the warm still blocks on the same lock — but it moves from an arbitrary moment mid-session to the seconds right after boot, before players have moved anywhere.
+
+Still outstanding, and now the dominant cost: the load itself is ~30 s because `loadStructureData` reads and parses every region file up front rather than on demand.
+
 **2026-07-21 — Fixed: minute-long server freeze when structure data is first loaded**
 
 Entering a dimension with a large accumulated structure library froze the server thread for the better part of a minute — measured at 57.9 s ("Running 57868ms or 1157 ticks behind") on a production server with a 240k-structure Biome Bundle world. Only `max-tick-time` having been raised from its 60 s default kept the watchdog from killing the server outright. Two independent defects, both on the lazy load path from `applyBiomeDecoration` → `getStructureCache()`:

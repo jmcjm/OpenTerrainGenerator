@@ -10,6 +10,7 @@ import com.pg85.otg.dimensions.OTGWorldStorage;
 import com.pg85.otg.loader.WorldPresetConfigLoader;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.gen.SharedOTGChunkGenerator;
+import com.pg85.otg.shared.gen.StructureCacheWarmer;
 import com.pg85.otg.shared.gamerules.GameRuleApplier;
 import com.pg85.otg.shared.gamerules.GameRuleManager;
 import com.pg85.otg.util.DimensionNameUtils;
@@ -108,6 +109,10 @@ public class DimensionManager {
         if (storage.getGameRules("minecraft:overworld").isEmpty()) {
             applyOverworldGameRulesIfOTG(server);
         }
+
+        // Load structure data now, in the background, instead of on the first chunk decoration -
+        // that one can be a chunk the server thread is blocked on, freezing the server for ~30s.
+        StructureCacheWarmer.warmAll(server);
     }
 
     public CreateResult createDimension(String presetName) {
