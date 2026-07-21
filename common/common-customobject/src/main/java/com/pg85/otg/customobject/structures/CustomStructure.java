@@ -44,13 +44,24 @@ public abstract class CustomStructure
 	
 	@Override
 	public int hashCode()
-	{		
+	{
+		// Structures without a start (bo3's that only add spawners/particles/moddata) are saved
+		// under the name "NULL" and only ever equal themselves, so hash them by identity.
+		// Reading start.bo3Name here would throw, which is what the save path used to do.
+		if(this.start == null)
+		{
+			return System.identityHashCode(this);
+		}
+
+		// The coordinates are int/short. The "v ^ (v >>> 32)" idiom belongs to long fields; on an
+		// int the shift distance is masked to 0, so it computed v ^ v == 0 and the position
+		// contributed nothing at all - every structure sharing a bo3 name landed in one bucket.
 		final int prime = 31;
 		int result = 1;
 		result = prime * result + ((this.start.bo3Name == null) ? 0 : this.start.bo3Name.hashCode());
-		result = prime * result + (int) (this.start.getX() ^ (this.start.getX() >>> 32));
-		result = prime * result + (int) (this.start.getY() ^ (this.start.getY() >>> 32));
-		result = prime * result + (int) (this.start.getZ() ^ (this.start.getZ() >>> 32));
+		result = prime * result + this.start.getX();
+		result = prime * result + this.start.getY();
+		result = prime * result + this.start.getZ();
 		return result;
 	}
 }

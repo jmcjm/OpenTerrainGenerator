@@ -1,12 +1,24 @@
 ## Minecraft 1.21.1 — Fabric + NeoForge
 
+**2026-07-21 — Fixed: `CustomStructure.hashCode()` ignored position, making structure loading 55× slower than it needed to be**
+
+Loading a large world's structure data took ~30 s on the production server. Profiling the real region files (248,306 structures, 78 files, 10 MB decompressed) showed where it went: decompression 41 ms, parsing 108 ms, filling `worldInfoChunks` 71 ms — and **merging 17,302 ms**. The merge is nothing but `HashMap` lookups, so the map was the problem, not the algorithm.
+
+`CustomStructure.hashCode()` mixed in the start position with `(int) (v ^ (v >>> 32))`, the idiom for hashing a `long`. `getX()`/`getY()`/`getZ()` return `int`/`short`, and on an `int` the shift distance is masked to `32 & 31 == 0`, so the expression evaluated to `v ^ v == 0`. All three coordinates contributed exactly nothing and the hash was a function of the bo3 name alone — every structure sharing a name collided into one bucket, turning each lookup into a scan. `equals()` compares name *and* position, so the map still behaved correctly, just at a fraction of the speed.
+
+Hashing the coordinates directly takes the same load from **17,581 ms to 321 ms**. Verified by replaying both versions over the production region files and fingerprinting the results: 247,034 merged structures with identical chunk lists (`71dbe707…`) and an identical 532,828-entry `worldInfoChunks` grid (`b03ad820…`) either way — same behaviour, 55× faster. The save path groups structures in `HashMap`s the same way every few minutes on the server thread, so it benefits too.
+
+Also fixed while in there: `hashCode()` dereferenced `start` unconditionally, while `equals()` explicitly handles a null start (bo3's that only add spawners/particles/moddata, saved under the name "NULL"). Hashing one of those threw an NPE — reachable from the save path. They only ever equal themselves, so they now hash by identity.
+
+This supersedes the on-demand region loading that was noted as outstanding: at 0.3 s per world there is nothing left to defer.
+
 **2026-07-21 — Fixed: teleporting could freeze the server for 30 s and drop players through the world**
 
 Structure data was still loaded lazily, by whichever chunk decoration touched a dimension first. On a production server that decoration was the one the server thread was blocked on while a player walked back through a portal: the level change at 21:35:30 triggered `Loading structure data` one second later, the load ran 30.2 s, and the tick loop reported `Running 31688ms or 633 ticks behind` 0.6 s after it finished. For those 30 s the client received no chunks and no position corrections, so the player fell through terrain that had not arrived yet. The server had been up 22 minutes at that point — nothing had needed the cache until the teleport did, which is exactly why it hit mid-session instead of at boot.
 
 `StructureCacheWarmer` now loads every OTG dimension's structure data on a low-priority daemon thread as soon as the server has started, from `DimensionManager.initialize`, so the lazy path in `getStructureCache()` is only a fallback. Warming is sequential on one thread by design: the six-way parallel load seen before the previous fix took ~100 s in total against ~56 s for a single load, i.e. concurrent loads only thrashed the disk. The freeze window is not gone in theory — a decoration during the warm still blocks on the same lock — but it moves from an arbitrary moment mid-session to the seconds right after boot, before players have moved anywhere.
 
-Still outstanding, and now the dominant cost: the load itself is ~30 s because `loadStructureData` reads and parses every region file up front rather than on demand.
+The load itself was still ~30 s at this point; the entry below cuts it to a fraction of a second, which leaves the warmup as belt-and-braces rather than the load-bearing fix.
 
 **2026-07-21 — Fixed: minute-long server freeze when structure data is first loaded**
 
