@@ -1,7 +1,7 @@
 package com.pg85.otg.client.editor.widget;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Font;
 
 import java.util.List;
@@ -27,7 +27,7 @@ public class ScrollableListWidget extends ScrollablePanel {
         return items != null ? items.size() : 0;
     }
 
-    public void render(GuiGraphics graphics) {
+    public void render(GuiGraphicsExtractor graphics) {
         if (items == null || items.isEmpty()) return;
         Font font = Minecraft.getInstance().font;
 
@@ -47,7 +47,7 @@ public class ScrollableListWidget extends ScrollablePanel {
             }
 
             int color = idx == selectedIndex ? 0xFFFFFFFF : 0xFFAAAAAA;
-            graphics.drawString(font, items.get(idx), x + 6, iy + (itemHeight - 8) / 2, color);
+            graphics.text(font, items.get(idx), x + 6, iy + (itemHeight - 8) / 2, color);
         }
         graphics.disableScissor();
 

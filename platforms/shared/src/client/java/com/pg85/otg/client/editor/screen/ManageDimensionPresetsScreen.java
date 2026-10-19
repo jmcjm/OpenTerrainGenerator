@@ -7,10 +7,11 @@ import com.pg85.otg.client.editor.widget.ScrollableListWidget;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.registry.WorldPresetRegistrar;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.nio.file.Path;
@@ -61,7 +62,7 @@ public class ManageDimensionPresetsScreen extends Screen {
         int btnY = height - 46;
         int bx = 10;
         addRenderableWidget(Button.builder(Component.literal("New"), b ->
-            minecraft.setScreen(new DimensionPresetWizardScreen(this))
+            minecraft.gui.setScreen(new DimensionPresetWizardScreen(this))
         ).bounds(bx, btnY, 56, 20).build());
         bx += 60;
 
@@ -126,7 +127,7 @@ public class ManageDimensionPresetsScreen extends Screen {
 
     private void doEdit() {
         if (!validSelected()) return;
-        minecraft.setScreen(new WorldSettingsScreen(presets.get(selectedIdx), 0));
+        minecraft.gui.setScreen(new WorldSettingsScreen(presets.get(selectedIdx), 0));
     }
 
     private void doClone() {
@@ -181,7 +182,7 @@ public class ManageDimensionPresetsScreen extends Screen {
             message = Component.literal("Delete DimensionPreset \"" + folderName + "\"? This removes the entire folder.");
         }
 
-        minecraft.setScreen(new ConfirmScreen(
+        minecraft.gui.setScreen(new ConfirmScreen(
             confirmed -> {
                 if (confirmed) {
                     if (DimensionPresetOperations.delete(preset.getFolder())) {
@@ -192,7 +193,7 @@ public class ManageDimensionPresetsScreen extends Screen {
                         statusMessage = "Delete failed";
                     }
                 }
-                minecraft.setScreen(this);
+                minecraft.gui.setScreen(this);
             },
             Component.literal("Delete DimensionPreset"),
             message,
@@ -202,9 +203,9 @@ public class ManageDimensionPresetsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
 
         if (listWidget != null) listWidget.render(g);
 
@@ -213,27 +214,27 @@ public class ManageDimensionPresetsScreen extends Screen {
             var info = preset.getConfig().getPresetInfo();
             int sx = 270;
             int sy = 40;
-            g.drawString(font, "Folder:       " + preset.getFolderName(), sx, sy, 0xFFCCCCCC);
+            g.text(font, "Folder:       " + preset.getFolderName(), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.drawString(font, "DisplayName:  " + nullSafe(info.getDisplayName()), sx, sy, 0xFFCCCCCC);
+            g.text(font, "DisplayName:  " + nullSafe(info.getDisplayName()), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.drawString(font, "RegistryName: " + nullSafe(info.getRegistryName()), sx, sy, 0xFFCCCCCC);
+            g.text(font, "RegistryName: " + nullSafe(info.getRegistryName()), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.drawString(font, "Author:       " + nullSafe(info.getAuthor()), sx, sy, 0xFFCCCCCC);
+            g.text(font, "Author:       " + nullSafe(info.getAuthor()), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.drawString(font, "Description:  " + nullSafe(info.getDescription()), sx, sy, 0xFFCCCCCC);
+            g.text(font, "Description:  " + nullSafe(info.getDescription()), sx, sy, 0xFFCCCCCC);
             sy += 12;
             var biomeList = preset.getBiomeConfigList();
             int biomeCount = biomeList == null ? 0 : biomeList.size();
-            g.drawString(font, "Biomes:       " + biomeCount, sx, sy, 0xFFCCCCCC);
+            g.text(font, "Biomes:       " + biomeCount, sx, sy, 0xFFCCCCCC);
             sy += 16;
             if (Constants.DEFAULT_PRESET_NAME.equals(preset.getFolderName())) {
-                g.drawString(font, "(DefaultPreset — cannot be deleted)", sx, sy, 0xFFAAAA44);
+                g.text(font, "(DefaultPreset — cannot be deleted)", sx, sy, 0xFFAAAA44);
             }
         }
 
         if (statusMessage != null) {
-            g.drawString(font, statusMessage, 10, height - 12, 0xFFAAAA44);
+            g.text(font, statusMessage, 10, height - 12, 0xFFAAAA44);
         }
     }
 
@@ -242,9 +243,10 @@ public class ManageDimensionPresetsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         if (listWidget != null && listWidget.mouseClicked(mouseX, mouseY)) return true;
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -255,7 +257,7 @@ public class ManageDimensionPresetsScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     @Override

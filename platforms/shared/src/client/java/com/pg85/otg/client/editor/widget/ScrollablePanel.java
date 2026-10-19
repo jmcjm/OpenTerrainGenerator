@@ -1,6 +1,6 @@
 package com.pg85.otg.client.editor.widget;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Base class for scrollable widgets. Provides shared scrollbar rendering,
@@ -39,7 +39,7 @@ public abstract class ScrollablePanel {
     /**
      * Renders the scrollbar track and thumb.
      */
-    protected void renderScrollbar(GuiGraphics graphics) {
+    protected void renderScrollbar(GuiGraphicsExtractor graphics) {
         int totalItems = getTotalItemCount();
         int maxVisible = getMaxVisible();
         if (totalItems <= maxVisible) return;

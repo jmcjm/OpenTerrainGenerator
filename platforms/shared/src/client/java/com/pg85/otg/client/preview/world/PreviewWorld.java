@@ -1,9 +1,9 @@
 package com.pg85.otg.client.preview.world;
 
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
@@ -27,7 +27,7 @@ public class PreviewWorld implements BlockAndTintGetter {
     public void addChunkFromAccess(ChunkAccess access) {
         int cx = access.getPos().x();
         int cz = access.getPos().z();
-        int chunkMinY = access.getMinBuildHeight();
+        int chunkMinY = access.getMinY();
         int chunkHeight = access.getHeight();
         PreviewChunk chunk = new PreviewChunk(chunkMinY, chunkHeight);
 
@@ -133,18 +133,13 @@ public class PreviewWorld implements BlockAndTintGetter {
     }
 
     @Override
-    public int getMinBuildHeight() {
+    public int getMinY() {
         return minY;
     }
 
     @Override
-    public float getShade(Direction direction, boolean shade) {
-        return switch (direction) {
-            case DOWN -> 0.5f;
-            case NORTH, SOUTH -> 0.8f;
-            case EAST, WEST -> 0.6f;
-            case UP -> 1.0f;
-        };
+    public CardinalLighting cardinalLighting() {
+        return CardinalLighting.DEFAULT;
     }
 
     @Override

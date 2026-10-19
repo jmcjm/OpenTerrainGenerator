@@ -26,7 +26,7 @@ public class ChunkGenerationManager {
      * @param level          ServerLevel from TempServerManager
      * @param previewWorld   Target PreviewWorld to populate
      * @param radiusChunks   Radius in chunks (e.g. 4 = 8x8 area, generates (2*4)²=64 chunks)
-     * @param status         Target ChunkStatus (SURFACE, CARVERS, or FULL)
+     * @param status         Target ChunkStatus (TERRAIN or FULL)
      * @param onProgress     Callback: (completed, total) — may be called from server thread
      * @param onChunkReady   Callback per completed chunk (for progressive rendering)
      */

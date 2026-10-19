@@ -2,7 +2,7 @@ package com.pg85.otg.client.editor.widget;
 
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -220,7 +220,7 @@ public class DimensionSlotWidget {
         onStructureChanged.run();
     }
 
-    public void render(GuiGraphics g, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (!allowNonOTG && dim.isNonOTG()) {
             return; // read-only label already rendered as a widget button in init()
         }
@@ -235,20 +235,20 @@ public class DimensionSlotWidget {
         if (!usingVanilla) {
             row += 24;
             if (usingNonOTG) {
-                g.drawString(font, "Generator Settings (JSON):", x, row + 4, 0xFF888888);
+                g.text(font, "Generator Settings (JSON):", x, row + 4, 0xFF888888);
                 row += 24;
             }
         }
 
         // Seed
-        g.drawString(font, "Seed:", x, row + 4, 0xFFAAAAAA);
+        g.text(font, "Seed:", x, row + 4, 0xFFAAAAAA);
         row += 24;
 
         // Portal config (always rendered — matches init())
-        g.drawString(font, "Portal Blocks:",   x, row + 4, 0xFFAAAAAA); row += 20;
-        g.drawString(font, "Portal Color:",    x, row + 4, 0xFFAAAAAA); row += 20;
-        g.drawString(font, "Portal Mob:",      x, row + 4, 0xFFAAAAAA); row += 20;
-        g.drawString(font, "Ignition Source:", x, row + 4, 0xFFAAAAAA);
+        g.text(font, "Portal Blocks:",   x, row + 4, 0xFFAAAAAA); row += 20;
+        g.text(font, "Portal Color:",    x, row + 4, 0xFFAAAAAA); row += 20;
+        g.text(font, "Portal Mob:",      x, row + 4, 0xFFAAAAAA); row += 20;
+        g.text(font, "Ignition Source:", x, row + 4, 0xFFAAAAAA);
     }
 
     private static String blankToNull(String s) {

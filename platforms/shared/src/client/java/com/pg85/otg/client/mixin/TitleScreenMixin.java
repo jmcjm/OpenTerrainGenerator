@@ -22,7 +22,7 @@ public abstract class TitleScreenMixin extends Screen {
         // Centered below Options/Quit row
         addRenderableWidget(Button.builder(
             Component.literal("OTG Editor"),
-            btn -> minecraft.setScreen(new EditorHubScreen())
+            btn -> minecraft.gui.setScreen(new EditorHubScreen())
         ).bounds(width / 2 - 50, height / 4 + 168, 100, 20).build());
     }
 }

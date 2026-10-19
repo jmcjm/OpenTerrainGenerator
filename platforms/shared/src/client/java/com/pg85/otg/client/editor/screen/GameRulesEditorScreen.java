@@ -2,9 +2,10 @@ package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.client.editor.widget.GameRulesListWidget;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.Consumer;
@@ -48,38 +49,40 @@ public class GameRulesEditorScreen extends Screen {
 
         addRenderableWidget(Button.builder(Component.literal("Save"), b -> {
             onSave.accept(rules);
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
         }).bounds(width / 2 - 100, height - 30, 90, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Cancel"), b ->
-            minecraft.setScreen(parent)
+            minecraft.gui.setScreen(parent)
         ).bounds(width / 2 + 10, height - 30, 90, 20).build());
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
         listWidget.render(g, mouseX, mouseY);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         int result = listWidget.mouseClickedResult(mouseX, mouseY);
         if (result != 0) return true;
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
         if (listWidget.mouseDragged(mouseX, mouseY)) return true;
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (listWidget.mouseReleased()) return true;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -90,7 +93,7 @@ public class GameRulesEditorScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     @Override

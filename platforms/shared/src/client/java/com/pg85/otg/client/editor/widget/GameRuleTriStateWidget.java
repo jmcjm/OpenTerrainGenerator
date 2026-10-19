@@ -2,7 +2,7 @@ package com.pg85.otg.client.editor.widget;
 
 import com.pg85.otg.client.editor.data.PropertyType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -80,9 +80,9 @@ public class GameRuleTriStateWidget {
         return ruleName;
     }
 
-    public void render(GuiGraphics g, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         var font = Minecraft.getInstance().font;
-        g.drawString(font, ruleName, x, y + 5, 0xFFCCCCCC);
+        g.text(font, ruleName, x, y + 5, 0xFFCCCCCC);
 
         int rx = x + NAME_W;
         renderRadio(g, rx, y, currentValue == null, "default");
@@ -96,18 +96,18 @@ public class GameRuleTriStateWidget {
         }
     }
 
-    private void renderRadio(GuiGraphics g, int rx, int ry, boolean selected, String label) {
+    private void renderRadio(GuiGraphicsExtractor g, int rx, int ry, boolean selected, String label) {
         var font = Minecraft.getInstance().font;
         int cx = rx + 5;
         int cy = ry + 7;
         int r = 4;
         // Outer
         g.fill(cx - r, cy - r, cx + r, cy + r, 0xFF333333);
-        g.renderOutline(cx - r, cy - r, 2 * r, 2 * r, 0xFF666666);
+        g.outline(cx - r, cy - r, 2 * r, 2 * r, 0xFF666666);
         if (selected) {
             g.fill(cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2, 0xFF66CC66);
         }
-        g.drawString(font, label, rx + 12, ry + 5, selected ? 0xFF66CC66 : 0xFFAAAAAA);
+        g.text(font, label, rx + 12, ry + 5, selected ? 0xFF66CC66 : 0xFFAAAAAA);
     }
 
     public boolean mouseClicked(double mx, double my) {

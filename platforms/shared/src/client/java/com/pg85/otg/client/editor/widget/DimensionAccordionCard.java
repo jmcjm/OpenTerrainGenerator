@@ -1,7 +1,7 @@
 package com.pg85.otg.client.editor.widget;
 
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -89,7 +89,7 @@ public class DimensionAccordionCard {
         }
     }
 
-    public void render(GuiGraphics g, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         g.fill(x, y + 20, x + renderedWidth, y + getHeight(), 0xFF1E1E1E);
         if (expanded && slotWidget != null) {
             slotWidget.render(g, mouseX, mouseY);

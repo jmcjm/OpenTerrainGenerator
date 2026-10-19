@@ -1,6 +1,8 @@
 package com.pg85.otg.client.preview.world;
 
 import net.minecraft.core.Holder;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
@@ -32,10 +34,7 @@ public final class PreviewBiomes {
                                       Integer foliageOverride, Integer grassOverride,
                                       BiomeSpecialEffects.GrassColorModifier grassModifier) {
         BiomeSpecialEffects.Builder fx = new BiomeSpecialEffects.Builder()
-                .fogColor(fogColor)
-                .waterFogColor(waterFogColor)
-                .waterColor(waterColor)
-                .skyColor(skyColor);
+                .waterColor(waterColor);
         if (foliageOverride != null) fx.foliageColorOverride(foliageOverride);
         if (grassOverride != null) fx.grassColorOverride(grassOverride);
         if (grassModifier != null) fx.grassColorModifier(grassModifier);
@@ -44,6 +43,9 @@ public final class PreviewBiomes {
                 .hasPrecipitation(true)
                 .temperature(temperature)
                 .downfall(downfall)
+                .setAttribute(EnvironmentAttributes.FOG_COLOR, ARGB.vector3fFromRGB24(fogColor))
+                .setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, ARGB.vector3fFromRGB24(waterFogColor))
+                .setAttribute(EnvironmentAttributes.SKY_COLOR, ARGB.vector3fFromRGB24(skyColor))
                 .specialEffects(fx.build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY)
                 .generationSettings(BiomeGenerationSettings.EMPTY)

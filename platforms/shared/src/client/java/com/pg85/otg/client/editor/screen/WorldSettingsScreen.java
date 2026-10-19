@@ -6,10 +6,11 @@ import com.pg85.otg.client.editor.widget.PropertyGridWidget;
 import com.pg85.otg.client.preview.PreviewScreen;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -99,7 +100,7 @@ public class WorldSettingsScreen extends Screen {
             .bounds(10, btnY, 60, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Preview"), btn -> {
-            minecraft.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null));
+            minecraft.gui.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null));
         }).bounds(80, btnY, 60, 20).build());
     }
 
@@ -133,16 +134,16 @@ public class WorldSettingsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // Render background + widgets (buttons, EditBoxes)
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        // Draw text AFTER super.render() so it's on top of blur/background
-        graphics.drawCenteredString(font, title, width / 2, 5, 0xFFFFFF);
+        // Draw text AFTER super.extractRenderState() so it's on top of blur/background
+        graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
 
         // Error message
         if (errorMessage != null) {
-            graphics.drawCenteredString(font, errorMessage, width / 2, height / 2, 0xFF4444);
+            graphics.centeredText(font, errorMessage, width / 2, height / 2, 0xFFFF4444);
         }
 
         // Property grid (custom rendering — tabs, row backgrounds, labels)
@@ -152,18 +153,19 @@ public class WorldSettingsScreen extends Screen {
 
         // Dirty indicator
         if (hasDirtyProperties()) {
-            graphics.drawString(font, "\u25CF Unsaved changes", width - 130, height - 25, 0xFFAA8844);
+            graphics.text(font, "\u25CF Unsaved changes", width - 130, height - 25, 0xFFAA8844);
         }
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         if (propertyGrid != null && propertyGrid.mouseClicked(mouseX, mouseY)) {
             // Tab change — need to swap EditBoxes (different category = different rows)
             refreshPropertyEditBoxes();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -184,9 +186,9 @@ public class WorldSettingsScreen extends Screen {
             if (returnTo instanceof ManageDimensionPresetsScreen manage && preset != null) {
                 manage.selectByFolder(preset.getFolderName());
             }
-            minecraft.setScreen(returnTo);
+            minecraft.gui.setScreen(returnTo);
         } else {
-            minecraft.setScreen(new EditorHubScreen(hubPresetIndex));
+            minecraft.gui.setScreen(new EditorHubScreen(hubPresetIndex));
         }
     }
 

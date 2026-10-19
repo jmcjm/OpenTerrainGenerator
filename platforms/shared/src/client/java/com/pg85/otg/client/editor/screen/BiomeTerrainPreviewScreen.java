@@ -6,10 +6,11 @@ import com.pg85.otg.client.editor.widget.Viewport3DRenderer;
 import com.pg85.otg.client.preview.OrbitCamera;
 import com.pg85.otg.client.preview.PreviewRenderer;
 import com.pg85.otg.client.preview.world.PreviewWorld;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -126,8 +127,8 @@ public class BiomeTerrainPreviewScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         int vpH = height - 30;
 
@@ -136,21 +137,22 @@ public class BiomeTerrainPreviewScreen extends Screen {
         } else {
             graphics.fill(0, 0, width, vpH, 0xFF111111);
             if (statusText != null) {
-                graphics.drawCenteredString(font, statusText, width / 2, vpH / 2, 0xFFAAAA44);
+                graphics.centeredText(font, statusText, width / 2, vpH / 2, 0xFFAAAA44);
             }
         }
 
         // Title
-        graphics.drawCenteredString(font, title, width / 2, 4, 0xFFFFFF);
+        graphics.centeredText(font, title, width / 2, 4, 0xFFFFFFFF);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseY = event.y();
         if (mouseY < height - 30) {
             camera.rotate((float) (-dragX * 0.01), (float) (dragY * 0.01));
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
@@ -172,11 +174,12 @@ public class BiomeTerrainPreviewScreen extends Screen {
             }
             renderer = null;
         }
+        Viewport3DRenderer.releaseResources();
         if (world != null) {
             world.clear();
             world = null;
         }
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     @Override

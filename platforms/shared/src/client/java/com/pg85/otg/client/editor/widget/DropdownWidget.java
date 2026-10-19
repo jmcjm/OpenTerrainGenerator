@@ -2,7 +2,7 @@ package com.pg85.otg.client.editor.widget;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.List;
 
@@ -34,21 +34,20 @@ public class DropdownWidget {
         return Math.min(values.size(), MAX_VISIBLE) * ITEM_HEIGHT + PADDING * 2;
     }
 
-    public void render(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         Font font = Minecraft.getInstance().font;
         int visibleCount = Math.min(values.size(), MAX_VISIBLE);
         int totalH = visibleCount * ITEM_HEIGHT + PADDING * 2;
 
-        // Push z-level forward so dropdown renders on top of everything (like MC tooltips)
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 400);
+        // Start a new stratum so the dropdown renders on top of everything drawn so far (like MC popups)
+        graphics.nextStratum();
 
         // Shadow
         graphics.fill(x + 2, y + 2, x + width + 2, y + totalH + 2, 0x88000000);
         // Background
         graphics.fill(x, y, x + width, y + totalH, 0xFF1A1A1A);
         // Border
-        graphics.renderOutline(x, y, width, totalH, 0xFF4A7A4A);
+        graphics.outline(x, y, width, totalH, 0xFF4A7A4A);
 
         hoveredIndex = -1;
 
@@ -70,22 +69,20 @@ public class DropdownWidget {
             }
 
             int color = isSelected ? 0xFF66CC66 : (isHovered ? 0xFFFFFFFF : 0xFFAAAAAA);
-            graphics.drawString(font, val, x + 4, iy + (ITEM_HEIGHT - 8) / 2, color);
+            graphics.text(font, val, x + 4, iy + (ITEM_HEIGHT - 8) / 2, color);
 
             if (isSelected) {
-                graphics.drawString(font, "\u2713", x + width - 14, iy + (ITEM_HEIGHT - 8) / 2, 0xFF66CC66);
+                graphics.text(font, "\u2713", x + width - 14, iy + (ITEM_HEIGHT - 8) / 2, 0xFF66CC66);
             }
         }
 
         // Scroll indicators
         if (scrollOffset > 0) {
-            graphics.drawCenteredString(font, "\u25B2", x + width / 2, y + 1, 0xFF888888);
+            graphics.centeredText(font, "\u25B2", x + width / 2, y + 1, 0xFF888888);
         }
         if (scrollOffset + visibleCount < values.size()) {
-            graphics.drawCenteredString(font, "\u25BC", x + width / 2, y + totalH - 9, 0xFF888888);
+            graphics.centeredText(font, "\u25BC", x + width / 2, y + totalH - 9, 0xFF888888);
         }
-
-        graphics.pose().popPose();
     }
 
     /**

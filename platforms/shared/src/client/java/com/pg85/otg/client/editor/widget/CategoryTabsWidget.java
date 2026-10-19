@@ -1,7 +1,7 @@
 package com.pg85.otg.client.editor.widget;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Font;
 
 import java.util.List;
@@ -27,7 +27,7 @@ public class CategoryTabsWidget {
     public void setOnSelect(IntConsumer onSelect) { this.onSelect = onSelect; }
     public int getSelectedIndex() { return selectedIndex; }
 
-    public void render(GuiGraphics graphics) {
+    public void render(GuiGraphicsExtractor graphics) {
         if (categories == null) return;
         Font font = Minecraft.getInstance().font;
         int tabX = x;
@@ -38,12 +38,12 @@ public class CategoryTabsWidget {
 
             if (i == selectedIndex) {
                 graphics.fill(tabX, y, tabX + tabW, y + height, 0xFF2A3A2A);
-                graphics.renderOutline(tabX, y, tabW, height, 0xFF4A7A4A);
-                graphics.drawString(font, label, tabX + 8, y + (height - 8) / 2, 0xFF66CC66);
+                graphics.outline(tabX, y, tabW, height, 0xFF4A7A4A);
+                graphics.text(font, label, tabX + 8, y + (height - 8) / 2, 0xFF66CC66);
             } else {
                 graphics.fill(tabX, y, tabX + tabW, y + height, 0xFF2A2A2A);
-                graphics.renderOutline(tabX, y, tabW, height, 0xFF444444);
-                graphics.drawString(font, label, tabX + 8, y + (height - 8) / 2, 0xFF888888);
+                graphics.outline(tabX, y, tabW, height, 0xFF444444);
+                graphics.text(font, label, tabX + 8, y + (height - 8) / 2, 0xFF888888);
             }
 
             tabX += tabW + 2;

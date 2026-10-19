@@ -6,7 +6,7 @@ import com.pg85.otg.client.editor.data.DimensionPresetTemplates;
 import com.pg85.otg.client.editor.data.PresetReloader;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.registry.WorldPresetRegistrar;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -62,7 +62,7 @@ public class DimensionPresetWizardScreen extends Screen {
         int cx = width / 2;
 
         addRenderableWidget(Button.builder(Component.literal("Cancel"),
-            b -> minecraft.setScreen(parent)
+            b -> minecraft.gui.setScreen(parent)
         ).bounds(10, height - 30, 70, 20).build());
 
         if (step > 0) {
@@ -223,7 +223,7 @@ public class DimensionPresetWizardScreen extends Screen {
     private void finishWizard() {
         if (templates.isEmpty()) {
             LOG.error("No templates available — DefaultPreset missing?");
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
             return;
         }
         Path templateDir = templates.get(selectedTemplateIdx).sourceDir();
@@ -240,7 +240,7 @@ public class DimensionPresetWizardScreen extends Screen {
 
         if (result == null) {
             LOG.error("Wizard failed to create DimensionPreset");
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
             return;
         }
 
@@ -250,11 +250,11 @@ public class DimensionPresetWizardScreen extends Screen {
         if (created != null) {
             // Back from the editor returns to the Manage list (refreshed via its
             // init()), with the new preset selected — instead of the EditorHub.
-            minecraft.setScreen(new WorldSettingsScreen(created, 0, parent));
+            minecraft.gui.setScreen(new WorldSettingsScreen(created, 0, parent));
         } else {
             LOG.warn("Created DimensionPreset {} but failed to reload it — returning to parent",
                 result.getFileName());
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
         }
     }
 
@@ -266,70 +266,70 @@ public class DimensionPresetWizardScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, STEP_TITLES[step], width / 2, 20, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        g.centeredText(font, STEP_TITLES[step], width / 2, 20, 0xFFFFFFFF);
 
         if (step == 0 && templates.isEmpty()) {
-            g.drawCenteredString(font,
+            g.centeredText(font,
                 "No templates found — DefaultPreset is missing from disk.",
                 width / 2, 100, 0xFFFF6666);
         }
 
         if (step == 1) {
             int x = 40; int y = 56;
-            g.drawString(font, "Display Name:",  x, y + 5,  0xFFAAAAAA);
-            g.drawString(font, "Folder Name:",   x, y + 29, 0xFFAAAAAA);
-            g.drawString(font, "Registry Name:", x, y + 53, 0xFFAAAAAA);
-            g.drawString(font, "Author:",        x, y + 77, 0xFFAAAAAA);
-            g.drawString(font, "Description:",   x, y + 101, 0xFFAAAAAA);
+            g.text(font, "Display Name:",  x, y + 5,  0xFFAAAAAA);
+            g.text(font, "Folder Name:",   x, y + 29, 0xFFAAAAAA);
+            g.text(font, "Registry Name:", x, y + 53, 0xFFAAAAAA);
+            g.text(font, "Author:",        x, y + 77, 0xFFAAAAAA);
+            g.text(font, "Description:",   x, y + 101, 0xFFAAAAAA);
 
             int errY = y + 128;
             if (displayName == null || displayName.isBlank()) {
-                g.drawString(font, "DisplayName is required", x, errY, 0xFFFF6666);
+                g.text(font, "DisplayName is required", x, errY, 0xFFFF6666);
             } else if (folderName == null || folderName.isBlank()) {
-                g.drawString(font, "FolderName is required", x, errY, 0xFFFF6666);
+                g.text(font, "FolderName is required", x, errY, 0xFFFF6666);
             } else if (isDuplicateFolderName(folderName)) {
-                g.drawString(font, "FolderName already exists on disk", x, errY, 0xFFFF6666);
+                g.text(font, "FolderName already exists on disk", x, errY, 0xFFFF6666);
             } else if (isDuplicateDisplayName(displayName)) {
-                g.drawString(font, "DisplayName already used by another preset", x, errY, 0xFFFF6666);
+                g.text(font, "DisplayName already used by another preset", x, errY, 0xFFFF6666);
             } else if (isDuplicateRegistryName()) {
-                g.drawString(font, "RegistryName already used by another preset", x, errY, 0xFFFF6666);
+                g.text(font, "RegistryName already used by another preset", x, errY, 0xFFFF6666);
             }
 
             // Show what the RegistryName will be normalized to, if the user typed
             // something that isn't already a valid resource id.
             String effRn = effectiveRegistryName();
             if (registryName != null && !registryName.isBlank() && !registryName.equals(effRn)) {
-                g.drawString(font, "RegistryName saved as: " + effRn, x, errY + 14, 0xFF888888);
+                g.text(font, "RegistryName saved as: " + effRn, x, errY + 14, 0xFF888888);
             }
         }
 
         if (step == 2) {
             String tplLabel = templates.isEmpty() ? "(none)" : templates.get(selectedTemplateIdx).label();
             int x = 40; int y = 56;
-            g.drawString(font,
+            g.text(font,
                 "Biome configs (.bc files) will be copied from the template:",
                 x, y, 0xFFCCCCCC);
             y += 14;
-            g.drawString(font, "  " + tplLabel, x, y, 0xFFFFFFFF);
+            g.text(font, "  " + tplLabel, x, y, 0xFFFFFFFF);
             y += 20;
-            g.drawString(font, "You can add, remove, and edit biomes after Finish in", x, y, 0xFFAAAAAA);
+            g.text(font, "You can add, remove, and edit biomes after Finish in", x, y, 0xFFAAAAAA);
             y += 12;
-            g.drawString(font, "the Biome Editor.", x, y, 0xFFAAAAAA);
+            g.text(font, "the Biome Editor.", x, y, 0xFFAAAAAA);
         }
 
         if (step == 3) {
             String tplLabel = templates.isEmpty() ? "(none)" : templates.get(selectedTemplateIdx).label();
             int x = 40; int y = 56;
-            g.drawString(font, "Template:      " + tplLabel,       x, y, 0xFFCCCCCC); y += 14;
-            g.drawString(font, "DisplayName:   " + displayName,    x, y, 0xFFCCCCCC); y += 14;
-            g.drawString(font, "FolderName:    " + folderName,     x, y, 0xFFCCCCCC); y += 14;
-            g.drawString(font, "RegistryName:  " + effectiveRegistryName(), x, y, 0xFFCCCCCC); y += 14;
-            g.drawString(font, "Author:        " + nullSafe(author),      x, y, 0xFFCCCCCC); y += 14;
-            g.drawString(font, "Description:   " + nullSafe(description), x, y, 0xFFCCCCCC); y += 20;
-            g.drawString(font, "Folder will be created at:", x, y, 0xFFAAAAAA); y += 12;
-            g.drawString(font, "  DimensionPresets/" + folderName + "/", x, y, 0xFFAAAAAA);
+            g.text(font, "Template:      " + tplLabel,       x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, "DisplayName:   " + displayName,    x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, "FolderName:    " + folderName,     x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, "RegistryName:  " + effectiveRegistryName(), x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, "Author:        " + nullSafe(author),      x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, "Description:   " + nullSafe(description), x, y, 0xFFCCCCCC); y += 20;
+            g.text(font, "Folder will be created at:", x, y, 0xFFAAAAAA); y += 12;
+            g.text(font, "  DimensionPresets/" + folderName + "/", x, y, 0xFFAAAAAA);
         }
     }
 
@@ -341,5 +341,5 @@ public class DimensionPresetWizardScreen extends Screen {
     public boolean isPauseScreen() { return false; }
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() { minecraft.gui.setScreen(parent); }
 }

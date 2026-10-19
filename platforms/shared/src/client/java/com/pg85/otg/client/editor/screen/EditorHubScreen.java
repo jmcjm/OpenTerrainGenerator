@@ -4,7 +4,7 @@ import com.pg85.otg.OTG;
 import com.pg85.otg.client.preview.PreviewScreen;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -81,12 +81,12 @@ public class EditorHubScreen extends Screen {
 
         addRenderableWidget(Button.builder(
             Component.literal("Manage DimensionPresets"),
-            btn -> minecraft.setScreen(new ManageDimensionPresetsScreen(this))
+            btn -> minecraft.gui.setScreen(new ManageDimensionPresetsScreen(this))
         ).bounds(cx + 125, y, 150, 20).build());
 
         addRenderableWidget(Button.builder(
             Component.literal("Manage WorldPresets"),
-            btn -> minecraft.setScreen(new ManageWorldPresetsScreen(this))
+            btn -> minecraft.gui.setScreen(new ManageWorldPresetsScreen(this))
         ).bounds(cx + 125, y + 22, 150, 20).build());
 
         y += 52;
@@ -97,21 +97,21 @@ public class EditorHubScreen extends Screen {
         int gap = 10;
 
         addRenderableWidget(Button.builder(Component.literal("World Settings"), btn -> {
-            minecraft.setScreen(new WorldSettingsScreen(getSelectedPreset(), presetIndex));
+            minecraft.gui.setScreen(new WorldSettingsScreen(getSelectedPreset(), presetIndex));
         }).bounds(cx - cardW - gap / 2, y, cardW, cardH).build());
 
         addRenderableWidget(Button.builder(Component.literal("Biome Editor"), btn -> {
-            minecraft.setScreen(new BiomeEditorScreen(getSelectedPreset(), presetIndex));
+            minecraft.gui.setScreen(new BiomeEditorScreen(getSelectedPreset(), presetIndex));
         }).bounds(cx + gap / 2, y, cardW, cardH).build());
 
         y += cardH + gap;
 
         addRenderableWidget(Button.builder(Component.literal("Group Settings"), btn -> {
-            minecraft.setScreen(new GroupSettingsScreen(getSelectedPreset(), presetIndex));
+            minecraft.gui.setScreen(new GroupSettingsScreen(getSelectedPreset(), presetIndex));
         }).bounds(cx - cardW - gap / 2, y, cardW, cardH).build());
 
         addRenderableWidget(Button.builder(Component.literal("BO Store"), btn -> {
-            minecraft.setScreen(new BOBrowserScreen(getSelectedPreset(), this));
+            minecraft.gui.setScreen(new BOBrowserScreen(getSelectedPreset(), this));
         }).bounds(cx + gap / 2, y, cardW, cardH).build());
 
         y += cardH + 20;
@@ -119,26 +119,26 @@ public class EditorHubScreen extends Screen {
         // Preview World
         addRenderableWidget(Button.builder(Component.literal("Preview World"), btn -> {
             var p = getSelectedPreset();
-            minecraft.setScreen(new PreviewScreen(this, p != null ? p.getFolderName() : null));
+            minecraft.gui.setScreen(new PreviewScreen(this, p != null ? p.getFolderName() : null));
         }).bounds(cx - 60, y, 120, 20).build());
 
         // Back button already added above (before empty presets check)
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        // Draw text AFTER super.render() so it's on top of blur/background
-        graphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+        // Draw text AFTER super.extractRenderState() so it's on top of blur/background
+        graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
 
         if (!presets.isEmpty()) {
             String presetName = presets.get(presetIndex).displayName;
-            graphics.drawCenteredString(font, "Preset: " + presetName, width / 2, 54, 0xFFFFFF);
+            graphics.centeredText(font, "Preset: " + presetName, width / 2, 54, 0xFFFFFFFF);
         }
 
         if (errorMessage != null) {
-            graphics.drawCenteredString(font, errorMessage, width / 2, height / 2, 0xFF4444);
+            graphics.centeredText(font, errorMessage, width / 2, height / 2, 0xFFFF4444);
         }
     }
 

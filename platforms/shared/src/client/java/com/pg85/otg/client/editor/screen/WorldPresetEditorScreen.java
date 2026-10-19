@@ -9,11 +9,12 @@ import com.pg85.otg.client.editor.widget.DimensionSlotWidget;
 import com.pg85.otg.client.editor.widget.GameRulesListWidget;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import com.pg85.otg.presets.DimensionPreset;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -236,7 +237,7 @@ public class WorldPresetEditorScreen extends Screen {
                 WorldPresetConfig.GameRules editTarget = dim.GameRules != null
                     ? dim.GameRules.clone()
                     : new WorldPresetConfig.GameRules();
-                minecraft.setScreen(new GameRulesEditorScreen(
+                minecraft.gui.setScreen(new GameRulesEditorScreen(
                     editTarget, this,
                     updated -> {
                         // Only attach to dim if user clicked Save AND something is actually set
@@ -327,13 +328,13 @@ public class WorldPresetEditorScreen extends Screen {
     // --- Rendering ---
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
 
         String titleText = "WorldPreset Editor" + (dirty ? "  ●" : "") +
             (working != null && working.DisplayName != null && !working.DisplayName.isBlank()
                 ? " — " + working.DisplayName : "");
-        g.drawCenteredString(font, titleText, width / 2, 8, 0xFFFFFF);
+        g.centeredText(font, titleText, width / 2, 8, 0xFFFFFFFF);
 
         if (tabs != null) tabs.render(g);
 
@@ -341,9 +342,9 @@ public class WorldPresetEditorScreen extends Screen {
         switch (activeTab) {
             case TAB_METADATA -> {
                 int x = 20; int y = 56;
-                g.drawString(font, "Display Name:", x, y + 5, 0xFFAAAAAA);
-                g.drawString(font, "Description:",  x, y + 29, 0xFFAAAAAA);
-                g.drawString(font, "Modpack Name:", x, y + 53, 0xFFAAAAAA);
+                g.text(font, "Display Name:", x, y + 5, 0xFFAAAAAA);
+                g.text(font, "Description:",  x, y + 29, 0xFFAAAAAA);
+                g.text(font, "Modpack Name:", x, y + 53, 0xFFAAAAAA);
             }
             case TAB_OVERWORLD, TAB_NETHER, TAB_END -> {
                 if (slotWidget != null) slotWidget.render(g, mouseX, mouseY);
@@ -351,7 +352,7 @@ public class WorldPresetEditorScreen extends Screen {
             case TAB_DIMENSIONS -> {
                 for (var card : dimensionCards) card.render(g, mouseX, mouseY);
                 if (dimensionCards.isEmpty()) {
-                    g.drawCenteredString(font, "No custom dimensions. Click + Add Dimension.",
+                    g.centeredText(font, "No custom dimensions. Click + Add Dimension.",
                         width / 2, 80, 0xFF888888);
                 }
             }
@@ -362,14 +363,15 @@ public class WorldPresetEditorScreen extends Screen {
         }
 
         if (statusMessage != null) {
-            g.drawString(font, statusMessage, 10, height - 46, 0xFFAAAA44);
+            g.text(font, statusMessage, 10, height - 46, 0xFFAAAA44);
         }
     }
 
     // --- Input ---
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         if (tabs != null && tabs.mouseClicked(mouseX, mouseY)) return true;
         if (activeTab == TAB_GAMERULES && gameRulesList != null) {
             int result = gameRulesList.mouseClickedResult(mouseX, mouseY);
@@ -382,19 +384,20 @@ public class WorldPresetEditorScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
         if (activeTab == TAB_GAMERULES && gameRulesList != null && gameRulesList.mouseDragged(mouseX, mouseY)) return true;
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (activeTab == TAB_GAMERULES && gameRulesList != null && gameRulesList.mouseReleased()) return true;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -409,12 +412,12 @@ public class WorldPresetEditorScreen extends Screen {
     @Override
     public void onClose() {
         if (dirty) {
-            minecraft.setScreen(new ConfirmScreen(
+            minecraft.gui.setScreen(new ConfirmScreen(
                 confirmed -> {
                     if (confirmed) {
-                        minecraft.setScreen(parent);
+                        minecraft.gui.setScreen(parent);
                     } else {
-                        minecraft.setScreen(this);
+                        minecraft.gui.setScreen(this);
                     }
                 },
                 Component.literal("Discard unsaved changes?"),
@@ -423,7 +426,7 @@ public class WorldPresetEditorScreen extends Screen {
                 Component.literal("Keep editing")
             ));
         } else {
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
         }
     }
 

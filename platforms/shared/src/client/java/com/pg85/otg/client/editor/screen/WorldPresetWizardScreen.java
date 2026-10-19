@@ -7,7 +7,7 @@ import com.pg85.otg.client.editor.data.WorldPresetYamlIO;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.shared.registry.WorldPresetRegistrar;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -63,7 +63,7 @@ public class WorldPresetWizardScreen extends Screen {
         int cx = width / 2;
 
         addRenderableWidget(Button.builder(Component.literal("Cancel"),
-            b -> minecraft.setScreen(parent)
+            b -> minecraft.gui.setScreen(parent)
         ).bounds(10, height - 30, 70, 20).build());
 
         if (step > 0) {
@@ -182,50 +182,50 @@ public class WorldPresetWizardScreen extends Screen {
 
         if (WorldPresetYamlIO.save(filename, staged)) {
             LOG.info("Wizard created WorldPreset: {}", filename.getFileName());
-            minecraft.setScreen(new WorldPresetEditorScreen(filename, parent));
+            minecraft.gui.setScreen(new WorldPresetEditorScreen(filename, parent));
         } else {
             LOG.error("Wizard failed to save WorldPreset");
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
         }
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
 
-        g.drawCenteredString(font, STEP_TITLES[step], width / 2, 20, 0xFFFFFF);
+        g.centeredText(font, STEP_TITLES[step], width / 2, 20, 0xFFFFFFFF);
 
         if (step == 1) {
             int x = 40; int y = 56;
-            g.drawString(font, "Display Name:", x, y + 5, 0xFFAAAAAA);
-            g.drawString(font, "Description:",  x, y + 29, 0xFFAAAAAA);
-            g.drawString(font, "Modpack Name:", x, y + 53, 0xFFAAAAAA);
+            g.text(font, "Display Name:", x, y + 5, 0xFFAAAAAA);
+            g.text(font, "Description:",  x, y + 29, 0xFFAAAAAA);
+            g.text(font, "Modpack Name:", x, y + 53, 0xFFAAAAAA);
 
             if (displayName == null || displayName.isBlank()) {
-                g.drawString(font, "DisplayName is required", x, y + 80, 0xFFFF6666);
+                g.text(font, "DisplayName is required", x, y + 80, 0xFFFF6666);
             } else if (isDuplicateDisplayName(displayName)) {
-                g.drawString(font, "DisplayName already exists", x, y + 80, 0xFFFF6666);
+                g.text(font, "DisplayName already exists", x, y + 80, 0xFFFF6666);
             }
         }
 
         if (step == 2) {
-            g.drawCenteredString(font,
+            g.centeredText(font,
                 "Custom Dimensions can be added after Finish in the editor.",
                 width / 2, 80, 0xFFAAAAAA);
         }
 
         if (step == 3) {
             int x = 40; int y = 56;
-            g.drawString(font, "Template:    " + templates.get(selectedTemplateIdx).label(), x, y, 0xFFCCCCCC);
+            g.text(font, "Template:    " + templates.get(selectedTemplateIdx).label(), x, y, 0xFFCCCCCC);
             y += 14;
-            g.drawString(font, "DisplayName: " + displayName, x, y, 0xFFCCCCCC);
+            g.text(font, "DisplayName: " + displayName, x, y, 0xFFCCCCCC);
             y += 14;
-            g.drawString(font, "Description: " + (description == null ? "" : description), x, y, 0xFFCCCCCC);
+            g.text(font, "Description: " + (description == null ? "" : description), x, y, 0xFFCCCCCC);
             y += 14;
-            g.drawString(font, "Modpack:     " + (modpackName == null ? "" : modpackName), x, y, 0xFFCCCCCC);
+            g.text(font, "Modpack:     " + (modpackName == null ? "" : modpackName), x, y, 0xFFCCCCCC);
             y += 20;
             String base = WorldPresetRegistrar.normalizeId(displayName);
-            g.drawString(font, "Filename:    " + (base == null ? "" : base) + ".yaml", x, y, 0xFFCCCCCC);
+            g.text(font, "Filename:    " + (base == null ? "" : base) + ".yaml", x, y, 0xFFCCCCCC);
         }
     }
 
@@ -233,5 +233,5 @@ public class WorldPresetWizardScreen extends Screen {
     public boolean isPauseScreen() { return false; }
 
     @Override
-    public void onClose() { minecraft.setScreen(parent); }
+    public void onClose() { minecraft.gui.setScreen(parent); }
 }

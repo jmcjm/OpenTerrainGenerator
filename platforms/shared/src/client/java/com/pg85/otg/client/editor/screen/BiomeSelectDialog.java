@@ -3,9 +3,10 @@ package com.pg85.otg.client.editor.screen;
 import com.pg85.otg.client.editor.data.BiomeFileScanner;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
 import com.pg85.otg.presets.DimensionPreset;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -40,26 +41,27 @@ public class BiomeSelectDialog extends Screen {
             int idx = biomeList.getSelectedIndex();
             if (idx >= 0 && idx < biomeNames.size()) {
                 onSelect.accept(biomeNames.get(idx));
-                minecraft.setScreen(parent);
+                minecraft.gui.setScreen(parent);
             }
         }).bounds(width / 2 - 60, height - 35, 50, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> {
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
         }).bounds(width / 2 + 10, height - 35, 50, 20).build());
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
         biomeList.render(graphics);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         if (biomeList.mouseClicked(mouseX, mouseY)) return true;
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -69,15 +71,16 @@ public class BiomeSelectDialog extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
         if (biomeList.mouseDragged(mouseX, mouseY)) return true;
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (biomeList.mouseReleased()) return true;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override

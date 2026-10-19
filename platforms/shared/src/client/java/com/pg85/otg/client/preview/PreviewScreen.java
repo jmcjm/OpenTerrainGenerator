@@ -4,10 +4,11 @@ import com.pg85.otg.OTG;
 import com.pg85.otg.client.editor.widget.Viewport3DRenderer;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.slf4j.Logger;
@@ -141,8 +142,7 @@ public class PreviewScreen extends Screen {
         // Generation level buttons — selected one is highlighted
         record GenLevel(String label, ChunkStatus status) {}
         for (var level : new GenLevel[]{
-                new GenLevel("Surface", ChunkStatus.SURFACE),
-                new GenLevel("Caves", ChunkStatus.CARVERS),
+                new GenLevel("Terrain", ChunkStatus.TERRAIN),
                 new GenLevel("Full", ChunkStatus.FULL)
         }) {
             boolean selected = chunkStatus == level.status;
@@ -221,20 +221,20 @@ public class PreviewScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // Opaque background to hide spectator world rendering behind the screen
         graphics.fill(0, 0, width, height, 0xFF000000);
         // Widgets on top of black background
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         // Title
-        graphics.drawCenteredString(font, title, width / 2, 5, 0xFFFFFF);
+        graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
 
         // Status text
-        graphics.drawString(font, PreviewState.getStatusText(), 10, height - 50, 0xAAAAAA);
+        graphics.text(font, PreviewState.getStatusText(), 10, height - 50, 0xFFAAAAAA);
 
         // Selected params
-        graphics.drawString(font, radiusChunks * 2 + "x" + radiusChunks * 2 + " chunks", 10, 22, 0x888888);
+        graphics.text(font, radiusChunks * 2 + "x" + radiusChunks * 2 + " chunks", 10, 22, 0xFF888888);
 
         // 3D viewport
         if (PreviewState.getPhase() == PreviewState.Phase.DONE && !PreviewState.getRenderer().isEmpty()) {
@@ -243,13 +243,13 @@ public class PreviewScreen extends Screen {
             // Empty viewport placeholder
             graphics.fill(viewportX, viewportY, viewportX + viewportW, viewportY + viewportH, 0xFF1A1A1A);
             if (PreviewState.getPhase() == PreviewState.Phase.IDLE) {
-                graphics.drawCenteredString(font, "Click 'Generate Preview' or 'Load BO' to start",
-                    viewportX + viewportW / 2, viewportY + viewportH / 2, 0x666666);
+                graphics.centeredText(font, "Click 'Generate Preview' or 'Load BO' to start",
+                    viewportX + viewportW / 2, viewportY + viewportH / 2, 0xFF666666);
             } else if (PreviewState.getPhase() != PreviewState.Phase.DONE) {
                 String progress = PreviewState.getStatusText();
                 int centerX = viewportX + viewportW / 2;
                 int centerY = viewportY + viewportH / 2;
-                graphics.drawCenteredString(font, progress, centerX, centerY - 10, 0x888888);
+                graphics.centeredText(font, progress, centerX, centerY - 10, 0xFF888888);
 
                 if (PreviewState.getPhase() == PreviewState.Phase.GENERATING_CHUNKS) {
                     int barW = Math.min(viewportW - 40, 200);
@@ -264,7 +264,7 @@ public class PreviewScreen extends Screen {
         }
     }
 
-    private void renderViewport(GuiGraphics graphics, float partialTick) {
+    private void renderViewport(GuiGraphicsExtractor graphics, float partialTick) {
         Viewport3DRenderer.render(graphics, viewportX, viewportY, viewportW, viewportH,
             PreviewState.getCamera(), PreviewState.getRenderer());
     }
@@ -272,13 +272,13 @@ public class PreviewScreen extends Screen {
     // --- Input handling ---
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button,
-                                 double deltaX, double deltaY) {
+    public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        double mouseX = event.x(), mouseY = event.y();
         if (isInViewport(mouseX, mouseY)) {
             PreviewState.getCamera().rotate((float) (-deltaX * 0.01), (float) (deltaY * 0.01));
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+        return super.mouseDragged(event, deltaX, deltaY);
     }
 
     @Override

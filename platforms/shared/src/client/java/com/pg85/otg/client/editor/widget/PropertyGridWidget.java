@@ -4,7 +4,7 @@ import com.pg85.otg.client.editor.data.PropertyCategory;
 import com.pg85.otg.client.editor.data.PropertyValue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 
 import java.util.*;
@@ -110,7 +110,7 @@ public class PropertyGridWidget {
         }
     }
 
-    public void render(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (tabs == null) return;
         graphics.fill(x, y, x + width, y + height, 0xFF222222);
         tabs.render(graphics);

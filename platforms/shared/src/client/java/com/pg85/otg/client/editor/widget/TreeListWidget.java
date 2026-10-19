@@ -2,7 +2,7 @@ package com.pg85.otg.client.editor.widget;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -181,7 +181,7 @@ public class TreeListWidget extends ScrollablePanel {
 
     // --- Rendering ---
 
-    public void render(GuiGraphics graphics) {
+    public void render(GuiGraphicsExtractor graphics) {
         if (visibleNodes.isEmpty()) return;
         Font font = Minecraft.getInstance().font;
 
@@ -209,9 +209,9 @@ public class TreeListWidget extends ScrollablePanel {
                 boolean expanded = expandedPaths.contains(node.fullPath());
                 String prefix = expanded ? EXPANDED : COLLAPSED;
                 int folderColor = idx == selectedIndex ? 0xFFFFCC44 : 0xFFCCAA33;
-                graphics.drawString(font, prefix + node.name(), indent, iy + (itemHeight - 8) / 2, folderColor);
+                graphics.text(font, prefix + node.name(), indent, iy + (itemHeight - 8) / 2, folderColor);
             } else {
-                graphics.drawString(font, node.name(), indent, iy + (itemHeight - 8) / 2, textColor);
+                graphics.text(font, node.name(), indent, iy + (itemHeight - 8) / 2, textColor);
             }
         }
         graphics.disableScissor();

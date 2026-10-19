@@ -3,7 +3,7 @@ package com.pg85.otg.client.editor.widget;
 import com.pg85.otg.client.editor.data.PropertyType;
 import com.pg85.otg.client.editor.data.PropertyValue;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -57,7 +57,7 @@ public class PropertyRowWidget {
     public int getEnumBoxY() { return y + ROW_HEIGHT; }
     public int getEnumBoxWidth() { return calcEditWidth(); }
 
-    public void render(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         Font font = Minecraft.getInstance().font;
 
         // Background
@@ -66,7 +66,7 @@ public class PropertyRowWidget {
 
         // Property name
         String name = property.getDefinition().name();
-        graphics.drawString(font, name, x + 4, y + (ROW_HEIGHT - 8) / 2, 0xFFAAAAAA);
+        graphics.text(font, name, x + 4, y + (ROW_HEIGHT - 8) / 2, 0xFFAAAAAA);
 
         PropertyType type = property.getDefinition().type();
 
@@ -94,38 +94,38 @@ public class PropertyRowWidget {
         }
     }
 
-    private void renderBoolean(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+    private void renderBoolean(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
         int bx = x + NAME_WIDTH + 4;
         boolean val = "true".equalsIgnoreCase(property.getValue());
         int boxColor = val ? 0xFF2A3A2A : 0xFF2A2A2A;
         int borderColor = val ? 0xFF4A7A4A : 0xFF555555;
         graphics.fill(bx, y + 2, bx + 16, y + ROW_HEIGHT - 2, boxColor);
-        graphics.renderOutline(bx, y + 2, 16, ROW_HEIGHT - 4, borderColor);
+        graphics.outline(bx, y + 2, 16, ROW_HEIGHT - 4, borderColor);
         if (val) {
-            graphics.drawString(font, "\u2713", bx + 4, y + (ROW_HEIGHT - 8) / 2, 0xFF66CC66);
+            graphics.text(font, "\u2713", bx + 4, y + (ROW_HEIGHT - 8) / 2, 0xFF66CC66);
         }
         String label = val ? "true" : "false";
-        graphics.drawString(font, label, bx + 20, y + (ROW_HEIGHT - 8) / 2, val ? 0xFF66CC66 : 0xFF888888);
+        graphics.text(font, label, bx + 20, y + (ROW_HEIGHT - 8) / 2, val ? 0xFF66CC66 : 0xFF888888);
     }
 
-    private void renderEnum(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+    private void renderEnum(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
         int bx = x + NAME_WIDTH + 4;
         int bw = calcEditWidth();
         graphics.fill(bx, y + 2, bx + bw, y + ROW_HEIGHT - 2, 0xFF2A2A2A);
-        graphics.renderOutline(bx, y + 2, bw, ROW_HEIGHT - 4, 0xFF444444);
+        graphics.outline(bx, y + 2, bw, ROW_HEIGHT - 4, 0xFF444444);
         String display = property.getValue() + " \u25BC";
-        graphics.drawString(font, display, bx + 4, y + (ROW_HEIGHT - 8) / 2, 0xFFFFFFFF);
+        graphics.text(font, display, bx + 4, y + (ROW_HEIGHT - 8) / 2, 0xFFFFFFFF);
     }
 
-    private void renderFlag(GuiGraphics graphics, Font font, int fx, String label, boolean active) {
+    private void renderFlag(GuiGraphicsExtractor graphics, Font font, int fx, String label, boolean active) {
         int bgColor = active ? 0xFF2A3A2A : 0xFF2A2A2A;
         int borderColor = active ? 0xFF4A7A4A : 0xFF555555;
         int textColor = active ? 0xFF66CC66 : 0xFF888888;
         String text = active ? "\u2713 " + label : label;
 
         graphics.fill(fx + 2, y + 2, fx + FLAG_WIDTH - 2, y + ROW_HEIGHT - 2, bgColor);
-        graphics.renderOutline(fx + 2, y + 2, FLAG_WIDTH - 4, ROW_HEIGHT - 4, borderColor);
-        graphics.drawString(font, text, fx + 4, y + (ROW_HEIGHT - 8) / 2, textColor, false);
+        graphics.outline(fx + 2, y + 2, FLAG_WIDTH - 4, ROW_HEIGHT - 4, borderColor);
+        graphics.text(font, text, fx + 4, y + (ROW_HEIGHT - 8) / 2, textColor, false);
     }
 
     public boolean mouseClicked(double mouseX, double mouseY) {

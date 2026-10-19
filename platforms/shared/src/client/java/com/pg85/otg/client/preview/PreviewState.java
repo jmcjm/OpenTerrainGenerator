@@ -126,7 +126,7 @@ public class PreviewState {
         if (pendingClose) {
             pendingClose = false;
             reset();
-            mc.setScreen(null); // close PreviewScreen → spectator
+            mc.gui.setScreen(null); // close PreviewScreen → spectator
             closeTickCounter = 1;
             LOG.info("Close requested — PreviewScreen removed, will disconnect next tick");
             return;
@@ -139,7 +139,7 @@ public class PreviewState {
                 serverManager.stopServer();
                 // Return to parent screen after disconnect (if set)
                 if (returnScreen != null) {
-                    Minecraft.getInstance().setScreen(returnScreen);
+                    Minecraft.getInstance().gui.setScreen(returnScreen);
                     returnScreen = null;
                 }
                 LOG.info("Disconnect complete");
@@ -154,6 +154,7 @@ public class PreviewState {
             // and the player ends up in a live world.
             if (serverManager.isRunning() && mc.player != null) {
                 LOG.info("Server ready and player connected — starting chunk generation");
+                serverManager.applyPreviewGameRules();
                 phase = Phase.GENERATING_CHUNKS;
                 statusText = "Generating chunks...";
                 showActionBar(mc, "OTG Preview: generating chunks...");
@@ -179,7 +180,7 @@ public class PreviewState {
 
     private static void showActionBar(Minecraft mc, String message) {
         if (mc.gui != null) {
-            mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.literal(message), false);
+            mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal(message), false);
         }
     }
 
@@ -224,13 +225,13 @@ public class PreviewState {
 
                         // Show PreviewScreen over the live world — server stays alive.
                         // Server stops when user closes PreviewScreen (onClose → mc.disconnect()).
-                        Minecraft.getInstance().setScreen(new PreviewScreen());
+                        Minecraft.getInstance().gui.setScreen(new PreviewScreen());
                         LOG.info("PreviewScreen set successfully");
                     } catch (Exception e) {
                         LOG.error("Error during compilation phase", e);
                         phase = Phase.IDLE;
                         statusText = "Error: " + e.getMessage();
-                        Minecraft.getInstance().setScreen(new PreviewScreen());
+                        Minecraft.getInstance().gui.setScreen(new PreviewScreen());
                     }
                 });
             } catch (OutOfMemoryError e) {
@@ -240,14 +241,14 @@ public class PreviewState {
                     previewWorld.clear();
                     renderer.releaseBuffers();
                     phase = Phase.IDLE;
-                    Minecraft.getInstance().setScreen(new PreviewScreen());
+                    Minecraft.getInstance().gui.setScreen(new PreviewScreen());
                 });
             } catch (Exception e) {
                 LOG.error("Chunk generation failed", e);
                 Minecraft.getInstance().execute(() -> {
                     statusText = "Error: " + e.getMessage();
                     phase = Phase.IDLE;
-                    Minecraft.getInstance().setScreen(new PreviewScreen());
+                    Minecraft.getInstance().gui.setScreen(new PreviewScreen());
                 });
             }
         });

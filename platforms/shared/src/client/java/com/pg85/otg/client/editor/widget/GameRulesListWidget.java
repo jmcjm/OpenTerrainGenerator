@@ -3,7 +3,7 @@ package com.pg85.otg.client.editor.widget;
 import com.pg85.otg.client.editor.data.PropertyType;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -115,7 +115,7 @@ public class GameRulesListWidget extends ScrollablePanel {
         return boxes;
     }
 
-    public void render(GuiGraphics g, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         g.fill(x, y, x + width, y + height, 0xFF1A1A1A);
         g.enableScissor(x, y, x + width, y + height);
 

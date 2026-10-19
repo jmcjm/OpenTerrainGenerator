@@ -1,7 +1,7 @@
 package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.client.editor.data.ResourceEntry;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -100,11 +100,11 @@ public class ResourceQueueScreen extends Screen {
                 if (!e.isDeleted()) result.add(e);
             }
             onSave.accept(result);
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
         }).bounds(width - 60, btnY, 50, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> {
-            minecraft.setScreen(parent);
+            minecraft.gui.setScreen(parent);
         }).bounds(width - 120, btnY, 50, 20).build());
     }
 
@@ -115,11 +115,11 @@ public class ResourceQueueScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, width / 2, 5, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
         long count = entries.stream().filter(e -> !e.isDeleted()).count();
-        graphics.drawString(font, count + " entries", MARGIN, 20, 0xFF888888);
+        graphics.text(font, count + " entries", MARGIN, 20, 0xFF888888);
 
         // Colored dots per function type
         int listY = 30;

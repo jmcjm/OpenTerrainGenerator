@@ -6,10 +6,11 @@ import com.pg85.otg.client.editor.widget.PropertyGridWidget;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
 import com.pg85.otg.client.preview.PreviewScreen;
 import com.pg85.otg.presets.DimensionPreset;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -127,22 +128,22 @@ public class BiomeEditorScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Save"), btn -> save())
             .bounds(LEFT_PANEL_WIDTH + 4, btnBarY, 50, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Preview"), btn ->
-            minecraft.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null))
+            minecraft.gui.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null))
         ).bounds(LEFT_PANEL_WIDTH + 60, btnBarY, 60, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Terrain 3D"), btn -> {
             if (!properties.isEmpty() && selectedBiomeIndex >= 0) {
                 String name = filteredBiomeEntries.get(selectedBiomeIndex).name();
-                minecraft.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetProperties, name));
+                minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetProperties, name));
             }
         }).bounds(LEFT_PANEL_WIDTH + 126, btnBarY, 70, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Browse BO3"), btn ->
-            minecraft.setScreen(new BOBrowserScreen(preset, this))
+            minecraft.gui.setScreen(new BOBrowserScreen(preset, this))
         ).bounds(LEFT_PANEL_WIDTH + 200, btnBarY, 70, 20).build());
         addRenderableWidget(Button.builder(
             Component.literal("Resources (" + resourceEntries.stream().filter(e -> !e.isDeleted()).count() + ")"),
             btn -> {
                 if (selectedBiomeIndex >= 0) {
-                    minecraft.setScreen(new ResourceQueueScreen(this, resourceEntries, updated -> {
+                    minecraft.gui.setScreen(new ResourceQueueScreen(this, resourceEntries, updated -> {
                         resourceEntries = updated;
                     }));
                 }
@@ -321,11 +322,11 @@ public class BiomeEditorScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        graphics.drawCenteredString(font, title, width / 2, 3, 0xFFFFFF);
-        graphics.drawString(font, "Biomes (" + biomeEntries.size() + ")", 6, 16, 0xFF888888);
+        graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
+        graphics.text(font, "Biomes (" + biomeEntries.size() + ")", 6, 16, 0xFF888888);
         graphics.fill(LEFT_PANEL_WIDTH, 0, LEFT_PANEL_WIDTH + 1, height, 0xFF333333);
 
         if (biomeList != null) {
@@ -335,35 +336,36 @@ public class BiomeEditorScreen extends Screen {
         if (propertyGrid != null && !properties.isEmpty()) {
             propertyGrid.render(graphics, mouseX, mouseY);
         } else if (selectedBiomeIndex < 0) {
-            graphics.drawCenteredString(font, "Select a biome to edit",
+            graphics.centeredText(font, "Select a biome to edit",
                 LEFT_PANEL_WIDTH + (width - LEFT_PANEL_WIDTH) / 2, height / 2, 0xFF666666);
         }
 
         if (!resourceEntries.isEmpty() && selectedBiomeIndex >= 0) {
             long count = resourceEntries.stream().filter(e -> !e.isDeleted()).count();
-            graphics.drawString(font, "Resources: " + count, LEFT_PANEL_WIDTH + 4, height - 48, 0xFF888888);
+            graphics.text(font, "Resources: " + count, LEFT_PANEL_WIDTH + 4, height - 48, 0xFF888888);
         }
 
         if (errorMessage != null) {
-            graphics.drawString(font, errorMessage, LEFT_PANEL_WIDTH + 4, height - 48, 0xFFFF4444);
+            graphics.text(font, errorMessage, LEFT_PANEL_WIDTH + 4, height - 48, 0xFFFF4444);
         }
         if (statusMessage != null) {
-            graphics.drawString(font, statusMessage, LEFT_PANEL_WIDTH + 4, height - 48, 0xFFAAAA44);
+            graphics.text(font, statusMessage, LEFT_PANEL_WIDTH + 4, height - 48, 0xFFAAAA44);
         }
 
         if (hasDirtyProperties()) {
-            graphics.drawString(font, "\u25CF Unsaved", width - 80, height - 25, 0xFFAA8844);
+            graphics.text(font, "\u25CF Unsaved", width - 80, height - 25, 0xFFAA8844);
         }
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         if (biomeList != null && biomeList.mouseClicked(mouseX, mouseY)) return true;
         if (propertyGrid != null && propertyGrid.mouseClicked(mouseX, mouseY)) {
             refreshPropertyEditBoxes();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -377,20 +379,21 @@ public class BiomeEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
         if (biomeList != null && biomeList.mouseDragged(mouseX, mouseY)) return true;
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (biomeList != null && biomeList.mouseReleased()) return true;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
     public void onClose() {
-        minecraft.setScreen(new EditorHubScreen(hubPresetIndex));
+        minecraft.gui.setScreen(new EditorHubScreen(hubPresetIndex));
     }
 
     @Override

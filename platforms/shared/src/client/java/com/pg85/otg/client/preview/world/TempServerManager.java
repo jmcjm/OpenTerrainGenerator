@@ -93,18 +93,12 @@ public class TempServerManager {
 
         WorldOptions worldOptions = new WorldOptions(seed, false, false);
 
-        GameRules gameRules = new GameRules();
-        gameRules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        gameRules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
-        gameRules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-
+        // Game rules are no longer part of LevelSettings; applyPreviewGameRules() sets them once the server is up.
         LevelSettings levelSettings = new LevelSettings(
             tempWorldName,
             GameType.SPECTATOR,
-            false,
-            Difficulty.PEACEFUL,
+            new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false),
             true,
-            gameRules,
             WorldDataConfiguration.DEFAULT
         );
 
@@ -141,6 +135,22 @@ public class TempServerManager {
     }
 
     /**
+     * Freeze time and weather and disable mob spawning in the temp world.
+     * createFreshLevel() offers no way to pass game rules into the new server,
+     * so they are set on the server thread as soon as it is ready.
+     */
+    public void applyPreviewGameRules() {
+        MinecraftServer srv = Minecraft.getInstance().getSingleplayerServer();
+        if (srv == null) return;
+        srv.execute(() -> {
+            GameRules gameRules = srv.getGameRules();
+            gameRules.set(GameRules.ADVANCE_TIME, false, srv);
+            gameRules.set(GameRules.ADVANCE_WEATHER, false, srv);
+            gameRules.set(GameRules.SPAWN_MOBS, false, srv);
+        });
+    }
+
+    /**
      * Stop the server and return to title screen. Non-blocking.
      *
      * Vanilla mc.disconnect() has a while(!isShutdown){runTick()} busy-wait
@@ -173,7 +183,7 @@ public class TempServerManager {
         //    because singleplayerServer is already null. This cleanly handles
         //    connection close, level teardown, screen transition, etc.
         LOG.info("stopServer: calling disconnect (loop-safe)");
-        mc.disconnect(new TitleScreen());
+        mc.disconnect(new TitleScreen(), false);
         LOG.info("stopServer: disconnect returned");
 
         // 4. Clean up temp save directory in background (server may still be writing)

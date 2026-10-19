@@ -5,10 +5,11 @@ import com.pg85.otg.client.editor.widget.PropertyGridMode;
 import com.pg85.otg.client.editor.widget.PropertyGridWidget;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
 import com.pg85.otg.presets.DimensionPreset;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -377,14 +378,14 @@ public class GroupSettingsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        graphics.drawCenteredString(font, title, width / 2, 3, 0xFFFFFF);
+        graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
 
         // Left panel header
         int visibleCount = groups != null ? (int) groups.stream().filter(g -> !g.isDeleted()).count() : 0;
-        graphics.drawString(font, "Groups (" + visibleCount + ")", 6, 16, 0xFF888888);
+        graphics.text(font, "Groups (" + visibleCount + ")", 6, 16, 0xFF888888);
 
         // Left panel divider
         graphics.fill(LEFT_PANEL_WIDTH, 0, LEFT_PANEL_WIDTH + 1, height, 0xFF333333);
@@ -403,26 +404,26 @@ public class GroupSettingsScreen extends Screen {
             BiomeGroupData group = getSelectedGroup();
             if (group != null) {
                 int py = 26;
-                graphics.drawString(font, "Depth:", centerX, py + 3, 0xFFAAAAAA);
+                graphics.text(font, "Depth:", centerX, py + 3, 0xFFAAAAAA);
                 py += 18;
-                graphics.drawString(font, "Rarity:", centerX, py + 3, 0xFFAAAAAA);
+                graphics.text(font, "Rarity:", centerX, py + 3, 0xFFAAAAAA);
                 py += 18;
-                graphics.drawString(font, "MinTemp:", centerX, py + 3, 0xFFAAAAAA);
+                graphics.text(font, "MinTemp:", centerX, py + 3, 0xFFAAAAAA);
                 py += 18;
-                graphics.drawString(font, "MaxTemp:", centerX, py + 3, 0xFFAAAAAA);
+                graphics.text(font, "MaxTemp:", centerX, py + 3, 0xFFAAAAAA);
                 py += 24;
 
                 // Biome list headers
                 int biomeListW = (CENTER_PANEL_WIDTH - 30) / 2;
-                graphics.drawString(font, "Available", centerX, py, 0xFF888888);
-                graphics.drawString(font, "In Group", centerX + biomeListW + 26, py, 0xFF888888);
+                graphics.text(font, "Available", centerX, py, 0xFF888888);
+                graphics.text(font, "In Group", centerX + biomeListW + 26, py, 0xFF888888);
 
                 // Render biome lists
                 if (availableBiomesList != null) availableBiomesList.render(graphics);
                 if (inGroupBiomesList != null) inGroupBiomesList.render(graphics);
             }
         } else {
-            graphics.drawCenteredString(font, "Select a group",
+            graphics.centeredText(font, "Select a group",
                 LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH / 2, height / 2, 0xFF666666);
         }
 
@@ -432,25 +433,26 @@ public class GroupSettingsScreen extends Screen {
         } else if (selectedGroupIndex >= 0) {
             int gridX = LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 8;
             int gridCenterX = gridX + (width - gridX - 4) / 2;
-            graphics.drawCenteredString(font, "Property Overrides", gridCenterX, height / 2, 0xFF666666);
+            graphics.centeredText(font, "Property Overrides", gridCenterX, height / 2, 0xFF666666);
         }
 
         // Error/status messages
         if (errorMessage != null) {
-            graphics.drawCenteredString(font, errorMessage, width / 2, height / 2, 0xFF4444);
+            graphics.centeredText(font, errorMessage, width / 2, height / 2, 0xFFFF4444);
         }
         if (statusMessage != null) {
-            graphics.drawString(font, statusMessage, LEFT_PANEL_WIDTH + 70, height - 25, 0xFFAAAA44);
+            graphics.text(font, statusMessage, LEFT_PANEL_WIDTH + 70, height - 25, 0xFFAAAA44);
         }
 
         // Dirty indicator
         if (hasDirtyState()) {
-            graphics.drawString(font, "\u25CF Unsaved", width - 80, height - 25, 0xFFAA8844);
+            graphics.text(font, "\u25CF Unsaved", width - 80, height - 25, 0xFFAA8844);
         }
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         if (groupList != null && groupList.mouseClicked(mouseX, mouseY)) return true;
         if (availableBiomesList != null && availableBiomesList.mouseClicked(mouseX, mouseY)) return true;
         if (inGroupBiomesList != null && inGroupBiomesList.mouseClicked(mouseX, mouseY)) return true;
@@ -458,7 +460,7 @@ public class GroupSettingsScreen extends Screen {
             refreshPropertyEditBoxes();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -474,24 +476,25 @@ public class GroupSettingsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
         if (groupList != null && groupList.mouseDragged(mouseX, mouseY)) return true;
         if (availableBiomesList != null && availableBiomesList.mouseDragged(mouseX, mouseY)) return true;
         if (inGroupBiomesList != null && inGroupBiomesList.mouseDragged(mouseX, mouseY)) return true;
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (groupList != null && groupList.mouseReleased()) return true;
         if (availableBiomesList != null && availableBiomesList.mouseReleased()) return true;
         if (inGroupBiomesList != null && inGroupBiomesList.mouseReleased()) return true;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
     public void onClose() {
-        minecraft.setScreen(new EditorHubScreen(hubPresetIndex));
+        minecraft.gui.setScreen(new EditorHubScreen(hubPresetIndex));
     }
 
     @Override

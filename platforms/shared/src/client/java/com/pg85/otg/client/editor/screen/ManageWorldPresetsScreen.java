@@ -5,10 +5,11 @@ import com.pg85.otg.client.editor.data.WorldPresetFileScanner;
 import com.pg85.otg.client.editor.data.WorldPresetOperations;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.nio.file.Files;
@@ -53,7 +54,7 @@ public class ManageWorldPresetsScreen extends Screen {
         int btnY = height - 46;
         int bx = 10;
         addRenderableWidget(Button.builder(Component.literal("New"), b ->
-            minecraft.setScreen(new WorldPresetWizardScreen(this))
+            minecraft.gui.setScreen(new WorldPresetWizardScreen(this))
         ).bounds(bx, btnY, 56, 20).build());
         bx += 60;
 
@@ -96,7 +97,7 @@ public class ManageWorldPresetsScreen extends Screen {
     private void doEdit() {
         if (!validSelected()) return;
         var entry = entries.get(selectedIdx);
-        minecraft.setScreen(new WorldPresetEditorScreen(entry.path(), this));
+        minecraft.gui.setScreen(new WorldPresetEditorScreen(entry.path(), this));
     }
 
     private void doClone() {
@@ -127,7 +128,7 @@ public class ManageWorldPresetsScreen extends Screen {
                 + "Delete " + entry.path().getFileName() + "?")
             : Component.literal("Delete " + entry.path().getFileName() + "?");
 
-        minecraft.setScreen(new ConfirmScreen(
+        minecraft.gui.setScreen(new ConfirmScreen(
             confirmed -> {
                 if (confirmed) {
                     if (WorldPresetOperations.delete(entry.path())) {
@@ -138,7 +139,7 @@ public class ManageWorldPresetsScreen extends Screen {
                         statusMessage = "Delete failed";
                     }
                 }
-                minecraft.setScreen(this);
+                minecraft.gui.setScreen(this);
             },
             Component.literal("Delete WorldPreset"),
             message,
@@ -160,9 +161,9 @@ public class ManageWorldPresetsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
 
         if (listWidget != null) listWidget.render(g);
 
@@ -170,24 +171,24 @@ public class ManageWorldPresetsScreen extends Screen {
             WorldPresetConfig c = entries.get(selectedIdx).config();
             int sx = 270;
             int sy = 40;
-            g.drawString(font, "DisplayName: " + (c.DisplayName == null ? "" : c.DisplayName), sx, sy, 0xFFCCCCCC);
+            g.text(font, "DisplayName: " + (c.DisplayName == null ? "" : c.DisplayName), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.drawString(font, "Description: " + (c.Description == null ? "" : c.Description), sx, sy, 0xFFCCCCCC);
+            g.text(font, "Description: " + (c.Description == null ? "" : c.Description), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.drawString(font, "Overworld:   " + describeSlot(c.Overworld), sx, sy, 0xFFCCCCCC);
+            g.text(font, "Overworld:   " + describeSlot(c.Overworld), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.drawString(font, "Nether:      " + describeSlot(c.Nether), sx, sy, 0xFFCCCCCC);
+            g.text(font, "Nether:      " + describeSlot(c.Nether), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.drawString(font, "End:         " + describeSlot(c.End), sx, sy, 0xFFCCCCCC);
+            g.text(font, "End:         " + describeSlot(c.End), sx, sy, 0xFFCCCCCC);
             sy += 12;
             int dimCount = c.Dimensions == null ? 0 : c.Dimensions.size();
-            g.drawString(font, "Custom Dimensions: " + dimCount, sx, sy, 0xFFCCCCCC);
+            g.text(font, "Custom Dimensions: " + dimCount, sx, sy, 0xFFCCCCCC);
         } else if (selectedIdx >= 0 && selectedIdx < entries.size()) {
-            g.drawString(font, "(invalid YAML — Edit/Clone disabled)", 270, 40, 0xFFFF6666);
+            g.text(font, "(invalid YAML — Edit/Clone disabled)", 270, 40, 0xFFFF6666);
         }
 
         if (statusMessage != null) {
-            g.drawString(font, statusMessage, 10, height - 12, 0xFFAAAA44);
+            g.text(font, statusMessage, 10, height - 12, 0xFFAAAA44);
         }
     }
 
@@ -199,9 +200,10 @@ public class ManageWorldPresetsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         if (listWidget != null && listWidget.mouseClicked(mouseX, mouseY)) return true;
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -212,7 +214,7 @@ public class ManageWorldPresetsScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     @Override
