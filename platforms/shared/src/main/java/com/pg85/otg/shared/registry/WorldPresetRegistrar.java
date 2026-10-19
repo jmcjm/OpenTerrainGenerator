@@ -10,7 +10,6 @@ import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.minecraft.OTGDimensionType;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.*;
@@ -39,24 +38,24 @@ public class WorldPresetRegistrar {
      *
      * @param configs        loaded WorldPresetConfig objects from YAML files
      * @param loadedPresets  map of presetFolderName → DimensionPreset (already loaded)
-     * @param loaders        registry data loaders (for dimension types, noise, biomes, etc.)
+     * @param context        registries of the world-registry load (dimension types, noise, biomes, etc.)
      * @param factory        platform-specific chunk generator factory
      */
     public static void register(
             List<WorldPresetConfig> configs,
             Map<String, DimensionPreset> loadedPresets,
-            List<RegistryDataLoader.Loader<?>> loaders,
+            OTGRegistryHelper.LoadContext context,
             OTGRegistryHelper.ChunkGeneratorFactory factory
     ) {
-        WritableRegistry<WorldPreset> worldPresets = OTGRegistryHelper.getRegistry(loaders, Registries.WORLD_PRESET);
+        WritableRegistry<WorldPreset> worldPresets = OTGRegistryHelper.getRegistry(context, Registries.WORLD_PRESET);
         if (worldPresets == null) {
             OTGLog.error("Could not find world preset registry for WorldPreset YAML registration");
             return;
         }
 
-        HolderGetter<DimensionType> dimensionTypes = OTGRegistryHelper.getRegistryOrThrow(loaders, Registries.DIMENSION_TYPE).asLookup();
-        HolderGetter<NoiseGeneratorSettings> noiseSettings = OTGRegistryHelper.getRegistryOrThrow(loaders, Registries.NOISE_SETTINGS).asLookup();
-        Registry<Biome> biomeRegistry = OTGRegistryHelper.getRegistryOrThrow(loaders, Registries.BIOME);
+        HolderGetter<DimensionType> dimensionTypes = OTGRegistryHelper.registeredLookup(OTGRegistryHelper.getRegistryOrThrow(context, Registries.DIMENSION_TYPE));
+        HolderGetter<NoiseGeneratorSettings> noiseSettings = OTGRegistryHelper.registeredLookup(OTGRegistryHelper.getRegistryOrThrow(context, Registries.NOISE_SETTINGS));
+        Registry<Biome> biomeRegistry = OTGRegistryHelper.getRegistryOrThrow(context, Registries.BIOME);
 
         Set<String> registeredNames = new HashSet<>();
 
@@ -73,7 +72,7 @@ public class WorldPresetRegistrar {
             }
 
             Map<ResourceKey<LevelStem>, LevelStem> levelStems = buildLevelStems(
-                config, loadedPresets, loaders, factory, dimensionTypes, noiseSettings, biomeRegistry);
+                config, loadedPresets, context, factory, dimensionTypes, noiseSettings, biomeRegistry);
 
             if (levelStems.isEmpty()) {
                 OTGLog.error("WorldPreset '{}' produced no valid dimensions, skipping", config.DisplayName);
@@ -104,7 +103,7 @@ public class WorldPresetRegistrar {
     private static Map<ResourceKey<LevelStem>, LevelStem> buildLevelStems(
             WorldPresetConfig config,
             Map<String, DimensionPreset> loadedPresets,
-            List<RegistryDataLoader.Loader<?>> loaders,
+            OTGRegistryHelper.LoadContext context,
             OTGRegistryHelper.ChunkGeneratorFactory factory,
             HolderGetter<DimensionType> dimensionTypes,
             HolderGetter<NoiseGeneratorSettings> noiseSettings,
@@ -117,7 +116,7 @@ public class WorldPresetRegistrar {
             if (config.Overworld.NonOTGWorldType != null && !config.Overworld.NonOTGWorldType.isBlank()) {
                 LevelStem vanillaOverworld = createVanillaLevelStem(
                     LevelStem.OVERWORLD, config.Overworld.NonOTGWorldType,
-                    loaders, dimensionTypes, noiseSettings, biomeRegistry);
+                    context, dimensionTypes, noiseSettings, biomeRegistry);
                 if (vanillaOverworld != null) {
                     stems.put(LevelStem.OVERWORLD, vanillaOverworld);
                 }
@@ -134,7 +133,7 @@ public class WorldPresetRegistrar {
         // Nether
         if (config.Nether != null && config.Nether.isNonOTG()) {
             LevelStem stem = createVanillaLevelStem(
-                LevelStem.NETHER, config.Nether.NonOTGWorldType, loaders, dimensionTypes, noiseSettings, biomeRegistry);
+                LevelStem.NETHER, config.Nether.NonOTGWorldType, context, dimensionTypes, noiseSettings, biomeRegistry);
             if (stem != null) {
                 stems.put(LevelStem.NETHER, stem);
             }
@@ -147,7 +146,7 @@ public class WorldPresetRegistrar {
             }
         } else {
             LevelStem vanillaNether = createVanillaLevelStem(
-                LevelStem.NETHER, null, loaders, dimensionTypes, noiseSettings, biomeRegistry);
+                LevelStem.NETHER, null, context, dimensionTypes, noiseSettings, biomeRegistry);
             if (vanillaNether != null) {
                 stems.put(LevelStem.NETHER, vanillaNether);
             }
@@ -156,7 +155,7 @@ public class WorldPresetRegistrar {
         // End
         if (config.End != null && config.End.isNonOTG()) {
             LevelStem stem = createVanillaLevelStem(
-                LevelStem.END, config.End.NonOTGWorldType, loaders, dimensionTypes, noiseSettings, biomeRegistry);
+                LevelStem.END, config.End.NonOTGWorldType, context, dimensionTypes, noiseSettings, biomeRegistry);
             if (stem != null) {
                 stems.put(LevelStem.END, stem);
             }
@@ -169,7 +168,7 @@ public class WorldPresetRegistrar {
             }
         } else {
             LevelStem vanillaEnd = createVanillaLevelStem(
-                LevelStem.END, null, loaders, dimensionTypes, noiseSettings, biomeRegistry);
+                LevelStem.END, null, context, dimensionTypes, noiseSettings, biomeRegistry);
             if (vanillaEnd != null) {
                 stems.put(LevelStem.END, vanillaEnd);
             }
@@ -194,7 +193,7 @@ public class WorldPresetRegistrar {
                 if (dim.isNonOTG()) {
                     // Non-OTG generator mounted as a custom dimension: use the referenced
                     // WorldPreset's overworld stem (that's the "main" generator of any preset).
-                    stem = lookupWorldPresetStem(dim.NonOTGWorldType, loaders);
+                    stem = lookupWorldPresetStem(dim.NonOTGWorldType, context);
                     if (stem == null) {
                         OTGLog.warn("Non-OTG dimension '{}': WorldPreset '{}' not found, skipping dimension",
                             dim.DimensionName, dim.NonOTGWorldType);
@@ -270,7 +269,7 @@ public class WorldPresetRegistrar {
     private static LevelStem createVanillaLevelStem(
             ResourceKey<LevelStem> stemKey,
             String worldType,
-            List<RegistryDataLoader.Loader<?>> loaders,
+            OTGRegistryHelper.LoadContext context,
             HolderGetter<DimensionType> dimensionTypes,
             HolderGetter<NoiseGeneratorSettings> noiseSettings,
             Registry<Biome> biomeRegistry
@@ -280,7 +279,7 @@ public class WorldPresetRegistrar {
         // a flat nether, same semantics as an OTG preset in the slot. Delegates 100% to
         // vanilla/mods.
         if (worldType != null && !worldType.isBlank()) {
-            LevelStem fromPreset = lookupWorldPresetStem(worldType, loaders);
+            LevelStem fromPreset = lookupWorldPresetStem(worldType, context);
             if (fromPreset != null) {
                 return fromPreset;
             }
@@ -288,7 +287,7 @@ public class WorldPresetRegistrar {
         }
 
         // Standard vanilla fallback (normal overworld, nether, end)
-        return createStandardVanillaLevelStem(stemKey, loaders, dimensionTypes, noiseSettings, biomeRegistry);
+        return createStandardVanillaLevelStem(stemKey, context, dimensionTypes, noiseSettings, biomeRegistry);
     }
 
     /**
@@ -300,7 +299,7 @@ public class WorldPresetRegistrar {
      */
     private static LevelStem lookupWorldPresetStem(
             String worldType,
-            List<RegistryDataLoader.Loader<?>> loaders
+            OTGRegistryHelper.LoadContext context
     ) {
         String type = worldType.trim().toLowerCase(Locale.ROOT);
         Identifier loc = type.contains(":") ? Identifier.tryParse(type) : Identifier.withDefaultNamespace(type);
@@ -311,18 +310,18 @@ public class WorldPresetRegistrar {
 
         ResourceKey<WorldPreset> presetKey = ResourceKey.create(Registries.WORLD_PRESET, loc);
 
-        WritableRegistry<WorldPreset> presetRegistry = OTGRegistryHelper.getRegistry(loaders, Registries.WORLD_PRESET);
+        WritableRegistry<WorldPreset> presetRegistry = OTGRegistryHelper.getRegistry(context, Registries.WORLD_PRESET);
         if (presetRegistry == null) {
             OTGLog.error("WorldPreset registry not available");
             return null;
         }
 
-        Optional<Holder.Reference<WorldPreset>> holder = presetRegistry.get(presetKey);
-        if (holder.isEmpty()) {
+        WorldPreset worldPreset = OTGRegistryHelper.valueOf(presetRegistry, presetKey);
+        if (worldPreset == null) {
             return null;
         }
 
-        Optional<LevelStem> stem = holder.get().value().overworld();
+        Optional<LevelStem> stem = worldPreset.overworld();
         if (stem.isEmpty()) {
             OTGLog.warn("WorldPreset '{}' has no overworld dimension", loc);
             return null;
@@ -337,7 +336,7 @@ public class WorldPresetRegistrar {
      */
     private static LevelStem createStandardVanillaLevelStem(
             ResourceKey<LevelStem> stemKey,
-            List<RegistryDataLoader.Loader<?>> loaders,
+            OTGRegistryHelper.LoadContext context,
             HolderGetter<DimensionType> dimensionTypes,
             HolderGetter<NoiseGeneratorSettings> noiseSettings,
             Registry<Biome> biomeRegistry
@@ -348,16 +347,16 @@ public class WorldPresetRegistrar {
         if (stemKey.equals(LevelStem.OVERWORLD)) {
             dimTypeKey = BuiltinDimensionTypes.OVERWORLD;
             Holder<MultiNoiseBiomeSourceParameterList> biomeSource =
-                OTGRegistryHelper.getRegistryOrThrow(loaders, Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                    .asLookup().getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+                OTGRegistryHelper.getRegistryOrThrow(context, Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                    .createRegistrationLookup().getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
             Holder<NoiseGeneratorSettings> noise = noiseSettings.getOrThrow(NoiseGeneratorSettings.OVERWORLD);
             chunkGenerator = new NoiseBasedChunkGenerator(
                 MultiNoiseBiomeSource.createFromPreset(biomeSource), noise);
         } else if (stemKey.equals(LevelStem.NETHER)) {
             dimTypeKey = BuiltinDimensionTypes.NETHER;
             Holder<MultiNoiseBiomeSourceParameterList> biomeSource =
-                OTGRegistryHelper.getRegistryOrThrow(loaders, Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                    .asLookup().getOrThrow(MultiNoiseBiomeSourceParameterLists.NETHER);
+                OTGRegistryHelper.getRegistryOrThrow(context, Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                    .createRegistrationLookup().getOrThrow(MultiNoiseBiomeSourceParameterLists.NETHER);
             Holder<NoiseGeneratorSettings> noise = noiseSettings.getOrThrow(NoiseGeneratorSettings.NETHER);
             chunkGenerator = new NoiseBasedChunkGenerator(
                 MultiNoiseBiomeSource.createFromPreset(biomeSource), noise);
@@ -365,7 +364,7 @@ public class WorldPresetRegistrar {
             dimTypeKey = BuiltinDimensionTypes.END;
             Holder<NoiseGeneratorSettings> noise = noiseSettings.getOrThrow(NoiseGeneratorSettings.END);
             chunkGenerator = new NoiseBasedChunkGenerator(
-                TheEndBiomeSource.create(biomeRegistry.asLookup()), noise);
+                TheEndBiomeSource.create(OTGRegistryHelper.getRegistryOrThrow(context, Registries.BIOME).createRegistrationLookup()), noise);
         } else {
             OTGLog.error("Cannot create vanilla LevelStem for unknown dimension {}", stemKey.identifier());
             return null;

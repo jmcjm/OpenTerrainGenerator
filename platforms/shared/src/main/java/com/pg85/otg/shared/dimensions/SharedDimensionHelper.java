@@ -139,7 +139,7 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
                 dimTypeHolder = dimTypeRegistry.getOrThrow(dimTypeKey);
                 OTGLog.info("Using existing dimension type: {}", dimTypeKey.identifier());
             } else {
-                DimensionType dimensionType = createDimensionType(dimSettings);
+                DimensionType dimensionType = createDimensionType(dimSettings, server);
                 if (dimTypeRegistry instanceof MappedRegistry<DimensionType> mappedRegistry) {
                     mappedRegistry.register(dimTypeKey, dimensionType, RegistrationInfo.BUILT_IN);
                     OTGLog.info("Registered new dimension type: {}", dimTypeKey.identifier());
@@ -183,8 +183,8 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
         }
     }
 
-    private DimensionType createDimensionType(DimensionSettings settings) {
-        return OTGRegistryHelper.getDimensionType(settings);
+    private DimensionType createDimensionType(DimensionSettings settings, MinecraftServer server) {
+        return OTGRegistryHelper.getDimensionType(settings, server.registryAccess());
     }
 
     @Override

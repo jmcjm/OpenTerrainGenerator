@@ -1,14 +1,4 @@
 accessWidener v2 official
 
-# RegistryDataLoader inner types needed for OTGRegistryHelper
-accessible class net/minecraft/resources/RegistryDataLoader$Loader
-
-# DensityFunctions inner types needed for OTGNoiseRouterData
-accessible class net/minecraft/world/level/levelgen/DensityFunctions$WeirdScaledSampler
-accessible class net/minecraft/world/level/levelgen/DensityFunctions$WeirdScaledSampler$RarityValueMapper
-
 # RandomState.noises needed for SharedOTGChunkGenerator cave density functions
 accessible field net/minecraft/world/level/levelgen/RandomState noises Lnet/minecraft/core/HolderGetter;
-
-# NoiseRouterData.overworld() needed for OTGNoiseRouterBuilder fallback
-accessible method net/minecraft/world/level/levelgen/NoiseRouterData overworld (Lnet/minecraft/core/HolderGetter;Lnet/minecraft/core/HolderGetter;ZZ)Lnet/minecraft/world/level/levelgen/NoiseRouter;

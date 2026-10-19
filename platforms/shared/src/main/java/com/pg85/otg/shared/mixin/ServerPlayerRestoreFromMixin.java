@@ -1,8 +1,8 @@
 package com.pg85.otg.shared.mixin;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -22,10 +22,10 @@ public abstract class ServerPlayerRestoreFromMixin {
         method = "restoreFrom(Lnet/minecraft/server/level/ServerPlayer;Z)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;getGameRules()Lnet/minecraft/world/level/GameRules;"
+            target = "Lnet/minecraft/server/level/ServerLevel;getGameRules()Lnet/minecraft/world/level/gamerules/GameRules;"
         )
     )
-    private GameRules otg$deathDimensionGameRules(Level newPlayerLevel, ServerPlayer oldPlayer, boolean keepEverything) {
+    private GameRules otg$deathDimensionGameRules(ServerLevel newPlayerLevel, ServerPlayer oldPlayer, boolean keepEverything) {
         return oldPlayer.level().getGameRules();
     }
 }

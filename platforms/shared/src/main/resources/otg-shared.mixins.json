@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.pg85.otg.shared.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
     "BiomeDataMixin",
     "ChunkAccessAccessor",
@@ -11,9 +11,10 @@
     "LevelGameRulesMixin",
     "MappedRegistryAccessor",
     "MinecraftServerAccessor",
-    "ServerLevelSleepMixin",
+    "RegistryLoadTaskAccessor",
     "ServerPlayerRespawnMixin",
     "ServerPlayerRestoreFromMixin",
+    "TimelineAccessor",
     "WorldPresetTagsMixin"
   ]
 }

@@ -17,7 +17,7 @@ public class BiomeDataMixin {
     @Inject(method = "bootstrap", at = @At("TAIL"))
     private static void storeHolderGetters(BootstrapContext<Biome> arg, CallbackInfo ci) {
         SharedDimensionPresetBiomeLoader.PLACED_FEATURE_HOLDER = arg.lookup(Registries.PLACED_FEATURE);
-        SharedDimensionPresetBiomeLoader.CONFIGURED_CARVER_HOLDER = arg.lookup(Registries.CONFIGURED_CARVER);
+        SharedDimensionPresetBiomeLoader.CONFIGURED_CARVER_HOLDER = arg.lookup(Registries.CARVER);
         SharedDimensionPresetBiomeLoader.BIOME_DATA_INITIALIZED = true;
     }
 }
