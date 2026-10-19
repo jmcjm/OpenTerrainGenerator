@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.*;
 import net.minecraft.world.level.levelgen.*;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.carver.CanyonWorldCarver;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBufferPool;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
@@ -368,11 +369,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * 17x17 scan carves nothing and NoiseChunk + aquifer + Beardifier are never built
      * (~27-38 ms/chunk measured on 1.21.1). Since 26.1 carvers only fill a carving mask; blocks
      * change when the mask is applied, which is the only step that needs the NoiseChunk.
-     * Template biomes (vanilla holders) keep their vanilla carvers, with vanilla carver seeds.
+     * Template biomes (vanilla holders) keep their non-default (modded) carvers, with vanilla carver seeds.
      *
      * @param modernCaves noise caves replace the vanilla default carvers, and the carver index
      *                    stays positional so surviving (modded) carvers keep their vanilla seeds.
-     *                    The legacy path keeps its 1.21.1 filter and counts carved carvers only.
+     *                    The legacy path skips the same carvers and counts carved carvers only.
      */
     private void applyVanillaCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState, BiomeManager biomeManager,
                                      @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager, boolean modernCaves) {
@@ -391,18 +392,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                         : this.getBiomeGenerationSettingsForCarver(biomeResolver, chunkPos2);
                 int m = 0;
                 for (Holder<WorldCarver> carver : biomeGenerationSettings.getCarvers()) {
-                    if (modernCaves) {
-                        // Noise caves REPLACE the vanilla default carvers. Template biomes
-                        // (real vanilla biome holders) carry minecraft:cave/canyon — running
-                        // them on top of noise caves double-carved those chunks and cost
-                        // ~24 ms/chunk.
-                        if (!carver.isBound() || isDefaultCaveOrRavine(carver)) {
+                    // Noise caves (modern) or OTG's legacy carvers REPLACE the vanilla default
+                    // carvers. Template biomes (real vanilla biome holders) carry
+                    // minecraft:cave/canyon — running them on top of noise caves double-carved
+                    // those chunks and cost ~24 ms/chunk.
+                    if (!carver.isBound() || isDefaultCaveOrRavine(carver)) {
+                        if (modernCaves) {
                             ++m;
-                            continue;
                         }
-                    } else if (!(DEFAULT_CAVES_AND_RAVINES.stream().noneMatch(
-                            b -> b.equalsIgnoreCase(carver.unwrapKey().map(Objects::toString).orElse(""))
-                    ) && carver.isBound())) {
                         continue;
                     }
                     WorldCarver worldCarver = carver.value();
@@ -492,36 +489,31 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         return DEFAULT_CAVES_AND_RAVINES.contains(key);
     }
 
+    /**
+     * Whether the biome carries a carver that replaces OTG's legacy caves ({@code ravines == false})
+     * or ravines ({@code ravines == true}). Only non-default carvers count, e.g. a cave mod's
+     * carver: canyon-type ones replace OTG ravines, every other type replaces OTG caves. The
+     * default vanilla carvers never disable OTG's, because OTG's carvers replace them.
+     */
+    private static boolean hasCustomCarverReplacing(Iterable<Holder<WorldCarver>> carvers, boolean ravines) {
+        for (Holder<WorldCarver> carver : carvers) {
+            if (carver.isBound() && !isDefaultCaveOrRavine(carver)
+                    && (carver.value() instanceof CanyonWorldCarver) == ravines) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void handleOTGCarvers(long seed, ChunkAccess chunkAccess) {
         IBiome biome = this.internalGenerator.getCachedBiomeProvider().getNoiseBiome(chunkAccess.getPos().x() << 2, chunkAccess.getPos().z() << 2);
         BiomeGenerationSettings biomegenerationsettings = getBiomeGenerationSettings(biome);
         Iterable<Holder<WorldCarver>> iterable = biomegenerationsettings.getCarvers();
 
-        List<String> defaultCaves = Arrays.asList("minecraft:cave", "minecraft:underwater_cave", "minecraft:nether_cave");
-        boolean cavesEnabled = this.preset.getConfig().getCarverSettings().isCavesEnabled();
-        if (cavesEnabled) {
-            for (Holder<WorldCarver> carver : iterable) {
-                if (defaultCaves.stream().noneMatch(
-                        b -> b.equalsIgnoreCase(carver.unwrapKey().map(Objects::toString).orElse(""))
-                )) {
-                    cavesEnabled = false;
-                    break;
-                }
-            }
-        }
-
-        List<String> defaultRavines = Arrays.asList("minecraft:canyon", "minecraft:underwater_canyon");
-        boolean ravinesEnabled = this.preset.getConfig().getCarverSettings().isRavinesEnabled();
-        if (ravinesEnabled) {
-            for (Holder<WorldCarver> carver : iterable) {
-                if (defaultRavines.stream().noneMatch(
-                        b -> b.equalsIgnoreCase(carver.unwrapKey().map(Objects::toString).orElse(""))
-                )) {
-                    ravinesEnabled = false;
-                    break;
-                }
-            }
-        }
+        boolean cavesEnabled = this.preset.getConfig().getCarverSettings().isCavesEnabled()
+                && !hasCustomCarverReplacing(iterable, false);
+        boolean ravinesEnabled = this.preset.getConfig().getCarverSettings().isRavinesEnabled()
+                && !hasCustomCarverReplacing(iterable, true);
 
         // The legacy carvers only use the mask to skip blocks they already carved in this pass.
         // 1.21.1 handed them a copy of the chunk's still-empty vanilla mask; 26.1 removed the
