@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Holds per-dimension GameRules. The mixin on Level.getGameRules()
+ * Holds per-dimension GameRules. The mixin on ServerLevel.getGameRules()
  * dispatches here for OTG dimensions.
  */
 public final class GameRuleManager {
