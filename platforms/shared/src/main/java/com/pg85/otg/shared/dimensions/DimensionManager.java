@@ -30,6 +30,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.Optional;
@@ -225,7 +226,31 @@ public class DimensionManager {
         }
     }
 
+    /**
+     * Writes a dimension's in-memory GameRules to OTG storage if they differ from the stored copy.
+     * Since 26.1 /gamerule edits {@code source.getLevel().getGameRules()}, which LevelGameRulesMixin
+     * points at the dimension's OTG rules. Persisting them on world save makes such edits survive a
+     * restart and keep overriding the preset and WorldPreset layers, like rules configured there.
+     * Dimensions without OTG custom rules are left alone.
+     */
+    public void persistGameRules(ResourceKey<Level> levelKey) {
+        if (storage == null) return;
+        GameRules rules = GameRuleManager.getGameRules(levelKey);
+        if (rules == null) return;
+
+        String storageKey = levelKey.identifier().toString();
+        Map<String, Object> current = GameRuleApplier.toMap(rules);
+        if (!current.equals(storage.getGameRules(storageKey).orElse(null))) {
+            storage.putGameRules(storageKey, current);
+            OTGLog.info("Persisted changed GameRules for dimension {}", storageKey);
+        }
+    }
+
     public void shutdown() {
+        // The server saves its levels after the stopping event, when the rules are already cleared.
+        for (ResourceKey<Level> levelKey : server.levelKeys()) {
+            persistGameRules(levelKey);
+        }
         GameRuleManager.clear();
         com.pg85.otg.shared.portals.SharedPortalRegistry.clear();
     }

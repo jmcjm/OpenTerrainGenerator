@@ -44,6 +44,9 @@ public class OTGPlugin implements ModInitializer {
 
 	void registerWorldSave() {
 		WorldSaveCallback.EVENT.register((serverLevel) -> {
+			if (dimensionManager != null) {
+				dimensionManager.persistGameRules(serverLevel.dimension());
+			}
 			ChunkGenerator chunkGenerator = serverLevel.getChunkSource().getGenerator();
 			if (chunkGenerator instanceof OTGFabricChunkGenerator fabricChunkGenerator) {
 				OTGLog.info(LogCategory.STRUCTURE_PLOTTING, "Saving structure cache for world {}", fabricChunkGenerator.getPreset().getFolderName());

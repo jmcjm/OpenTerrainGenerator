@@ -51,6 +51,9 @@ public class NeoForgeEventHandler {
     @SubscribeEvent
     public static void onLevelSave(LevelEvent.Save event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
+            if (dimensionManager != null) {
+                dimensionManager.persistGameRules(serverLevel.dimension());
+            }
             ChunkGenerator chunkGenerator = serverLevel.getChunkSource().getGenerator();
             if (chunkGenerator instanceof OTGNeoForgeChunkGenerator otgGen) {
                 OTGLog.info(LogCategory.STRUCTURE_PLOTTING,
