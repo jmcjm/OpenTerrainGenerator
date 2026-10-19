@@ -33,7 +33,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
+import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 /**
@@ -44,7 +44,7 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader {
     // Static fields for bootstrap context holders (set by BiomeDataMixin, overridden by OTGRegistryHelper)
     public static HolderGetter<PlacedFeature> PLACED_FEATURE_HOLDER;
-    public static HolderGetter<ConfiguredWorldCarver<?>> CONFIGURED_CARVER_HOLDER;
+    public static HolderGetter<WorldCarver> CONFIGURED_CARVER_HOLDER;
     public static boolean BIOME_DATA_INITIALIZED = false;
 
     private static final Map<ResourceKey<Biome>, BiomeStructureTagConfig> structureTagConfigs = new LinkedHashMap<>();
@@ -114,7 +114,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
             throw new IllegalStateException("BiomeDataMixin not initialized");
         }
         HolderGetter<PlacedFeature> featureHolder = PLACED_FEATURE_HOLDER;
-        HolderGetter<ConfiguredWorldCarver<?>> carverHolder = CONFIGURED_CARVER_HOLDER;
+        HolderGetter<WorldCarver> carverHolder = CONFIGURED_CARVER_HOLDER;
 
         List<ResourceKey<Biome>> presetBiomes = new ArrayList<>();
         this.biomesByPresetFolderName.put(preset.getFolderName(), presetBiomes);
@@ -271,7 +271,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
                         continue;
                     }
 
-                    Biome biome = biomeRegistry.get(biomeKey);
+                    Biome biome = biomeRegistry.getValue(biomeKey);
                     if (biome != null && !templateBiome.temperatureAllowed(biome.getBaseTemperature())) {
                         continue;
                     }

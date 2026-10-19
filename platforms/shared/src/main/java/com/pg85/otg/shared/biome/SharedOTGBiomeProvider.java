@@ -15,9 +15,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.RandomState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,7 +28,7 @@ import java.util.function.ToIntBiFunction;
 import java.util.stream.Stream;
 
 @Getter
-public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILayerSource, BiomeManager.NoiseBiomeSource, IOTGBiomeProvider {
+public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILayerSource, BiomeResolver, IOTGBiomeProvider {
     private final String presetFolderName;
     private final CountDownLatch latch = new CountDownLatch(1);
     private long seed;
@@ -62,24 +63,28 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
     }
 
     @Override
-    public @Nullable Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int i, int j, int k, int l, int m, Predicate<Holder<Biome>> predicate, RandomSource randomSource, boolean bl, Climate.Sampler sampler) {
+    public @Nullable Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int i, int j, int k, int l, int m, Predicate<Holder<Biome>> predicate, RandomSource randomSource, boolean bl, RandomState randomState) {
         if (this.getLayer() == null) {
             throw new IllegalStateException("Layer is null. Seed was not set properly.");
         }
-        return super.findBiomeHorizontal(i, j, k, l, m, predicate, randomSource, bl, sampler);
+        return super.findBiomeHorizontal(i, j, k, l, m, predicate, randomSource, bl, randomState);
     }
 
     @Override
-    public @Nullable Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int i, int j, int k, int l, Predicate<Holder<Biome>> predicate, RandomSource randomSource, Climate.Sampler sampler) {
+    public @Nullable Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int i, int j, int k, int l, Predicate<Holder<Biome>> predicate, RandomSource randomSource, RandomState randomState) {
         if (this.getLayer() == null) {
             throw new IllegalStateException("Layer is null. Seed was not set properly.");
         }
-        return super.findBiomeHorizontal(i, j, k, l, predicate, randomSource, sampler);
+        return super.findBiomeHorizontal(i, j, k, l, predicate, randomSource, randomState);
     }
 
+    /**
+     * OTG biomes come from the layer sampler, not from climate noise, so the sampler is ignored
+     * and every resolver is this provider (the 26.3 replacement of getNoiseBiome(x, y, z, sampler)).
+     */
     @Override
-    public Holder<Biome> getNoiseBiome(int i, int j, int k, Climate.Sampler sampler) {
-        return resolveNoiseBiome(i, j, k);
+    public BiomeResolver createResolver(Climate.Sampler sampler) {
+        return this;
     }
 
     @Override

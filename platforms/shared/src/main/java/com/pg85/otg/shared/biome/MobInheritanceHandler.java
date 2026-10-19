@@ -11,6 +11,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
@@ -106,25 +108,27 @@ public class MobInheritanceHandler {
         if (optionalParent.isPresent()) {
             MobSettings.MobSettingsBuilder builder = MobSettings.builder();
             Biome parent = optionalParent.get();
+            // 26.3 stores a biome's spawns in the NATURAL_MOB_SPAWNS environment attribute.
+            MobSpawnSettings parentSpawns = parent.getAttributes().applyModifier(EnvironmentAttributes.NATURAL_MOB_SPAWNS, MobSpawnSettings.EMPTY);
             for (MobCategory category : MobCategory.values()) {
                 switch (category) {
                     case MONSTER -> builder.monsters(
-                            mapToMobSpawnGroup(parent.getMobSettings().getMobs(MobCategory.MONSTER).unwrap())
+                            mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.MONSTER).unwrap())
                     );
                     case CREATURE -> builder.creatures(
-                            mapToMobSpawnGroup(parent.getMobSettings().getMobs(MobCategory.CREATURE).unwrap())
+                            mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.CREATURE).unwrap())
                     );
                     case WATER_CREATURE -> builder.waterCreatures(
-                            mapToMobSpawnGroup(parent.getMobSettings().getMobs(MobCategory.WATER_CREATURE).unwrap())
+                            mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.WATER_CREATURE).unwrap())
                     );
                     case AMBIENT -> builder.ambientCreatures(
-                            mapToMobSpawnGroup(parent.getMobSettings().getMobs(MobCategory.AMBIENT).unwrap())
+                            mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.AMBIENT).unwrap())
                     );
                     case WATER_AMBIENT -> builder.waterAmbientCreatures(
-                            mapToMobSpawnGroup(parent.getMobSettings().getMobs(MobCategory.WATER_AMBIENT).unwrap())
+                            mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.WATER_AMBIENT).unwrap())
                     );
                     case MISC -> builder.miscCreatures(
-                            mapToMobSpawnGroup(parent.getMobSettings().getMobs(MobCategory.MISC).unwrap())
+                            mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.MISC).unwrap())
                     );
                 }
             }
@@ -134,14 +138,15 @@ public class MobInheritanceHandler {
         return null;
     }
 
-    private List<WeightedMobSpawnGroup> mapToMobSpawnGroup(List<MobSpawnSettings.SpawnerData> spawnerData) {
+    private List<WeightedMobSpawnGroup> mapToMobSpawnGroup(List<Weighted<MobSpawnSettings.SpawnerData>> spawnerData) {
         List<WeightedMobSpawnGroup> mobSpawnGroups = new ArrayList<>();
-        for (MobSpawnSettings.SpawnerData data : spawnerData) {
+        for (Weighted<MobSpawnSettings.SpawnerData> weighted : spawnerData) {
+            MobSpawnSettings.SpawnerData data = weighted.value();
             mobSpawnGroups.add(new WeightedMobSpawnGroup(
-                    BuiltInRegistries.ENTITY_TYPE.getKey(data.type).toString(),
-                    data.getWeight().asInt(),
-                    data.minCount,
-                    data.maxCount));
+                    BuiltInRegistries.ENTITY_TYPE.getKey(data.type()).toString(),
+                    weighted.weight(),
+                    data.count().minInclusive(),
+                    data.count().maxInclusive()));
         }
         return mobSpawnGroups;
     }

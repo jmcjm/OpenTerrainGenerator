@@ -69,7 +69,7 @@ public final class BiomeRegistrar {
             Holder.Reference<Biome> ref;
 
             if (biomeSettings.getIdentitySettings().isTemplateForBiome()) {
-                biome = biomeRegistry.get(resourceLocation);
+                biome = biomeRegistry.getValue(resourceLocation);
                 if (biome == null) {
                     OTGLog.error(LogCategory.BIOME_REGISTRY,
                         "Could not find biome {} for biomeconfig {}", resourceLocation, biomeSettings.getIdentitySettings().getBiomeName());
