@@ -33,6 +33,7 @@ import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.monster.Guardian;
@@ -460,6 +461,24 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         setBlock(x, y, z, material, null, replaceBlocksMatrix);
     }
 
+    /**
+     * Since 26.1 a WorldGenRegion logs an ERROR ("Detected unsafe terrain read during worldgen")
+     * for every block read outside its write zone. A block on the edge of the zone has neighbours
+     * outside it, so connection shapes are only recomputed when all horizontal neighbours of
+     * {@code pos} are inside the zone.
+     */
+    private boolean neighboursInWriteZone(BlockPos pos) {
+        if (!(this.worldGenLevel instanceof WorldGenRegion region)) {
+            return true;
+        }
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            if (!region.isWithinWriteZone(pos.relative(dir))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Override
     public void setBlock(
         int x,
@@ -494,12 +513,17 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         // Update connection states for blocks like panes, bars, fences, walls.
         // These blocks have directional properties (north/south/east/west) that
         // depend on adjacent blocks, but flag 18 skips neighbor updates.
-        BlockState updatedState = Block.updateFromNeighbourShapes(placedState, this.worldGenLevel, pos);
+        BlockState updatedState = neighboursInWriteZone(pos)
+            ? Block.updateFromNeighbourShapes(placedState, this.worldGenLevel, pos)
+            : placedState;
         if (updatedState != placedState) {
             this.worldGenLevel.setBlock(pos, updatedState, 18);
             // Also update horizontal neighbors that may need to connect to this block
             for (Direction dir : Direction.Plane.HORIZONTAL) {
                 BlockPos neighborPos = pos.relative(dir);
+                if (!neighboursInWriteZone(neighborPos)) {
+                    continue;
+                }
                 BlockState neighborState = this.worldGenLevel.getBlockState(neighborPos);
                 BlockState updatedNeighbor = Block.updateFromNeighbourShapes(neighborState, this.worldGenLevel, neighborPos);
                 if (updatedNeighbor != neighborState) {
