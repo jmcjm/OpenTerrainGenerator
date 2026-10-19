@@ -6,6 +6,7 @@ import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.biome.BiomeVisualSettings;
 import com.pg85.otg.config.settings.preset.DimensionPresetSettings;
 import com.pg85.otg.gen.resource.RegistryResource;
+import com.pg85.otg.shared.gen.LegacyFeatureIds;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.biome.WeightedMobSpawnGroup;
 import com.pg85.otg.util.logging.LogCategory;
@@ -50,6 +51,8 @@ public final class BiomeFactory {
 
     private final HolderGetter<PlacedFeature> featureHolder;
     private final HolderGetter<WorldCarver> carverHolder;
+    // One factory is built per preset load, so this limits the WARN to once per id per preset load.
+    private final Set<String> unknownFeatureIds = new HashSet<>();
 
     public BiomeFactory(
             HolderGetter<PlacedFeature> featureHolder,
@@ -70,16 +73,21 @@ public final class BiomeFactory {
         for (ConfigFunction<BiomeSettings> res : biomeConfig.getResourceQueue()) {
             if (res instanceof RegistryResource registryResource) {
                 GenerationStep.Decoration stage = GenerationStep.Decoration.valueOf(registryResource.getDecorationStage());
-                Optional<Holder.Reference<PlacedFeature>> placedFeatureReference = featureHolder.get(ResourceKey.create(Registries.PLACED_FEATURE, Identifier.parse(registryResource.getFeatureKey())));
+                String featureKey = LegacyFeatureIds.resolve(registryResource.getFeatureKey());
+                Identifier featureId = Identifier.tryParse(featureKey);
+                Optional<Holder.Reference<PlacedFeature>> placedFeatureReference = featureId == null
+                        ? Optional.empty()
+                        : featureHolder.get(ResourceKey.create(Registries.PLACED_FEATURE, featureId));
                 if (
                         placedFeatureReference.isPresent()
                         && placedFeatureReference.get().isBound()
                         && placedFeatureReference.get().unwrapKey().isPresent()
                 ) {
                     featuresByStep.computeIfAbsent(stage, k -> new ArrayList<>()).add(placedFeatureReference.get().unwrapKey().get());
-                } else {
-                    OTGLog.error(LogCategory.DECORATION,
-                        "Registry() {} could not be found for biomeconfig {}", registryResource.getFeatureKey(), biomeConfig.getIdentitySettings().getBiomeName());
+                } else if (unknownFeatureIds.add(registryResource.getFeatureKey())) {
+                    OTGLog.warn(LogCategory.DECORATION,
+                        "Registry() {} is not a known placed feature (first seen in biomeconfig {}), skipping it in this preset",
+                        registryResource.getFeatureKey(), biomeConfig.getIdentitySettings().getBiomeName());
                 }
             }
         }

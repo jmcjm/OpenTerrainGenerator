@@ -21,7 +21,9 @@ import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.LocalMaterials;
 import com.pg85.otg.util.minecraft.TreeType;
 import com.pg85.otg.util.nbt.NamedBinaryTag;
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.CaveFeatures;
 import net.minecraft.data.worldgen.features.EndFeatures;
@@ -30,6 +32,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.monster.Monster;
@@ -44,14 +48,19 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.MonsterRoomFeature;
+import net.minecraft.world.level.storage.TagValueInput;
+import org.slf4j.Logger;
 
 import java.util.Optional;
 import java.util.Random;
 
 public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    // MonsterRoomFeature is a stateless record, so one instance serves every placement.
+    private static final Feature MONSTER_ROOM = new MonsterRoomFeature();
+
     private final DimensionPresetConfig presetConfig;
     private final OTGWorldInfo otgWorldInfo;
     protected final WorldGenLevel worldGenLevel;
@@ -127,7 +136,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                 this.getConfig().getSpawnSettings().getSpawnPointZ()
             );
         } else {
-            BlockPos spawnPos = this.worldGenLevel.getLevel().getSharedSpawnPos();
+            BlockPos spawnPos = this.worldGenLevel.getLevel().getRespawnData().pos();
             return ChunkCoordinate.fromBlockCoords(spawnPos.getX(), spawnPos.getZ());
         }
     }
@@ -164,15 +173,15 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         }
         BlockPos pos = new BlockPos(x, y, z);
 
-        var r = worldGenLevel.getLevel().registryAccess().lookup(Registries.CONFIGURED_FEATURE);
+        var r = worldGenLevel.getLevel().registryAccess().lookup(Registries.FEATURE);
         if (r.isEmpty()) {
-            OTGLog.fatal("Failed to get registry for configured features.");
+            OTGLog.fatal("Failed to get registry for features.");
             return true; // keep it from trying again
         }
         var featureRegistry = r.get();
 
         try {
-            Optional<ConfiguredFeature<?, ?>> tree;
+            Optional<Feature> tree;
             switch (type) {
                 case Tree -> tree = featureRegistry.getOptional(TreeFeatures.OAK);
                 case BigTree -> tree = featureRegistry.getOptional(TreeFeatures.FANCY_OAK);
@@ -206,7 +215,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                 default -> throw new RuntimeException("Failed to handle tree of type " + type);
             }
             return tree.map(
-                           configuredFeature -> configuredFeature.place(
+                           feature -> feature.place(
                                worldGenLevel,
                                chunkGenerator,
                                worldGenLevel.getRandom(),
@@ -518,11 +527,13 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
         BlockEntity tileEntity = this.worldGenLevel.getBlockEntity(new BlockPos(x, y, z));
         if (tileEntity != null) {
-            tileEntity.loadCustomOnly(nms, this.worldGenLevel.registryAccess());
+            try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(tileEntity.problemPath(), LOGGER)) {
+                tileEntity.loadCustomOnly(TagValueInput.create(reporter, this.worldGenLevel.registryAccess(), nms));
+            }
         } else {
             OTGLog.error(LogCategory.CUSTOM_OBJECTS,
                 "Skipping tile entity with id {}, cannot be placed at {},{},{}",
-                nms.getString("id"), x, y, z);
+                nms.getStringOr("id", ""), x, y, z);
         }
     }
 
@@ -540,7 +551,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
         // Fetch entity type for Entity() mob name
         Entity entity = null;
-        Optional<EntityType<?>> type1 = EntityType.byString(entityData.getResourceLocation());
+        Optional<EntityType<?>> type1 = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(entityData.getResourceLocation()));
         EntityType<?> type2;
         if (type1.isPresent()) {
             type2 = type1.get();
@@ -563,7 +574,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             if (entityData.getNameTagOrNBTFileName().toLowerCase().trim().endsWith(".txt")) {
                 try {
                     // Parse SNBT (text-based NBT format like {PersistenceRequired:1})
-                    nbtTagCompound = TagParser.parseTag(entityData.getMetaData());
+                    nbtTagCompound = TagParser.parseCompoundFully(entityData.getMetaData());
                 } catch (Exception e) {
                     OTGLog.error(LogCategory.CUSTOM_OBJECTS,
                         "Could not parse nbt for Entity() {}, file: {}",
@@ -585,7 +596,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         if (nbtTagCompound == null) {
             // Create entity without nbt data
             try {
-                entity = type2.create(worldGenLevel.getLevel());
+                entity = type2.create(worldGenLevel.getLevel(), EntitySpawnReason.CHUNK_GENERATION);
             } catch (Exception exception) {
                 OTGLog.error(LogCategory.CUSTOM_OBJECTS,
                     "Could not create entity for Entity() {}, exception: {}",
@@ -597,7 +608,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                     "Could not create entity for Entity() {}, MC returned null.", entityData.makeString());
                 return;
             } else {
-                entity.moveTo(
+                entity.snapTo(
                     entityData.getX(),
                     entityData.getY(),
                     entityData.getZ(),
@@ -609,9 +620,9 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             // Create entity with nbt data
             try {
                 entity = EntityType.loadEntityRecursive(
-                    nbtTagCompound, this.worldGenLevel.getLevel(), (entity1) ->
+                    nbtTagCompound, this.worldGenLevel.getLevel(), new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, false), (entity1) ->
                     {
-                        entity1.moveTo(
+                        entity1.snapTo(
                             entityData.getX(),
                             entityData.getY(),
                             entityData.getZ(),
@@ -636,14 +647,14 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                 if (nbtTagCompound == null) {
                     // Create entity without nbt data
                     try {
-                        entity = type2.create(this.worldGenLevel.getLevel());
+                        entity = type2.create(this.worldGenLevel.getLevel(), EntitySpawnReason.CHUNK_GENERATION);
                     } catch (Exception exception) {
                         return;
                     }
                     if (entity == null) {
                         return;
                     } else {
-                        entity.moveTo(
+                        entity.snapTo(
                             entityData.getX(),
                             entityData.getY(),
                             entityData.getZ(),
@@ -654,8 +665,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                 } else {
                     // Create entity with nbt data
                     entity = EntityType.loadEntityRecursive(
-                        nbtTagCompound, this.worldGenLevel.getLevel(), (entity1) -> {
-                            entity1.moveTo(
+                        nbtTagCompound, this.worldGenLevel.getLevel(), new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, false), (entity1) -> {
+                            entity1.snapTo(
                                 entityData.getX(),
                                 entityData.getY(),
                                 entityData.getZ(),
@@ -723,8 +734,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     @Override
     public void placeDungeon(Random random, int x, int y, int z) {
-        Feature.MONSTER_ROOM.place(
-            FeatureConfiguration.NONE,
+        MONSTER_ROOM.place(
             worldGenLevel,
             chunkGenerator,
             worldGenLevel.getRandom(),
@@ -734,10 +744,10 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     @Override
     public void placeFossil(Random random, int x, int y, int z) {
-        var r = worldGenLevel.getLevel().registryAccess().lookup(Registries.CONFIGURED_FEATURE);
+        var r = worldGenLevel.getLevel().registryAccess().lookup(Registries.FEATURE);
         if (r.isPresent()) {
             var feature = r.get().getOptional(CaveFeatures.FOSSIL_COAL);
-            feature.ifPresent(configuredFeature -> configuredFeature.place(
+            feature.ifPresent(fossil -> fossil.place(
                 worldGenLevel,
                 chunkGenerator,
                 worldGenLevel.getRandom(),
@@ -761,7 +771,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
         if (this.decorationArea.isInAreaBeingDecorated(x, z)) {
             chunk = this.worldGenLevel.hasChunk(pos.x(), pos.z())
-                ? this.worldGenLevel.getChunk(pos.x(), pos.z(), ChunkStatus.CARVERS, false)
+                ? this.worldGenLevel.getChunk(pos.x(), pos.z(), ChunkStatus.TERRAIN, false)
                 : null;
         }
 
@@ -788,10 +798,10 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
         if (this.decorationArea.isInAreaBeingDecorated(x, z)) {
             chunk = this.worldGenLevel.hasChunk(pos.x(), pos.z())
-                ? this.worldGenLevel.getChunk(pos.x(), pos.z(), ChunkStatus.CARVERS, false)
+                ? this.worldGenLevel.getChunk(pos.x(), pos.z(), ChunkStatus.TERRAIN, false)
                 : null;
         }
-        if (chunk == null || !chunk.getPersistedStatus().isOrAfter(ChunkStatus.CARVERS)) {
+        if (chunk == null || !chunk.getPersistedStatus().isOrAfter(ChunkStatus.TERRAIN)) {
             return getHighestBlockYInUnloadedChunk(
                 x,
                 z,
