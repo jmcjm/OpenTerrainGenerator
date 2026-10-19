@@ -75,9 +75,7 @@ Registry(minecraft:lush_caves_ceiling_vegetation,VEGETAL_DECORATION)
 Registry(minecraft:lush_caves_vegetation,VEGETAL_DECORATION)
 Registry(minecraft:rooted_azalea_tree,VEGETAL_DECORATION)
 Registry(minecraft:spore_blossom,VEGETAL_DECORATION)
-Registry(minecraft:cave_vine,VEGETAL_DECORATION)
-Registry(minecraft:moss_patch,VEGETAL_DECORATION)
-Registry(minecraft:dripleaf,VEGETAL_DECORATION)
+Registry(minecraft:cave_vines,VEGETAL_DECORATION)
 Registry(minecraft:glow_lichen,UNDERGROUND_DECORATION)
 
 # --- Ores ---
