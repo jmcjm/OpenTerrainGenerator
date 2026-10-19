@@ -70,7 +70,7 @@ public class SpawnCommand {
     public static void register(LiteralArgumentBuilder<CommandSourceStack> otgCommand) {
         otgCommand.then(
             Commands.literal("spawn")
-                .requires(source -> source.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(
                     Commands.argument("preset", StringArgumentType.string())
                         .suggests(PRESET_SUGGESTIONS)

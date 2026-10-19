@@ -2,10 +2,10 @@ package com.pg85.otg.shared.gamerules;
 
 import com.pg85.otg.util.OTGLog;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,12 +24,12 @@ public final class GameRuleManager {
 
     public static void register(ResourceKey<Level> dimension, GameRules rules) {
         dimensionRules.put(dimension, rules);
-        OTGLog.info("Registered custom GameRules for dimension {}", dimension.location());
+        OTGLog.info("Registered custom GameRules for dimension {}", dimension.identifier());
     }
 
     public static void unregister(ResourceKey<Level> dimension) {
         if (dimensionRules.remove(dimension) != null) {
-            OTGLog.info("Unregistered custom GameRules for dimension {}", dimension.location());
+            OTGLog.info("Unregistered custom GameRules for dimension {}", dimension.identifier());
         }
     }
 

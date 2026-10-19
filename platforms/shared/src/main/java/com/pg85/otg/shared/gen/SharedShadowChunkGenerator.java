@@ -24,7 +24,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -176,7 +176,7 @@ public class SharedShadowChunkGenerator {
                     (chunkToHandle.getChunkZ() - chunkCoordinate.getChunkZ()) *
                     (chunkToHandle.getChunkZ() - chunkCoordinate.getChunkZ()));
 
-            biome = cachedBiomeProvider.getNoiseBiome((chunkpos.x << 2) + 2, (chunkpos.z << 2) + 2);
+            biome = cachedBiomeProvider.getNoiseBiome((chunkpos.x() << 2) + 2, (chunkpos.z() << 2) + 2);
             Biome regBiome = ((SharedBiome) biome).getBiome();
             Holder<Biome> biomeHolder = biomeRegistry.wrapAsHolder(regBiome);
 
@@ -225,7 +225,7 @@ public class SharedShadowChunkGenerator {
     }
 
     private static @Nullable <T> Registry<T> getRegistry(RegistryAccess registryAccess, ResourceKey<Registry<T>> resourceKey) {
-        Optional<Registry<T>> ops = registryAccess.registry(resourceKey);
+        Optional<Registry<T>> ops = registryAccess.lookup(resourceKey);
 
         if (ops.isEmpty()) {
             OTGLog.error("Could not get structure registry during shadow chunk gen");
@@ -247,7 +247,7 @@ public class SharedShadowChunkGenerator {
             if (map != null) return map;
 
             map = new HashMap<>();
-            for (ResourceLocation resourceLocation : structureRegistry.keySet()) {
+            for (Identifier resourceLocation : structureRegistry.keySet()) {
                 Structure structure = structureRegistry.get(resourceLocation);
                 if (structure == null) continue;
                 if (structure.step() != GenerationStep.Decoration.SURFACE_STRUCTURES) continue;

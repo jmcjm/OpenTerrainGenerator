@@ -26,7 +26,7 @@ public final class SharedPortalRegistry {
     private SharedPortalRegistry() {}
 
     private static String key(ResourceKey<Level> level, String color) {
-        return level.location() + "|" + color.toLowerCase().trim();
+        return level.identifier() + "|" + color.toLowerCase().trim();
     }
 
     public static void register(ResourceKey<Level> level, String color, BlockPos pos) {
@@ -79,7 +79,7 @@ public final class SharedPortalRegistry {
 
     /** Forgets all portals of a level, e.g. when its dimension is deleted. */
     public static void removeLevel(ResourceKey<Level> level) {
-        String prefix = level.location() + "|";
+        String prefix = level.identifier() + "|";
         if (RUNTIME.keySet().removeIf(k -> k.startsWith(prefix))) {
             persist();
         }

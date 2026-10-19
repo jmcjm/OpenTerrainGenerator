@@ -6,7 +6,7 @@ import com.pg85.otg.constants.Constants;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 import java.util.List;
@@ -64,7 +64,7 @@ public final class OTGNoiseParamRegistry {
             int firstOctave,
             List<Double> amplitudes
     ) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetName + "/" + noiseName);
+        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetName + "/" + noiseName);
         ResourceKey<NormalNoise.NoiseParameters> key = ResourceKeyUtil.noise(id);
         if (registry.containsKey(key)) {
             return;

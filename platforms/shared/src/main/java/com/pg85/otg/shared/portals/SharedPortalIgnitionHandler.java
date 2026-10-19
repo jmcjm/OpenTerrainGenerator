@@ -4,13 +4,14 @@ import com.pg85.otg.shared.gen.SharedOTGChunkGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -21,7 +22,7 @@ public final class SharedPortalIgnitionHandler {
     private SharedPortalIgnitionHandler() {}
 
     public static InteractionResult onUseBlock(Player player, Level level, InteractionHand hand, BlockHitResult hitResult) {
-        if (level.isClientSide) return InteractionResult.PASS;
+        if (level.isClientSide()) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel serverLevel)) return InteractionResult.PASS;
 
         List<PortalTarget> targets = PortalTargetResolver.resolveTargets();
@@ -56,7 +57,7 @@ public final class SharedPortalIgnitionHandler {
             if (SharedOTGPortalBlock.tryCreatePortal(serverLevel, portalPos, target.frameBlocks(), target.color(),
                     target.minWidth(), target.maxWidth(), target.minHeight(), target.maxHeight())) {
                 player.playSound(SoundEvents.FLINTANDSTEEL_USE, 1.0F, 1.0F);
-                player.swing(hand);
+                player.swing(hand, SwingAnimation.DEFAULT, false);
 
                 if (!player.isCreative()) {
                     if (stack.isDamageableItem()) {
@@ -78,7 +79,7 @@ public final class SharedPortalIgnitionHandler {
 
     private static boolean isIgnitionSource(ItemStack stack, String ignitionSource) {
         if (ignitionSource == null || ignitionSource.isEmpty()) return false;
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return itemId.toString().equals(ignitionSource);
     }
 }

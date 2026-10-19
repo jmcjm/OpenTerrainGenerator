@@ -9,7 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.Difficulty;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -80,7 +80,7 @@ public class TempServerManager {
      * Start a temporary IntegratedServer with the given OTG preset.
      * MUST be called on the render thread (it drives MC's createFreshLevel).
      *
-     * @param presetId  ResourceLocation of the OTG WorldPreset (e.g. "otg:default")
+     * @param presetId  Identifier of the OTG WorldPreset (e.g. "otg:default")
      *                  or null for vanilla normal
      * @param seed      world seed
      * @param statusCallback  status updates for UI
@@ -111,7 +111,7 @@ public class TempServerManager {
         // Resolve which WorldPreset to use
         ResourceKey<WorldPreset> presetKey;
         if (presetId != null && !presetId.isEmpty()) {
-            ResourceLocation loc = ResourceLocation.tryParse(presetId);
+            Identifier loc = Identifier.tryParse(presetId);
             if (loc != null) {
                 presetKey = ResourceKey.create(Registries.WORLD_PRESET, loc);
             } else {
@@ -132,8 +132,8 @@ public class TempServerManager {
             levelSettings,
             worldOptions,
             registryAccess -> registryAccess
-                .registryOrThrow(Registries.WORLD_PRESET)
-                .getHolderOrThrow(presetKey)
+                .lookupOrThrow(Registries.WORLD_PRESET)
+                .getOrThrow(presetKey)
                 .value()
                 .createWorldDimensions(),
             null // lastScreen — null means back to title on failure

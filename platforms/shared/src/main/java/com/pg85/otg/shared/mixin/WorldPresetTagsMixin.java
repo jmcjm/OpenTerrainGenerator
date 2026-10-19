@@ -12,7 +12,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.WorldPresetTags;
@@ -36,7 +36,7 @@ public class WorldPresetTagsMixin {
         ReloadableServerResources self = (ReloadableServerResources) (Object) this;
         RegistryAccess registryAccess = self.fullRegistries().get();
         OTGLog.info("Adding OTG presets to the world preset tags");
-        var presets = registryAccess.registryOrThrow(Registries.WORLD_PRESET);
+        var presets = registryAccess.lookupOrThrow(Registries.WORLD_PRESET);
         var tags = presets.getTags();
         HashMap<TagKey<WorldPreset>, List<Holder<WorldPreset>>> collected = tags.collect(
                 HashMap::new,
@@ -69,7 +69,7 @@ public class WorldPresetTagsMixin {
 
         if (structureConfigs.isEmpty() && tagConfigs.isEmpty()) return;
 
-        var biomeRegistry = registryAccess.registryOrThrow(Registries.BIOME);
+        var biomeRegistry = registryAccess.lookupOrThrow(Registries.BIOME);
 
         var existingTags = biomeRegistry.getTags();
         HashMap<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap = existingTags.collect(
@@ -84,7 +84,7 @@ public class WorldPresetTagsMixin {
             if (holder == null) continue;
 
             for (String tagPath : StructureTagMapper.getStructureTags(entry.getValue())) {
-                TagKey<Biome> tagKey = TagKey.create(Registries.BIOME, ResourceLocation.parse(tagPath));
+                TagKey<Biome> tagKey = TagKey.create(Registries.BIOME, Identifier.parse(tagPath));
                 addToTag(biomeTagMap, tagKey, holder);
                 structureTagCount++;
             }
@@ -107,9 +107,9 @@ public class WorldPresetTagsMixin {
     }
 
     private static Holder.Reference<Biome> biomeHolder(Registry<Biome> biomeRegistry, ResourceKey<Biome> biomeKey) {
-        Optional<Holder.Reference<Biome>> holderOpt = biomeRegistry.getHolder(biomeKey);
+        Optional<Holder.Reference<Biome>> holderOpt = biomeRegistry.get(biomeKey);
         if (holderOpt.isEmpty()) {
-            OTGLog.warn("Could not find holder for biome {} when injecting tags", biomeKey.location());
+            OTGLog.warn("Could not find holder for biome {} when injecting tags", biomeKey.identifier());
             return null;
         }
         return holderOpt.get();
@@ -123,7 +123,7 @@ public class WorldPresetTagsMixin {
         }
     }
 
-    private static <T> Optional<Holder.Reference<T>> getAsReference(Registry<T> registry, ResourceLocation key) {
+    private static <T> Optional<Holder.Reference<T>> getAsReference(Registry<T> registry, Identifier key) {
         return registry.getOptional(key)
                 .flatMap(registry::getResourceKey)
                 .flatMap(registry::getHolder);

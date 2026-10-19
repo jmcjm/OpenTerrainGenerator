@@ -10,14 +10,14 @@ import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.LocalMaterialTag;
 import com.pg85.otg.util.minecraft.BlockNames;
-import net.minecraft.ResourceLocationException;
+import net.minecraft.IdentifierException;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -28,7 +28,7 @@ import java.util.Optional;
 public class SharedMaterialReader implements IMaterialReader {
     private final LRUCache<String, LocalMaterialData> cachedMaterials = new LRUCache<>(4096);
     private final LRUCache<String, LocalMaterialTag> cachedTags = new LRUCache<>(4096);
-    private static final HolderLookup.Provider vanillaRegistries = VanillaRegistries.createLookup();
+    private static final HolderLookup.Provider vanillaRegistries = VanillaRegistries.createWorldLookup();
 
     @Override
     public LocalMaterialData readMaterial(String material) throws InvalidConfigException
@@ -190,7 +190,7 @@ public class SharedMaterialReader implements IMaterialReader {
         {
             // This returns AIR if block is not found ><.
             // TODO: Is this still the case? -auth
-            Optional<Holder.Reference<Block>> result = blockLookup.get(ResourceKey.create(Registries.BLOCK, ResourceLocation.parse(blockNameCorrected)));
+            Optional<Holder.Reference<Block>> result = blockLookup.get(ResourceKey.create(Registries.BLOCK, Identifier.parse(blockNameCorrected)));
             block = result.map(Holder.Reference::value).orElse(null);
 
             if(block != null && (block != Blocks.AIR || blockNameCorrected.toLowerCase().endsWith("air")))
@@ -202,7 +202,7 @@ public class SharedMaterialReader implements IMaterialReader {
                 }
                 return SharedMaterialData.ofBlock(block, input);
             }
-        } catch(ResourceLocationException ignored) { /* Invalid resource location, trying legacy fallback */ }
+        } catch(IdentifierException ignored) { /* Invalid resource location, trying legacy fallback */ }
 
         // Try legacy name again, without data.
         blockState = SharedLegacyMaterials.fromLegacyBlockName(blockNameCorrected.replace("minecraft:", ""));

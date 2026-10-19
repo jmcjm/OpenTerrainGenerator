@@ -18,7 +18,7 @@ public class SharedChunkBuffer extends ChunkBuffer {
 
     @Override
     public ChunkCoordinate getChunkCoordinate() {
-        return ChunkCoordinate.fromChunkCoords(chunkAccess.getPos().x, chunkAccess.getPos().z);
+        return ChunkCoordinate.fromChunkCoords(chunkAccess.getPos().x(), chunkAccess.getPos().z());
     }
 
     @Override

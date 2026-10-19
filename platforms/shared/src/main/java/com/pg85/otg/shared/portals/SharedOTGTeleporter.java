@@ -25,10 +25,10 @@ public class SharedOTGTeleporter {
 
             if (entity instanceof ServerPlayer player) {
                 player.teleportTo(destination, teleportPos.x, teleportPos.y, teleportPos.z,
-                        player.getYRot(), player.getXRot());
+                        Set.of(), player.getYRot(), player.getXRot(), true);
             } else {
                 entity.teleportTo(destination, teleportPos.x, teleportPos.y, teleportPos.z,
-                        Set.of(), entity.getYRot(), entity.getXRot());
+                        Set.of(), entity.getYRot(), entity.getXRot(), false);
             }
         }
     }
@@ -105,7 +105,7 @@ public class SharedOTGTeleporter {
                     int x = searchPos.getX() + dx;
                     int z = searchPos.getZ() + dz;
 
-                    for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+                    for (int y = level.getMinY(); y <= level.getMaxY(); y++) {
                         mutable.set(x, y, z);
                         if (level.getBlockState(mutable).getBlock() == targetBlock) {
                             while (level.getBlockState(mutable.below()).getBlock() == targetBlock) {

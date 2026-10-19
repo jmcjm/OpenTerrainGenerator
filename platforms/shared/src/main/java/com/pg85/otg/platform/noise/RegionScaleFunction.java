@@ -3,7 +3,7 @@ package com.pg85.otg.platform.noise;
 import com.pg85.otg.gen.OTGChunkGenerator;
 import com.pg85.otg.interfaces.IUndergroundBiomeMap;
 import net.minecraft.util.KeyDispatchDataCodec;
-import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 
 /**
  * Runtime-only density function: returns {@code presetScale * regionMultiplier} for one cave

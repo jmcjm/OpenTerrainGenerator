@@ -31,7 +31,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -237,11 +237,11 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
 
             if (!includeTags.isEmpty()) {
                 for (ResourceKey<Biome> biomeKey : biomeRegistry.registryKeySet()) {
-                    if (blackListedBiomes.contains(biomeKey.location().toString())) {
+                    if (blackListedBiomes.contains(biomeKey.identifier().toString())) {
                         continue;
                     }
 
-                    String namespace = biomeKey.location().getNamespace();
+                    String namespace = biomeKey.identifier().getNamespace();
                     if (!includeMods.isEmpty() && !includeMods.contains(namespace)) {
                         continue;
                     }
@@ -277,8 +277,8 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
                     }
 
                     IBiomeResourceLocation location = new MCBiomeResourceLocation(
-                        biomeKey.location().getNamespace(),
-                        biomeKey.location().getPath(),
+                        biomeKey.identifier().getNamespace(),
+                        biomeKey.identifier().getPath(),
                         presetFolderName
                     );
 
@@ -288,7 +288,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
                         biomeConfigsByName.put(biomeTemplate.getIdentitySettings().getBiomeName(), biomeTemplate);
 
                         OTGLog.info(LogCategory.BIOME_REGISTRY,
-                            "Template biome {} matched: {}", templateBiome.getName(), biomeKey.location());
+                            "Template biome {} matched: {}", templateBiome.getName(), biomeKey.identifier());
                     }
                 }
             }
@@ -303,7 +303,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
         Map<String, BiomeSettings> biomeConfigsByName,
         Registry<Biome> biomeRegistry
     ) {
-        ResourceLocation location = ResourceLocation.parse(biomeId);
+        Identifier location = Identifier.parse(biomeId);
         ResourceKey<Biome> biomeKey = ResourceKey.create(Registries.BIOME, location);
 
         if (biomeRegistry.containsKey(biomeKey)) {

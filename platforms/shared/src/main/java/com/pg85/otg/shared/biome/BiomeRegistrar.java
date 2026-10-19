@@ -17,7 +17,7 @@ import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 
 import java.util.*;
@@ -63,7 +63,7 @@ public final class BiomeRegistrar {
             BiomeSettings biomeSettings = entry.settings();
             int otgBiomeId = entry.otgBiomeId();
 
-            ResourceLocation resourceLocation = ResourceLocation.parse(iBiomeResourceLocation.toResourceLocationString());
+            Identifier resourceLocation = Identifier.parse(iBiomeResourceLocation.toResourceLocationString());
             ResourceKey<Biome> resourceKey;
             Biome biome;
             Holder.Reference<Biome> ref;
@@ -82,7 +82,7 @@ public final class BiomeRegistrar {
                         "Could not find resource key for biome {} for biomeconfig {}", resourceLocation, biomeSettings.getIdentitySettings().getBiomeName());
                     continue;
                 }
-                ref = biomeRegistry.getHolder(resourceKey).orElseThrow();
+                ref = biomeRegistry.get(resourceKey).orElseThrow();
             } else {
                 if (!(iBiomeResourceLocation instanceof OTGBiomeResourceLocation)) {
                     OTGLog.error(LogCategory.BIOME_REGISTRY,

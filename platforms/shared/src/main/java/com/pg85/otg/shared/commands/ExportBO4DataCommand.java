@@ -46,7 +46,7 @@ public class ExportBO4DataCommand {
     public static void register(LiteralArgumentBuilder<CommandSourceStack> otgCommand) {
         otgCommand.then(
             Commands.literal("exportbo4data")
-                .requires(source -> source.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .executes(ctx -> execute(ctx.getSource()))
         );
     }

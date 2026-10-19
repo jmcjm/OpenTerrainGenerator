@@ -4,7 +4,7 @@ import com.pg85.otg.config.settings.biome.BiomeTagSettings;
 import com.pg85.otg.constants.settings.BiomeType;
 import com.pg85.otg.util.minecraft.WoodType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
@@ -133,6 +133,6 @@ public final class BiomeTagResolver {
 
     private static void convPath(Set<TagKey<Biome>> out, String path) {
         out.add(TagKey.create(Registries.BIOME,
-                ResourceLocation.fromNamespaceAndPath(CONVENTION_NAMESPACE, path)));
+                Identifier.fromNamespaceAndPath(CONVENTION_NAMESPACE, path)));
     }
 }

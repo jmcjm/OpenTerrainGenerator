@@ -12,7 +12,7 @@ import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
@@ -83,7 +83,7 @@ public class WorldPresetRegistrar {
             WorldPreset preset = new WorldPreset(levelStems);
             ResourceKey<WorldPreset> key = ResourceKey.create(
                 Registries.WORLD_PRESET,
-                ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, normalizedId));
+                Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, normalizedId));
 
             if (worldPresets.containsKey(key)) {
                 OTGLog.warn("WorldPreset '{}' (otg:{}) collides with an already-registered world preset; skipping", config.DisplayName, normalizedId);
@@ -188,7 +188,7 @@ public class WorldPresetRegistrar {
                 }
                 ResourceKey<LevelStem> key = ResourceKey.create(
                     Registries.LEVEL_STEM,
-                    ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, normalizedName));
+                    Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, normalizedName));
 
                 LevelStem stem;
                 if (dim.isNonOTG()) {
@@ -231,7 +231,7 @@ public class WorldPresetRegistrar {
         // Dimension type: always respect the preset's own config, regardless of which slot it's in
         ResourceKey<DimensionType> dimTypeKey = switch (preset.getConfig().getDimensionSettings().getDimensionType()) {
             case OTG -> ResourceKey.create(Registries.DIMENSION_TYPE,
-                ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName()));
+                Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName()));
             case OVERWORLD -> BuiltinDimensionTypes.OVERWORLD;
             case NETHER -> BuiltinDimensionTypes.NETHER;
             case END -> BuiltinDimensionTypes.END;
@@ -239,17 +239,17 @@ public class WorldPresetRegistrar {
 
         Optional<Holder.Reference<DimensionType>> dimType = dimensionTypes.get(dimTypeKey);
         if (dimType.isEmpty()) {
-            OTGLog.error("DimensionType {} not found for preset {}", dimTypeKey.location(), presetFolderName);
+            OTGLog.error("DimensionType {} not found for preset {}", dimTypeKey.identifier(), presetFolderName);
             return null;
         }
 
         // Noise key: always use otg:<name> — registerNoiseGenSettings() registers ALL OTG presets there
         ResourceKey<NoiseGeneratorSettings> noiseKey = ResourceKey.create(Registries.NOISE_SETTINGS,
-            ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName()));
+            Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName()));
 
         Optional<Holder.Reference<NoiseGeneratorSettings>> noiseRef = noiseSettings.get(noiseKey);
         if (noiseRef.isEmpty()) {
-            OTGLog.error("NoiseGeneratorSettings {} not found for preset {}", noiseKey.location(), presetFolderName);
+            OTGLog.error("NoiseGeneratorSettings {} not found for preset {}", noiseKey.identifier(), presetFolderName);
             return null;
         }
 
@@ -303,7 +303,7 @@ public class WorldPresetRegistrar {
             List<RegistryDataLoader.Loader<?>> loaders
     ) {
         String type = worldType.trim().toLowerCase(Locale.ROOT);
-        ResourceLocation loc = type.contains(":") ? ResourceLocation.tryParse(type) : ResourceLocation.withDefaultNamespace(type);
+        Identifier loc = type.contains(":") ? Identifier.tryParse(type) : Identifier.withDefaultNamespace(type);
         if (loc == null) {
             OTGLog.warn("Invalid NonOTGWorldType: '{}'", worldType);
             return null;
@@ -317,7 +317,7 @@ public class WorldPresetRegistrar {
             return null;
         }
 
-        Optional<Holder.Reference<WorldPreset>> holder = presetRegistry.getHolder(presetKey);
+        Optional<Holder.Reference<WorldPreset>> holder = presetRegistry.get(presetKey);
         if (holder.isEmpty()) {
             return null;
         }
@@ -367,13 +367,13 @@ public class WorldPresetRegistrar {
             chunkGenerator = new NoiseBasedChunkGenerator(
                 TheEndBiomeSource.create(biomeRegistry.asLookup()), noise);
         } else {
-            OTGLog.error("Cannot create vanilla LevelStem for unknown dimension {}", stemKey.location());
+            OTGLog.error("Cannot create vanilla LevelStem for unknown dimension {}", stemKey.identifier());
             return null;
         }
 
         Optional<Holder.Reference<DimensionType>> dimType = dimensionTypes.get(dimTypeKey);
         if (dimType.isEmpty()) {
-            OTGLog.error("DimensionType {} not found", dimTypeKey.location());
+            OTGLog.error("DimensionType {} not found", dimTypeKey.identifier());
             return null;
         }
 

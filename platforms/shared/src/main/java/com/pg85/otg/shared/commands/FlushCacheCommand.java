@@ -10,7 +10,7 @@ public class FlushCacheCommand {
     public static void register(LiteralArgumentBuilder<CommandSourceStack> otgCommand) {
         otgCommand.then(
             Commands.literal("flushcache")
-                .requires(source -> source.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .executes(ctx -> {
                     OTG.getEngine().getCustomObjectManager().reloadCustomObjectFiles();
                     ctx.getSource().sendSuccess(

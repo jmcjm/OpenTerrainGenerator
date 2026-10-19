@@ -47,7 +47,7 @@ import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -210,7 +210,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             if (this.serverLevel == null) {
                 this.serverLevel = serverLevel;
                 if (this.biomeRegistry == null) {
-                    this.biomeRegistry = serverLevel.registryAccess().registryOrThrow(Registries.BIOME);
+                    this.biomeRegistry = serverLevel.registryAccess().lookupOrThrow(Registries.BIOME);
                 }
                 // Underground biome resolution only needs an approximate surface height for
                 // its 16-block depth fade. The shadow-chunk estimator generated a FULL chunk
@@ -237,7 +237,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         SharedWorldGenRegion worldGenRegion = createWorldGenRegion(
                 this.preset.getFolderName(), worldGenLevel, chunkAccess);
         IBiome biome = this.internalGenerator.getCachedBiomeProvider().getNoiseBiome(
-                (chunkAccess.getPos().x << 2) + 2, (chunkAccess.getPos().z << 2) + 2);
+                (chunkAccess.getPos().x() << 2) + 2, (chunkAccess.getPos().z() << 2) + 2);
 
         Path worldSaveFolder = worldGenLevel.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).getParent();
 
@@ -294,8 +294,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     // --- Structure generation ---
 
     private static ChunkCoordinate getChunkCoordinate(WorldGenLevel worldGenLevel, ChunkAccess chunkAccess) {
-        int worldX = chunkAccess.getPos().x * Constants.CHUNK_SIZE;
-        int worldZ = chunkAccess.getPos().z * Constants.CHUNK_SIZE;
+        int worldX = chunkAccess.getPos().x() * Constants.CHUNK_SIZE;
+        int worldZ = chunkAccess.getPos().z() * Constants.CHUNK_SIZE;
 
         WorldgenRandom worldgenRandom = new WorldgenRandom(worldGenLevel.getRandom());
         worldgenRandom.setDecorationSeed(worldGenLevel.getSeed(), worldX, worldZ);
@@ -379,8 +379,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         CarvingContext carvingContext = new CarvingContext(this.horribleDelegateForCarvers, worldGenRegion.registryAccess(), chunkAccess.getHeightAccessorForGeneration(), noiseChunk, randomState, this.settings.value().surfaceRule());
         for (int j2 = -8; j2 <= 8; ++j2) {
             for (int k2 = -8; k2 <= 8; ++k2) {
-                ChunkPos chunkPos2 = new ChunkPos(chunkPos.x + j2, chunkPos.z + k2);
-                ChunkAccess chunkAccess22 = worldGenRegion.getChunk(chunkPos2.x, chunkPos2.z);
+                ChunkPos chunkPos2 = new ChunkPos(chunkPos.x() + j2, chunkPos.z() + k2);
+                ChunkAccess chunkAccess22 = worldGenRegion.getChunk(chunkPos2.x(), chunkPos2.z());
                 BiomeGenerationSettings biomeGenerationSettings = chunkAccess22.carverBiome(() -> this.getBiomeGenerationSettings(this.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(chunkPos2.getMinBlockX()), 0, QuartPos.fromBlock(chunkPos2.getMinBlockZ()), randomState.sampler())));
                 Iterable<Holder<ConfiguredWorldCarver<?>>> iterable = biomeGenerationSettings.getCarvers(carving);
                 int m = 0;
@@ -390,7 +390,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     ) && carver.isBound())
                     {
                         ConfiguredWorldCarver<?> configuredWorldCarver = carver.value();
-                        worldgenRandom.setLargeFeatureSeed(seed + (long) m, chunkPos2.x, chunkPos2.z);
+                        worldgenRandom.setLargeFeatureSeed(seed + (long) m, chunkPos2.x(), chunkPos2.z());
                         if (configuredWorldCarver.isStartChunk(worldgenRandom)) {
                             configuredWorldCarver.carve(carvingContext, chunkAccess, biomeManager2::getBiome, worldgenRandom, aquifer, chunkPos2, carvingMask);
                         }
@@ -425,8 +425,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
         for (int j2 = -8; j2 <= 8; ++j2) {
             for (int k2 = -8; k2 <= 8; ++k2) {
-                ChunkPos chunkPos2 = new ChunkPos(chunkPos.x + j2, chunkPos.z + k2);
-                ChunkAccess neighborChunk = worldGenRegion.getChunk(chunkPos2.x, chunkPos2.z);
+                ChunkPos chunkPos2 = new ChunkPos(chunkPos.x() + j2, chunkPos.z() + k2);
+                ChunkAccess neighborChunk = worldGenRegion.getChunk(chunkPos2.x(), chunkPos2.z());
                 BiomeGenerationSettings biomeGenerationSettings = neighborChunk.carverBiome(() ->
                         this.getBiomeGenerationSettings(this.getBiomeSource().getNoiseBiome(
                                 QuartPos.fromBlock(chunkPos2.getMinBlockX()), 0,
@@ -443,7 +443,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                         continue;
                     }
                     ConfiguredWorldCarver<?> configuredWorldCarver = carver.value();
-                    worldgenRandom.setLargeFeatureSeed(seed + (long) m, chunkPos2.x, chunkPos2.z);
+                    worldgenRandom.setLargeFeatureSeed(seed + (long) m, chunkPos2.x(), chunkPos2.z());
                     if (configuredWorldCarver.isStartChunk(worldgenRandom)) {
                         if (carvingContext == null) {
                             noiseChunk = chunkAccess.getOrCreateNoiseChunk(chunkAccess2 ->
@@ -468,12 +468,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             "minecraft:canyon", "minecraft:underwater_canyon");
 
     private static boolean isDefaultCaveOrRavine(Holder<ConfiguredWorldCarver<?>> carver) {
-        String key = carver.unwrapKey().map(k -> k.location().toString()).orElse("");
+        String key = carver.unwrapKey().map(k -> k.identifier().toString()).orElse("");
         return DEFAULT_CAVES_AND_RAVINES.contains(key);
     }
 
     private void handleOTGCarvers(long seed, ChunkAccess chunkAccess, GenerationStep.Carving carving) {
-        IBiome biome = this.internalGenerator.getCachedBiomeProvider().getNoiseBiome(chunkAccess.getPos().x << 2, chunkAccess.getPos().z << 2);
+        IBiome biome = this.internalGenerator.getCachedBiomeProvider().getNoiseBiome(chunkAccess.getPos().x() << 2, chunkAccess.getPos().z() << 2);
         BiomeGenerationSettings biomegenerationsettings = getBiomeGenerationSettings(biome);
         Iterable<Holder<ConfiguredWorldCarver<?>>> iterable = biomegenerationsettings.getCarvers(carving);
 
@@ -549,7 +549,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     ) {
         long t0 = System.nanoTime();
         ChunkCoordinate chunkCoord = ChunkCoordinate.fromChunkCoords(
-                chunkAccess.getPos().x, chunkAccess.getPos().z);
+                chunkAccess.getPos().x(), chunkAccess.getPos().z());
 
         ObjectList<JigsawStructureData> structures = new ObjectArrayList<>(10);
         ChunkPos pos = chunkAccess.getPos();
@@ -616,15 +616,15 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
         BlockState air = Blocks.AIR.defaultBlockState();
-        BlockState debugCheese = Blocks.YELLOW_STAINED_GLASS.defaultBlockState();
-        BlockState debugSpaghetti = Blocks.RED_STAINED_GLASS.defaultBlockState();
-        BlockState debugNoodle = Blocks.BLUE_STAINED_GLASS.defaultBlockState();
+        BlockState debugCheese = Blocks.STAINED_GLASS.yellow().defaultBlockState();
+        BlockState debugSpaghetti = Blocks.STAINED_GLASS.red().defaultBlockState();
+        BlockState debugNoodle = Blocks.STAINED_GLASS.blue().defaultBlockState();
         boolean debugCaveTypes = this.preset.getConfig().getNoiseCaveSettings().isDebugCaveTypes();
 
         OTGNoiseRouterData.CaveDensityComponents components = this.caveComponents;
 
         int carved = 0, skippedSolid = 0;
-        boolean firstChunk = targetChunk.getPos().x == 0 && targetChunk.getPos().z == 0;
+        boolean firstChunk = targetChunk.getPos().x() == 0 && targetChunk.getPos().z() == 0;
 
         int minX = targetChunk.getPos().getMinBlockX();
         int minZ = targetChunk.getPos().getMinBlockZ();

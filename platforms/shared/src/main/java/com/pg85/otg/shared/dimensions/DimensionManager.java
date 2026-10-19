@@ -16,15 +16,15 @@ import com.pg85.otg.shared.gamerules.GameRuleManager;
 import com.pg85.otg.util.DimensionNameUtils;
 import com.pg85.otg.util.OTGLog;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -300,8 +300,8 @@ public class DimensionManager {
         // Custom OTG dimensions actually present in this world (otg:* level keys).
         Set<String> presentCustomDims = new HashSet<>();
         for (ResourceKey<Level> levelKey : server.levelKeys()) {
-            if (Constants.MOD_ID_SHORT.equals(levelKey.location().getNamespace())) {
-                presentCustomDims.add(levelKey.location().getPath());
+            if (Constants.MOD_ID_SHORT.equals(levelKey.identifier().getNamespace())) {
+                presentCustomDims.add(levelKey.identifier().getPath());
             }
         }
 
@@ -446,7 +446,7 @@ public class DimensionManager {
         }
     }
 
-    private @Nullable WorldPresetConfig.GameRules loadDimensionConfigGameRules(String presetName) {
+    private WorldPresetConfig.@Nullable GameRules loadDimensionConfigGameRules(String presetName) {
         // This stub exists for the legacy flow (applyOverworldGameRulesIfOTG) where worlds
         // are NOT created from a WorldPreset YAML. The old fromDisk() lookup was always broken
         // (searched by preset name but YAMLs are world-level configs, not per-preset).
@@ -462,7 +462,7 @@ public class DimensionManager {
         }
         return ResourceKey.create(
                 net.minecraft.core.registries.Registries.DIMENSION,
-                ResourceLocation.fromNamespaceAndPath(
+                Identifier.fromNamespaceAndPath(
                         dimKeyStr.substring(0, colonIdx),
                         dimKeyStr.substring(colonIdx + 1)));
     }

@@ -23,6 +23,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
 public class DimensionCommands {
 
@@ -51,12 +52,12 @@ public class DimensionCommands {
         otgCommand
             .then(Commands.literal("dimension")
                 .then(Commands.literal("create")
-                    .requires(source -> source.hasPermission(2))
+                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                     .then(Commands.argument("preset", StringArgumentType.string())
                         .suggests(PRESET_SUGGESTIONS)
                         .executes(DimensionCommands::createDimension)))
                 .then(Commands.literal("delete")
-                    .requires(source -> source.hasPermission(2))
+                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                     .then(Commands.argument("dimension", StringArgumentType.string())
                         .suggests(DIMENSION_SUGGESTIONS)
                         .executes(ctx -> deleteDimension(ctx, false, false))
@@ -200,10 +201,10 @@ public class DimensionCommands {
         // Check for vanilla dimensions first
         ResourceKey<Level> vanillaKey = getVanillaDimensionKey(dimensionName);
         if (vanillaKey != null) {
-            ServerLevel targetLevel = player.getServer().getLevel(vanillaKey);
+            ServerLevel targetLevel = player.level().getServer().getLevel(vanillaKey);
             if (targetLevel != null) {
-                var spawn = targetLevel.getSharedSpawnPos();
-                player.teleportTo(targetLevel, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, player.getYRot(), player.getXRot());
+                var spawn = targetLevel.getRespawnData().pos();
+                player.teleportTo(targetLevel, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot(), true);
                 ctx.getSource().sendSuccess(() -> Component.literal(
                         "Teleported to " + dimensionName
                 ), false);
@@ -222,10 +223,10 @@ public class DimensionCommands {
         if (infoOpt.isEmpty()) {
             // Try to find it as a generic dimension key (for dimensions not in storage)
             ResourceKey<Level> dimKey = DimensionKeys.otg(dimensionName);
-            ServerLevel targetLevel = player.getServer().getLevel(dimKey);
+            ServerLevel targetLevel = player.level().getServer().getLevel(dimKey);
             if (targetLevel != null) {
                 var spawn = PlatformDimensionHelper.findSafeSpawn(targetLevel);
-                player.teleportTo(targetLevel, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, player.getYRot(), player.getXRot());
+                player.teleportTo(targetLevel, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot(), true);
                 ctx.getSource().sendSuccess(() -> Component.literal(
                         "Teleported to otg:" + dimensionName
                 ), false);

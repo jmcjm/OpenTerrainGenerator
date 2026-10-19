@@ -5,9 +5,9 @@ import com.pg85.otg.constants.Constants;
 import com.pg85.otg.interfaces.IUndergroundBiomeMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.levelgen.DensityFunction;
-import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.Noises;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
@@ -29,18 +29,18 @@ public class OTGNoiseRouterData {
             DensityFunction combined
     ) {}
 
-    private static ResourceLocation rl(String path) {
-        return ResourceLocation.withDefaultNamespace(path);
+    private static Identifier rl(String path) {
+        return Identifier.withDefaultNamespace(path);
     }
 
-    private static ResourceLocation noiseRl(String presetName, String path) {
-        return ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetName + "/" + path);
+    private static Identifier noiseRl(String presetName, String path) {
+        return Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetName + "/" + path);
     }
 
     private static Holder<NormalNoise.NoiseParameters> noiseHolder(HolderGetter<NormalNoise.NoiseParameters> noise, String presetName, String path) {
         if (presetName == null) {
             // Use vanilla minecraft: namespace keys (for caveDensityForCarving with randomState.noises)
-            return noise.getOrThrow(ResourceKeyUtil.noise(ResourceLocation.withDefaultNamespace(path)));
+            return noise.getOrThrow(ResourceKeyUtil.noise(Identifier.withDefaultNamespace(path)));
         }
         return noise.getOrThrow(ResourceKeyUtil.noise(noiseRl(presetName, path)));
     }
@@ -428,7 +428,7 @@ public class OTGNoiseRouterData {
                 : scaleDF(df, presetScale);
     }
 
-    private static DensityFunction get(HolderGetter<DensityFunction> df, ResourceLocation id) {
+    private static DensityFunction get(HolderGetter<DensityFunction> df, Identifier id) {
         Holder<DensityFunction> holder = df.getOrThrow(ResourceKeyUtil.df(id));
         return new DensityFunctions.HolderHolder(holder);
     }

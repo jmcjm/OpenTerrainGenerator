@@ -51,7 +51,8 @@ public class SharedNBTHelper extends LocalNBTHelper {
             return null;
         }
 
-        NamedBinaryTag.Type listType = NamedBinaryTag.Type.values()[nmsListTag.getElementType()];
+        // 26.3 lists may mix element types; the first element decides, as homogeneous lists are the norm
+        NamedBinaryTag.Type listType = NamedBinaryTag.Type.values()[nmsListTag.get(0).getId()];
         NamedBinaryTag listTag = new NamedBinaryTag(name, listType);
 
         // Add all child tags
@@ -100,7 +101,7 @@ public class SharedNBTHelper extends LocalNBTHelper {
         NamedBinaryTag compoundTag = new NamedBinaryTag(NamedBinaryTag.Type.TAG_Compound, name,
                 new NamedBinaryTag[]{new NamedBinaryTag(NamedBinaryTag.Type.TAG_End, null, null)});
 
-        Set<String> keys = nmsCompoundTag.getAllKeys();
+        Set<String> keys = nmsCompoundTag.keySet();
 
         // Add all child tags to the compound tag
         for (String key : keys)
@@ -160,14 +161,14 @@ public class SharedNBTHelper extends LocalNBTHelper {
         NamedBinaryTag.Type type = NamedBinaryTag.Type.values()[inbt.getId()];
         // Cannot read this from a tag
         return switch (type) {
-            case TAG_Byte -> ((ByteTag) inbt).getAsByte();
-            case TAG_Short -> ((ShortTag) inbt).getAsShort();
-            case TAG_Int -> ((IntTag) inbt).getAsInt();
-            case TAG_Long -> ((LongTag) inbt).getAsLong();
-            case TAG_Float -> ((FloatTag) inbt).getAsFloat();
-            case TAG_Double -> ((DoubleTag) inbt).getAsDouble();
+            case TAG_Byte -> ((ByteTag) inbt).value();
+            case TAG_Short -> ((ShortTag) inbt).value();
+            case TAG_Int -> ((IntTag) inbt).value();
+            case TAG_Long -> ((LongTag) inbt).value();
+            case TAG_Float -> ((FloatTag) inbt).value();
+            case TAG_Double -> ((DoubleTag) inbt).value();
             case TAG_Byte_Array -> ((ByteArrayTag) inbt).getAsByteArray();
-            case TAG_String -> inbt.getAsString();
+            case TAG_String -> ((StringTag) inbt).value();
             case TAG_Int_Array -> ((IntArrayTag) inbt).getAsIntArray();
             default -> throw new IllegalArgumentException(type + "doesn't have a simple value!");
         };

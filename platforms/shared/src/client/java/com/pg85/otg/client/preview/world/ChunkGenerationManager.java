@@ -44,7 +44,7 @@ public class ChunkGenerationManager {
         for (ChunkPos pos : positions) {
             if (cancelled.get()) break;
 
-            ChunkAccess chunk = chunkCache.getChunk(pos.x, pos.z, status, true);
+            ChunkAccess chunk = chunkCache.getChunk(pos.x(), pos.z(), status, true);
             if (chunk != null) {
                 previewWorld.addChunkFromAccess(chunk);
                 int done = completedChunks.incrementAndGet();

@@ -13,7 +13,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 
 import java.util.Collection;
@@ -80,7 +80,7 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
         else if (materialProperty == MaterialProperties.HORIZONTAL_DIRECTION)
         {
             // Extremely ugly hack for directions
-            DirectionProperty directionProperty = BlockStateProperties.HORIZONTAL_FACING;
+            EnumProperty<Direction> directionProperty = BlockStateProperties.HORIZONTAL_FACING;
             Direction direction = Direction.values()[((OTGDirection)value).ordinal()];
             return SharedMaterialData.ofBlockState(this.state.setValue(directionProperty, direction));
         } else {
@@ -93,7 +93,7 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
     public <T extends Comparable<T>> LocalMaterialData withProperty(String property, T value) {
         // Special case for OTGDirection because it's OTG specific, unlike Integer and Boolean
         if (value instanceof OTGDirection) {
-            DirectionProperty directionProperty = BlockStateProperties.HORIZONTAL_FACING;
+            EnumProperty<Direction> directionProperty = BlockStateProperties.HORIZONTAL_FACING;
             Direction direction = Direction.values()[((OTGDirection)value).ordinal()];
             return SharedMaterialData.ofBlockState(this.state.setValue(directionProperty, direction));
         }
@@ -137,7 +137,7 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
 
     @Override
     public boolean canSnowFallOn() {
-        return this.state != null && this.state.is(BlockTags.SNOW_LAYER_CAN_SURVIVE_ON);
+        return this.state != null && this.state.is(BlockTags.SUPPORT_OVERRIDE_SNOW_LAYER);
     }
 
     @Override

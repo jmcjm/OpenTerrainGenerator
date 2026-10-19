@@ -6,6 +6,7 @@ import com.pg85.otg.OTG;
 import com.pg85.otg.config.settings.preset.DimensionSettings;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
+import com.pg85.otg.shared.registry.OTGRegistryHelper;
 import com.pg85.otg.util.OTGLog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -13,18 +14,13 @@ import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.progress.ChunkProgressListener;
-import net.minecraft.tags.TagKey;
-import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -33,14 +29,13 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.WorldData;
 
-import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
@@ -78,18 +73,18 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
 
     @Override
     public void teleportToOverworldSpawn(ServerPlayer player) {
-        ServerLevel overworld = player.server.overworld();
-        BlockPos spawn = overworld.getSharedSpawnPos();
-        player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, player.getYRot(), player.getXRot());
+        ServerLevel overworld = player.level().getServer().overworld();
+        BlockPos spawn = overworld.getRespawnData().pos();
+        player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot(), true);
     }
 
     @Override
     public void teleportToDimension(ServerPlayer player, String dimensionName) {
         ResourceKey<Level> dimKey = DimensionKeys.otg(dimensionName);
-        ServerLevel level = player.server.getLevel(dimKey);
+        ServerLevel level = player.level().getServer().getLevel(dimKey);
         if (level != null) {
             BlockPos safeSpawn = PlatformDimensionHelper.findSafeSpawn(level);
-            player.teleportTo(level, safeSpawn.getX() + 0.5, safeSpawn.getY(), safeSpawn.getZ() + 0.5, player.getYRot(), player.getXRot());
+            player.teleportTo(level, safeSpawn.getX() + 0.5, safeSpawn.getY(), safeSpawn.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot(), true);
         } else {
             OTGLog.warn("Cannot teleport to dimension {} - not loaded (server restart may be required)", dimensionName);
         }
@@ -121,7 +116,7 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
         DimensionSettings dimSettings = preset.getConfig().getDimensionSettings();
 
         ResourceKey<Level> levelKey = DimensionKeys.otg(name);
-        ResourceLocation dimLocation = levelKey.location();
+        Identifier dimLocation = levelKey.identifier();
         ResourceKey<DimensionType> dimTypeKey = ResourceKey.create(Registries.DIMENSION_TYPE, dimLocation);
 
         if (server.getLevel(levelKey) != null) {
@@ -129,7 +124,7 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
             return;
         }
 
-        Registry<DimensionType> dimTypeRegistry = server.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE);
+        Registry<DimensionType> dimTypeRegistry = server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE);
         boolean wasFrozen = false;
         if (dimTypeRegistry instanceof MappedRegistry<DimensionType> mappedRegistry) {
             wasFrozen = isRegistryFrozen(mappedRegistry);
@@ -141,32 +136,25 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
         try {
             Holder<DimensionType> dimTypeHolder;
             if (dimTypeRegistry.containsKey(dimTypeKey)) {
-                dimTypeHolder = dimTypeRegistry.getHolderOrThrow(dimTypeKey);
-                OTGLog.info("Using existing dimension type: {}", dimTypeKey.location());
+                dimTypeHolder = dimTypeRegistry.getOrThrow(dimTypeKey);
+                OTGLog.info("Using existing dimension type: {}", dimTypeKey.identifier());
             } else {
                 DimensionType dimensionType = createDimensionType(dimSettings);
                 if (dimTypeRegistry instanceof MappedRegistry<DimensionType> mappedRegistry) {
                     mappedRegistry.register(dimTypeKey, dimensionType, RegistrationInfo.BUILT_IN);
-                    OTGLog.info("Registered new dimension type: {}", dimTypeKey.location());
+                    OTGLog.info("Registered new dimension type: {}", dimTypeKey.identifier());
                 }
-                dimTypeHolder = dimTypeRegistry.getHolderOrThrow(dimTypeKey);
+                dimTypeHolder = dimTypeRegistry.getOrThrow(dimTypeKey);
             }
 
-            Registry<Biome> biomeRegistry = server.registryAccess().registryOrThrow(Registries.BIOME);
-            Registry<NoiseGeneratorSettings> noiseRegistry = server.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS);
-            Holder<NoiseGeneratorSettings> noiseHolder = noiseRegistry.getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+            Registry<Biome> biomeRegistry = server.registryAccess().lookupOrThrow(Registries.BIOME);
+            Registry<NoiseGeneratorSettings> noiseRegistry = server.registryAccess().lookupOrThrow(Registries.NOISE_SETTINGS);
+            Holder<NoiseGeneratorSettings> noiseHolder = noiseRegistry.getOrThrow(NoiseGeneratorSettings.OVERWORLD);
 
             LevelStem levelStem = createOTGLevelStem(presetName, seed, dimTypeHolder, noiseHolder, biomeRegistry);
 
             WorldData worldData = server.getWorldData();
             DerivedLevelData derivedLevelData = new DerivedLevelData(worldData, worldData.overworldData());
-
-            ChunkProgressListener progressListener = new ChunkProgressListener() {
-                @Override public void updateSpawnPos(ChunkPos pos) {}
-                @Override public void onStatusChange(ChunkPos pos, @Nullable ChunkStatus status) {}
-                @Override public void start() {}
-                @Override public void stop() {}
-            };
 
             Executor executor = getExecutor(server);
             LevelStorageSource.LevelStorageAccess storageSource = getStorageSource(server);
@@ -178,12 +166,10 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
                     derivedLevelData,
                     levelKey,
                     levelStem,
-                    progressListener,
                     false,
                     BiomeManager.obfuscateSeed(seed),
                     ImmutableList.of(),
-                    false,
-                    null
+                    false
             );
 
             getLevels(server).put(levelKey, serverLevel);
@@ -198,31 +184,7 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
     }
 
     private DimensionType createDimensionType(DimensionSettings settings) {
-        return new DimensionType(
-                settings.getFixedTime(),
-                settings.isHasSkyLight(),
-                settings.isHasCeiling(),
-                settings.isUltraWarm(),
-                settings.isNatural(),
-                settings.getCoordinateScale(),
-                settings.isBedWorks(),
-                settings.isRespawnAnchorWorks(),
-                settings.getMinY(),
-                settings.getHeight(),
-                settings.getLogicalHeight(),
-                TagKey.create(Registries.BLOCK, ResourceLocation.parse(settings.getInfiniburn())),
-                ResourceLocation.parse(settings.getEffectsLocation().toLowerCase(Locale.ROOT)),
-                (float) settings.getAmbientLight(),
-                new DimensionType.MonsterSettings(
-                        settings.isPiglinSafe(),
-                        settings.isHasRaids(),
-                        UniformInt.of(
-                                settings.getMonsterSpawnLightVariationMin(),
-                                settings.getMonsterSpawnLightVariationMax()
-                        ),
-                        settings.getMonsterSpawnLightLimit()
-                )
-        );
+        return OTGRegistryHelper.getDimensionType(settings);
     }
 
     @Override

@@ -13,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -54,9 +55,9 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         if (!entity.isPassenger() && !entity.isVehicle() && entity.canUsePortal(false)) {
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 entity.setAsInsidePortal(this, pos);
                 return;
             }
@@ -254,7 +255,7 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
             }
 
             BlockPos bottomPos = pos;
-            while (bottomPos.getY() > level.getMinBuildHeight() && isEmpty(level.getBlockState(bottomPos.below()))) {
+            while (bottomPos.getY() > level.getMinY() && isEmpty(level.getBlockState(bottomPos.below()))) {
                 bottomPos = bottomPos.below();
             }
 

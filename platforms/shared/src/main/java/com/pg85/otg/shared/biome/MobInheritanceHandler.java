@@ -10,7 +10,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
@@ -102,7 +102,7 @@ public class MobInheritanceHandler {
     }
 
     private MobSettings getVanillaMobSettings(BiomeConfig biomeConfig, String parentName) {
-        Optional<Biome> optionalParent = biomeRegistry.getOptional(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(parentName.toLowerCase(Locale.ROOT))));
+        Optional<Biome> optionalParent = biomeRegistry.getOptional(ResourceKey.create(Registries.BIOME, Identifier.parse(parentName.toLowerCase(Locale.ROOT))));
         if (optionalParent.isPresent()) {
             MobSettings.MobSettingsBuilder builder = MobSettings.builder();
             Biome parent = optionalParent.get();

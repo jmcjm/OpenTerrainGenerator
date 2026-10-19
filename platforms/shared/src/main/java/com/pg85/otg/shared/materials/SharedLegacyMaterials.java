@@ -22,13 +22,13 @@ class SharedLegacyMaterials
         return switch (oldBlockName) {
 			/*
 			case "minecraft:silver_shulker_box":
-				return Blocks.LIGHT_GRAY_SHULKER_BOX.defaultBlockState();
+				return Blocks.DYED_SHULKER_BOX.lightGray().defaultBlockState();
 			case "minecraft:silver_glazed_terracotta":
-				return Blocks.LIGHT_GRAY_GLAZED_TERRACOTTA.defaultBlockState();
+				return Blocks.GLAZED_TERRACOTTA.lightGray().defaultBlockState();
 			*/
             case "stationary_water", "flowing_water" -> Blocks.WATER.defaultBlockState();
             case "stationary_lava", "flowing_lava" -> Blocks.LAVA.defaultBlockState();
-            case "stained_clay" -> Blocks.WHITE_TERRACOTTA.defaultBlockState();
+            case "stained_clay" -> Blocks.DYED_TERRACOTTA.white().defaultBlockState();
             case "hard_clay" -> Blocks.TERRACOTTA.defaultBlockState();
             case "step" -> Blocks.SMOOTH_STONE_SLAB.defaultBlockState();
             case "sugar_cane_block" -> Blocks.SUGAR_CANE.defaultBlockState();
@@ -73,10 +73,10 @@ class SharedLegacyMaterials
             case "quartz_ore" -> Blocks.NETHER_QUARTZ_ORE.defaultBlockState();
             case "yellow_flower" -> Blocks.DANDELION.defaultBlockState();
             case "web" -> Blocks.COBWEB.defaultBlockState();
-            case "wall_banner" -> Blocks.WHITE_WALL_BANNER.defaultBlockState();
+            case "wall_banner" -> Blocks.WALL_BANNER.white().defaultBlockState();
             case "redstone_lamp_on" -> Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true);
             case "redstone_lamp_off" -> Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, false);
-            case "wool" -> Blocks.WHITE_WOOL.defaultBlockState();
+            case "wool" -> Blocks.WOOL.white().defaultBlockState();
             case "wooden_button", "wood_button" -> Blocks.OAK_BUTTON.defaultBlockState();
             case "waterlily" -> Blocks.LILY_PAD.defaultBlockState();
             case "log", "wood" -> Blocks.OAK_LOG.defaultBlockState();
@@ -96,13 +96,13 @@ class SharedLegacyMaterials
             case "nether_fence" -> Blocks.NETHER_BRICK_FENCE.defaultBlockState();
             case "wood_step" -> Blocks.OAK_SLAB.defaultBlockState();
             case "thin_glass" -> Blocks.GLASS_PANE.defaultBlockState();
-            case "stained_glass_pane" -> Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState();
+            case "stained_glass_pane" -> Blocks.STAINED_GLASS_PANE.white().defaultBlockState();
             case "stone_plate" -> Blocks.STONE_PRESSURE_PLATE.defaultBlockState();
             case "wood_plate" -> Blocks.OAK_PRESSURE_PLATE.defaultBlockState();
             case "wood_double_step" -> Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
             case "brick" -> Blocks.BRICKS.defaultBlockState();
             case "iron_door_block" -> Blocks.IRON_DOOR.defaultBlockState();
-            case "carpet" -> Blocks.WHITE_CARPET.defaultBlockState();
+            case "carpet" -> Blocks.CARPET.white().defaultBlockState();
             case "carrot" -> Blocks.CARROTS.defaultBlockState();
             case "skull" -> Blocks.SKELETON_SKULL.defaultBlockState();
             case "nether_wart" -> Blocks.NETHER_WART.defaultBlockState();
@@ -155,62 +155,62 @@ class SharedLegacyMaterials
 				case "banner":
 				case "white_banner":
                     return switch (data) {
-                        default -> Blocks.BLACK_BANNER.defaultBlockState();
-                        case 1 -> Blocks.RED_BANNER.defaultBlockState();
-                        case 2 -> Blocks.GREEN_BANNER.defaultBlockState();
-                        case 3 -> Blocks.BROWN_BANNER.defaultBlockState();
-                        case 4 -> Blocks.BLUE_BANNER.defaultBlockState();
-                        case 5 -> Blocks.PURPLE_BANNER.defaultBlockState();
-                        case 6 -> Blocks.CYAN_BANNER.defaultBlockState();
-                        case 7 -> Blocks.LIGHT_GRAY_BANNER.defaultBlockState();
-                        case 8 -> Blocks.GRAY_BANNER.defaultBlockState();
-                        case 9 -> Blocks.PINK_BANNER.defaultBlockState();
-                        case 10 -> Blocks.LIME_BANNER.defaultBlockState();
-                        case 11 -> Blocks.YELLOW_BANNER.defaultBlockState();
-                        case 12 -> Blocks.LIGHT_BLUE_BANNER.defaultBlockState();
-                        case 13 -> Blocks.MAGENTA_BANNER.defaultBlockState();
-                        case 14 -> Blocks.ORANGE_BANNER.defaultBlockState();
-                        case 15 -> Blocks.WHITE_BANNER.defaultBlockState();
+                        default -> Blocks.BANNER.black().defaultBlockState();
+                        case 1 -> Blocks.BANNER.red().defaultBlockState();
+                        case 2 -> Blocks.BANNER.green().defaultBlockState();
+                        case 3 -> Blocks.BANNER.brown().defaultBlockState();
+                        case 4 -> Blocks.BANNER.blue().defaultBlockState();
+                        case 5 -> Blocks.BANNER.purple().defaultBlockState();
+                        case 6 -> Blocks.BANNER.cyan().defaultBlockState();
+                        case 7 -> Blocks.BANNER.lightGray().defaultBlockState();
+                        case 8 -> Blocks.BANNER.gray().defaultBlockState();
+                        case 9 -> Blocks.BANNER.pink().defaultBlockState();
+                        case 10 -> Blocks.BANNER.lime().defaultBlockState();
+                        case 11 -> Blocks.BANNER.yellow().defaultBlockState();
+                        case 12 -> Blocks.BANNER.lightBlue().defaultBlockState();
+                        case 13 -> Blocks.BANNER.magenta().defaultBlockState();
+                        case 14 -> Blocks.BANNER.orange().defaultBlockState();
+                        case 15 -> Blocks.BANNER.white().defaultBlockState();
                     };
 				case "bed":
 				case "white_bed":
                     return switch (data) {
-                        default -> Blocks.WHITE_BED.defaultBlockState();
-                        case 1 -> Blocks.ORANGE_BED.defaultBlockState();
-                        case 2 -> Blocks.MAGENTA_BED.defaultBlockState();
-                        case 3 -> Blocks.LIGHT_BLUE_BED.defaultBlockState();
-                        case 4 -> Blocks.YELLOW_BED.defaultBlockState();
-                        case 5 -> Blocks.LIME_BED.defaultBlockState();
-                        case 6 -> Blocks.PINK_BED.defaultBlockState();
-                        case 7 -> Blocks.GRAY_BED.defaultBlockState();
-                        case 8 -> Blocks.LIGHT_GRAY_BED.defaultBlockState();
-                        case 9 -> Blocks.CYAN_BED.defaultBlockState();
-                        case 10 -> Blocks.PURPLE_BED.defaultBlockState();
-                        case 11 -> Blocks.BLUE_BED.defaultBlockState();
-                        case 12 -> Blocks.BROWN_BED.defaultBlockState();
-                        case 13 -> Blocks.GREEN_BED.defaultBlockState();
-                        case 14 -> Blocks.RED_BED.defaultBlockState();
-                        case 15 -> Blocks.BLACK_BED.defaultBlockState();
+                        default -> Blocks.BED.white().defaultBlockState();
+                        case 1 -> Blocks.BED.orange().defaultBlockState();
+                        case 2 -> Blocks.BED.magenta().defaultBlockState();
+                        case 3 -> Blocks.BED.lightBlue().defaultBlockState();
+                        case 4 -> Blocks.BED.yellow().defaultBlockState();
+                        case 5 -> Blocks.BED.lime().defaultBlockState();
+                        case 6 -> Blocks.BED.pink().defaultBlockState();
+                        case 7 -> Blocks.BED.gray().defaultBlockState();
+                        case 8 -> Blocks.BED.lightGray().defaultBlockState();
+                        case 9 -> Blocks.BED.cyan().defaultBlockState();
+                        case 10 -> Blocks.BED.purple().defaultBlockState();
+                        case 11 -> Blocks.BED.blue().defaultBlockState();
+                        case 12 -> Blocks.BED.brown().defaultBlockState();
+                        case 13 -> Blocks.BED.green().defaultBlockState();
+                        case 14 -> Blocks.BED.red().defaultBlockState();
+                        case 15 -> Blocks.BED.black().defaultBlockState();
                     };
 				case "carpet":
 				case "white_carpet":
                     return switch (data) {
-                        default -> Blocks.WHITE_CARPET.defaultBlockState();
-                        case 1 -> Blocks.ORANGE_CARPET.defaultBlockState();
-                        case 2 -> Blocks.MAGENTA_CARPET.defaultBlockState();
-                        case 3 -> Blocks.LIGHT_BLUE_CARPET.defaultBlockState();
-                        case 4 -> Blocks.YELLOW_CARPET.defaultBlockState();
-                        case 5 -> Blocks.LIME_CARPET.defaultBlockState();
-                        case 6 -> Blocks.PINK_CARPET.defaultBlockState();
-                        case 7 -> Blocks.GRAY_CARPET.defaultBlockState();
-                        case 8 -> Blocks.LIGHT_GRAY_CARPET.defaultBlockState();
-                        case 9 -> Blocks.CYAN_CARPET.defaultBlockState();
-                        case 10 -> Blocks.PURPLE_CARPET.defaultBlockState();
-                        case 11 -> Blocks.BLUE_CARPET.defaultBlockState();
-                        case 12 -> Blocks.BROWN_CARPET.defaultBlockState();
-                        case 13 -> Blocks.GREEN_CARPET.defaultBlockState();
-                        case 14 -> Blocks.RED_CARPET.defaultBlockState();
-                        case 15 -> Blocks.BLACK_CARPET.defaultBlockState();
+                        default -> Blocks.CARPET.white().defaultBlockState();
+                        case 1 -> Blocks.CARPET.orange().defaultBlockState();
+                        case 2 -> Blocks.CARPET.magenta().defaultBlockState();
+                        case 3 -> Blocks.CARPET.lightBlue().defaultBlockState();
+                        case 4 -> Blocks.CARPET.yellow().defaultBlockState();
+                        case 5 -> Blocks.CARPET.lime().defaultBlockState();
+                        case 6 -> Blocks.CARPET.pink().defaultBlockState();
+                        case 7 -> Blocks.CARPET.gray().defaultBlockState();
+                        case 8 -> Blocks.CARPET.lightGray().defaultBlockState();
+                        case 9 -> Blocks.CARPET.cyan().defaultBlockState();
+                        case 10 -> Blocks.CARPET.purple().defaultBlockState();
+                        case 11 -> Blocks.CARPET.blue().defaultBlockState();
+                        case 12 -> Blocks.CARPET.brown().defaultBlockState();
+                        case 13 -> Blocks.CARPET.green().defaultBlockState();
+                        case 14 -> Blocks.CARPET.red().defaultBlockState();
+                        case 15 -> Blocks.CARPET.black().defaultBlockState();
                     };
 				case "cobblestone_wall":
 				case "cobble_wall":
@@ -222,42 +222,42 @@ class SharedLegacyMaterials
 				case "concrete":
 				case "white_concrete":
                     return switch (data) {
-                        default -> Blocks.WHITE_CONCRETE.defaultBlockState();
-                        case 1 -> Blocks.ORANGE_CONCRETE.defaultBlockState();
-                        case 2 -> Blocks.MAGENTA_CONCRETE.defaultBlockState();
-                        case 3 -> Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState();
-                        case 4 -> Blocks.YELLOW_CONCRETE.defaultBlockState();
-                        case 5 -> Blocks.LIME_CONCRETE.defaultBlockState();
-                        case 6 -> Blocks.PINK_CONCRETE.defaultBlockState();
-                        case 7 -> Blocks.GRAY_CONCRETE.defaultBlockState();
-                        case 8 -> Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-                        case 9 -> Blocks.CYAN_CONCRETE.defaultBlockState();
-                        case 10 -> Blocks.PURPLE_CONCRETE.defaultBlockState();
-                        case 11 -> Blocks.BLUE_CONCRETE.defaultBlockState();
-                        case 12 -> Blocks.BROWN_CONCRETE.defaultBlockState();
-                        case 13 -> Blocks.GREEN_CONCRETE.defaultBlockState();
-                        case 14 -> Blocks.RED_CONCRETE.defaultBlockState();
-                        case 15 -> Blocks.BLACK_CONCRETE.defaultBlockState();
+                        default -> Blocks.CONCRETE.white().defaultBlockState();
+                        case 1 -> Blocks.CONCRETE.orange().defaultBlockState();
+                        case 2 -> Blocks.CONCRETE.magenta().defaultBlockState();
+                        case 3 -> Blocks.CONCRETE.lightBlue().defaultBlockState();
+                        case 4 -> Blocks.CONCRETE.yellow().defaultBlockState();
+                        case 5 -> Blocks.CONCRETE.lime().defaultBlockState();
+                        case 6 -> Blocks.CONCRETE.pink().defaultBlockState();
+                        case 7 -> Blocks.CONCRETE.gray().defaultBlockState();
+                        case 8 -> Blocks.CONCRETE.lightGray().defaultBlockState();
+                        case 9 -> Blocks.CONCRETE.cyan().defaultBlockState();
+                        case 10 -> Blocks.CONCRETE.purple().defaultBlockState();
+                        case 11 -> Blocks.CONCRETE.blue().defaultBlockState();
+                        case 12 -> Blocks.CONCRETE.brown().defaultBlockState();
+                        case 13 -> Blocks.CONCRETE.green().defaultBlockState();
+                        case 14 -> Blocks.CONCRETE.red().defaultBlockState();
+                        case 15 -> Blocks.CONCRETE.black().defaultBlockState();
                     };
 				case "concrete_powder":
 				case "white_concrete_powder":
                     return switch (data) {
-                        default -> Blocks.WHITE_CONCRETE_POWDER.defaultBlockState();
-                        case 1 -> Blocks.ORANGE_CONCRETE_POWDER.defaultBlockState();
-                        case 2 -> Blocks.MAGENTA_CONCRETE_POWDER.defaultBlockState();
-                        case 3 -> Blocks.LIGHT_BLUE_CONCRETE_POWDER.defaultBlockState();
-                        case 4 -> Blocks.YELLOW_CONCRETE_POWDER.defaultBlockState();
-                        case 5 -> Blocks.LIME_CONCRETE_POWDER.defaultBlockState();
-                        case 6 -> Blocks.PINK_CONCRETE_POWDER.defaultBlockState();
-                        case 7 -> Blocks.GRAY_CONCRETE_POWDER.defaultBlockState();
-                        case 8 -> Blocks.LIGHT_GRAY_CONCRETE_POWDER.defaultBlockState();
-                        case 9 -> Blocks.CYAN_CONCRETE_POWDER.defaultBlockState();
-                        case 10 -> Blocks.PURPLE_CONCRETE_POWDER.defaultBlockState();
-                        case 11 -> Blocks.BLUE_CONCRETE_POWDER.defaultBlockState();
-                        case 12 -> Blocks.BROWN_CONCRETE_POWDER.defaultBlockState();
-                        case 13 -> Blocks.GREEN_CONCRETE_POWDER.defaultBlockState();
-                        case 14 -> Blocks.RED_CONCRETE_POWDER.defaultBlockState();
-                        case 15 -> Blocks.BLACK_CONCRETE_POWDER.defaultBlockState();
+                        default -> Blocks.CONCRETE_POWDER.white().defaultBlockState();
+                        case 1 -> Blocks.CONCRETE_POWDER.orange().defaultBlockState();
+                        case 2 -> Blocks.CONCRETE_POWDER.magenta().defaultBlockState();
+                        case 3 -> Blocks.CONCRETE_POWDER.lightBlue().defaultBlockState();
+                        case 4 -> Blocks.CONCRETE_POWDER.yellow().defaultBlockState();
+                        case 5 -> Blocks.CONCRETE_POWDER.lime().defaultBlockState();
+                        case 6 -> Blocks.CONCRETE_POWDER.pink().defaultBlockState();
+                        case 7 -> Blocks.CONCRETE_POWDER.gray().defaultBlockState();
+                        case 8 -> Blocks.CONCRETE_POWDER.lightGray().defaultBlockState();
+                        case 9 -> Blocks.CONCRETE_POWDER.cyan().defaultBlockState();
+                        case 10 -> Blocks.CONCRETE_POWDER.purple().defaultBlockState();
+                        case 11 -> Blocks.CONCRETE_POWDER.blue().defaultBlockState();
+                        case 12 -> Blocks.CONCRETE_POWDER.brown().defaultBlockState();
+                        case 13 -> Blocks.CONCRETE_POWDER.green().defaultBlockState();
+                        case 14 -> Blocks.CONCRETE_POWDER.red().defaultBlockState();
+                        case 15 -> Blocks.CONCRETE_POWDER.black().defaultBlockState();
                     };
 				case "dirt":
                     return switch (data) {
@@ -411,64 +411,64 @@ class SharedLegacyMaterials
 				case "stained_glass":
 				case "white_stained_glass":
                     return switch (data) {
-                        default -> Blocks.WHITE_STAINED_GLASS.defaultBlockState();
-                        case 1 -> Blocks.ORANGE_STAINED_GLASS.defaultBlockState();
-                        case 2 -> Blocks.MAGENTA_STAINED_GLASS.defaultBlockState();
-                        case 3 -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
-                        case 4 -> Blocks.YELLOW_STAINED_GLASS.defaultBlockState();
-                        case 5 -> Blocks.LIME_STAINED_GLASS.defaultBlockState();
-                        case 6 -> Blocks.PINK_STAINED_GLASS.defaultBlockState();
-                        case 7 -> Blocks.GRAY_STAINED_GLASS.defaultBlockState();
-                        case 8 -> Blocks.LIGHT_GRAY_STAINED_GLASS.defaultBlockState();
-                        case 9 -> Blocks.CYAN_STAINED_GLASS.defaultBlockState();
-                        case 10 -> Blocks.PURPLE_STAINED_GLASS.defaultBlockState();
-                        case 11 -> Blocks.BLUE_STAINED_GLASS.defaultBlockState();
-                        case 12 -> Blocks.BROWN_STAINED_GLASS.defaultBlockState();
-                        case 13 -> Blocks.GREEN_STAINED_GLASS.defaultBlockState();
-                        case 14 -> Blocks.RED_STAINED_GLASS.defaultBlockState();
-                        case 15 -> Blocks.BLACK_STAINED_GLASS.defaultBlockState();
+                        default -> Blocks.STAINED_GLASS.white().defaultBlockState();
+                        case 1 -> Blocks.STAINED_GLASS.orange().defaultBlockState();
+                        case 2 -> Blocks.STAINED_GLASS.magenta().defaultBlockState();
+                        case 3 -> Blocks.STAINED_GLASS.lightBlue().defaultBlockState();
+                        case 4 -> Blocks.STAINED_GLASS.yellow().defaultBlockState();
+                        case 5 -> Blocks.STAINED_GLASS.lime().defaultBlockState();
+                        case 6 -> Blocks.STAINED_GLASS.pink().defaultBlockState();
+                        case 7 -> Blocks.STAINED_GLASS.gray().defaultBlockState();
+                        case 8 -> Blocks.STAINED_GLASS.lightGray().defaultBlockState();
+                        case 9 -> Blocks.STAINED_GLASS.cyan().defaultBlockState();
+                        case 10 -> Blocks.STAINED_GLASS.purple().defaultBlockState();
+                        case 11 -> Blocks.STAINED_GLASS.blue().defaultBlockState();
+                        case 12 -> Blocks.STAINED_GLASS.brown().defaultBlockState();
+                        case 13 -> Blocks.STAINED_GLASS.green().defaultBlockState();
+                        case 14 -> Blocks.STAINED_GLASS.red().defaultBlockState();
+                        case 15 -> Blocks.STAINED_GLASS.black().defaultBlockState();
                     };
 				case "stained_glass_pane":
 				case "white_stained_glass_pane":
 				case "thin_glass":
                     return switch (data) {
-                        default -> Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState();
-                        case 1 -> Blocks.ORANGE_STAINED_GLASS_PANE.defaultBlockState();
-                        case 2 -> Blocks.MAGENTA_STAINED_GLASS_PANE.defaultBlockState();
-                        case 3 -> Blocks.LIGHT_BLUE_STAINED_GLASS_PANE.defaultBlockState();
-                        case 4 -> Blocks.YELLOW_STAINED_GLASS_PANE.defaultBlockState();
-                        case 5 -> Blocks.LIME_STAINED_GLASS_PANE.defaultBlockState();
-                        case 6 -> Blocks.PINK_STAINED_GLASS_PANE.defaultBlockState();
-                        case 7 -> Blocks.GRAY_STAINED_GLASS_PANE.defaultBlockState();
-                        case 8 -> Blocks.LIGHT_GRAY_STAINED_GLASS_PANE.defaultBlockState();
-                        case 9 -> Blocks.CYAN_STAINED_GLASS_PANE.defaultBlockState();
-                        case 10 -> Blocks.PURPLE_STAINED_GLASS_PANE.defaultBlockState();
-                        case 11 -> Blocks.BLUE_STAINED_GLASS_PANE.defaultBlockState();
-                        case 12 -> Blocks.BROWN_STAINED_GLASS_PANE.defaultBlockState();
-                        case 13 -> Blocks.GREEN_STAINED_GLASS_PANE.defaultBlockState();
-                        case 14 -> Blocks.RED_STAINED_GLASS_PANE.defaultBlockState();
-                        case 15 -> Blocks.BLACK_STAINED_GLASS_PANE.defaultBlockState();
+                        default -> Blocks.STAINED_GLASS_PANE.white().defaultBlockState();
+                        case 1 -> Blocks.STAINED_GLASS_PANE.orange().defaultBlockState();
+                        case 2 -> Blocks.STAINED_GLASS_PANE.magenta().defaultBlockState();
+                        case 3 -> Blocks.STAINED_GLASS_PANE.lightBlue().defaultBlockState();
+                        case 4 -> Blocks.STAINED_GLASS_PANE.yellow().defaultBlockState();
+                        case 5 -> Blocks.STAINED_GLASS_PANE.lime().defaultBlockState();
+                        case 6 -> Blocks.STAINED_GLASS_PANE.pink().defaultBlockState();
+                        case 7 -> Blocks.STAINED_GLASS_PANE.gray().defaultBlockState();
+                        case 8 -> Blocks.STAINED_GLASS_PANE.lightGray().defaultBlockState();
+                        case 9 -> Blocks.STAINED_GLASS_PANE.cyan().defaultBlockState();
+                        case 10 -> Blocks.STAINED_GLASS_PANE.purple().defaultBlockState();
+                        case 11 -> Blocks.STAINED_GLASS_PANE.blue().defaultBlockState();
+                        case 12 -> Blocks.STAINED_GLASS_PANE.brown().defaultBlockState();
+                        case 13 -> Blocks.STAINED_GLASS_PANE.green().defaultBlockState();
+                        case 14 -> Blocks.STAINED_GLASS_PANE.red().defaultBlockState();
+                        case 15 -> Blocks.STAINED_GLASS_PANE.black().defaultBlockState();
                     };
 				case "stained_hardened_clay":
 				case "stained_clay":
 				case "white_terracotta":
                     return switch (data) {
-                        default -> Blocks.WHITE_TERRACOTTA.defaultBlockState();
-                        case 1 -> Blocks.ORANGE_TERRACOTTA.defaultBlockState();
-                        case 2 -> Blocks.MAGENTA_TERRACOTTA.defaultBlockState();
-                        case 3 -> Blocks.LIGHT_BLUE_TERRACOTTA.defaultBlockState();
-                        case 4 -> Blocks.YELLOW_TERRACOTTA.defaultBlockState();
-                        case 5 -> Blocks.LIME_TERRACOTTA.defaultBlockState();
-                        case 6 -> Blocks.PINK_TERRACOTTA.defaultBlockState();
-                        case 7 -> Blocks.GRAY_TERRACOTTA.defaultBlockState();
-                        case 8 -> Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
-                        case 9 -> Blocks.CYAN_TERRACOTTA.defaultBlockState();
-                        case 10 -> Blocks.PURPLE_TERRACOTTA.defaultBlockState();
-                        case 11 -> Blocks.BLUE_TERRACOTTA.defaultBlockState();
-                        case 12 -> Blocks.BROWN_TERRACOTTA.defaultBlockState();
-                        case 13 -> Blocks.GREEN_TERRACOTTA.defaultBlockState();
-                        case 14 -> Blocks.RED_TERRACOTTA.defaultBlockState();
-                        case 15 -> Blocks.BLACK_TERRACOTTA.defaultBlockState();
+                        default -> Blocks.DYED_TERRACOTTA.white().defaultBlockState();
+                        case 1 -> Blocks.DYED_TERRACOTTA.orange().defaultBlockState();
+                        case 2 -> Blocks.DYED_TERRACOTTA.magenta().defaultBlockState();
+                        case 3 -> Blocks.DYED_TERRACOTTA.lightBlue().defaultBlockState();
+                        case 4 -> Blocks.DYED_TERRACOTTA.yellow().defaultBlockState();
+                        case 5 -> Blocks.DYED_TERRACOTTA.lime().defaultBlockState();
+                        case 6 -> Blocks.DYED_TERRACOTTA.pink().defaultBlockState();
+                        case 7 -> Blocks.DYED_TERRACOTTA.gray().defaultBlockState();
+                        case 8 -> Blocks.DYED_TERRACOTTA.lightGray().defaultBlockState();
+                        case 9 -> Blocks.DYED_TERRACOTTA.cyan().defaultBlockState();
+                        case 10 -> Blocks.DYED_TERRACOTTA.purple().defaultBlockState();
+                        case 11 -> Blocks.DYED_TERRACOTTA.blue().defaultBlockState();
+                        case 12 -> Blocks.DYED_TERRACOTTA.brown().defaultBlockState();
+                        case 13 -> Blocks.DYED_TERRACOTTA.green().defaultBlockState();
+                        case 14 -> Blocks.DYED_TERRACOTTA.red().defaultBlockState();
+                        case 15 -> Blocks.DYED_TERRACOTTA.black().defaultBlockState();
                     };
 				case "stone":
                     return switch (data) {
@@ -549,22 +549,22 @@ class SharedLegacyMaterials
 				case "wool":
 				case "white_wool":
                     return switch (data) {
-                        default -> Blocks.WHITE_WOOL.defaultBlockState();
-                        case 1 -> Blocks.ORANGE_WOOL.defaultBlockState();
-                        case 2 -> Blocks.MAGENTA_WOOL.defaultBlockState();
-                        case 3 -> Blocks.LIGHT_BLUE_WOOL.defaultBlockState();
-                        case 4 -> Blocks.YELLOW_WOOL.defaultBlockState();
-                        case 5 -> Blocks.LIME_WOOL.defaultBlockState();
-                        case 6 -> Blocks.PINK_WOOL.defaultBlockState();
-                        case 7 -> Blocks.GRAY_WOOL.defaultBlockState();
-                        case 8 -> Blocks.LIGHT_GRAY_WOOL.defaultBlockState();
-                        case 9 -> Blocks.CYAN_WOOL.defaultBlockState();
-                        case 10 -> Blocks.PURPLE_WOOL.defaultBlockState();
-                        case 11 -> Blocks.BLUE_WOOL.defaultBlockState();
-                        case 12 -> Blocks.BROWN_WOOL.defaultBlockState();
-                        case 13 -> Blocks.GREEN_WOOL.defaultBlockState();
-                        case 14 -> Blocks.RED_WOOL.defaultBlockState();
-                        case 15 -> Blocks.BLACK_WOOL.defaultBlockState();
+                        default -> Blocks.WOOL.white().defaultBlockState();
+                        case 1 -> Blocks.WOOL.orange().defaultBlockState();
+                        case 2 -> Blocks.WOOL.magenta().defaultBlockState();
+                        case 3 -> Blocks.WOOL.lightBlue().defaultBlockState();
+                        case 4 -> Blocks.WOOL.yellow().defaultBlockState();
+                        case 5 -> Blocks.WOOL.lime().defaultBlockState();
+                        case 6 -> Blocks.WOOL.pink().defaultBlockState();
+                        case 7 -> Blocks.WOOL.gray().defaultBlockState();
+                        case 8 -> Blocks.WOOL.lightGray().defaultBlockState();
+                        case 9 -> Blocks.WOOL.cyan().defaultBlockState();
+                        case 10 -> Blocks.WOOL.purple().defaultBlockState();
+                        case 11 -> Blocks.WOOL.blue().defaultBlockState();
+                        case 12 -> Blocks.WOOL.brown().defaultBlockState();
+                        case 13 -> Blocks.WOOL.green().defaultBlockState();
+                        case 14 -> Blocks.WOOL.red().defaultBlockState();
+                        case 15 -> Blocks.WOOL.black().defaultBlockState();
                     };
 
 				// Blocks with data
@@ -608,7 +608,7 @@ class SharedLegacyMaterials
 					return Blocks.BEETROOTS.defaultBlockState().setValue(BeetrootBlock.AGE, data);
 				case "farmland":
 				case "soil":
-					return Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, data);
+					return Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, data);
 				case "anvil":
 					return getAnvilWithData(0, data);
 				case "log":
@@ -702,9 +702,9 @@ class SharedLegacyMaterials
 				case "sign":
 					return getSignPostWithData(data);
 				case "standing_banner":
-					return Blocks.RED_BANNER.defaultBlockState().setValue(BannerBlock.ROTATION, data);
+					return Blocks.BANNER.red().defaultBlockState().setValue(BannerBlock.ROTATION, data);
 				case "wall_banner":
-					return Blocks.WHITE_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, getFacingNorthSouthWestEast(data));
+					return Blocks.WALL_BANNER.white().defaultBlockState().setValue(WallBannerBlock.FACING, getFacingNorthSouthWestEast(data));
 				case "end_rod":
 					return Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, getFacingDownUpNorthSouthWestEast(data));
 				case "daylight_detector":
@@ -795,7 +795,7 @@ class SharedLegacyMaterials
 					return getRepeaterWithData(1, data);
 				case "redstone":
 				case "redstone_wire":
-					return Blocks.REDSTONE_WIRE.defaultBlockState().setValue(RedStoneWireBlock.POWER, data);
+					return Blocks.REDSTONE_WIRE.defaultBlockState().setValue(RedstoneWireBlock.POWER, data);
 				case "redstone_comparator_off":
 				case "comparator":
 					return getComparatorWithData(0, data);
@@ -1192,52 +1192,52 @@ class SharedLegacyMaterials
 		switch(material)
 		{
 			case 0:
-				blockState = Blocks.WHITE_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.white().defaultBlockState();
 				break;
 			case 1:
-				blockState = Blocks.ORANGE_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.orange().defaultBlockState();
 				break;
 			case 2:
-				blockState = Blocks.MAGENTA_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.magenta().defaultBlockState();
 				break;
 			case 3:
-				blockState = Blocks.LIGHT_BLUE_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.lightBlue().defaultBlockState();
 				break;
 			case 4:
-				blockState = Blocks.YELLOW_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.yellow().defaultBlockState();
 				break;
 			case 5:
-				blockState = Blocks.LIME_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.lime().defaultBlockState();
 				break;
 			case 6:
-				blockState = Blocks.PINK_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.pink().defaultBlockState();
 				break;
 			case 7:
-				blockState = Blocks.GRAY_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.gray().defaultBlockState();
 				break;
 			case 8:
-				blockState = Blocks.LIGHT_GRAY_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.lightGray().defaultBlockState();
 				break;
 			case 9:
-				blockState = Blocks.CYAN_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.cyan().defaultBlockState();
 				break;
 			case 10:
-				blockState = Blocks.PURPLE_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.purple().defaultBlockState();
 				break;
 			case 11:
-				blockState = Blocks.BLUE_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.blue().defaultBlockState();
 				break;
 			case 12:
-				blockState = Blocks.BROWN_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.brown().defaultBlockState();
 				break;
 			case 13:
-				blockState = Blocks.GREEN_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.green().defaultBlockState();
 				break;
 			case 14:
-				blockState = Blocks.RED_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.red().defaultBlockState();
 				break;
 			case 15:
-				blockState = Blocks.BLACK_SHULKER_BOX.defaultBlockState();
+				blockState = Blocks.DYED_SHULKER_BOX.black().defaultBlockState();
 				break;
 			case 16:
 				blockState = Blocks.SHULKER_BOX.defaultBlockState();
@@ -1327,7 +1327,7 @@ class SharedLegacyMaterials
 		int facing = getBits(data, 0, 2);
 		int occupied = getBit(data, 2);
 		int part = getBit(data, 3);
-		return Blocks.RED_BED.defaultBlockState()
+		return Blocks.BED.red().defaultBlockState()
 			.setValue(BedBlock.FACING, getFacingSouthWestNorthEast(facing))
 			.setValue(BedBlock.OCCUPIED, occupied == 1)
 			.setValue(BedBlock.PART, part == 0 ? BedPart.FOOT : BedPart.HEAD)
@@ -1505,55 +1505,55 @@ class SharedLegacyMaterials
 		switch(material)
 		{
 			case 0:
-				blockState = Blocks.BLACK_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.black().defaultBlockState();
 				break;
 			case 1:
-				blockState = Blocks.BLUE_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.blue().defaultBlockState();
 				break;
 			case 2:
-				blockState = Blocks.BROWN_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.brown().defaultBlockState();
 				break;
 			case 3:
-				blockState = Blocks.CYAN_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.cyan().defaultBlockState();
 				break;
 			case 4:
-				blockState = Blocks.GRAY_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.gray().defaultBlockState();
 				break;
 			case 5:
-				blockState = Blocks.GREEN_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.green().defaultBlockState();
 				break;
 			case 6:
-				blockState = Blocks.LIGHT_BLUE_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.lightBlue().defaultBlockState();
 				break;
 			case 7:
-				blockState = Blocks.LIME_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.lime().defaultBlockState();
 				break;
 			case 8:
-				blockState = Blocks.MAGENTA_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.magenta().defaultBlockState();
 				break;
 			case 9:
-				blockState = Blocks.ORANGE_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.orange().defaultBlockState();
 				break;
 			case 10:
-				blockState = Blocks.PINK_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.pink().defaultBlockState();
 				break;
 			case 11:
-				blockState = Blocks.PURPLE_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.purple().defaultBlockState();
 				break;
 			case 12:
-				blockState = Blocks.RED_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.red().defaultBlockState();
 				break;
 			case 13:
-				blockState = Blocks.LIGHT_GRAY_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.lightGray().defaultBlockState();
 				break;
 			case 14:
-				blockState = Blocks.WHITE_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.white().defaultBlockState();
 				break;
 			case 15:
-				blockState = Blocks.YELLOW_GLAZED_TERRACOTTA.defaultBlockState();
+				blockState = Blocks.GLAZED_TERRACOTTA.yellow().defaultBlockState();
 				break;
 			default:
-				return Blocks.BLACK_GLAZED_TERRACOTTA.defaultBlockState();
+				return Blocks.GLAZED_TERRACOTTA.black().defaultBlockState();
 		}
 		return blockState.setValue(GlazedTerracottaBlock.FACING, getFacingSouthWestNorthEast(facing));
 	}

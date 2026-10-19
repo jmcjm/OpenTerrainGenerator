@@ -35,7 +35,7 @@ public interface PlatformDimensionHelper {
     // --- Static spawn utility methods (shared across all platforms) ---
 
     static BlockPos findSafeSpawn(ServerLevel level) {
-        BlockPos worldSpawn = level.getSharedSpawnPos();
+        BlockPos worldSpawn = level.getRespawnData().pos();
         BlockPos safe = findSafeY(level, worldSpawn.getX(), worldSpawn.getZ());
         if (safe != null) {
             return safe;
@@ -99,8 +99,8 @@ public interface PlatformDimensionHelper {
             return null;
         }
 
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = level.getMaxY() + 1;
 
         for (int y = maxY - 2; y > minY; y--) {
             BlockPos pos = new BlockPos(x, y, z);

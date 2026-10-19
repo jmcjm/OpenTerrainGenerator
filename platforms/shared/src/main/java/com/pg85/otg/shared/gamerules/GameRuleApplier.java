@@ -7,9 +7,9 @@ import com.pg85.otg.util.OTGLog;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -26,7 +26,7 @@ public final class GameRuleApplier {
      */
     public static GameRules createGameRules(
             @Nullable GameRuleSettings presetRules,
-            @Nullable WorldPresetConfig.GameRules overrides,
+            WorldPresetConfig.@Nullable GameRules overrides,
             MinecraftServer server
     ) {
         return createGameRules(presetRules, overrides, null, server);
@@ -42,8 +42,8 @@ public final class GameRuleApplier {
      */
     public static GameRules createGameRules(
             @Nullable GameRuleSettings presetRules,
-            @Nullable WorldPresetConfig.GameRules worldLevelOverrides,
-            @Nullable WorldPresetConfig.GameRules dimensionOverrides,
+            WorldPresetConfig.@Nullable GameRules worldLevelOverrides,
+            WorldPresetConfig.@Nullable GameRules dimensionOverrides,
             MinecraftServer server
     ) {
         GameRules rules = new GameRules();

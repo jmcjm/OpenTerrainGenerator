@@ -76,8 +76,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             presetFolderName,
             pluginConfig,
             presetConfig,
-            chunkAccess.getPos().x,
-            chunkAccess.getPos().z,
+            chunkAccess.getPos().x(),
+            chunkAccess.getPos().z(),
             internalGenerator.getCachedBiomeProvider()
         );
         this.presetConfig = presetConfig;
@@ -164,7 +164,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         }
         BlockPos pos = new BlockPos(x, y, z);
 
-        var r = worldGenLevel.getLevel().registryAccess().registry(Registries.CONFIGURED_FEATURE);
+        var r = worldGenLevel.getLevel().registryAccess().lookup(Registries.CONFIGURED_FEATURE);
         if (r.isEmpty()) {
             OTGLog.fatal("Failed to get registry for configured features.");
             return true; // keep it from trying again
@@ -713,7 +713,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                             entityData.getY(),
                             (int) entityData.getZ()
                         )),
-                        MobSpawnType.CHUNK_GENERATION,
+                        EntitySpawnReason.CHUNK_GENERATION,
                         null // TODO: Missing functionality in EntityFunction
                     );
                 this.worldGenLevel.addFreshEntity(monster);
@@ -734,7 +734,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     @Override
     public void placeFossil(Random random, int x, int y, int z) {
-        var r = worldGenLevel.getLevel().registryAccess().registry(Registries.CONFIGURED_FEATURE);
+        var r = worldGenLevel.getLevel().registryAccess().lookup(Registries.CONFIGURED_FEATURE);
         if (r.isPresent()) {
             var feature = r.get().getOptional(CaveFeatures.FOSSIL_COAL);
             feature.ifPresent(configuredFeature -> configuredFeature.place(
@@ -760,8 +760,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         ChunkAccess chunk = null;
 
         if (this.decorationArea.isInAreaBeingDecorated(x, z)) {
-            chunk = this.worldGenLevel.hasChunk(pos.x, pos.z)
-                ? this.worldGenLevel.getChunk(pos.x, pos.z, ChunkStatus.CARVERS, false)
+            chunk = this.worldGenLevel.hasChunk(pos.x(), pos.z())
+                ? this.worldGenLevel.getChunk(pos.x(), pos.z(), ChunkStatus.CARVERS, false)
                 : null;
         }
 
@@ -787,8 +787,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
 
         if (this.decorationArea.isInAreaBeingDecorated(x, z)) {
-            chunk = this.worldGenLevel.hasChunk(pos.x, pos.z)
-                ? this.worldGenLevel.getChunk(pos.x, pos.z, ChunkStatus.CARVERS, false)
+            chunk = this.worldGenLevel.hasChunk(pos.x(), pos.z())
+                ? this.worldGenLevel.getChunk(pos.x(), pos.z(), ChunkStatus.CARVERS, false)
                 : null;
         }
         if (chunk == null || !chunk.getPersistedStatus().isOrAfter(ChunkStatus.CARVERS)) {

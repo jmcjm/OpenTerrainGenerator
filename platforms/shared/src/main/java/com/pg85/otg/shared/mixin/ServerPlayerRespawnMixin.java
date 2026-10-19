@@ -5,7 +5,7 @@ import com.pg85.otg.shared.gen.SharedOTGChunkGenerator;
 import com.pg85.otg.shared.portals.WorldPresetPortalResolver;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,8 +16,8 @@ public abstract class ServerPlayerRespawnMixin {
 
     @Inject(method = "findRespawnPositionAndUseSpawnBlock", at = @At("HEAD"), cancellable = true)
     private void otg$respawnInOTGDimension(boolean isKeepingAllPlayerData,
-            DimensionTransition.PostDimensionTransition postTransition,
-            CallbackInfoReturnable<DimensionTransition> cir) {
+            TeleportTransition.PostTeleportTransition postTransition,
+            CallbackInfoReturnable<TeleportTransition> cir) {
         ServerPlayer self = (ServerPlayer) (Object) this;
 
         // Only override if player has no explicit respawn point (no bed/anchor)
@@ -35,6 +35,6 @@ public abstract class ServerPlayerRespawnMixin {
         if (dimEntry == null || !Boolean.TRUE.equals(dimEntry.RespawnInDimension)) return; // must be explicitly true
 
         // Respawn in the same OTG dimension at its spawn point
-        cir.setReturnValue(DimensionTransition.missingRespawnBlock(currentLevel, self, postTransition));
+        cir.setReturnValue(TeleportTransition.missingRespawnBlock(currentLevel, self, postTransition));
     }
 }

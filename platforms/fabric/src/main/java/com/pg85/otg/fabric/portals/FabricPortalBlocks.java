@@ -6,7 +6,7 @@ import com.pg85.otg.fabric.portals.components.OTGComponents;
 import com.pg85.otg.shared.portals.SharedOTGPortalBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -32,7 +32,7 @@ public class FabricPortalBlocks {
             );
 
             String id = "otg_portal_" + color;
-            Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, id), block);
+            Registry.register(BuiltInRegistries.BLOCK, Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, id), block);
             PORTAL_BLOCKS.put(color, block);
         }
 

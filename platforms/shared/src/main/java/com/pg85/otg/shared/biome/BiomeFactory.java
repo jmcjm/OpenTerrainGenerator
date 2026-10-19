@@ -16,12 +16,14 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.Music;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.attribute.AmbientAdditionsSettings;
+import net.minecraft.world.attribute.AmbientMoodSettings;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
@@ -60,7 +62,7 @@ public final class BiomeFactory {
         for (ConfigFunction<BiomeSettings> res : biomeConfig.getResourceQueue()) {
             if (res instanceof RegistryResource registryResource) {
                 GenerationStep.Decoration stage = GenerationStep.Decoration.valueOf(registryResource.getDecorationStage());
-                Optional<Holder.Reference<PlacedFeature>> placedFeatureReference = featureHolder.get(ResourceKey.create(Registries.PLACED_FEATURE, ResourceLocation.parse(registryResource.getFeatureKey())));
+                Optional<Holder.Reference<PlacedFeature>> placedFeatureReference = featureHolder.get(ResourceKey.create(Registries.PLACED_FEATURE, Identifier.parse(registryResource.getFeatureKey())));
                 if (
                         placedFeatureReference.isPresent()
                         && placedFeatureReference.get().isBound()
@@ -187,7 +189,7 @@ public final class BiomeFactory {
 
     private static <T> Optional<Holder.Reference<T>> getFromRegistry(Registry<T> registry, ResourceKey<Registry<T>> registryResourceKey, String locationString) {
         try {
-            return registry.getHolder(ResourceKey.create(registryResourceKey, ResourceLocation.parse(locationString)));
+            return registry.get(ResourceKey.create(registryResourceKey, Identifier.parse(locationString)));
         } catch (Exception e) {
             OTGLog.error(CONFIGS, "Could not find registry entry for '" + locationString + "'");
             return Optional.empty();

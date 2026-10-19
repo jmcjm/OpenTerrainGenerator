@@ -4,7 +4,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 
@@ -53,14 +53,14 @@ public class BiomeTagMapper {
             return false;
         }
 
-        Optional<Holder.Reference<Biome>> holderOpt = biomeRegistry.getHolder(biomeKey);
+        Optional<Holder.Reference<Biome>> holderOpt = biomeRegistry.get(biomeKey);
         if (holderOpt.isEmpty()) {
             return false;
         }
         Holder.Reference<Biome> holder = holderOpt.get();
 
         for (String fabricTag : fabricTags) {
-            TagKey<Biome> tagKey = TagKey.create(Registries.BIOME, ResourceLocation.parse(fabricTag));
+            TagKey<Biome> tagKey = TagKey.create(Registries.BIOME, Identifier.parse(fabricTag));
             if (holder.is(tagKey)) {
                 return true;
             }
@@ -80,7 +80,7 @@ public class BiomeTagMapper {
 
         TagKey<Biome>[] keys = new TagKey[fabricTags.length];
         for (int i = 0; i < fabricTags.length; i++) {
-            keys[i] = TagKey.create(Registries.BIOME, ResourceLocation.parse(fabricTags[i]));
+            keys[i] = TagKey.create(Registries.BIOME, Identifier.parse(fabricTags[i]));
         }
         return keys;
     }

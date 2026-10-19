@@ -25,8 +25,8 @@ public class PreviewWorld implements BlockAndTintGetter {
     private int maxY = 320;
 
     public void addChunkFromAccess(ChunkAccess access) {
-        int cx = access.getPos().x;
-        int cz = access.getPos().z;
+        int cx = access.getPos().x();
+        int cz = access.getPos().z();
         int chunkMinY = access.getMinBuildHeight();
         int chunkHeight = access.getHeight();
         PreviewChunk chunk = new PreviewChunk(chunkMinY, chunkHeight);

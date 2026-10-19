@@ -6,13 +6,13 @@ import org.ladysnake.cca.api.v3.component.ComponentRegistry;
 import org.ladysnake.cca.api.v3.entity.EntityComponentFactoryRegistry;
 import org.ladysnake.cca.api.v3.entity.EntityComponentInitializer;
 import org.ladysnake.cca.api.v3.entity.RespawnCopyStrategy;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 public class OTGComponents implements EntityComponentInitializer {
 
     public static final ComponentKey<OTGPlayerComponent> OTG_PLAYER = ComponentRegistry.getOrCreate(
-            ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "otg_player"),
+            Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "otg_player"),
             OTGPlayerComponent.class
     );
 

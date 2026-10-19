@@ -17,7 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.SurfaceRuleData;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.biome.*;
@@ -66,7 +66,7 @@ public final class OTGRegistryHelper {
     public static <T> WritableRegistry<T> getRegistryOrThrow(List<RegistryDataLoader.Loader<?>> loaders, ResourceKey<Registry<T>> key) {
         WritableRegistry<T> registry = getRegistry(loaders, key);
         if (registry == null) {
-            throw new RuntimeException("Could not find registry for key " + key.location());
+            throw new RuntimeException("Could not find registry for key " + key.identifier());
         }
         return registry;
     }
@@ -108,8 +108,8 @@ public final class OTGRegistryHelper {
                 settings.getMinY(),
                 settings.getHeight(),
                 settings.getLogicalHeight(),
-                TagKey.create(Registries.BLOCK, ResourceLocation.parse(settings.getInfiniburn())),
-                ResourceLocation.parse(settings.getEffectsLocation().toLowerCase(Locale.ROOT)),
+                TagKey.create(Registries.BLOCK, Identifier.parse(settings.getInfiniburn())),
+                Identifier.parse(settings.getEffectsLocation().toLowerCase(Locale.ROOT)),
                 (float) settings.getAmbientLight(),
                 new DimensionType.MonsterSettings(
                         settings.isPiglinSafe(),
@@ -132,12 +132,12 @@ public final class OTGRegistryHelper {
                 case NETHER -> BuiltinDimensionTypes.NETHER;
                 case END -> BuiltinDimensionTypes.END;
                 case OTG -> {
-                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName().toLowerCase(Locale.ROOT));
+                    Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName().toLowerCase(Locale.ROOT));
                     ResourceKey<DimensionType> dimensionTypeKey = ResourceKey.create(Registries.DIMENSION_TYPE, id);
                     DimensionType dimensionType = getDimensionType(preset.getConfig().getDimensionSettings());
                     WritableRegistry<DimensionType> dimensionTypes = getRegistryOrThrow(loaders, Registries.DIMENSION_TYPE);
                     dimensionTypes.register(dimensionTypeKey, dimensionType, RegistrationInfo.BUILT_IN);
-                    OTGLog.info("Registered dimension type: {}", dimensionTypeKey.location());
+                    OTGLog.info("Registered dimension type: {}", dimensionTypeKey.identifier());
                     yield dimensionTypeKey;
                 }
             };
@@ -162,17 +162,17 @@ public final class OTGRegistryHelper {
             OTGLog.info("World preset otg:{} is defined by a WorldPreset YAML; skipping auto-registration from DimensionPreset '{}'", presetId, preset.getRegistryName());
             return;
         }
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetId);
+        Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetId);
         ResourceKey<WorldPreset> key = ResourceKey.create(Registries.WORLD_PRESET, id);
         if (worldPresets.containsKey(key)) {
-            OTGLog.warn("World preset {} already registered; skipping duplicate", key.location());
+            OTGLog.warn("World preset {} already registered; skipping duplicate", key.identifier());
             return;
         }
         worldPresets.register(key, new WorldPreset(levelStems), RegistrationInfo.BUILT_IN);
         OTGTranslations.put(
             "generator." + Constants.MOD_ID_SHORT + "." + presetId,
             preset.getConfig().getPresetInfo().getDisplayName());
-        OTGLog.info("Registered world preset: {}", key.location());
+        OTGLog.info("Registered world preset: {}", key.identifier());
     }
 
     // --- Biome registration ---
@@ -268,7 +268,7 @@ public final class OTGRegistryHelper {
         if (registry == null) {
             throw new RuntimeException("Could not find noise settings registry");
         }
-        ResourceKey<NoiseGeneratorSettings> key = ResourceKey.create(Registries.NOISE_SETTINGS, ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName()));
+        ResourceKey<NoiseGeneratorSettings> key = ResourceKey.create(Registries.NOISE_SETTINGS, Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName()));
         registry.register(key, ngs, RegistrationInfo.BUILT_IN);
     }
 
@@ -296,7 +296,7 @@ public final class OTGRegistryHelper {
             } else if (counter == 2) {
                 key = LevelStem.END;
             } else {
-                key = ResourceKey.create(Registries.LEVEL_STEM, ResourceLocation.parse(dim));
+                key = ResourceKey.create(Registries.LEVEL_STEM, Identifier.parse(dim));
             }
 
             ChunkGenerator chunkGenerator;
@@ -315,7 +315,7 @@ public final class OTGRegistryHelper {
                 }
 
                 ResourceKey<DimensionType> dimensionKey = switch (dimPreset.getConfig().getDimensionSettings().getDimensionType()) {
-                    case OTG -> ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, dimPreset.getRegistryName()));
+                    case OTG -> ResourceKey.create(Registries.DIMENSION_TYPE, Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, dimPreset.getRegistryName()));
                     case OVERWORLD -> BuiltinDimensionTypes.OVERWORLD;
                     case NETHER -> BuiltinDimensionTypes.NETHER;
                     case END -> BuiltinDimensionTypes.END;
@@ -324,7 +324,7 @@ public final class OTGRegistryHelper {
                 // Always use otg:<name> — registerNoiseGenSettings() registers ALL OTG presets under this key
                 ResourceKey<NoiseGeneratorSettings> noiseKey = ResourceKey.create(
                     Registries.NOISE_SETTINGS,
-                    ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID_SHORT, dimPreset.getRegistryName()));
+                    Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, dimPreset.getRegistryName()));
 
                 Holder.Reference<DimensionType> dimensionReference = dimensionHolders.getOrThrow(dimensionKey);
                 if (!dimensionReference.isBound()) {
@@ -344,14 +344,14 @@ public final class OTGRegistryHelper {
                         chunkGenerator
                 );
             } else {
-                ResourceKey<DimensionType> dimensionKey = ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.parse(dim));
+                ResourceKey<DimensionType> dimensionKey = ResourceKey.create(Registries.DIMENSION_TYPE, Identifier.parse(dim));
                 Optional<Holder.Reference<DimensionType>> dimensionTypeHolder = dimensionHolders.get(dimensionKey);
                 if (dimensionTypeHolder.isEmpty()) {
-                    OTGLog.error("Could not find dimension reference for dimension {}", dimensionKey.location());
+                    OTGLog.error("Could not find dimension reference for dimension {}", dimensionKey.identifier());
                     continue;
                 }
                 if (!dimensionTypeHolder.get().isBound()) {
-                    OTGLog.error("Dimension reference for dimension {} is not bound", dimensionKey.location());
+                    OTGLog.error("Dimension reference for dimension {} is not bound", dimensionKey.identifier());
                     continue;
                 }
 
@@ -385,7 +385,7 @@ public final class OTGRegistryHelper {
                             endNoise
                     );
                 } else {
-                    OTGLog.error("Non-OTG dimension {} not yet supported", dimensionKey.location());
+                    OTGLog.error("Non-OTG dimension {} not yet supported", dimensionKey.identifier());
                     continue;
                 }
 
@@ -450,7 +450,7 @@ public final class OTGRegistryHelper {
                 continue;
             }
 
-            OTGLog.info("Registering world preset: {}", dimensionTypes.get(preset).location());
+            OTGLog.info("Registering world preset: {}", dimensionTypes.get(preset).identifier());
 
             Map<ResourceKey<LevelStem>, LevelStem> levelStems = createLevelStems(preset, loaders, chunkGeneratorFactory);
 
