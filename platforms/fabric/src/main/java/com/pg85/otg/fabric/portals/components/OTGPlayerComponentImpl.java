@@ -1,8 +1,8 @@
 package com.pg85.otg.fabric.portals.components;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class OTGPlayerComponentImpl implements OTGPlayerComponent {
 
@@ -80,19 +80,19 @@ public class OTGPlayerComponentImpl implements OTGPlayerComponent {
     }
 
     @Override
-    public void readFromNbt(CompoundTag tag, HolderLookup.Provider provider) {
-        this.inPortal = tag.getBoolean("inPortal");
-        this.portalColor = tag.getString("portalColor");
-        this.portalTime = tag.getInt("portalTime");
+    public void readData(ValueInput input) {
+        this.inPortal = input.getBooleanOr("inPortal", false);
+        this.portalColor = input.getStringOr("portalColor", "");
+        this.portalTime = input.getIntOr("portalTime", 0);
         if (this.portalColor.isEmpty()) {
             this.portalColor = "default";
         }
     }
 
     @Override
-    public void writeToNbt(CompoundTag tag, HolderLookup.Provider provider) {
-        tag.putBoolean("inPortal", inPortal);
-        tag.putString("portalColor", portalColor);
-        tag.putInt("portalTime", portalTime);
+    public void writeData(ValueOutput output) {
+        output.putBoolean("inPortal", inPortal);
+        output.putString("portalColor", portalColor);
+        output.putInt("portalTime", portalTime);
     }
 }

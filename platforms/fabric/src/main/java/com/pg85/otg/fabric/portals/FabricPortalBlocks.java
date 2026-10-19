@@ -6,7 +6,9 @@ import com.pg85.otg.fabric.portals.components.OTGComponents;
 import com.pg85.otg.shared.portals.SharedOTGPortalBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -20,10 +22,13 @@ public class FabricPortalBlocks {
 
     public static void register() {
         for (String color : PortalColors.COLORS) {
+            Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "otg_portal_" + color);
             SharedOTGPortalBlock block = new SharedOTGPortalBlock(
                     BlockBehaviour.Properties.of()
+                            // 26.3 requires the block id on the properties before construction
+                            .setId(ResourceKey.create(Registries.BLOCK, id))
                             .mapColor(MapColor.COLOR_RED)
-                            .noCollission()
+                            .noCollision()
                             .randomTicks()
                             .strength(-1.0F)
                             .sound(SoundType.GLASS)
@@ -31,8 +36,7 @@ public class FabricPortalBlocks {
                     color
             );
 
-            String id = "otg_portal_" + color;
-            Registry.register(BuiltInRegistries.BLOCK, Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, id), block);
+            Registry.register(BuiltInRegistries.BLOCK, id, block);
             PORTAL_BLOCKS.put(color, block);
         }
 

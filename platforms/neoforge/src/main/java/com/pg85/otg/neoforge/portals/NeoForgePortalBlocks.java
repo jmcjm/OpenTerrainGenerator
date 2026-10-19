@@ -25,16 +25,16 @@ public class NeoForgePortalBlocks {
         for (String color : PortalColors.COLORS) {
             String id = "otg_portal_" + color;
             final String c = color;
-            DeferredHolder<Block, SharedOTGPortalBlock> holder = BLOCKS.register(id, () -> new SharedOTGPortalBlock(
-                    BlockBehaviour.Properties.of()
+            // registerBlock sets the block id on the properties, which 26.3 requires before construction
+            DeferredHolder<Block, SharedOTGPortalBlock> holder = BLOCKS.registerBlock(id,
+                    properties -> new SharedOTGPortalBlock(properties, c),
+                    () -> BlockBehaviour.Properties.of()
                             .mapColor(MapColor.COLOR_RED)
-                            .noCollission()
+                            .noCollision()
                             .randomTicks()
                             .strength(-1.0F)
                             .sound(SoundType.GLASS)
-                            .lightLevel(state -> 11),
-                    c
-            ));
+                            .lightLevel(state -> 11));
             PORTAL_BLOCKS.put(color, holder);
         }
     }
