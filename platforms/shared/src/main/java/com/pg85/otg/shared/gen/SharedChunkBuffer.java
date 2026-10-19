@@ -24,7 +24,7 @@ public class SharedChunkBuffer extends ChunkBuffer {
     @Override
     public void setBlock(int blockX, int blockY, int blockZ, LocalMaterialData material) {
         SharedMaterialData fabricMaterialData = (SharedMaterialData) material;
-        chunkAccess.setBlockState(new BlockPos(blockX, blockY, blockZ), fabricMaterialData.getState(), false);
+        chunkAccess.setBlockState(new BlockPos(blockX, blockY, blockZ), fabricMaterialData.getState());
     }
 
     @Override

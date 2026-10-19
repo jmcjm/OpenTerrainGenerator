@@ -3,18 +3,28 @@ package com.pg85.otg.platform.noise;
 import com.pg85.otg.config.settings.preset.NoiseCaveSettings;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.interfaces.IUndergroundBiomeMap;
+import it.unimi.dsi.fastutil.floats.FloatList;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.OverworldBiomeBuilder;
+import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseRouter;
+import net.minecraft.world.level.levelgen.NoiseRouterData;
 import net.minecraft.world.level.levelgen.Noises;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.OreVeinRule;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+
+import java.util.List;
 
 /**
  * Partial reimplementation of NoiseRouterData.overworld with tunable cave scales.
  * Uses vanilla noise keys but applies per-component scaling and offsets from preset.
+ * Cell size of every interpolated function matches the OTG noise settings (4 x 8 blocks).
  */
 public class OTGNoiseRouterData {
 
@@ -29,6 +39,9 @@ public class OTGNoiseRouterData {
             DensityFunction combined
     ) {}
 
+    private static final int CELL_XZ = 4;
+    private static final int CELL_Y = 8;
+
     private static Identifier rl(String path) {
         return Identifier.withDefaultNamespace(path);
     }
@@ -37,7 +50,7 @@ public class OTGNoiseRouterData {
         return Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetName + "/" + path);
     }
 
-    private static Holder<NormalNoise.NoiseParameters> noiseHolder(HolderGetter<NormalNoise.NoiseParameters> noise, String presetName, String path) {
+    private static Holder<NormalNoise> noiseHolder(HolderGetter<NormalNoise> noise, String presetName, String path) {
         if (presetName == null) {
             // Use vanilla minecraft: namespace keys (for caveDensityForCarving with randomState.noises)
             return noise.getOrThrow(ResourceKeyUtil.noise(Identifier.withDefaultNamespace(path)));
@@ -47,25 +60,12 @@ public class OTGNoiseRouterData {
 
     public static NoiseRouter overworld(
             HolderGetter<DensityFunction> df,
-            HolderGetter<NormalNoise.NoiseParameters> noise,
+            HolderGetter<NormalNoise> noise,
             NoiseCaveSettings settings,
             String presetName,
             boolean large,
             boolean amplified
     ) {
-        DensityFunction barrier = settings.isAquifersEnabled()
-                ? DensityFunctions.noise(noiseHolder(noise, presetName, "aquifer_barrier"), 0.5)
-                : DensityFunctions.constant(1.0);
-        DensityFunction fluidFlood = settings.isAquifersEnabled()
-                ? DensityFunctions.noise(noiseHolder(noise, presetName, "aquifer_floodedness"), 0.67)
-                : DensityFunctions.constant(1.0);
-        DensityFunction fluidSpread = settings.isAquifersEnabled()
-                ? DensityFunctions.noise(noiseHolder(noise, presetName, "aquifer_spread"), 0.7142857142857143)
-                : DensityFunctions.constant(1.0);
-        DensityFunction lava = settings.isAquifersEnabled()
-                ? DensityFunctions.noise(noiseHolder(noise, presetName, "aquifer_lava"))
-                : DensityFunctions.constant(1.0);
-
         DensityFunction shiftX = get(df, rl("shift_x"));
         DensityFunction shiftZ = get(df, rl("shift_z"));
 
@@ -76,10 +76,8 @@ public class OTGNoiseRouterData {
         DensityFunction erosion = get(df, rl(large ? "overworld_large_biomes/erosion" : "overworld/erosion"));
         DensityFunction ridges = get(df, rl("overworld/ridges"));
 
-        DensityFunction factor = get(df, rl(large ? "overworld_large_biomes/factor" : (amplified ? "overworld_amplified/factor" : "overworld/factor")));
-        DensityFunction depth = get(df, rl(large ? "overworld_large_biomes/depth" : (amplified ? "overworld_amplified/depth" : "overworld/depth")));
-        DensityFunction noiseGradient = noiseGradientDensity(DensityFunctions.cache2d(factor), depth);
-        DensityFunction slopedCheese = get(df, rl(large ? "overworld_large_biomes/sloped_cheese" : (amplified ? "overworld_amplified/sloped_cheese" : "overworld/sloped_cheese")));
+        DensityFunction depth = get(df, rl(terrainFunction("depth", large, amplified)));
+        DensityFunction slopedCheese = get(df, rl(terrainFunction("sloped_cheese", large, amplified)));
 
         DensityFunction y = get(df, rl("y"));
         DensityFunction spaghettiRough = scaleDF(spaghettiRoughnessFunction(noise, presetName), settings.getSpaghetti3dScale());
@@ -88,56 +86,148 @@ public class OTGNoiseRouterData {
         DensityFunction noodle = scaleDF(noodle(y, noise, presetName), settings.getNoodleScale());
         DensityFunction pillars = scaleDF(pillars(noise, presetName), settings.getPillarScale());
 
-        DensityFunction caveCheese = DensityFunctions.min(slopedCheese, DensityFunctions.mul(DensityFunctions.constant(5.0), entrances));
+        DensityFunction caveCheese = DensityFunctions.min(slopedCheese, DensityFunctions.mul(DensityFunctions.constant(5.0F), entrances));
         DensityFunction underground = underground(noise, presetName, slopedCheese, spaghetti2d, spaghettiRough, entrances, pillars, settings);
 
-        DensityFunction caves = DensityFunctions.rangeChoice(slopedCheese, -1000000.0, 1.5625, caveCheese, underground);
+        DensityFunction caves = DensityFunctions.rangeChoice(slopedCheese, -1000000.0F, 1.5625F, caveCheese, underground);
         DensityFunction finalDensity = DensityFunctions.min(postProcess(slideOverworld(amplified, caves)), noodle);
 
         if (!settings.isCavesEnabled()) {
-            finalDensity = DensityFunctions.constant(1.0);
+            finalDensity = DensityFunctions.constant(1.0F);
         } else {
             finalDensity = DensityFunctions.add(
-                    DensityFunctions.mul(finalDensity, DensityFunctions.constant(settings.getFinalDensityScale())),
-                    DensityFunctions.constant(settings.getFinalDensityOffset())
+                    DensityFunctions.mul(finalDensity, DensityFunctions.constant((float) settings.getFinalDensityScale())),
+                    DensityFunctions.constant((float) settings.getFinalDensityOffset())
             );
         }
 
-        int minY = settings.getVeinMinY();
-        int maxY = settings.getVeinMaxY();
-        DensityFunction veinToggle = yLimitedInterpolatable(y, DensityFunctions.noise(noiseHolder(noise, presetName, "ore_veininess"), 1.5, 1.5), minY, maxY, 0);
-        DensityFunction veinA = yLimitedInterpolatable(y, DensityFunctions.noise(noiseHolder(noise, presetName, "ore_vein_a"), 4.0, 4.0), minY, maxY, 0).abs();
-        DensityFunction veinB = yLimitedInterpolatable(y, DensityFunctions.noise(noiseHolder(noise, presetName, "ore_vein_b"), 4.0, 4.0), minY, maxY, 0).abs();
-        DensityFunction veinRidged = DensityFunctions.add(DensityFunctions.constant(-0.08F), DensityFunctions.max(veinA, veinB));
-        DensityFunction veinGap = DensityFunctions.noise(noiseHolder(noise, presetName, "ore_gap"));
-
-        if (!settings.isVeinsEnabled()) {
-            veinToggle = DensityFunctions.constant(-1.0);
-            veinRidged = DensityFunctions.constant(1.0);
-            veinGap = DensityFunctions.constant(1.0);
-        }
-
         return new NoiseRouter(
-                barrier,
-                fluidFlood,
-                fluidSpread,
-                lava,
                 temperature,
                 vegetation,
                 continents,
                 erosion,
                 depth,
                 ridges,
-                slideOverworld(amplified, DensityFunctions.add(noiseGradient, DensityFunctions.constant(-0.703125)).clamp(-64.0, 64.0)),
-                finalDensity,
-                veinToggle,
-                veinRidged,
-                veinGap
+                // Pre-26.1 OTG fed its own copy of vanilla's initial density into this slot;
+                // 26.1 replaced the slot with a surface height, which vanilla registers ready-made.
+                get(df, rl(terrainFunction("chunk_surface_level", large, amplified))),
+                // Until 26.1 NoiseChunk added the beardifier to final_density implicitly.
+                DensityFunctions.add(finalDensity, DensityFunctions.beardifier())
         );
     }
 
+    /** Vanilla overworld router, from the density functions vanilla registers. */
+    public static NoiseRouter vanillaOverworld(HolderGetter<DensityFunction> df, boolean large, boolean amplified) {
+        return new NoiseRouter(
+                get(df, rl(large ? "overworld_large_biomes/temperature" : "overworld/temperature")),
+                get(df, rl(large ? "overworld_large_biomes/vegetation" : "overworld/vegetation")),
+                get(df, rl(large ? "overworld_large_biomes/continents" : "overworld/continents")),
+                get(df, rl(large ? "overworld_large_biomes/erosion" : "overworld/erosion")),
+                get(df, rl(terrainFunction("depth", large, amplified))),
+                get(df, rl("overworld/ridges")),
+                get(df, rl(terrainFunction("chunk_surface_level", large, amplified))),
+                get(df, rl(terrainFunction("final_density", large, amplified)))
+        );
+    }
+
+    /**
+     * Aquifer functions, which left the router in 26.1. A null presetName selects the vanilla
+     * noises; otherwise the preset's own aquifer noises are used. The deep dark exclusion and
+     * the preliminary surface level are the vanilla ones, as on 1.21.1, where the aquifer
+     * derived both from vanilla erosion/depth and the vanilla surface estimate.
+     */
+    public static Aquifer.Config aquifers(
+            HolderGetter<DensityFunction> df,
+            HolderGetter<NormalNoise> noise,
+            String presetName,
+            boolean large,
+            boolean amplified
+    ) {
+        DensityFunction erosion = get(df, rl(large ? "overworld_large_biomes/erosion" : "overworld/erosion"));
+        DensityFunction depth = get(df, rl(terrainFunction("depth", large, amplified)));
+        return new Aquifer.Config(
+                DensityFunctions.noise(aquiferNoise(noise, presetName, "aquifer_barrier", Noises.AQUIFER_BARRIER), 0.5),
+                DensityFunctions.noise(aquiferNoise(noise, presetName, "aquifer_floodedness", Noises.AQUIFER_FLUID_LEVEL_FLOODEDNESS), 0.67),
+                DensityFunctions.noise(aquiferNoise(noise, presetName, "aquifer_spread", Noises.AQUIFER_FLUID_LEVEL_SPREAD), 0.7142857142857143),
+                DensityFunctions.noise(aquiferNoise(noise, presetName, "aquifer_lava", Noises.AQUIFER_LAVA)),
+                OverworldBiomeBuilder.deepDarkRegion(erosion, depth),
+                get(df, rl(terrainFunction("preliminary_surface_level", large, amplified)))
+        );
+    }
+
+    private static Holder<NormalNoise> aquiferNoise(
+            HolderGetter<NormalNoise> noise, String presetName, String presetPath, ResourceKey<NormalNoise> vanillaKey
+    ) {
+        // OTG names its aquifer noises differently from vanilla, so the null fallback of
+        // noiseHolder() would look up keys vanilla does not have.
+        return presetName == null ? noise.getOrThrow(vanillaKey) : noiseHolder(noise, presetName, presetPath);
+    }
+
+    /**
+     * Copper and iron ore vein rules, which left the router in 26.1 and became material rules.
+     * Null settings select the vanilla vein functions. Otherwise the 1.21.1 OTG vein functions
+     * (preset noises, preset vein Y range) are rebuilt in the shape vanilla's OreVeinRule
+     * expects: a vein density that is positive inside a vein, richness, and a filler gap that
+     * is negative where ore may replace filler.
+     */
+    public static List<MaterialRule> oreVeinRules(
+            HolderGetter<DensityFunction> df,
+            HolderGetter<NormalNoise> noise,
+            NoiseCaveSettings settings,
+            String presetName
+    ) {
+        if (settings == null) {
+            DensityFunction richness = get(df, NoiseRouterData.ORE_VEIN_RICHNESS.identifier());
+            DensityFunction gap = get(df, NoiseRouterData.ORE_VEIN_GAP.identifier());
+            return List.of(
+                    OreVeinRule.VeinType.COPPER.create(get(df, NoiseRouterData.ORE_VEIN_COPPER_DENSITY.identifier()), richness, gap),
+                    OreVeinRule.VeinType.IRON.create(get(df, NoiseRouterData.ORE_VEIN_IRON_DENSITY.identifier()), richness, gap)
+            );
+        }
+
+        DensityFunction y = get(df, rl("y"));
+        int minY = settings.getVeinMinY();
+        int maxY = settings.getVeinMaxY();
+        DensityFunction veinToggle = DensityFunctions.cache(
+                yLimitedInterpolatable(y, DensityFunctions.noise(noiseHolder(noise, presetName, "ore_veininess"), 1.5, 1.5), minY, maxY, 0));
+        DensityFunction veinA = yLimitedInterpolatable(y, DensityFunctions.noise(noiseHolder(noise, presetName, "ore_vein_a"), 4.0, 4.0), minY, maxY, 0).abs();
+        DensityFunction veinB = yLimitedInterpolatable(y, DensityFunctions.noise(noiseHolder(noise, presetName, "ore_vein_b"), 4.0, 4.0), minY, maxY, 0).abs();
+        // 1.21.1 vein_ridged was max(a, b) - 0.08 and had to be negative; the 26.3 mask is its negation.
+        DensityFunction veinMask = DensityFunctions.cache(DensityFunctions.rangeChoice(
+                veinToggle, -0.4F, 0.4F, DensityFunctions.constant(-1.0F),
+                DensityFunctions.constant(0.08F).sub(DensityFunctions.max(veinA, veinB))));
+        DensityFunction richness = DensityFunctions.clampedMap(veinToggle.abs(), 0.4F, 0.6F, 0.1F, 0.3F);
+        // 1.21.1 placed ore where vein_gap > -0.3; OreVeinRule places it where filler_gap < 0.
+        DensityFunction gap = DensityFunctions.constant(-0.3F).sub(DensityFunctions.noise(noiseHolder(noise, presetName, "ore_gap")));
+        return List.of(
+                OreVeinRule.VeinType.COPPER.create(oreVeinDensity(OreVeinRule.VeinType.COPPER, y, veinToggle, veinMask, true), richness, gap),
+                OreVeinRule.VeinType.IRON.create(oreVeinDensity(OreVeinRule.VeinType.IRON, y, veinToggle, veinMask, false), richness, gap)
+        );
+    }
+
+    /** Same shape as vanilla NoiseRouterData.createOreVeinDensity. */
+    private static DensityFunction oreVeinDensity(
+            OreVeinRule.VeinType type, DensityFunction y, DensityFunction toggle, DensityFunction veinMask, boolean whenTogglePositive
+    ) {
+        DensityFunction noVein = DensityFunctions.constant(-1.0F);
+        DensityFunction distanceFromEdge = DensityFunctions.min(DensityFunctions.constant(type.maxY).sub(y), y.sub(type.minY));
+        DensityFunction edgeRoundoff = DensityFunctions.clampedMap(distanceFromEdge, 0.0F, 20.0F, -0.2F, 0.0F);
+        DensityFunction veininess = whenTogglePositive ? toggle : toggle.negate();
+        return DensityFunctions.rangeChoice(
+                y, type.minY, type.maxY,
+                DensityFunctions.rangeChoice(
+                        veinMask, 0.0F, 1000000.0F,
+                        DensityFunctions.rangeChoice(veininess.sub(0.4F).add(edgeRoundoff), 0.0F, 1000000.0F, DensityFunctions.constant(0.7F), noVein),
+                        noVein),
+                noVein);
+    }
+
+    private static String terrainFunction(String name, boolean large, boolean amplified) {
+        return (large ? "overworld_large_biomes/" : (amplified ? "overworld_amplified/" : "overworld/")) + name;
+    }
+
     private static DensityFunction underground(
-            HolderGetter<NormalNoise.NoiseParameters> noise,
+            HolderGetter<NormalNoise> noise,
             String presetName,
             DensityFunction slopedCheese,
             DensityFunction spaghetti2d,
@@ -147,25 +237,25 @@ public class OTGNoiseRouterData {
             NoiseCaveSettings settings
     ) {
         DensityFunction caveLayer = DensityFunctions.noise(noiseHolder(noise, presetName, "cave_layer"), 8.0);
-        DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0), caveLayer.square());
+        DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0F), caveLayer.square());
         DensityFunction caveCheese = DensityFunctions.noise(
                 noiseHolder(noise, presetName, "cave_cheese"),
                 0.6666666666666666 * settings.getSpaghetti3dScale()
         );
         DensityFunction cheese = DensityFunctions.add(
-                DensityFunctions.add(DensityFunctions.constant(0.27), caveCheese).clamp(-1.0, 1.0),
-                DensityFunctions.add(DensityFunctions.constant(1.5), DensityFunctions.mul(DensityFunctions.constant(-0.64), slopedCheese)).clamp(0.0, 0.5)
+                DensityFunctions.add(DensityFunctions.constant(0.27F), caveCheese).clamp(-1.0F, 1.0F),
+                DensityFunctions.add(DensityFunctions.constant(1.5F), DensityFunctions.mul(DensityFunctions.constant(-0.64F), slopedCheese)).clamp(0.0F, 0.5F)
         );
         DensityFunction mix = DensityFunctions.add(layer, cheese);
         DensityFunction min = DensityFunctions.min(DensityFunctions.min(mix, entrances), DensityFunctions.add(spaghetti2d, spaghettiRough));
 
-        DensityFunction pillar = DensityFunctions.rangeChoice(pillars, -1000000.0, 0.03, DensityFunctions.constant(-1000000.0), pillars);
+        DensityFunction pillar = DensityFunctions.rangeChoice(pillars, -1000000.0F, 0.03F, DensityFunctions.constant(-1000000.0F), pillars);
         return DensityFunctions.max(min, pillar);
     }
 
     public static DensityFunction caveDensity(
             HolderGetter<DensityFunction> df,
-            HolderGetter<NormalNoise.NoiseParameters> noise,
+            HolderGetter<NormalNoise> noise,
             NoiseCaveSettings settings,
             String presetName,
             boolean large,
@@ -180,19 +270,19 @@ public class OTGNoiseRouterData {
         DensityFunction noodle = scaleDF(noodle(y, noise, presetName), settings.getNoodleScale());
         DensityFunction pillars = scaleDF(pillars(noise, presetName), settings.getPillarScale());
 
-        DensityFunction caveCheese = DensityFunctions.min(slopedCheese, DensityFunctions.mul(DensityFunctions.constant(5.0), entrances));
+        DensityFunction caveCheese = DensityFunctions.min(slopedCheese, DensityFunctions.mul(DensityFunctions.constant(5.0F), entrances));
         DensityFunction underground = underground(noise, presetName, slopedCheese, spaghetti2d, spaghettiRough, entrances, pillars, settings);
 
-        DensityFunction caves = DensityFunctions.rangeChoice(slopedCheese, -1000000.0, 1.5625, caveCheese, underground);
+        DensityFunction caves = DensityFunctions.rangeChoice(slopedCheese, -1000000.0F, 1.5625F, caveCheese, underground);
         DensityFunction caveDensity = DensityFunctions.min(caves, noodle);
 
         if (!settings.isCavesEnabled()) {
-            return DensityFunctions.constant(1.0);
+            return DensityFunctions.constant(1.0F);
         }
 
         return DensityFunctions.add(
-                DensityFunctions.mul(caveDensity, DensityFunctions.constant(settings.getFinalDensityScale())),
-                DensityFunctions.constant(settings.getFinalDensityOffset())
+                DensityFunctions.mul(caveDensity, DensityFunctions.constant((float) settings.getFinalDensityScale())),
+                DensityFunctions.constant((float) settings.getFinalDensityOffset())
         );
     }
 
@@ -203,17 +293,17 @@ public class OTGNoiseRouterData {
      * Result: negative = cave, positive = solid.
      */
     public static DensityFunction caveDensityForCarving(
-            HolderGetter<NormalNoise.NoiseParameters> noise,
+            HolderGetter<NormalNoise> noise,
             NoiseCaveSettings settings,
             String presetName,
             int minY,
             int maxY
     ) {
         if (!settings.isCavesEnabled()) {
-            return DensityFunctions.constant(1.0);
+            return DensityFunctions.constant(1.0F);
         }
 
-        DensityFunction y = DensityFunctions.yClampedGradient(minY, maxY, (double) minY, (double) maxY);
+        DensityFunction y = DensityFunctions.yClampedGradient(minY, maxY, (float) minY, (float) maxY);
 
         // === Individual cave components (all terrain-independent) ===
         // Pass null as presetName to use vanilla minecraft: noise keys from randomState.noises
@@ -232,13 +322,13 @@ public class OTGNoiseRouterData {
         // === Cheese caves (large caverns) ===
         // Cheese suppression moved to carveWithNoise() for surface-relative behavior.
         DensityFunction caveLayer = DensityFunctions.noise(noiseHolder(noise, null, "cave_layer"), 8.0);
-        DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0), caveLayer.square());
+        DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0F), caveLayer.square());
         DensityFunction caveCheeseNoise = DensityFunctions.noise(
                 noiseHolder(noise, null, "cave_cheese"),
                 0.6666666666666666 * settings.getSpaghetti3dScale()
         );
         // Cheese constant 0.35 (vanilla=0.27): slightly smaller cheese caverns.
-        DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant(0.35), caveCheeseNoise).clamp(-1.0, 1.0);
+        DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant(0.35F), caveCheeseNoise).clamp(-1.0F, 1.0F);
         DensityFunction cheeseCaves = DensityFunctions.add(layer, cheese);
 
         // === Combine all cave types (min = most aggressive carving wins) ===
@@ -249,21 +339,21 @@ public class OTGNoiseRouterData {
         // Threshold 0.15 (vanilla=0.03): only strong pillar signals form columns,
         // reducing pillar count while keeping the most prominent ones.
         DensityFunction pillarMask = DensityFunctions.rangeChoice(
-                pillarsFunc, -1000000.0, 0.15,
-                DensityFunctions.constant(-1000000.0), pillarsFunc
+                pillarsFunc, -1000000.0F, 0.15F,
+                DensityFunctions.constant(-1000000.0F), pillarsFunc
         );
         allCaves = DensityFunctions.max(allCaves, pillarMask);
 
         // Suppress caves near bedrock
-        DensityFunction bedrockProtection = DensityFunctions.yClampedGradient(minY, minY + 5, 0.2, 0.0);
+        DensityFunction bedrockProtection = DensityFunctions.yClampedGradient(minY, minY + 5, 0.2F, 0.0F);
         allCaves = DensityFunctions.add(allCaves, bedrockProtection);
 
         // Surface suppression moved to carveWithNoise() for surface-relative behavior.
         // See OTGFabricChunkGenerator.carveWithNoise() for breakthrough logic.
 
         DensityFunction scaled = DensityFunctions.add(
-                DensityFunctions.mul(allCaves, DensityFunctions.constant(settings.getFinalDensityScale())),
-                DensityFunctions.constant(settings.getFinalDensityOffset())
+                DensityFunctions.mul(allCaves, DensityFunctions.constant((float) settings.getFinalDensityScale())),
+                DensityFunctions.constant((float) settings.getFinalDensityOffset())
         );
 
         return scaled;
@@ -274,19 +364,19 @@ public class OTGNoiseRouterData {
      * Each component has bedrock protection and final scaling applied independently.
      */
     public static CaveDensityComponents caveDensityComponentsForCarving(
-            HolderGetter<NormalNoise.NoiseParameters> noise,
+            HolderGetter<NormalNoise> noise,
             NoiseCaveSettings settings,
             String presetName,
             int minY,
             int maxY,
             boolean regionScaling
     ) {
-        DensityFunction one = DensityFunctions.constant(1.0);
+        DensityFunction one = DensityFunctions.constant(1.0F);
         if (!settings.isCavesEnabled()) {
             return new CaveDensityComponents(one, one, one, one);
         }
 
-        DensityFunction y = DensityFunctions.yClampedGradient(minY, maxY, (double) minY, (double) maxY);
+        DensityFunction y = DensityFunctions.yClampedGradient(minY, maxY, (float) minY, (float) maxY);
 
         DensityFunction spaghettiRough = caveScale(regionScaling, spaghettiRoughnessFunction(noise, null), IUndergroundBiomeMap.CAVE_SPAGHETTI3D, settings.getSpaghetti3dScale());
         DensityFunction spaghetti2d = caveScale(regionScaling, spaghetti2D(noise, null), IUndergroundBiomeMap.CAVE_SPAGHETTI2D, settings.getSpaghetti2dScale());
@@ -302,7 +392,7 @@ public class OTGNoiseRouterData {
 
         // Cheese
         DensityFunction caveLayer = DensityFunctions.noise(noiseHolder(noise, null, "cave_layer"), 8.0);
-        DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0), caveLayer.square());
+        DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0F), caveLayer.square());
         DensityFunction caveCheeseNoise = DensityFunctions.noise(
                 noiseHolder(noise, null, "cave_cheese"),
                 0.6666666666666666 * settings.getSpaghetti3dScale()
@@ -310,7 +400,7 @@ public class OTGNoiseRouterData {
         DensityFunction cheeseAmplitude = regionScaling
                 ? DensityFunctions.mul(caveCheeseNoise, new RegionScaleFunction(IUndergroundBiomeMap.CAVE_CHEESE, 1.0))
                 : caveCheeseNoise;
-        DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant(0.35), cheeseAmplitude).clamp(-1.0, 1.0);
+        DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant(0.35F), cheeseAmplitude).clamp(-1.0F, 1.0F);
         DensityFunction cheeseCaves = DensityFunctions.add(layer, cheese);
 
         // Combined (same as caveDensityForCarving)
@@ -318,12 +408,12 @@ public class OTGNoiseRouterData {
         allCaves = DensityFunctions.min(allCaves, noodleFunc);
 
         DensityFunction pillarMask = DensityFunctions.rangeChoice(
-                pillarsFunc, -1000000.0, 0.15,
-                DensityFunctions.constant(-1000000.0), pillarsFunc
+                pillarsFunc, -1000000.0F, 0.15F,
+                DensityFunctions.constant(-1000000.0F), pillarsFunc
         );
         allCaves = DensityFunctions.max(allCaves, pillarMask);
 
-        DensityFunction bedrockProtection = DensityFunctions.yClampedGradient(minY, minY + 5, 0.2, 0.0);
+        DensityFunction bedrockProtection = DensityFunctions.yClampedGradient(minY, minY + 5, 0.2F, 0.0F);
 
         // Apply bedrock protection + scaling to each component individually
         double scale = settings.getFinalDensityScale();
@@ -339,44 +429,44 @@ public class OTGNoiseRouterData {
 
     private static DensityFunction applyScaling(DensityFunction df, double scale, double offset) {
         return DensityFunctions.add(
-                DensityFunctions.mul(df, DensityFunctions.constant(scale)),
-                DensityFunctions.constant(offset)
+                DensityFunctions.mul(df, DensityFunctions.constant((float) scale)),
+                DensityFunctions.constant((float) offset)
         );
     }
 
-    private static DensityFunction spaghettiRoughnessFunction(HolderGetter<NormalNoise.NoiseParameters> noise, String presetName) {
+    private static DensityFunction spaghettiRoughnessFunction(HolderGetter<NormalNoise> noise, String presetName) {
         DensityFunction roughness = DensityFunctions.noise(noiseHolder(noise, presetName, "spaghetti_roughness"));
-        DensityFunction modulator = DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "spaghetti_roughness_modulator"), 0.0, -0.1);
-        return DensityFunctions.cacheOnce(DensityFunctions.mul(modulator, DensityFunctions.add(roughness.abs(), DensityFunctions.constant(-0.4))));
+        DensityFunction modulator = DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "spaghetti_roughness_modulator"), 0.0F, -0.1F);
+        return DensityFunctions.cache(DensityFunctions.mul(modulator, DensityFunctions.add(roughness.abs(), DensityFunctions.constant(-0.4F))));
     }
 
     private static DensityFunction entrances(
             DensityFunction spaghettiRoughness,
-            HolderGetter<NormalNoise.NoiseParameters> noise,
+            HolderGetter<NormalNoise> noise,
             String presetName
     ) {
-        DensityFunction rarity = DensityFunctions.cacheOnce(DensityFunctions.noise(noiseHolder(noise, presetName, "spaghetti_3d_rarity"), 2.0, 1.0));
-        DensityFunction thickness = DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "spaghetti_3d_thickness"), -0.065, -0.088);
-        DensityFunction spaghetti3d1 = weirdScaledSampler(rarity, noiseHolder(noise, presetName, "spaghetti_3d_1"), "TYPE1");
-        DensityFunction spaghetti3d2 = weirdScaledSampler(rarity, noiseHolder(noise, presetName, "spaghetti_3d_2"), "TYPE1");
-        DensityFunction spaghetti = DensityFunctions.add(DensityFunctions.max(spaghetti3d1, spaghetti3d2), thickness).clamp(-1.0, 1.0);
+        DensityFunction rarity = DensityFunctions.cache(DensityFunctions.noise(noiseHolder(noise, presetName, "spaghetti_3d_rarity"), 2.0, 1.0));
+        DensityFunction thickness = DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "spaghetti_3d_thickness"), -0.065F, -0.088F);
+        DensityFunction spaghetti3d1 = spaghettiRarity3d(rarity, noiseHolder(noise, presetName, "spaghetti_3d_1"));
+        DensityFunction spaghetti3d2 = spaghettiRarity3d(rarity, noiseHolder(noise, presetName, "spaghetti_3d_2"));
+        DensityFunction spaghetti = DensityFunctions.add(DensityFunctions.max(spaghetti3d1, spaghetti3d2), thickness).clamp(-1.0F, 1.0F);
         DensityFunction caveEntrance = DensityFunctions.noise(noiseHolder(noise, presetName, "cave_entrance"), 0.75, 0.5);
         DensityFunction entrance = DensityFunctions.add(
-                DensityFunctions.add(caveEntrance, DensityFunctions.constant(0.37)), DensityFunctions.yClampedGradient(-10, 30, 0.3, 0.0)
+                DensityFunctions.add(caveEntrance, DensityFunctions.constant(0.37F)), DensityFunctions.yClampedGradient(-10, 30, 0.3F, 0.0F)
         );
-        return DensityFunctions.cacheOnce(DensityFunctions.min(entrance, DensityFunctions.add(spaghettiRoughness, spaghetti)));
+        return DensityFunctions.cache(DensityFunctions.min(entrance, DensityFunctions.add(spaghettiRoughness, spaghetti)));
     }
 
     private static DensityFunction noodle(
             DensityFunction y,
-            HolderGetter<NormalNoise.NoiseParameters> noise,
+            HolderGetter<NormalNoise> noise,
             String presetName
     ) {
         DensityFunction noodle = yLimitedInterpolatable(
                 y, DensityFunctions.noise(noiseHolder(noise, presetName, "noodle"), 1.0, 1.0), -60, 320, -1
         );
         DensityFunction thickness = yLimitedInterpolatable(
-                y, DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "noodle_thickness"), 1.0, 1.0, -0.05, -0.1), -60, 320, 0
+                y, DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "noodle_thickness"), 1.0, 1.0, -0.05F, -0.1F), -60, 320, 0
         );
         double spacing = 2.6666666666666665;
         DensityFunction ridgeA = yLimitedInterpolatable(
@@ -385,41 +475,62 @@ public class OTGNoiseRouterData {
         DensityFunction ridgeB = yLimitedInterpolatable(
                 y, DensityFunctions.noise(noiseHolder(noise, presetName, "noodle_ridge_b"), spacing, spacing), -60, 320, 0
         );
-        DensityFunction ridge = DensityFunctions.mul(DensityFunctions.constant(1.5), DensityFunctions.max(ridgeA.abs(), ridgeB.abs()));
-        return DensityFunctions.rangeChoice(noodle, -1000000.0, 0.0, DensityFunctions.constant(64.0), DensityFunctions.add(thickness, ridge));
+        DensityFunction ridge = DensityFunctions.mul(DensityFunctions.constant(1.5F), DensityFunctions.max(ridgeA.abs(), ridgeB.abs()));
+        return DensityFunctions.rangeChoice(noodle, -1000000.0F, 0.0F, DensityFunctions.constant(64.0F), DensityFunctions.add(thickness, ridge));
     }
 
-    private static DensityFunction pillars(HolderGetter<NormalNoise.NoiseParameters> noise, String presetName) {
+    private static DensityFunction pillars(HolderGetter<NormalNoise> noise, String presetName) {
         DensityFunction pillar = DensityFunctions.noise(noiseHolder(noise, presetName, "pillar"), 25.0, 0.3);
-        DensityFunction rareness = DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "pillar_rareness"), 0.0, -2.0);
-        DensityFunction thickness = DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "pillar_thickness"), 0.0, 1.1);
-        DensityFunction pillarValue = DensityFunctions.add(DensityFunctions.mul(pillar, DensityFunctions.constant(2.0)), rareness);
-        return DensityFunctions.cacheOnce(DensityFunctions.mul(pillarValue, thickness.cube()));
+        DensityFunction rareness = DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "pillar_rareness"), 0.0F, -2.0F);
+        DensityFunction thickness = DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "pillar_thickness"), 0.0F, 1.1F);
+        DensityFunction pillarValue = DensityFunctions.add(DensityFunctions.mul(pillar, DensityFunctions.constant(2.0F)), rareness);
+        return DensityFunctions.cache(DensityFunctions.mul(pillarValue, thickness.cube()));
     }
 
-    private static DensityFunction spaghetti2D(HolderGetter<NormalNoise.NoiseParameters> noise, String presetName) {
+    private static DensityFunction spaghetti2D(HolderGetter<NormalNoise> noise, String presetName) {
         DensityFunction modulator = DensityFunctions.noise(noiseHolder(noise, presetName, "spaghetti_2d_modulator"), 2.0, 1.0);
-        DensityFunction spaghetti = weirdScaledSampler(modulator, noiseHolder(noise, presetName, "spaghetti_2d"), "TYPE2");
+        DensityFunction spaghetti = spaghettiRarity2d(modulator, noiseHolder(noise, presetName, "spaghetti_2d"));
         DensityFunction elevation = DensityFunctions.mappedNoise(
-                noiseHolder(noise, presetName, "spaghetti_2d_elevation"), 0.0, (double)Math.floorDiv(-64, 8), 8.0
+                noiseHolder(noise, presetName, "spaghetti_2d_elevation"), 0.0, Math.floorDiv(-64, 8), 8.0F
         );
-        DensityFunction thicknessModulator = DensityFunctions.cacheOnce(
-                DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "spaghetti_2d_thickness"), 2.0, 1.0, -0.6, -1.3)
+        DensityFunction thicknessModulator = DensityFunctions.cache(
+                DensityFunctions.mappedNoise(noiseHolder(noise, presetName, "spaghetti_2d_thickness"), 2.0, 1.0, -0.6F, -1.3F)
         );
-        DensityFunction combined = DensityFunctions.add(elevation, DensityFunctions.yClampedGradient(-64, 320, 8.0, -40.0)).abs();
+        DensityFunction combined = DensityFunctions.add(elevation, DensityFunctions.yClampedGradient(-64, 320, 8.0F, -40.0F)).abs();
         DensityFunction thickness = DensityFunctions.add(combined, thicknessModulator).cube();
-        DensityFunction spaghettiWithThickness = DensityFunctions.add(spaghetti, DensityFunctions.mul(DensityFunctions.constant(0.083), thicknessModulator));
-        return DensityFunctions.max(spaghettiWithThickness, thickness).clamp(-1.0, 1.0);
+        DensityFunction spaghettiWithThickness = DensityFunctions.add(spaghetti, DensityFunctions.mul(DensityFunctions.constant(0.083F), thicknessModulator));
+        return DensityFunctions.max(spaghettiWithThickness, thickness).clamp(-1.0F, 1.0F);
     }
 
-    private static DensityFunction weirdScaledSampler(DensityFunction input, Holder<NormalNoise.NoiseParameters> noise, String mapperName) {
-        DensityFunctions.WeirdScaledSampler.RarityValueMapper mapper =
-                DensityFunctions.WeirdScaledSampler.RarityValueMapper.valueOf(mapperName);
-        return DensityFunctions.weirdScaledSampler(input, noise, mapper);
+    /**
+     * The removed weird_scaled_sampler type_1 (3D spaghetti): the input picks a rarity, and the
+     * noise is sampled at 1/rarity frequency and scaled by rarity. Same as vanilla 26.3
+     * NoiseRouterData.QuantizedSpaghettiRarity.wrapRarity3d, which is not accessible from here.
+     */
+    private static DensityFunction spaghettiRarity3d(DensityFunction input, Holder<NormalNoise> noise) {
+        return DensityFunctions.intervalSelect(
+                input,
+                FloatList.of(-0.5F, 0.0F, 0.5F),
+                List.of(rarityScaledNoise(noise, 0.75F), rarityScaledNoise(noise, 1.0F), rarityScaledNoise(noise, 1.5F), rarityScaledNoise(noise, 2.0F))
+        ).abs();
+    }
+
+    /** The removed weird_scaled_sampler type_2 (2D spaghetti); see {@link #spaghettiRarity3d}. */
+    private static DensityFunction spaghettiRarity2d(DensityFunction input, Holder<NormalNoise> noise) {
+        return DensityFunctions.intervalSelect(
+                input,
+                FloatList.of(-0.75F, -0.5F, 0.5F, 0.75F),
+                List.of(rarityScaledNoise(noise, 0.5F), rarityScaledNoise(noise, 0.75F), rarityScaledNoise(noise, 1.0F),
+                        rarityScaledNoise(noise, 2.0F), rarityScaledNoise(noise, 3.0F))
+        ).abs();
+    }
+
+    private static DensityFunction rarityScaledNoise(Holder<NormalNoise> noise, float rarity) {
+        return DensityFunctions.noise(noise, 1.0 / rarity, 1.0 / rarity).mul(rarity);
     }
 
     private static DensityFunction scaleDF(DensityFunction df, double scale) {
-        return scale == 1.0 ? df : DensityFunctions.mul(df, DensityFunctions.constant(scale));
+        return scale == 1.0 ? df : DensityFunctions.mul(df, DensityFunctions.constant((float) scale));
     }
 
     private static DensityFunction caveScale(boolean regionScaling, DensityFunction df, int caveType, double presetScale) {
@@ -433,30 +544,26 @@ public class OTGNoiseRouterData {
         return new DensityFunctions.HolderHolder(holder);
     }
 
-    private static DensityFunction noiseGradientDensity(DensityFunction d1, DensityFunction d2) {
-        DensityFunction mul = DensityFunctions.mul(d2, d1);
-        return DensityFunctions.mul(DensityFunctions.constant(4.0), mul.quarterNegative());
-    }
-
     private static DensityFunction yLimitedInterpolatable(DensityFunction y, DensityFunction value, int min, int max, int out) {
         return DensityFunctions.interpolated(
-                DensityFunctions.rangeChoice(y, (double) min, (double) (max + 1), value, DensityFunctions.constant((double) out))
+                DensityFunctions.rangeChoice(y, (float) min, (float) (max + 1), value, DensityFunctions.constant((float) out)),
+                CELL_XZ, CELL_Y
         );
     }
 
     private static DensityFunction postProcess(DensityFunction d) {
         DensityFunction blend = DensityFunctions.blendDensity(d);
-        return DensityFunctions.mul(DensityFunctions.interpolated(blend), DensityFunctions.constant(0.64)).squeeze();
+        return DensityFunctions.mul(DensityFunctions.interpolated(blend, CELL_XZ, CELL_Y), DensityFunctions.constant(0.64F)).squeeze();
     }
 
     private static DensityFunction slideOverworld(boolean amplified, DensityFunction d) {
-        return slide(d, -64, 384, amplified ? 16 : 80, amplified ? 0 : 64, -0.078125, 0, 24, amplified ? 0.4 : 0.1171875);
+        return slide(d, -64, 384, amplified ? 16 : 80, amplified ? 0 : 64, -0.078125F, 0, 24, amplified ? 0.4F : 0.1171875F);
     }
 
-    private static DensityFunction slide(DensityFunction d, int i, int j, int k, int l, double d1, int m, int n, double d2) {
-        DensityFunction t = DensityFunctions.yClampedGradient(i + j - k, i + j - l, 1.0, 0.0);
+    private static DensityFunction slide(DensityFunction d, int i, int j, int k, int l, float d1, int m, int n, float d2) {
+        DensityFunction t = DensityFunctions.yClampedGradient(i + j - k, i + j - l, 1.0F, 0.0F);
         DensityFunction lerp = DensityFunctions.lerp(t, d1, d);
-        DensityFunction t2 = DensityFunctions.yClampedGradient(i + m, i + n, 0.0, 1.0);
+        DensityFunction t2 = DensityFunctions.yClampedGradient(i + m, i + n, 0.0F, 1.0F);
         return DensityFunctions.lerp(t2, d2, lerp);
     }
 }

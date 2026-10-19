@@ -78,17 +78,11 @@ public class SharedShadowChunkGenerator {
             SharedOTGChunkGenerator otgChunkGenerator, OTGWorldInfo otgWorldInfo,
             ChunkCoordinate chunkCoordinate
     ) {
-        Registry<Biome> biomeRegistry = getRegistry(serverLevel.registryAccess(), Registries.BIOME);
-
-        if (biomeRegistry == null) {
-            throw new RuntimeException("Could not get biome registry when loading chunk");
-        }
-
         ProtoChunk chunk = new ProtoChunk(
                 new ChunkPos(chunkCoordinate.getChunkX(), chunkCoordinate.getChunkZ()),
                 UpgradeData.EMPTY,
                 serverLevel,
-                biomeRegistry,
+                serverLevel.palettedContainerFactory(),
                 null
         );
 
@@ -143,7 +137,7 @@ public class SharedShadowChunkGenerator {
         int radiusInChunks = 5;
         ChunkPos chunkpos;
         IBiome biome;
-        if (!serverWorld.getServer().getWorldData().worldGenOptions().generateStructures()) {
+        if (!serverWorld.getServer().getWorldGenSettings().options().generateStructures()) {
             return false;
         }
 
@@ -248,7 +242,7 @@ public class SharedShadowChunkGenerator {
 
             map = new HashMap<>();
             for (Identifier resourceLocation : structureRegistry.keySet()) {
-                Structure structure = structureRegistry.get(resourceLocation);
+                Structure structure = structureRegistry.getValue(resourceLocation);
                 if (structure == null) continue;
                 if (structure.step() != GenerationStep.Decoration.SURFACE_STRUCTURES) continue;
 

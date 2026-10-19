@@ -16,7 +16,7 @@ public final class OTGNoiseParamRegistry {
     private OTGNoiseParamRegistry() {
     }
 
-    public static void registerNoiseParameters(DimensionPresetSettings presetSettings, WritableRegistry<NormalNoise.NoiseParameters> registry) {
+    public static void registerNoiseParameters(DimensionPresetSettings presetSettings, WritableRegistry<NormalNoise> registry) {
         String presetName = presetSettings.getPresetInfo().getRegistryName().toLowerCase(Locale.ROOT);
         NoiseCaveSettings settings = presetSettings.getNoiseCaveSettings();
 
@@ -58,17 +58,36 @@ public final class OTGNoiseParamRegistry {
     }
 
     private static void register(
-            WritableRegistry<NormalNoise.NoiseParameters> registry,
+            WritableRegistry<NormalNoise> registry,
             String presetName,
             String noiseName,
             int firstOctave,
             List<Double> amplitudes
     ) {
         Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetName + "/" + noiseName);
-        ResourceKey<NormalNoise.NoiseParameters> key = ResourceKeyUtil.noise(id);
+        ResourceKey<NormalNoise> key = ResourceKeyUtil.noise(id);
         if (registry.containsKey(key)) {
             return;
         }
-        registry.register(key, new NormalNoise.NoiseParameters(firstOctave, amplitudes), RegistrationInfo.BUILT_IN);
+        registry.register(key, createLegacyNoise(firstOctave, amplitudes), RegistrationInfo.BUILT_IN);
+    }
+
+    /**
+     * Pre-26.1 noise parameters ({@code firstOctave} + one amplitude per octave) in the 26.3
+     * format. Legacy normalization keeps the old octave weighting and output scale, so preset
+     * amplitudes mean what they meant on 1.21.1.
+     */
+    private static NormalNoise createLegacyNoise(int firstOctave, List<Double> amplitudes) {
+        NormalNoise.Builder builder = NormalNoise.builder()
+                .setBaseOctave(firstOctave)
+                .setOctaveCount(amplitudes.size())
+                .setLegacyNormalization();
+        for (int i = 0; i < amplitudes.size(); i++) {
+            double amplitude = amplitudes.get(i);
+            if (amplitude != 1.0) {
+                builder.setAmplitudeModifier(i, amplitude);
+            }
+        }
+        return builder.build();
     }
 }

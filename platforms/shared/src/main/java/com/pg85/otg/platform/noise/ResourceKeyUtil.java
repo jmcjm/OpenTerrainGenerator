@@ -10,7 +10,7 @@ public class ResourceKeyUtil {
         return ResourceKey.create(net.minecraft.core.registries.Registries.DENSITY_FUNCTION, id);
     }
 
-    public static ResourceKey<NormalNoise.NoiseParameters> noise(Identifier id) {
+    public static ResourceKey<NormalNoise> noise(Identifier id) {
         return ResourceKey.create(net.minecraft.core.registries.Registries.NOISE, id);
     }
 }
