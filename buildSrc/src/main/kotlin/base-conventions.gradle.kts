@@ -15,8 +15,8 @@ dependencies {
     api("com.fasterxml.jackson.core:jackson-databind:2.17.1")
     api("com.fasterxml.jackson.module:jackson-module-jsonSchema:2.17.1")
     api("org.yaml:snakeyaml:2.2")
-    compileOnly("org.projectlombok:lombok:1.18.32")
-    annotationProcessor("org.projectlombok:lombok:1.18.32")
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
 }
 
 val javaVersion = project.property("java_version").toString().toInt()

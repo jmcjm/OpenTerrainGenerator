@@ -2,7 +2,7 @@ plugins {
     id("platform-conventions")
     id("com.gradleup.shadow")
     id("architectury-plugin")
-    id("dev.architectury.loom")
+    id("dev.architectury.loom-no-remap")
 }
 
 // platforms/shared and common project source sets are referenced in loom.mods below
@@ -26,7 +26,7 @@ architectury {
     neoForge()
 }
 
-val otg: Configuration by configurations.creating
+val otg: Configuration = configurations.create("otg")
 configurations {
     implementation {
         extendsFrom(otg)
@@ -37,7 +37,6 @@ dependencies {
     "neoForge"("net.neoforged:neoforge:${project.property("neo_version")}")
 
     minecraft("com.mojang:minecraft:${project.property("minecraft_version")}")
-    mappings(loom.officialMojangMappings())
 
     otg(project(":common:common-core"))
     otg(project(":platforms:shared"))
@@ -56,8 +55,8 @@ dependencies {
     // breaks the boot module graph. Nothing on the server runtime path uses it.
     "forgeRuntimeLibrary"("org.yaml:snakeyaml:2.2")
 
-    compileOnly("org.projectlombok:lombok:1.18.32")
-    annotationProcessor("org.projectlombok:lombok:1.18.32")
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
 }
 
 loom {
@@ -83,8 +82,11 @@ loom {
                 ":common:common-generator",
                 ":common:common-core"
             ).forEach { path ->
+                // Plain outputs instead of sourceSet(): Loom 1.17 resolves a foreign source set
+                // through a loomExportedClasspath variant it adds to the owning project lazily,
+                // after the common projects' variants have already been resolved.
                 val ss = project(path).extensions.getByType(SourceSetContainer::class.java)
-                sourceSet(ss.getByName("main"))
+                modFiles.from(ss.getByName("main").output)
             }
         }
     }
@@ -107,7 +109,7 @@ tasks {
     }
 
     shadowJar {
-        dependencyFilter.apply {
+        dependencies {
             include(project(":common:common-annotation"))
             include(project(":common:common-util"))
             include(project(":common:common-customobject"))
@@ -117,21 +119,14 @@ tasks {
             include(dependency("com.github.ben-manes.caffeine:caffeine"))
         }
         dependsOn(":platforms:shared:transformProductionNeoForge")
-        from(zipTree(project(":platforms:shared").layout.buildDirectory.file("libs/shared-${project.property("otg_version")}-SNAPSHOT-transformProductionNeoForge.jar")))
+        from(zipTree(project(":platforms:shared").tasks.named("transformProductionNeoForge").map { it.outputs.files.singleFile }))
         relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
         exclude("architectury.common.json")
         configurations = listOf(otg)
-        archiveClassifier.set("deobf-all")
-    }
-
-    remapJar {
-        injectAccessWidener = true
-        dependsOn(shadowJar)
-        inputFile.set(shadowJar.get().archiveFile)
-        archiveVersion = project.property("otg_version").toString()
+        archiveClassifier.set("all")
     }
 }
 
 otgPlatform {
-    productionJar.set(tasks.remapJar.flatMap { it.archiveFile })
+    productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
 }

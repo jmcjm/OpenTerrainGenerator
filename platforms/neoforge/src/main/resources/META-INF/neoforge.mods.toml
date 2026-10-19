@@ -24,7 +24,7 @@ file = "META-INF/accesstransformer.cfg"
 [[dependencies.otg]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1,)"
+versionRange = "[26.3,)"
 ordering = "NONE"
 side = "BOTH"
 

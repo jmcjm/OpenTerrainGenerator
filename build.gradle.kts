@@ -1,7 +1,8 @@
 plugins {
     id("parent-logic")
-    id ("architectury-plugin") version "3.4-SNAPSHOT" apply false
-    id ("dev.architectury.loom") version "1.7-SNAPSHOT" apply false
+    id ("architectury-plugin") version "3.5.170" apply false
+    id ("dev.architectury.loom") version "1.17.493" apply false
+    id ("dev.architectury.loom-no-remap") version "1.17.493" apply false
     id ("maven-publish")
 }
 
@@ -19,6 +20,7 @@ version = project.property("otg_version").toString()
 group = project.property("otg_group").toString()
 
 listOf(
+    project(":platforms:shared"),
     project(":platforms:fabric"),
     project(":platforms:neoforge"),
 ).forEach { proj ->

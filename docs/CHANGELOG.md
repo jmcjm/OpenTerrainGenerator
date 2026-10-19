@@ -1,3 +1,7 @@
+**Minecraft 26.3 port (in progress)**
+
+- **Toolchain moved to Java 25, Gradle 9.6 and Minecraft 26.3.** Gradle 9.6.0 wrapper, Architectury Loom 1.17.493, architectury-plugin 3.5.170, Shadow 9.6.1, foojay resolver 1.0.0, Lombok 1.18.48 (1.18.32 cannot run on JDK 25 javac); `java_version` and the `common-test` toolchain are 25. Dependencies: Fabric Loader 0.20.1, Fabric API 0.164.0+26.3, NeoForge 26.3.0.94, Cardinal Components 8.1.0; version 0.8.0-dev1. MC 26.3 ships unobfuscated, so the platform modules apply `dev.architectury.loom-no-remap`: no mappings, plain `implementation`/`api` instead of `mod*` configurations, no `remapJar` (the shadow jar is the production jar), and the access widener headers use the `official` namespace. The Fabric shared-refmap injection in `shadowJar.doLast` is gone with intermediary. Fabric now declares its access widener in `fabric.mod.json`, which `remapJar.injectAccessWidener` used to do. Unused `architectury_version` removed. `common/*` sources are unchanged and the `SnapshotCli` terrain snapshot (seed 12345, DefaultPreset) is identical to the 1.21.1/Java 21 baseline. `platforms/*` do not compile yet; later port commits fix them.
+
 ## Minecraft 1.21.1 — Fabric + NeoForge
 
 **2026-07-21 — Fixed: `CustomStructure.hashCode()` ignored position, making structure loading 55× slower than it needed to be**
