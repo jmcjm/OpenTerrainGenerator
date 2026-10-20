@@ -17,6 +17,7 @@
 - **Fixed (smoke test): the NeoForge production jar did not start.** It now relocates its `META-INF/services` files together with Jackson (`mergeServiceFiles()`). FML 12 validates service providers as module `provides` and refused to start with the unrelocated Jackson service files.
 - NeoForge: `neoforge.mods.toml` uses `bannerFile` instead of the `logoFile` key, which FML 12 deprecates.
 - **DefaultPreset trees and berries match vanilla 26.3.** Forest, Wooded Hills, Birch Forest and Flower Forest place exactly the vanilla tree feature of their biome (`trees_birch_and_oak_leaf_litter`, `trees_birch`, `trees_flower_forest`) instead of an OTG `Tree()` stacked on top of it, and Forest no longer places `trees_plains`, which vanilla forests do not have. Plains and Sunflower Plains keep vanilla `trees_plains`. The old-growth (giant) taigas use vanilla `patch_berry_common` instead of `patch_berry_rare`.
+- **Build: service files are merged and relocated in both platform jars.** `META-INF/services` merging moved from the NeoForge shadowJar into the shared platform convention, so the Fabric jar no longer ships unrelocated `com.fasterxml.jackson.*` service files. Duplicates under `META-INF/services/**` are now included: with Shadow 9's default `EXCLUDE` strategy, the merge only ever saw the first copy of each file and silently dropped `YAMLFactory` and `ObjectMapper` from the Jackson service files.
 
 ## Minecraft 1.21.1 — Fabric + NeoForge
 
