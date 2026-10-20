@@ -190,7 +190,7 @@ public class BiomeLayers
 			// TODO: This does nothing atm, remove?
 			//factory = new ApplyOceanLayer(data).create(contextProvider.apply(3L), factory);
 
-			factory = new MergeOceanTemperatureLayer().create(contextProvider.apply(1L), factory, oceanTemperatureFactory);
+			factory = new MergeOceanTemperatureLayer(data).create(contextProvider.apply(1L), factory, oceanTemperatureFactory);
 			
 			// Finalize the biome data
 			if (generationSettings.isRandomRivers())

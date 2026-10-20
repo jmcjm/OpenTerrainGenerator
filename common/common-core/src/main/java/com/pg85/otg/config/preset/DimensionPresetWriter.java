@@ -210,6 +210,27 @@ public class DimensionPresetWriter {
                 "The default Frozen Ocean biome for this world."
         );
 
+        writer.putSetting(GenerationSettings.DEFAULT_DEEP_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepOceanBiome(),
+                "The deep ocean biome that is replaced by its temperature variant when it generates inside a Warm, Lukewarm, Cold or Frozen ocean.",
+                "Leave empty to disable deep ocean temperature variants."
+        );
+
+        writer.putSetting(GenerationSettings.DEFAULT_DEEP_WARM_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepWarmOceanBiome(),
+                "Replaces DefaultDeepOceanBiome where the ocean temperature is warm. Leave empty to keep DefaultDeepOceanBiome."
+        );
+
+        writer.putSetting(GenerationSettings.DEFAULT_DEEP_LUKEWARM_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepLukewarmOceanBiome(),
+                "Replaces DefaultDeepOceanBiome where the ocean temperature is lukewarm. Leave empty to keep DefaultDeepOceanBiome."
+        );
+
+        writer.putSetting(GenerationSettings.DEFAULT_DEEP_COLD_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepColdOceanBiome(),
+                "Replaces DefaultDeepOceanBiome where the ocean temperature is cold. Leave empty to keep DefaultDeepOceanBiome."
+        );
+
+        writer.putSetting(GenerationSettings.DEFAULT_DEEP_FROZEN_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepFrozenOceanBiome(),
+                "Replaces DefaultDeepOceanBiome where the ocean temperature is frozen. Leave empty to keep DefaultDeepOceanBiome."
+        );
+
         writer.header2("Ice Area Settings");
 
         writer.putSetting(GenerationSettings.FROZEN_OCEAN, presetConfig.getGenerationSettings().isFrozenOcean(),

@@ -24,6 +24,10 @@ public class BiomeLayerData
 	public final DimensionPresetInfo presetInfo;
 	public final Path presetDir;
 	public final int[] oceanTemperatures;
+	// Deep ocean biome replaced per ocean temperature, -1 when disabled.
+	public final int deepOceanBiome;
+	// Deep variants aligned with oceanTemperatures, -1 keeps deepOceanBiome.
+	public final int[] deepOceanVariants;
 	public final BiomeData oceanBiomeData;
 	public final Map<Integer, List<BiomeGroup>> groups = new HashMap<>();
     public final int[] groupMaxRarityPerDepth;
@@ -127,5 +131,45 @@ public class BiomeLayerData
 			List<Integer> ids = biomeIdsByName.getOrDefault(biomes[i].getBiomeSettings().getGenerationSettings().getRiverBiome(), null);
 			this.riverBiomes[i] = ids == null ? -1 : ids.get(0);
 		}
+
+		int deepOcean = getFirstBiomeId(biomeIdsByName, this.biomeSettings.getDefaultDeepOceanBiome());
+		this.deepOceanBiome = deepOcean > 0 ? deepOcean : -1;
+		this.deepOceanVariants = new int[] {
+			getFirstBiomeId(biomeIdsByName, this.biomeSettings.getDefaultDeepWarmOceanBiome()),
+			getFirstBiomeId(biomeIdsByName, this.biomeSettings.getDefaultDeepLukewarmOceanBiome()),
+			getFirstBiomeId(biomeIdsByName, this.biomeSettings.getDefaultDeepFrozenOceanBiome()),
+			getFirstBiomeId(biomeIdsByName, this.biomeSettings.getDefaultDeepColdOceanBiome())
+		};
+	}
+
+	private static int getFirstBiomeId(Map<String, List<Integer>> biomeIdsByName, String biomeName)
+	{
+		if (biomeName == null || biomeName.isEmpty())
+		{
+			return -1;
+		}
+		List<Integer> ids = biomeIdsByName.get(biomeName);
+		return ids == null || ids.isEmpty() ? -1 : ids.get(0);
+	}
+
+	/**
+	 * Returns the deep ocean variant for the given ocean temperature biome, or -1 if the
+	 * deep ocean biome should be kept. Temperatures whose ocean biome is the default ocean
+	 * (id 0) cannot be told apart from the default temperature and never map to a variant.
+	 */
+	public int getDeepOceanVariant(int oceanTemperatureBiome)
+	{
+		if (oceanTemperatureBiome == 0)
+		{
+			return -1;
+		}
+		for (int i = 0; i < this.oceanTemperatures.length; i++)
+		{
+			if (this.oceanTemperatures[i] == oceanTemperatureBiome && this.deepOceanVariants[i] >= 0)
+			{
+				return this.deepOceanVariants[i];
+			}
+		}
+		return -1;
 	}
 }

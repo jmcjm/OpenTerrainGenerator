@@ -38,6 +38,11 @@ public class GenerationSettings extends ConfigSection {
     private final String defaultLukewarmOceanBiome;
     private final String defaultColdOceanBiome;
     private final String defaultFrozenOceanBiome;
+    private final String defaultDeepOceanBiome;
+    private final String defaultDeepWarmOceanBiome;
+    private final String defaultDeepLukewarmOceanBiome;
+    private final String defaultDeepColdOceanBiome;
+    private final String defaultDeepFrozenOceanBiome;
     private final BiomeMode biomeMode;
     private final double frozenOceanTemperature;
     private final boolean frozenOcean;
@@ -83,6 +88,37 @@ public class GenerationSettings extends ConfigSection {
             "DefaultColdOceanBiome", "Ocean",
             t -> ((GenerationSettings) t).getDefaultColdOceanBiome(),
             "Set the default Cold Ocean biome for this world."
+    );
+    public static final Setting<String> DEFAULT_DEEP_OCEAN_BIOME = Settings.stringSetting(
+            "DefaultDeepOceanBiome", "",
+            t -> ((GenerationSettings) t).getDefaultDeepOceanBiome(),
+            "The deep ocean biome that is replaced by its temperature variant when it generates",
+            "inside a Warm, Lukewarm, Cold or Frozen ocean (see the DefaultDeep*OceanBiome settings).",
+            "Leave empty to disable deep ocean temperature variants."
+    );
+    public static final Setting<String> DEFAULT_DEEP_WARM_OCEAN_BIOME = Settings.stringSetting(
+            "DefaultDeepWarmOceanBiome", "",
+            t -> ((GenerationSettings) t).getDefaultDeepWarmOceanBiome(),
+            "Replaces DefaultDeepOceanBiome where the ocean temperature is warm. Leave empty to keep DefaultDeepOceanBiome.",
+            "Only applies when DefaultWarmOceanBiome is a different biome than DefaultOceanBiome."
+    );
+    public static final Setting<String> DEFAULT_DEEP_LUKEWARM_OCEAN_BIOME = Settings.stringSetting(
+            "DefaultDeepLukewarmOceanBiome", "",
+            t -> ((GenerationSettings) t).getDefaultDeepLukewarmOceanBiome(),
+            "Replaces DefaultDeepOceanBiome where the ocean temperature is lukewarm. Leave empty to keep DefaultDeepOceanBiome.",
+            "Only applies when DefaultLukewarmOceanBiome is a different biome than DefaultOceanBiome."
+    );
+    public static final Setting<String> DEFAULT_DEEP_COLD_OCEAN_BIOME = Settings.stringSetting(
+            "DefaultDeepColdOceanBiome", "",
+            t -> ((GenerationSettings) t).getDefaultDeepColdOceanBiome(),
+            "Replaces DefaultDeepOceanBiome where the ocean temperature is cold. Leave empty to keep DefaultDeepOceanBiome.",
+            "Only applies when DefaultColdOceanBiome is a different biome than DefaultOceanBiome."
+    );
+    public static final Setting<String> DEFAULT_DEEP_FROZEN_OCEAN_BIOME = Settings.stringSetting(
+            "DefaultDeepFrozenOceanBiome", "",
+            t -> ((GenerationSettings) t).getDefaultDeepFrozenOceanBiome(),
+            "Replaces DefaultDeepOceanBiome where the ocean temperature is frozen. Leave empty to keep DefaultDeepOceanBiome.",
+            "Only applies when DefaultFrozenOceanBiome is a different biome than DefaultOceanBiome."
     );
     public static final Setting<Integer> GENERATION_DEPTH = Settings.intSetting(
             "GenerationDepth", 10, 1, 20,
@@ -221,6 +257,11 @@ public class GenerationSettings extends ConfigSection {
         generationSettingsBuilder.defaultLukewarmOceanBiome(reader.getSetting(DEFAULT_LUKEWARM_OCEAN_BIOME));
         generationSettingsBuilder.defaultColdOceanBiome(reader.getSetting(DEFAULT_COLD_OCEAN_BIOME));
         generationSettingsBuilder.defaultFrozenOceanBiome(reader.getSetting(DEFAULT_FROZEN_OCEAN_BIOME));
+        generationSettingsBuilder.defaultDeepOceanBiome(reader.getSetting(DEFAULT_DEEP_OCEAN_BIOME));
+        generationSettingsBuilder.defaultDeepWarmOceanBiome(reader.getSetting(DEFAULT_DEEP_WARM_OCEAN_BIOME));
+        generationSettingsBuilder.defaultDeepLukewarmOceanBiome(reader.getSetting(DEFAULT_DEEP_LUKEWARM_OCEAN_BIOME));
+        generationSettingsBuilder.defaultDeepColdOceanBiome(reader.getSetting(DEFAULT_DEEP_COLD_OCEAN_BIOME));
+        generationSettingsBuilder.defaultDeepFrozenOceanBiome(reader.getSetting(DEFAULT_DEEP_FROZEN_OCEAN_BIOME));
         generationSettingsBuilder.frozenOcean(reader.getSetting(FROZEN_OCEAN));
         generationSettingsBuilder.frozenOceanTemperature(reader.getSetting(FROZEN_OCEAN_TEMPERATURE));
         generationSettingsBuilder.randomRivers(reader.getSetting(RANDOM_RIVERS));

@@ -30,7 +30,7 @@ BiomeColor: 0x404090
 # |                           Isle biomes                           | #
 #######################################################################
 
-IsleInBiome: Ocean
+IsleInBiome: 
 
 BiomeSizeWhenIsle: 4
 

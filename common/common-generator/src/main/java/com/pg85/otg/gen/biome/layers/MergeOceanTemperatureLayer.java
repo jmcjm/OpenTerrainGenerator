@@ -6,6 +6,13 @@ import com.pg85.otg.interfaces.ILayerSampler;
 
 public class MergeOceanTemperatureLayer implements MergingLayer
 {
+	private final BiomeLayerData data;
+
+	public MergeOceanTemperatureLayer(BiomeLayerData data)
+	{
+		this.data = data;
+	}
+
 	@Override
 	public int sample(LayerRandomnessSource context, ILayerSampler mainSampler, ILayerSampler oceanSampler, int x, int z)
 	{
@@ -15,6 +22,16 @@ public class MergeOceanTemperatureLayer implements MergingLayer
 		if (!BiomeLayers.isLand(sample))
 		{
 			return oceanSampler.sample(x, z);
+		}
+
+		// Deep ocean takes the deep variant of the local ocean temperature
+		if (this.data.deepOceanBiome != -1 && (sample & BiomeLayers.BIOME_BITS) == this.data.deepOceanBiome)
+		{
+			int variant = this.data.getDeepOceanVariant(oceanSampler.sample(x, z));
+			if (variant != -1)
+			{
+				return (sample & ~BiomeLayers.BIOME_BITS) | variant;
+			}
 		}
 
 		// Return biome sample

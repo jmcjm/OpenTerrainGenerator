@@ -30,7 +30,7 @@ BiomeColor: 0x202038
 # |                           Isle biomes                           | #
 #######################################################################
 
-IsleInBiome: Ocean
+IsleInBiome: 
 
 BiomeSizeWhenIsle: 4
 
