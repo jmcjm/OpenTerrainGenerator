@@ -17,6 +17,8 @@ public class MobSettings extends ConfigSection {
     private final List<WeightedMobSpawnGroup> creatures;
     private final List<WeightedMobSpawnGroup> waterCreatures;
     private final List<WeightedMobSpawnGroup> ambientCreatures;
+    private final List<WeightedMobSpawnGroup> axolotls;
+    private final List<WeightedMobSpawnGroup> undergroundWaterCreatures;
     private final List<WeightedMobSpawnGroup> waterAmbientCreatures;
     private final List<WeightedMobSpawnGroup> miscCreatures;
     private final String inheritMobsBiomeName;
@@ -62,6 +64,22 @@ public class MobSettings extends ConfigSection {
             "Use the \"/otg entities\" console command to get a list of possible mobs and mob categories.",
             "Use the \"/otg biome -m\" console command to get the list of registered mobs for a biome."
     );
+    public static final Setting<List<WeightedMobSpawnGroup>> SPAWN_AXOLOTLS = Settings.mobGroupListSetting(
+            "SpawnAxolotls",
+            t -> ((MobSettings)t).getAxolotls(),
+            "The axolotls that spawn in this biome (only axolotls in vanilla, in lush caves)",
+            "For instance [{\"mob\": \"minecraft:axolotl\", \"weight\": 10, \"min\": 4, \"max\": 6}]",
+            "Use the \"/otg entities\" console command to get a list of possible mobs and mob categories.",
+            "Use the \"/otg biome -m\" console command to get the list of registered mobs for a biome."
+    );
+    public static final Setting<List<WeightedMobSpawnGroup>> SPAWN_UNDERGROUND_WATER_CREATURES = Settings.mobGroupListSetting(
+            "SpawnUndergroundWaterCreatures",
+            t -> ((MobSettings)t).getUndergroundWaterCreatures(),
+            "The underground water creatures (only glow squids in vanilla) that spawn in this biome",
+            "For instance [{\"mob\": \"minecraft:glow_squid\", \"weight\": 10, \"min\": 4, \"max\": 6}]",
+            "Use the \"/otg entities\" console command to get a list of possible mobs and mob categories.",
+            "Use the \"/otg biome -m\" console command to get the list of registered mobs for a biome."
+    );
     public static final Setting<List<WeightedMobSpawnGroup>> SPAWN_WATER_AMBIENT_CREATURES = Settings.mobGroupListSetting(
             "SpawnWaterAmbientCreatures",
             t -> ((MobSettings)t).getWaterAmbientCreatures(),
@@ -95,6 +113,8 @@ public class MobSettings extends ConfigSection {
         builder.creatures(reader.getSetting(SPAWN_CREATURES));
         builder.waterCreatures(reader.getSetting(SPAWN_WATER_CREATURES));
         builder.ambientCreatures(reader.getSetting(SPAWN_AMBIENT_CREATURES));
+        builder.axolotls(reader.getSetting(SPAWN_AXOLOTLS));
+        builder.undergroundWaterCreatures(reader.getSetting(SPAWN_UNDERGROUND_WATER_CREATURES));
         builder.waterAmbientCreatures(reader.getSetting(SPAWN_WATER_AMBIENT_CREATURES));
         builder.miscCreatures(reader.getSetting(SPAWN_MISC_CREATURES));
         builder.inheritMobsBiomeName(reader.getSetting(INHERIT_MOBS_BIOME_NAME));

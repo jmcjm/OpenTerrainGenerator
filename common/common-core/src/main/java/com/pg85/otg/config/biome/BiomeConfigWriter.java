@@ -540,6 +540,18 @@ public class BiomeConfigWriter {
                     "Use the \"/otg entities\" console command to get a list of possible mobs and mob categories.",
                     "Use the \"/otg biome -m\" console command to get the list of registered mobs for a biome.");
 
+            writer.putSetting(MobSettings.SPAWN_AXOLOTLS, biomeConfig.getMobSettings().getAxolotls(),
+                    "The axolotls that spawn in this biome (only axolotls in vanilla, in lush caves)",
+                    "For instance [{\"mob\": \"minecraft:axolotl\", \"weight\": 10, \"min\": 4, \"max\": 6}]",
+                    "Use the \"/otg entities\" console command to get a list of possible mobs and mob categories.",
+                    "Use the \"/otg biome -m\" console command to get the list of registered mobs for a biome.");
+
+            writer.putSetting(MobSettings.SPAWN_UNDERGROUND_WATER_CREATURES, biomeConfig.getMobSettings().getUndergroundWaterCreatures(),
+                    "The underground water creatures (only glow squids in vanilla) that spawn in this biome",
+                    "For instance [{\"mob\": \"minecraft:glow_squid\", \"weight\": 10, \"min\": 4, \"max\": 6}]",
+                    "Use the \"/otg entities\" console command to get a list of possible mobs and mob categories.",
+                    "Use the \"/otg biome -m\" console command to get the list of registered mobs for a biome.");
+
             writer.putSetting(MobSettings.SPAWN_WATER_AMBIENT_CREATURES, biomeConfig.getMobSettings().getWaterAmbientCreatures(),
                     "The ambient water creatures (cod, pufferfish, salmon, tropical fish) that spawn in this biome",
                     "For instance [{\"mob\": \"minecraft:cod\", \"weight\": 10, \"min\": 8, \"max\": 8}]",

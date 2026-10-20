@@ -72,6 +72,8 @@ public class MobInheritanceHandler {
                         .creatures(combine("creature", child.getCreatures(), parent.getCreatures()))
                         .waterCreatures(combine("water creature", child.getWaterCreatures(), parent.getWaterCreatures()))
                         .ambientCreatures(combine("ambient creature", child.getAmbientCreatures(), parent.getAmbientCreatures()))
+                        .axolotls(combine("axolotl", child.getAxolotls(), parent.getAxolotls()))
+                        .undergroundWaterCreatures(combine("underground water creature", child.getUndergroundWaterCreatures(), parent.getUndergroundWaterCreatures()))
                         .waterAmbientCreatures(combine("water ambient creature", child.getWaterAmbientCreatures(), parent.getWaterAmbientCreatures()))
                         .miscCreatures(combine("misc creatures", child.getMiscCreatures(), parent.getMiscCreatures()))
                         .build()
@@ -123,6 +125,12 @@ public class MobInheritanceHandler {
                     );
                     case AMBIENT -> builder.ambientCreatures(
                             mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.AMBIENT).unwrap())
+                    );
+                    case AXOLOTLS -> builder.axolotls(
+                            mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.AXOLOTLS).unwrap())
+                    );
+                    case UNDERGROUND_WATER_CREATURE -> builder.undergroundWaterCreatures(
+                            mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.UNDERGROUND_WATER_CREATURE).unwrap())
                     );
                     case WATER_AMBIENT -> builder.waterAmbientCreatures(
                             mapToMobSpawnGroup(parentSpawns.getMobsToSpawn(MobCategory.WATER_AMBIENT).unwrap())
