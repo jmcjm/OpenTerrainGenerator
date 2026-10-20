@@ -272,13 +272,13 @@ MineshaftProbability: 0.004
 
 RareBuildingType: disabled
 
-BuriedTreasureEnabled: true
+BuriedTreasureEnabled: false
 
 BuriedTreasureProbability: 0.01
 
-ShipWreckEnabled: true
+ShipWreckEnabled: false
 
-ShipWreckBeachedEnabled: true
+ShipWreckBeachedEnabled: false
 
 PillagerOutpostEnabled: false
 
@@ -299,6 +299,8 @@ OceanRuinsType: disabled
 OceanRuinsLargeProbability: 0.3
 
 OceanRuinsClusterProbability: 0.9
+
+TrialChambers: true
 
 
 #######################################################################

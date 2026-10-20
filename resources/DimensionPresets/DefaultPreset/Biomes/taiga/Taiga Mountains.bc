@@ -285,7 +285,7 @@ ShipWreckEnabled: false
 
 ShipWreckBeachedEnabled: false
 
-PillagerOutpostEnabled: false
+PillagerOutpostEnabled: true
 
 PillagerOutpostSize: 7
 
@@ -304,6 +304,10 @@ OceanRuinsType: disabled
 OceanRuinsLargeProbability: 0.3
 
 OceanRuinsClusterProbability: 0.9
+
+TrailRuins: true
+
+TrialChambers: true
 
 
 #######################################################################

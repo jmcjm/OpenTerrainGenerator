@@ -275,7 +275,7 @@ MineshaftType: normal
 
 MineshaftProbability: 0.004
 
-RareBuildingType: jungleTemple
+RareBuildingType: disabled
 
 BuriedTreasureEnabled: false
 
@@ -304,6 +304,8 @@ OceanRuinsType: disabled
 OceanRuinsLargeProbability: 0.3
 
 OceanRuinsClusterProbability: 0.9
+
+TrialChambers: true
 
 
 #######################################################################

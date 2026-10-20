@@ -131,3 +131,16 @@ Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
 # Lava only at deepest levels
 
 # --- Dungeons ---
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                        Vanilla structures                       | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+StrongholdsEnabled: true
+
+MineshaftType: disabled
+
+AncientCity: true

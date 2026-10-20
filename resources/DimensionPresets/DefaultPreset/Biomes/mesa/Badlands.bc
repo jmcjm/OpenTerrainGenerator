@@ -297,13 +297,15 @@ NetherFossilEnabled: false
 
 EndCityEnabled: false
 
-RuinedPortalType: normal
+RuinedPortalType: mountain
 
 OceanRuinsType: disabled
 
 OceanRuinsLargeProbability: 0.3
 
 OceanRuinsClusterProbability: 0.9
+
+TrialChambers: true
 
 
 #######################################################################

@@ -266,7 +266,7 @@ OceanMonumentsEnabled: false
 
 NetherFortressesEnabled: false
 
-VillageType: savanna
+VillageType: disabled
 
 VillageSize: 6
 
@@ -284,7 +284,7 @@ ShipWreckEnabled: false
 
 ShipWreckBeachedEnabled: false
 
-PillagerOutpostEnabled: true
+PillagerOutpostEnabled: false
 
 PillagerOutpostSize: 7
 
@@ -296,13 +296,15 @@ NetherFossilEnabled: false
 
 EndCityEnabled: false
 
-RuinedPortalType: normal
+RuinedPortalType: mountain
 
 OceanRuinsType: disabled
 
 OceanRuinsLargeProbability: 0.3
 
 OceanRuinsClusterProbability: 0.9
+
+TrialChambers: true
 
 
 #######################################################################

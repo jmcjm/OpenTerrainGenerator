@@ -267,7 +267,7 @@ OceanMonumentsEnabled: false
 
 NetherFortressesEnabled: false
 
-VillageType: taiga
+VillageType: disabled
 
 VillageSize: 6
 
@@ -304,6 +304,10 @@ OceanRuinsType: disabled
 OceanRuinsLargeProbability: 0.3
 
 OceanRuinsClusterProbability: 0.9
+
+TrailRuins: true
+
+TrialChambers: true
 
 
 #######################################################################

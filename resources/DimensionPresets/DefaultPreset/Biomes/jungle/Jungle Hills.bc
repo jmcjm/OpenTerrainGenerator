@@ -306,6 +306,10 @@ OceanRuinsLargeProbability: 0.3
 
 OceanRuinsClusterProbability: 0.9
 
+TrailRuins: true
+
+TrialChambers: true
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

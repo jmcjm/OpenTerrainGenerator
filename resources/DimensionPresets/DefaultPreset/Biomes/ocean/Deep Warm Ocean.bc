@@ -264,7 +264,7 @@ StrongholdsEnabled: true
 
 WoodlandMansionsEnabled: false
 
-OceanMonumentsEnabled: true
+OceanMonumentsEnabled: false
 
 NetherFortressesEnabled: false
 
@@ -305,6 +305,8 @@ OceanRuinsType: warm
 OceanRuinsLargeProbability: 0.3
 
 OceanRuinsClusterProbability: 0.9
+
+TrialChambers: true
 
 
 #######################################################################
