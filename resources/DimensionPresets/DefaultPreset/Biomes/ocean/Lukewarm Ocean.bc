@@ -97,9 +97,9 @@ RiverBiome:
 
 StoneBlock: minecraft:stone
 
-SurfaceBlock: minecraft:sand
+SurfaceBlock: minecraft:grass_block
 
-GroundBlock: minecraft:sand
+GroundBlock: minecraft:stone
 
 UnderWaterSurfaceBlock: minecraft:sand
 

@@ -97,11 +97,11 @@ RiverBiome:
 
 StoneBlock: minecraft:stone
 
-SurfaceBlock: minecraft:gravel
+SurfaceBlock: minecraft:grass_block
 
 GroundBlock: minecraft:stone
 
-UnderWaterSurfaceBlock: minecraft:stone
+UnderWaterSurfaceBlock: minecraft:gravel
 
 SurfaceAndGroundControl: Iceberg 
 
