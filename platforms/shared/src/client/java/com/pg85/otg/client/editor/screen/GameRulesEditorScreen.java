@@ -4,10 +4,13 @@ import com.pg85.otg.client.editor.widget.GameRulesListWidget;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -22,6 +25,7 @@ public class GameRulesEditorScreen extends Screen {
     private final Consumer<WorldPresetConfig.GameRules> onSave;
 
     private GameRulesListWidget listWidget;
+    private final List<EditBox> registeredRuleEditBoxes = new ArrayList<>();
 
     public GameRulesEditorScreen(WorldPresetConfig.GameRules rules,
                                    Screen parent,
@@ -40,12 +44,13 @@ public class GameRulesEditorScreen extends Screen {
         int listW = width - 20;
         int listH = height - 70;
 
-        listWidget = new GameRulesListWidget(listX, listY, listW, listH, rules, this::rebuildWidgets);
+        // Scroll and filter changes only swap the numeric EditBoxes: a full rebuildWidgets()
+        // would recreate the list (losing scroll position and search text) and drop focus.
+        listWidget = new GameRulesListWidget(listX, listY, listW, listH, rules, this::syncRuleEditBoxes);
 
         addRenderableWidget(listWidget.getSearchEditBox());
-        for (var eb : listWidget.collectActiveEditBoxes()) {
-            addRenderableWidget(eb);
-        }
+        registeredRuleEditBoxes.clear();
+        syncRuleEditBoxes();
 
         addRenderableWidget(Button.builder(Component.literal("Save"), b -> {
             onSave.accept(rules);
@@ -55,6 +60,15 @@ public class GameRulesEditorScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Cancel"), b ->
             minecraft.gui.setScreen(parent)
         ).bounds(width / 2 + 10, height - 30, 90, 20).build());
+    }
+
+    private void syncRuleEditBoxes() {
+        for (EditBox eb : registeredRuleEditBoxes) removeWidget(eb);
+        registeredRuleEditBoxes.clear();
+        for (EditBox eb : listWidget.collectActiveEditBoxes()) {
+            addRenderableWidget(eb);
+            registeredRuleEditBoxes.add(eb);
+        }
     }
 
     @Override

@@ -62,6 +62,7 @@ public class WorldPresetEditorScreen extends Screen {
     private final List<DimensionAccordionCard> dimensionCards = new ArrayList<>();
     private final BitSet expandedDimensions = new BitSet();
     private GameRulesListWidget gameRulesList;
+    private final List<EditBox> registeredRuleEditBoxes = new ArrayList<>();
 
     public WorldPresetEditorScreen(Path yamlPath, Screen parent) {
         super(Component.literal("Edit WorldPreset"));
@@ -110,6 +111,7 @@ public class WorldPresetEditorScreen extends Screen {
         slotWidget = null;
         dimensionCards.clear();
         gameRulesList = null;
+        registeredRuleEditBoxes.clear();
 
         buildActiveTab();
     }
@@ -279,10 +281,19 @@ public class WorldPresetEditorScreen extends Screen {
 
     private void buildGameRulesTab() {
         if (working.GameRules == null) working.GameRules = new WorldPresetConfig.GameRules();
-        gameRulesList = new GameRulesListWidget(10, 56, width - 20, height - 96, working.GameRules, this::rebuildWidgets);
+        // Scroll and filter changes only swap the numeric EditBoxes: a full rebuildWidgets()
+        // would recreate the list (losing scroll position and search text) and drop focus.
+        gameRulesList = new GameRulesListWidget(10, 56, width - 20, height - 96, working.GameRules, this::syncRuleEditBoxes);
         addRenderableWidget(gameRulesList.getSearchEditBox());
-        for (var eb : gameRulesList.collectActiveEditBoxes()) {
+        syncRuleEditBoxes();
+    }
+
+    private void syncRuleEditBoxes() {
+        for (EditBox eb : registeredRuleEditBoxes) removeWidget(eb);
+        registeredRuleEditBoxes.clear();
+        for (EditBox eb : gameRulesList.collectActiveEditBoxes()) {
             addRenderableWidget(eb);
+            registeredRuleEditBoxes.add(eb);
         }
     }
 
