@@ -51,6 +51,8 @@ public class DimensionPresetWizardScreen extends Screen {
     private boolean folderNameEdited = false;
     private boolean registryNameEdited = false;
 
+    private EditBox displayNameBox;
+
     public DimensionPresetWizardScreen(Screen parent) {
         super(Component.literal("New DimensionPreset"));
         this.parent = parent;
@@ -116,17 +118,25 @@ public class DimensionPresetWizardScreen extends Screen {
         dn.setValue(displayName);
         dn.setResponder(v -> {
             displayName = v;
+            boolean suggested = false;
             if (!folderNameEdited) {
                 folderName = DimensionPresetOperations.suggestFolderName(v);
-                rebuildWidgets();
+                suggested = true;
             }
             if (!registryNameEdited) {
                 registryName = WorldPresetRegistrar.normalizeId(v == null ? "" : v.toLowerCase(Locale.ROOT));
                 if (registryName == null) registryName = "";
+                suggested = true;
+            }
+            if (suggested) {
+                // rebuildWidgets() recreates every box and clears focus; hand focus to the
+                // new Display Name box so typing continues after the first character.
                 rebuildWidgets();
+                setFocused(displayNameBox);
             }
         });
         addRenderableWidget(dn);
+        displayNameBox = dn;
 
         EditBox fn = new EditBox(font, x + lw, y + 24, fw, 18, Component.empty());
         fn.setMaxLength(64);
