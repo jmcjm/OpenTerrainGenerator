@@ -56,6 +56,27 @@ public final class BiomeRegistrar {
         Map<ResourceKey<Biome>, BiomeStructureTagConfig> structureTagConfigs = new LinkedHashMap<>();
         Map<ResourceKey<Biome>, BiomeTagSettings> biomeTagConfigs = new LinkedHashMap<>();
 
+        // MC requires one feature order per generation step across all biomes of a dimension, so whether
+        // the .bc order can be kept is a property of the whole preset and has to be decided before the
+        // first biome is built. Template biomes keep vanilla's features: their order is fixed, but it is
+        // part of the same check, so the OTG biomes are ordered around it.
+        List<BiomeConfig> otgBiomeConfigs = new ArrayList<>();
+        Map<String, Biome> templateBiomes = new LinkedHashMap<>();
+        for (Map.Entry<IBiomeResourceLocation, BiomeSettings> entry : biomeConfigsByResourceLocation.entrySet()) {
+            if (entry.getValue().getIdentitySettings().isTemplateForBiome()) {
+                String templateId = entry.getKey().toResourceLocationString();
+                Biome templateBiome = biomeRegistry.getValue(Identifier.parse(templateId));
+                if (templateBiome != null) {
+                    templateBiomes.put(templateId, templateBiome);
+                }
+            } else if (entry.getKey() instanceof OTGBiomeResourceLocation && entry.getValue() instanceof BiomeConfig biomeConfig) {
+                otgBiomeConfigs.add(biomeConfig);
+            }
+        }
+        biomeFactory.prepareFeatureOrder(otgBiomeConfigs, templateBiomes);
+        // Every biome the dimension's biome source can return, for the final check below.
+        Map<String, Biome> dimensionBiomes = new LinkedHashMap<>();
+
         Iterator<IBiomeResourceLocation> locationIterator = biomeConfigsByResourceLocation.keySet().iterator();
 
         for (BiomePlan.BiomeEntry entry : plan.biomeEntries()) {
@@ -103,12 +124,15 @@ public final class BiomeRegistrar {
             }
 
             presetBiomes.add(resourceKey);
+            dimensionBiomes.put(resourceKey.identifier().toString(), biome);
             IBiome otgBiome = platformBiomeCreator.create(biomeSettings, biome, ref);
             presetIdMapping[otgBiomeId] = otgBiome;
 
             OTGLog.info(LogCategory.BIOME_REGISTRY,
                 "Registered biome {} | {} with OTG id {}", resourceLocation, biomeSettings.getIdentitySettings().getBiomeName(), otgBiomeId);
         }
+
+        BiomeFactory.checkFeatureOrder(presetConfig.getConfigName(), dimensionBiomes);
 
         // If no ocean biome was defined, shift array to fill ID 0
         if (plan.oceanBiomeConfig() == null) {
