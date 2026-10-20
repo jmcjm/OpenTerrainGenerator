@@ -40,12 +40,19 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
     }
 
     public static LocalMaterialData ofBlockState(@NonNull BlockState blockState) {
+        // Look the state up before building its string form: toString() is expensive and
+        // this is called for every block OTG reads during terrain and decoration.
+        SharedMaterialData cached = stateToMaterialDataMap.get(blockState);
+        if (cached != null) {
+            return cached;
+        }
         return ofBlockState(blockState, blockState.toString());
     }
 
     public static LocalMaterialData ofBlockState(BlockState blockState, String input) {
-        if (stateToMaterialDataMap.containsKey(blockState)) {
-            return stateToMaterialDataMap.get(blockState);
+        SharedMaterialData cached = stateToMaterialDataMap.get(blockState);
+        if (cached != null) {
+            return cached;
         }
         SharedMaterialData materialData = new SharedMaterialData(blockState, input);
         SharedMaterialData previous = stateToMaterialDataMap.putIfAbsent(blockState, materialData);
