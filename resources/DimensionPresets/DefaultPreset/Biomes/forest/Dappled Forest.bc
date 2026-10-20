@@ -1,0 +1,325 @@
+ConfigVersion: 3
+
+# Vanilla biome this config is modelled on (documentation; this branch does not read it).
+VanillaBiome: minecraft:dappled_forest
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                          Biome Identity                         | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+TemplateForBiome: false
+
+BiomeDictTags: FOREST, OVERWORLD
+
+BiomeCategory: forest
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                         Biome placement                         | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+BiomeSize: 4
+
+BiomeRarity: 10
+
+BiomeColor: 0xD66A2A
+
+
+#######################################################################
+# |                           Isle biomes                           | #
+#######################################################################
+
+IsleInBiome: 
+
+BiomeSizeWhenIsle: 6
+
+BiomeRarityWhenIsle: 96
+
+#################
+# Border biomes #
+#################
+
+BiomeIsBorder: 
+
+OnlyBorderNear: 
+
+NotBorderNear: 
+
+BiomeSizeWhenBorder: 8
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                  Terrain height and volatility                  | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+BiomeHeight: 0.25
+
+BiomeVolatility: 0.2
+
+SmoothRadius: 8
+
+CustomHeightControlSmoothRadius: 2
+
+PeakFactor: 1.0
+
+ValleyFactor: 1.0
+
+Volatility1: 1.0
+
+Volatility2: 1.0
+
+VolatilityWeight1: 48.0
+
+VolatilityWeight2: 46.8
+
+DisableBiomeHeight: false
+
+CustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                              Rivers                             | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+RiverBiome: River
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                              Blocks                             | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+StoneBlock: minecraft:stone
+
+SurfaceBlock: minecraft:grass_block
+
+GroundBlock: minecraft:dirt
+
+UnderWaterSurfaceBlock: minecraft:dirt
+
+SurfaceAndGroundControl: minecraft:grass_block, minecraft:dirt, minecraft:dirt, 2.79, minecraft:coarse_dirt, minecraft:dirt, minecraft:dirt, 10.0
+
+ReplacedBlocks: None
+
+
+#######################################################################
+# |                   Water / Lava & Frozen States                  | #
+#######################################################################
+
+UseWorldWaterLevel: true
+
+WaterLevelMax: 63
+
+WaterLevelMin: 0
+
+WaterBlock: minecraft:water
+
+IceBlock: minecraft:ice
+
+PackedIceBlock: minecraft:packed_ice
+
+SnowBlock: minecraft:snow_block
+
+CooledLavaBlock: minecraft:lava
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                       Visuals and weather                       | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+BiomeTemperature: 0.6
+
+UseFrozenOceanTemperature: false
+
+BiomeWetness: 0.6
+
+SkyColor: 0x7CA3FF
+
+WaterColor: 0x375154
+
+WaterColorControl: 
+
+GrassColor: 0xDF6827
+
+GrassColorControl: 
+
+GrassColorModifier: None
+
+FoliageColor: 0xE68E30
+
+FoliageColorControl: 
+
+FogColor: 0xCCD8E2
+
+FogDensity: 0.0
+
+WaterFogColor: 0x375154
+
+ParticleType: 
+
+ParticleProbability: 0.118093334
+
+Music: minecraft:music.overworld.forest
+
+MusicMinDelay: 12000
+
+MusicMaxDelay: 24000
+
+ReplaceCurrentMusic: false
+
+AmbientSound: 
+
+MoodSound: minecraft:ambient.cave
+
+MoodSoundDelay: 6000
+
+MoodSearchRange: 8
+
+MoodOffset: 2.0
+
+AdditionsSound: 
+
+AdditionsTickChance: 0.0
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                          Resource queue                         | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+# Decoration below mirrors vanilla minecraft:dappled_forest (Minecraft 26.3). Generated; edit with care.
+Registry(minecraft:lake_lava_underground,LAKES)
+Registry(minecraft:lake_lava_surface,LAKES)
+Registry(minecraft:amethyst_geode,LOCAL_MODIFICATIONS)
+Registry(minecraft:monster_room,UNDERGROUND_STRUCTURES)
+Registry(minecraft:monster_room_deep,UNDERGROUND_STRUCTURES)
+Registry(minecraft:ore_dirt,UNDERGROUND_ORES)
+Registry(minecraft:ore_gravel,UNDERGROUND_ORES)
+Registry(minecraft:ore_granite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_granite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_diorite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_diorite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_andesite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_andesite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_tuff,UNDERGROUND_ORES)
+Registry(minecraft:ore_coal_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_coal_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_middle,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_small,UNDERGROUND_ORES)
+Registry(minecraft:ore_gold,UNDERGROUND_ORES)
+Registry(minecraft:ore_gold_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_redstone,UNDERGROUND_ORES)
+Registry(minecraft:ore_redstone_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_medium,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_large,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_buried,UNDERGROUND_ORES)
+Registry(minecraft:ore_lapis,UNDERGROUND_ORES)
+Registry(minecraft:ore_lapis_buried,UNDERGROUND_ORES)
+Registry(minecraft:ore_copper,UNDERGROUND_ORES)
+Registry(minecraft:underwater_magma,UNDERGROUND_ORES)
+Registry(minecraft:disk_sand,UNDERGROUND_ORES)
+Registry(minecraft:disk_clay,UNDERGROUND_ORES)
+Registry(minecraft:disk_gravel,UNDERGROUND_ORES)
+Registry(minecraft:spring_water,FLUID_SPRINGS)
+Registry(minecraft:spring_lava,FLUID_SPRINGS)
+Registry(minecraft:glow_lichen,VEGETAL_DECORATION)
+Registry(minecraft:trees_dappled_forest,VEGETAL_DECORATION)
+Registry(minecraft:brown_mushroom_dappled_forest,VEGETAL_DECORATION)
+Registry(minecraft:patch_red_shrub,VEGETAL_DECORATION)
+Registry(minecraft:patch_grass_forest,VEGETAL_DECORATION)
+Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                         Sapling resource                        | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                        Vanilla structures                       | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+StrongholdsEnabled: true
+
+WoodlandMansionsEnabled: false
+
+OceanMonumentsEnabled: false
+
+NetherFortressesEnabled: false
+
+VillageType: disabled
+
+VillageSize: 6
+
+MineshaftType: normal
+
+MineshaftProbability: 0.004
+
+RareBuildingType: disabled
+
+BuriedTreasureEnabled: false
+
+BuriedTreasureProbability: 0.01
+
+ShipWreckEnabled: false
+
+ShipWreckBeachedEnabled: false
+
+PillagerOutpostEnabled: false
+
+PillagerOutpostSize: 7
+
+BastionRemnantEnabled: false
+
+BastionRemnantSize: 6
+
+NetherFossilEnabled: false
+
+EndCityEnabled: false
+
+RuinedPortalType: normal
+
+OceanRuinsType: disabled
+
+OceanRuinsLargeProbability: 0.3
+
+OceanRuinsClusterProbability: 0.9
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                           Mob spawning                          | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+SpawnMonsters: []
+
+SpawnCreatures: []
+
+SpawnWaterCreatures: []
+
+SpawnAmbientCreatures: []
+
+SpawnWaterAmbientCreatures: []
+
+SpawnMiscCreatures: []
+
+InheritMobsBiomeName: minecraft:dappled_forest
+

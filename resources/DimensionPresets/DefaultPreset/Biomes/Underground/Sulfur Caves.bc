@@ -1,0 +1,157 @@
+ConfigVersion: 3
+
+# Vanilla biome this config is modelled on (documentation; this branch does not read it).
+VanillaBiome: minecraft:sulfur_caves
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                  Sulfur Caves Underground Biome                 | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+# Sulfur Caves appear under coast..inland continentalness with high erosion, well below the surface.
+# Sulfur pools, sulfur spikes and the vanilla sulfur/cinnabar bands (bands approximated, see the resource queue).
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                   Underground Biome Settings                    | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+IsUndergroundBiome: true
+UndergroundMinY: -64
+UndergroundMaxY: 40
+UndergroundPriority: 15
+UndergroundBiomeRarity: 5.0
+UndergroundRegionSize: 80
+UndergroundVerticalScale: 0.8
+
+# Independent of surface biome (placed by its own 3D noise).
+# To restrict to dry biomes, lower MaxSurfaceWetness (e.g. 0.4).
+MinSurfaceTemperature: 0.0
+MaxSurfaceTemperature: 2.0
+MinSurfaceWetness: 0.0
+MaxSurfaceWetness: 1.0
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                       Visuals and weather                       | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+BiomeTemperature: 0.8
+BiomeWetness: 0.4
+
+SkyColor: 0x78A7FF
+WaterColor: 0x34BF89
+WaterFogColor: 0x17543C
+FogColor: 0x8CB831
+FogDensity: 0.0
+
+GrassColor: 0xABA64F
+GrassColorModifier: None
+FoliageColor: 0xFFFFFF
+
+MoodSound: minecraft:ambient.cave
+MoodSoundDelay: 6000
+MoodSearchRange: 8
+MoodOffset: 2.0
+
+Music: minecraft:music.overworld.sulfur_caves
+MusicMinDelay: 12000
+MusicMaxDelay: 24000
+ReplaceCurrentMusic: false
+
+# Vanilla sulfur caves define no ambient particle.
+ParticleType: 
+ParticleProbability: 0.0
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                         Resource Queue                          | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+# --- Vanilla Sulfur Caves features via Registry ---
+# Decoration below mirrors vanilla minecraft:sulfur_caves (Minecraft 26.3). Generated; edit with care.
+Registry(minecraft:lake_lava_underground,LAKES)
+Registry(minecraft:lake_lava_surface,LAKES)
+Registry(minecraft:rooted_sulfur_spring,LAKES)
+Registry(minecraft:sulfur_pool,LAKES)
+Registry(minecraft:amethyst_geode,LOCAL_MODIFICATIONS)
+Registry(minecraft:monster_room,UNDERGROUND_STRUCTURES)
+Registry(minecraft:monster_room_deep,UNDERGROUND_STRUCTURES)
+Registry(minecraft:ore_dirt,UNDERGROUND_ORES)
+Registry(minecraft:ore_gravel,UNDERGROUND_ORES)
+Registry(minecraft:ore_granite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_granite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_diorite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_diorite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_andesite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_andesite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_tuff,UNDERGROUND_ORES)
+Registry(minecraft:ore_coal_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_coal_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_middle,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_small,UNDERGROUND_ORES)
+Registry(minecraft:ore_gold,UNDERGROUND_ORES)
+Registry(minecraft:ore_gold_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_redstone,UNDERGROUND_ORES)
+Registry(minecraft:ore_redstone_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_medium,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_large,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_buried,UNDERGROUND_ORES)
+Registry(minecraft:ore_lapis,UNDERGROUND_ORES)
+Registry(minecraft:ore_lapis_buried,UNDERGROUND_ORES)
+Registry(minecraft:ore_copper,UNDERGROUND_ORES)
+Registry(minecraft:underwater_magma,UNDERGROUND_ORES)
+Registry(minecraft:disk_sand,UNDERGROUND_ORES)
+Registry(minecraft:disk_clay,UNDERGROUND_ORES)
+Registry(minecraft:disk_gravel,UNDERGROUND_ORES)
+Registry(minecraft:sulfur_spike_cluster,UNDERGROUND_DECORATION)
+Registry(minecraft:sulfur_spike,UNDERGROUND_DECORATION)
+Registry(minecraft:spring_water,FLUID_SPRINGS)
+Registry(minecraft:spring_lava,FLUID_SPRINGS)
+Registry(minecraft:glow_lichen,VEGETAL_DECORATION)
+Registry(minecraft:patch_tall_grass_2,VEGETAL_DECORATION)
+Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
+
+# --- Sulfur/cinnabar bands (approximation) ---
+# Vanilla paints the sulfur cave volume with three bands of the 3D noise minecraft:sulfur_cave_gradient
+# (OverworldMaterialRules.java:100-108,113): cinnabar for -0.4..-0.1, sulfur for 0.0..0.4 and cinnabar above 0.4,
+# i.e. about 35% sulfur and 40% cinnabar of the rock. No .bc setting reads 3D noise, so the bands are
+# approximated with dense Ore() veins inside the biome's Y range (25 x 96 sulfur and 20 x 96 cinnabar blocks
+# per chunk, roughly 9% and 7% of the rock): visible bands instead of exact banding, and cheap to generate.
+Ore(minecraft:sulfur,96,25,100.0,-64,40,minecraft:stone,minecraft:deepslate,minecraft:tuff)
+Ore(minecraft:cinnabar,96,20,100.0,-64,40,minecraft:stone,minecraft:deepslate,minecraft:tuff)
+
+# --- Ores ---
+# Standard stone ores
+
+# Deepslate ores
+
+# --- Underground lakes and liquids ---
+
+# --- Dungeons ---
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                           Mob spawning                          | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+SpawnMonsters: []
+
+SpawnCreatures: []
+
+SpawnWaterCreatures: []
+
+SpawnAmbientCreatures: []
+
+SpawnWaterAmbientCreatures: []
+
+SpawnMiscCreatures: []
+
+InheritMobsBiomeName: minecraft:sulfur_caves
