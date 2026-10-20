@@ -16,6 +16,7 @@ public class PropertyRowWidget {
     public static final int ROW_HEIGHT = 20;
     private static final int NAME_WIDTH = 180;
     private static final int FLAG_WIDTH = 50;
+    private static final int MAX_VALUE_LENGTH = 32767;
 
     private final PropertyValue property;
     private final boolean showOverride, showMerge, showOpv;
@@ -42,6 +43,9 @@ public class PropertyRowWidget {
             int editX = x + NAME_WIDTH + 4;
             int editW = calcEditWidth();
             editBox = new EditBox(font, editX, y + 1, editW, ROW_HEIGHT - 2, Component.empty());
+            // EditBox defaults to 32 characters and silently truncates longer values
+            // (descriptions, BiomeTags, CustomHeightControl lists).
+            editBox.setMaxLength(MAX_VALUE_LENGTH);
             editBox.setValue(property.getValue());
             editBox.setResponder(val -> {
                 if (onValueChanged != null) onValueChanged.accept(val);
