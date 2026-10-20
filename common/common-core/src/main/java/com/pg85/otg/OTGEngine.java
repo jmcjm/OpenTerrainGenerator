@@ -224,6 +224,8 @@ public abstract class OTGEngine
 					{
 						file.mkdirs();
 					} else {
+						// Directory entries are not guaranteed to precede their files (Shadow 9 writes them last)
+						file.getParentFile().mkdirs();
 						file.createNewFile();
 						FileOutputStream fos = new FileOutputStream(file);
 						byte[] byteArray = new byte[4096];
