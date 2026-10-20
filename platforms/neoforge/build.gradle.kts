@@ -121,6 +121,9 @@ tasks {
         dependsOn(":platforms:shared:transformProductionNeoForge")
         from(zipTree(project(":platforms:shared").tasks.named("transformProductionNeoForge").map { it.outputs.files.singleFile }))
         relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
+        // FML 12 turns META-INF/services into module `provides` and rejects a provider class that
+        // is not in the jar. Jackson is relocated, so its service files must be relocated too.
+        mergeServiceFiles()
         exclude("architectury.common.json")
         configurations = listOf(otg)
         archiveClassifier.set("all")
