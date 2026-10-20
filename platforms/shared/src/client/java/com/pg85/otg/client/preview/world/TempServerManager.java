@@ -88,6 +88,11 @@ public class TempServerManager {
     public void startServer(String presetId, long seed, Consumer<String> statusCallback) {
         Minecraft mc = Minecraft.getInstance();
 
+        // Regenerating while a preview world is open: createFreshLevel() shuts the old
+        // server down, but nothing else would ever delete its save.
+        if (tempWorldName != null) {
+            scheduleDelete(tempWorldName);
+        }
         tempWorldName = "otg-preview-" + UUID.randomUUID().toString().substring(0, 8);
         statusCallback.accept("Creating preview world...");
 
@@ -188,21 +193,24 @@ public class TempServerManager {
 
         // 4. Clean up temp save directory in background (server may still be writing)
         if (worldName != null) {
-            String name = worldName;
-            new Thread(() -> {
-                try { Thread.sleep(5000); } catch (InterruptedException ignored) {}
-                try {
-                    Path savesDir = mc.getLevelSource().getBaseDir();
-                    Path worldDir = savesDir.resolve(name);
-                    if (Files.exists(worldDir)) {
-                        deleteDirRecursive(worldDir);
-                        LOG.info("Deleted temp preview world: {}", name);
-                    }
-                } catch (Exception e) {
-                    LOG.warn("Failed to delete temp preview world: {}", name, e);
-                }
-            }, "OTG-Preview-Cleanup").start();
+            scheduleDelete(worldName);
         }
+    }
+
+    private static void scheduleDelete(String name) {
+        new Thread(() -> {
+            try { Thread.sleep(5000); } catch (InterruptedException ignored) {}
+            try {
+                Path savesDir = Minecraft.getInstance().getLevelSource().getBaseDir();
+                Path worldDir = savesDir.resolve(name);
+                if (Files.exists(worldDir)) {
+                    deleteDirRecursive(worldDir);
+                    LOG.info("Deleted temp preview world: {}", name);
+                }
+            } catch (Exception e) {
+                LOG.warn("Failed to delete temp preview world: {}", name, e);
+            }
+        }, "OTG-Preview-Cleanup").start();
     }
 
     public String getTempWorldName() {

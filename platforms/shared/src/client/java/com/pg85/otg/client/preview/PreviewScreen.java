@@ -161,6 +161,9 @@ public class PreviewScreen extends Screen {
             btn -> {
                 if (PreviewState.getPhase() == PreviewState.Phase.IDLE
                         || PreviewState.getPhase() == PreviewState.Phase.DONE) {
+                    // The PreviewScreen shown once the temp server is up is a new instance
+                    // without a parent, so remember where Back should lead now.
+                    if (parentScreen != null) PreviewState.setReturnScreen(parentScreen);
                     PreviewState.startGeneration(
                         presetEntries.get(presetIndex).resourceId,
                         seed, radiusChunks, chunkStatus);
@@ -310,8 +313,9 @@ public class PreviewScreen extends Screen {
 
     @Override
     public void onClose() {
-        // Set return destination before close
-        PreviewState.setReturnScreen(parentScreen);
+        // Set return destination before close. A screen re-created after the temp server
+        // started has no parent; keep the destination recorded when generation began.
+        if (parentScreen != null) PreviewState.setReturnScreen(parentScreen);
         // Don't disconnect here — mc.disconnect() causes black screen when called
         // from any screen event context. Instead, request close via tick-delayed
         // mechanism: tick 1 closes PreviewScreen, tick 2+ disconnects cleanly.
