@@ -24,6 +24,17 @@ public class MergeOceanTemperatureLayer implements MergingLayer
 			return oceanSampler.sample(x, z);
 		}
 
+		// Land without a biome group is the default ocean, optionally with the local ocean temperature
+		if (this.data.biomeSettings.isOceanTemperatureOnUngroupedLand() && (sample & BiomeLayers.BIOME_BITS) == 0)
+		{
+			int temperature = oceanSampler.sample(x, z);
+			if (temperature != 0)
+			{
+				return (sample & ~BiomeLayers.BIOME_BITS) | temperature;
+			}
+			return sample;
+		}
+
 		// Deep ocean takes the deep variant of the local ocean temperature
 		if (this.data.deepOceanBiome != -1 && (sample & BiomeLayers.BIOME_BITS) == this.data.deepOceanBiome)
 		{

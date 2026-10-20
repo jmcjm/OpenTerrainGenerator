@@ -43,6 +43,11 @@ public class GenerationSettings extends ConfigSection {
     private final String defaultDeepLukewarmOceanBiome;
     private final String defaultDeepColdOceanBiome;
     private final String defaultDeepFrozenOceanBiome;
+    private final double warmOceanThreshold;
+    private final double lukewarmOceanThreshold;
+    private final double coldOceanThreshold;
+    private final double frozenOceanThreshold;
+    private final boolean oceanTemperatureOnUngroupedLand;
     private final BiomeMode biomeMode;
     private final double frozenOceanTemperature;
     private final boolean frozenOcean;
@@ -119,6 +124,38 @@ public class GenerationSettings extends ConfigSection {
             t -> ((GenerationSettings) t).getDefaultDeepFrozenOceanBiome(),
             "Replaces DefaultDeepOceanBiome where the ocean temperature is frozen. Leave empty to keep DefaultDeepOceanBiome.",
             "Only applies when DefaultFrozenOceanBiome is a different biome than DefaultOceanBiome."
+    );
+    public static final Setting<Double> WARM_OCEAN_THRESHOLD = Settings.doubleSetting(
+            "WarmOceanThreshold", 0.4, -1, 1,
+            t -> ((GenerationSettings) t).getWarmOceanThreshold(),
+            "Ocean temperature noise (roughly -1 to 1) above which the ocean becomes DefaultWarmOceanBiome.",
+            "Lower values make warm oceans more common."
+    );
+    public static final Setting<Double> LUKEWARM_OCEAN_THRESHOLD = Settings.doubleSetting(
+            "LukewarmOceanThreshold", 0.2, -1, 1,
+            t -> ((GenerationSettings) t).getLukewarmOceanThreshold(),
+            "Ocean temperature noise above which (and up to WarmOceanThreshold) the ocean becomes DefaultLukewarmOceanBiome.",
+            "Lower values make lukewarm oceans more common."
+    );
+    public static final Setting<Double> COLD_OCEAN_THRESHOLD = Settings.doubleSetting(
+            "ColdOceanThreshold", -0.2, -1, 1,
+            t -> ((GenerationSettings) t).getColdOceanThreshold(),
+            "Ocean temperature noise below which (and down to FrozenOceanThreshold) the ocean becomes DefaultColdOceanBiome.",
+            "Higher values make cold oceans more common."
+    );
+    public static final Setting<Double> FROZEN_OCEAN_THRESHOLD = Settings.doubleSetting(
+            "FrozenOceanThreshold", -0.4, -1, 1,
+            t -> ((GenerationSettings) t).getFrozenOceanThreshold(),
+            "Ocean temperature noise below which the ocean becomes DefaultFrozenOceanBiome.",
+            "Higher values make frozen oceans more common. Noise between ColdOceanThreshold and",
+            "LukewarmOceanThreshold keeps DefaultOceanBiome."
+    );
+    public static final Setting<Boolean> OCEAN_TEMPERATURE_ON_UNGROUPED_LAND = Settings.booleanSetting(
+            "OceanTemperatureOnUngroupedLand", false,
+            t -> ((GenerationSettings) t).isOceanTemperatureOnUngroupedLand(),
+            "Land that receives no biome group generates as DefaultOceanBiome (small seas and lakes inside land).",
+            "When true, these areas also take the warm, lukewarm, cold or frozen ocean biome of the local ocean temperature.",
+            "When false, they always stay DefaultOceanBiome."
     );
     public static final Setting<Integer> GENERATION_DEPTH = Settings.intSetting(
             "GenerationDepth", 10, 1, 20,
@@ -262,6 +299,11 @@ public class GenerationSettings extends ConfigSection {
         generationSettingsBuilder.defaultDeepLukewarmOceanBiome(reader.getSetting(DEFAULT_DEEP_LUKEWARM_OCEAN_BIOME));
         generationSettingsBuilder.defaultDeepColdOceanBiome(reader.getSetting(DEFAULT_DEEP_COLD_OCEAN_BIOME));
         generationSettingsBuilder.defaultDeepFrozenOceanBiome(reader.getSetting(DEFAULT_DEEP_FROZEN_OCEAN_BIOME));
+        generationSettingsBuilder.warmOceanThreshold(reader.getSetting(WARM_OCEAN_THRESHOLD));
+        generationSettingsBuilder.lukewarmOceanThreshold(reader.getSetting(LUKEWARM_OCEAN_THRESHOLD));
+        generationSettingsBuilder.coldOceanThreshold(reader.getSetting(COLD_OCEAN_THRESHOLD));
+        generationSettingsBuilder.frozenOceanThreshold(reader.getSetting(FROZEN_OCEAN_THRESHOLD));
+        generationSettingsBuilder.oceanTemperatureOnUngroupedLand(reader.getSetting(OCEAN_TEMPERATURE_ON_UNGROUPED_LAND));
         generationSettingsBuilder.frozenOcean(reader.getSetting(FROZEN_OCEAN));
         generationSettingsBuilder.frozenOceanTemperature(reader.getSetting(FROZEN_OCEAN_TEMPERATURE));
         generationSettingsBuilder.randomRivers(reader.getSetting(RANDOM_RIVERS));

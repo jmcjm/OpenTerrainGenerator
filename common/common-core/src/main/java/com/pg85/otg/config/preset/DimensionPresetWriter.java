@@ -231,6 +231,26 @@ public class DimensionPresetWriter {
                 "Replaces DefaultDeepOceanBiome where the ocean temperature is frozen. Leave empty to keep DefaultDeepOceanBiome."
         );
 
+        writer.putSetting(GenerationSettings.WARM_OCEAN_THRESHOLD, presetConfig.getGenerationSettings().getWarmOceanThreshold(),
+                "Ocean temperature noise (roughly -1 to 1) above which the ocean becomes DefaultWarmOceanBiome. Lower values make warm oceans more common."
+        );
+
+        writer.putSetting(GenerationSettings.LUKEWARM_OCEAN_THRESHOLD, presetConfig.getGenerationSettings().getLukewarmOceanThreshold(),
+                "Ocean temperature noise above which (and up to WarmOceanThreshold) the ocean becomes DefaultLukewarmOceanBiome. Lower values make lukewarm oceans more common."
+        );
+
+        writer.putSetting(GenerationSettings.COLD_OCEAN_THRESHOLD, presetConfig.getGenerationSettings().getColdOceanThreshold(),
+                "Ocean temperature noise below which (and down to FrozenOceanThreshold) the ocean becomes DefaultColdOceanBiome. Higher values make cold oceans more common."
+        );
+
+        writer.putSetting(GenerationSettings.FROZEN_OCEAN_THRESHOLD, presetConfig.getGenerationSettings().getFrozenOceanThreshold(),
+                "Ocean temperature noise below which the ocean becomes DefaultFrozenOceanBiome. Higher values make frozen oceans more common. Noise between ColdOceanThreshold and LukewarmOceanThreshold keeps DefaultOceanBiome."
+        );
+
+        writer.putSetting(GenerationSettings.OCEAN_TEMPERATURE_ON_UNGROUPED_LAND, presetConfig.getGenerationSettings().isOceanTemperatureOnUngroupedLand(),
+                "Land that receives no biome group generates as DefaultOceanBiome (small seas and lakes inside land). When true, these areas also take the warm, lukewarm, cold or frozen ocean biome of the local ocean temperature. When false, they always stay DefaultOceanBiome."
+        );
+
         writer.header2("Ice Area Settings");
 
         writer.putSetting(GenerationSettings.FROZEN_OCEAN, presetConfig.getGenerationSettings().isFrozenOcean(),
