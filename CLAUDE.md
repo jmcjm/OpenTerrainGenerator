@@ -4,11 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Build Commands
 
-```bash
-# Build all modules and create distribution JAR
-./gradlew build
+The build needs **Java 25** and uses the Gradle 9.6 wrapper. If the default JDK is older, point Gradle at a JDK 25:
 
-# Output: build/distributions/otg-fabric-0.2.0.jar
+```bash
+# Build all modules and create the distribution JARs
+./gradlew build -Dorg.gradle.java.home=/path/to/jdk-25
+
+# Output: build/distributions/otg-fabric-<version>.jar
+#         build/distributions/otg-neoforge-<version>.jar
+# <version> is otg_version plus "-<otg_build>" from gradle.properties (e.g. 0.8.0-dev1)
 
 # Clean rebuild (use sparingly - gradle caching is enabled)
 ./gradlew clean build
@@ -20,7 +24,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew publishToMavenLocal
 ```
 
-No automated tests exist - testing is done manually in-game.
+No unit tests exist - gameplay testing is done manually in-game. `common/common-test` is a standalone
+terrain snapshot CLI (`./gradlew :common:common-test:run --args="verify --seed <seed> --baseline <file.json> --preset DefaultPreset"`)
+that compares generated terrain against a recorded baseline without starting Minecraft.
+
+### Toolchain (MC 26.3)
+
+- Minecraft 26.3 ships unobfuscated, so the platform modules use Architectury Loom in **no-remap** mode
+  (`dev.architectury.loom-no-remap`). There is no intermediary/Yarn/MojMap remapping step.
+- The production JAR for each platform is its **shadowJar** (`copyPlatformJar` copies it to `build/distributions/`);
+  the plain `jar` output is not a usable mod.
+- Access wideners use the `official` namespace (`accessWidener v2 official`).
+- Dev runs (`runServer`/`runClient`) do not unpack the bundled presets from the classes directory. Copy the repository's
+  `resources/` folder into `platforms/<platform>/run/config/OpenTerrainGenerator/` before the first dev run.
 
 ## Architecture
 
@@ -34,7 +50,8 @@ common/
 ├── common-util/          # Config, settings, serialization (depends on annotation)
 ├── common-customobject/  # BO2/BO3/BO4 objects, TreeObject (depends on util)
 ├── common-generator/     # Carvers: caves, ravines (depends on util)
-└── common-core/          # Chunk generation, integrates all above
+├── common-core/          # Chunk generation, integrates all above
+└── common-test/          # Standalone terrain snapshot CLI (not shipped in the mod)
 
 platforms/
 ├── fabric/               # Fabric-specific code
@@ -46,7 +63,7 @@ Dependency flow: `common-core` → `common-generator` + `common-customobject` + 
 
 ### Platform Deduplication Pattern
 
-Most runtime logic lives in `platforms/shared/`. Fabric (~820 LOC, 17 files) and NeoForge (~740 LOC, 16 files) are thin wrappers (median ~50 LOC/file, range 11-101). Two patterns:
+Most runtime logic lives in `platforms/shared/` (~22k LOC of Java). Fabric (~790 LOC, 18 files) and NeoForge (~710 LOC, 16 files) are thin wrappers (median ~40 LOC/file, max ~100). Two patterns:
 
 1. **Abstract shared base** — `SharedOTGChunkGenerator`, `SharedOTGBiomeProvider`, `SharedDimensionHelper`, `SharedNBTHelper`, `SharedWorldGenRegion` contain all logic; platform subclasses add only CODEC definitions
 2. **Composition** — `SharedDimensionPresetBiomeLoader` + `BiomePlatformAdapter` injected via constructor
@@ -57,26 +74,32 @@ Most runtime logic lives in `platforms/shared/`. Fabric (~820 LOC, 17 files) and
 
 | Package | Contents |
 |---------|----------|
-| `shared.biome` | `SharedOTGBiomeProvider`, `SharedDimensionPresetBiomeLoader`, `BiomeRegistrar`, `BiomeFactory`, `BiomePlanResolver`, `BiomeTagMapper` |
+| `shared.biome` | `SharedOTGBiomeProvider`, `SharedDimensionPresetBiomeLoader`, `BiomeRegistrar`, `BiomeFactory`, `BiomeTagMapper` (`BiomePlanResolver` lives in common-core) |
 | `shared.gen` | `SharedOTGChunkGenerator`, `SharedWorldGenRegion`, `SharedShadowChunkGenerator`, `SharedChunkBuffer` |
 | `shared.materials` | `SharedMaterials`, `SharedMaterialData`, `SharedMaterialReader`, `SharedMaterialTag` |
 | `shared.dimensions` | `SharedDimensionHelper`, `DimensionManager`, `DimensionKeys` |
 | `shared.commands` | `OTGCommandRegistrar`, `DimensionCommands`, `ExportCommand`, `SpawnCommand`, `StructureCommand` |
 | `shared.portals` | `SharedOTGPortalBlock`, `SharedOTGTeleporter`, portal config/ignition |
-| `shared.mixin` | 7 shared mixins: `BiomeDataMixin`, `WorldPresetTagsMixin`, `LevelGameRulesMixin`, `ChunkAccessAccessor`, `MappedRegistryAccessor`, `MinecraftServerAccessor`, `CocoaDecoratorMixin` |
+| `shared.mixin` | Shared mixins and accessors registered in `otg-shared.mixins.json` (e.g. `BiomeDataMixin`, `WorldPresetTagsMixin`, `LevelGameRulesMixin`, `CocoaDecoratorMixin`); client-only mixins live in `platforms/shared/src/client` (`otg-shared-client.mixins.json`) |
 | `shared.gamerules` | `GameRuleManager`, `GameRuleApplier` — per-dimension GameRules via mixin |
 | `platform.noise` | `OTGNoiseRouterData` — custom noise router with tunable cave scales |
 
 #### Access wideners
+All access wideners use the `official` namespace (MC 26.3 is unobfuscated).
 - `otg-shared.accesswidener` — shared module
 - `otg.accesswidener` — Fabric
-- NeoForge uses ATs, not access wideners at runtime
+- NeoForge uses `META-INF/accesstransformer.cfg` at runtime; keep it in sync with the access wideners
 
 ### Shadow JAR Relocation
 
 Dependencies are relocated to avoid classpath conflicts:
 - `com.fasterxml.jackson` → `com.pg85.otg.dependency.jackson`
 - `org.yaml.snakeyaml` → `com.pg85.otg.dependency.snakeyaml`
+- `com.github.benmanes.caffeine` → `com.pg85.otg.dependency.caffeine` (per platform)
+
+`META-INF/services` files are merged and relocated together with the classes (shared config in
+`buildSrc/src/main/kotlin/platform-conventions.gradle.kts`). NeoForge (FML) refuses to load a jar whose service files
+name classes that are not inside it.
 
 ### Key Files
 
@@ -108,7 +131,7 @@ Dependencies are relocated to avoid classpath conflicts:
 - **WorldPreset**: YAML file composing a full world from multiple DimensionPresets. Class: `WorldPresetConfig`, folder: `WorldPresets/`
 - **GameRules hierarchy**: `DimensionPresetConfig.ini` (base) → WorldPreset YAML world-level (override) → WorldPreset YAML per-dimension (override)
 
-## MC 1.20.1 Specifics
+## Terrain and Version Notes
 
 ### VolatilityWeight Values (IMPORTANT!)
 **DO NOT "fix" VolatilityWeight1/VolatilityWeight2 values to 0-1 range!**
@@ -123,15 +146,15 @@ Although the code in `sampleNoise()` compares `delta` (0-1) with `volatilityWeig
 - Default constants in `Constants.DEFAULT_WORLD_INFO = new OTGWorldInfo(-64, 319)`
 
 ### Block Name Changes
-- `Blocks.GRASS` = short grass plant (NOT soil)
+- `Blocks.SHORT_GRASS` = short grass plant (NOT soil); `Blocks.GRASS` no longer exists
 - `Blocks.GRASS_BLOCK` = grass soil block (use this for terrain)
-- Biome "Extreme Hills" renamed to "Mountains"
+- DefaultPreset biome "Extreme Hills" variants are named "Mountains" (folder `Biomes/extreme_hills/`)
 
 ### Carver Y-Coordinates
 Carvers handle negative Y by using `y - otgWorldInfo.minY()` as BitSet index.
 
 ### Anti-Floating Terrain
-`OTGChunkGenerator` applies quadratic penalty for terrain above expected surface height to prevent floating islands.
+`TerrainNoisePipeline` (common-util, used by `OTGChunkGenerator`) applies a quadratic penalty to noise more than 4 sections above the column center height to prevent floating islands.
 
 ## Changelog
 
@@ -141,7 +164,3 @@ Carvers handle negative Y by using `y - otgWorldInfo.minY()` as BitSet index.
 - For version bumps, add a new `── Release: x.y.z ──` separator
 - Keep entries concise but technical — what changed and why
 - Group related changes under a single date heading
-
-## Reference
-
-See `OTG_1.20.1_UPGRADE_SUMMARY.md` for complete changelog of 1.20.1 migration fixes including tree validation, carver crashes, and noise generation updates.
