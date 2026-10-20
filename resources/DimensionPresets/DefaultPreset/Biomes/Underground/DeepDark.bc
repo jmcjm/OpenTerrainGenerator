@@ -76,35 +76,58 @@ ParticleProbability: 0.005
 #######################################################################
 
 # --- Vanilla Deep Dark features via Registry ---
-Registry(minecraft:sculk_patch_deep_dark,UNDERGROUND_DECORATION)
+# Decoration below mirrors vanilla minecraft:deep_dark (Minecraft 26.3). Generated; edit with care.
+Registry(minecraft:amethyst_geode,LOCAL_MODIFICATIONS)
+Registry(minecraft:monster_room,UNDERGROUND_STRUCTURES)
+Registry(minecraft:monster_room_deep,UNDERGROUND_STRUCTURES)
+Registry(minecraft:ore_dirt,UNDERGROUND_ORES)
+Registry(minecraft:ore_gravel,UNDERGROUND_ORES)
+Registry(minecraft:ore_granite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_granite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_diorite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_diorite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_andesite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_andesite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_tuff,UNDERGROUND_ORES)
+Registry(minecraft:ore_coal_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_coal_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_upper,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_middle,UNDERGROUND_ORES)
+Registry(minecraft:ore_iron_small,UNDERGROUND_ORES)
+Registry(minecraft:ore_gold,UNDERGROUND_ORES)
+Registry(minecraft:ore_gold_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_redstone,UNDERGROUND_ORES)
+Registry(minecraft:ore_redstone_lower,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_medium,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_large,UNDERGROUND_ORES)
+Registry(minecraft:ore_diamond_buried,UNDERGROUND_ORES)
+Registry(minecraft:ore_lapis,UNDERGROUND_ORES)
+Registry(minecraft:ore_lapis_buried,UNDERGROUND_ORES)
+Registry(minecraft:ore_copper,UNDERGROUND_ORES)
+Registry(minecraft:underwater_magma,UNDERGROUND_ORES)
+Registry(minecraft:disk_sand,UNDERGROUND_ORES)
+Registry(minecraft:disk_clay,UNDERGROUND_ORES)
+Registry(minecraft:disk_gravel,UNDERGROUND_ORES)
 Registry(minecraft:sculk_vein,UNDERGROUND_DECORATION)
+Registry(minecraft:sculk_patch_deep_dark,UNDERGROUND_DECORATION)
+Registry(minecraft:glow_lichen,VEGETAL_DECORATION)
+Registry(minecraft:patch_tall_grass_2,VEGETAL_DECORATION)
+Registry(minecraft:trees_plains,VEGETAL_DECORATION)
+Registry(minecraft:flower_plains,VEGETAL_DECORATION)
+Registry(minecraft:patch_grass_plain,VEGETAL_DECORATION)
+Registry(minecraft:brown_mushroom_normal,VEGETAL_DECORATION)
+Registry(minecraft:red_mushroom_normal,VEGETAL_DECORATION)
+Registry(minecraft:patch_pumpkin,VEGETAL_DECORATION)
+Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
 
 # --- Ores ---
 # Standard stone ores (less generous — deep dark is sparse)
-Ore(minecraft:dirt,33,6,100.0,0,255,minecraft:stone)
-Ore(minecraft:gravel,33,5,100.0,0,255,minecraft:stone)
-Ore(minecraft:granite,33,6,100.0,0,79,minecraft:stone)
-Ore(minecraft:diorite,33,6,100.0,0,79,minecraft:stone)
-Ore(minecraft:andesite,33,6,100.0,0,79,minecraft:stone)
-Ore(minecraft:coal_ore,17,15,100.0,0,127,minecraft:stone)
-Ore(minecraft:iron_ore,9,15,100.0,0,63,minecraft:stone)
-Ore(minecraft:gold_ore,9,2,100.0,0,31,minecraft:stone)
-Ore(minecraft:redstone_ore,8,8,100.0,0,15,minecraft:stone)
-Ore(minecraft:diamond_ore,8,2,100.0,0,15,minecraft:stone)
-Ore(minecraft:lapis_ore,7,1,100.0,0,15,minecraft:stone)
 
 # Deepslate ores — primary in deep dark
-Ore(minecraft:deepslate_coal_ore,17,20,100.0,-64,0,minecraft:deepslate)
-Ore(minecraft:deepslate_iron_ore,9,20,100.0,-64,0,minecraft:deepslate)
-Ore(minecraft:deepslate_gold_ore,9,4,100.0,-64,-16,minecraft:deepslate)
-Ore(minecraft:deepslate_redstone_ore,8,10,100.0,-64,-16,minecraft:deepslate)
-Ore(minecraft:deepslate_diamond_ore,8,3,100.0,-64,-16,minecraft:deepslate)
-Ore(minecraft:deepslate_lapis_ore,7,2,100.0,-64,-16,minecraft:deepslate)
 
 # --- No underground lakes — Deep Dark is dry in vanilla ---
 
 # Lava only at deepest levels
-Liquid(minecraft:lava,10,100.0,-64,-54,minecraft:stone,minecraft:deepslate)
 
 # --- Dungeons ---
-Dungeon(4.0,10,100)
