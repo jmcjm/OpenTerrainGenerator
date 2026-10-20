@@ -59,9 +59,10 @@ public class GameRulesEditorScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        // List first: 26.3 draws in submission order, so its numeric EditBoxes must come after it
+        listWidget.render(g, mouseX, mouseY);
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
-        listWidget.render(g, mouseX, mouseY);
     }
 
     @Override

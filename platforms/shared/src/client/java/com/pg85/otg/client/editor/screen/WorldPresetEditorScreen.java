@@ -329,6 +329,18 @@ public class WorldPresetEditorScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        // Panels with backgrounds first: 26.3 draws in submission order, so their
+        // EditBoxes and buttons (registered as screen widgets) must come after them
+        switch (activeTab) {
+            case TAB_DIMENSIONS -> {
+                for (var card : dimensionCards) card.render(g, mouseX, mouseY);
+            }
+            case TAB_GAMERULES -> {
+                if (gameRulesList != null) gameRulesList.render(g, mouseX, mouseY);
+            }
+            default -> {}
+        }
+
         super.extractRenderState(g, mouseX, mouseY, partialTick);
 
         String titleText = "WorldPreset Editor" + (dirty ? "  ●" : "") +
@@ -350,14 +362,10 @@ public class WorldPresetEditorScreen extends Screen {
                 if (slotWidget != null) slotWidget.render(g, mouseX, mouseY);
             }
             case TAB_DIMENSIONS -> {
-                for (var card : dimensionCards) card.render(g, mouseX, mouseY);
                 if (dimensionCards.isEmpty()) {
                     g.centeredText(font, "No custom dimensions. Click + Add Dimension.",
                         width / 2, 80, 0xFF888888);
                 }
-            }
-            case TAB_GAMERULES -> {
-                if (gameRulesList != null) gameRulesList.render(g, mouseX, mouseY);
             }
             default -> {}
         }

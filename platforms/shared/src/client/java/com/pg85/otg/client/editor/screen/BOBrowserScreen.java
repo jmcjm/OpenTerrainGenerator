@@ -210,16 +210,9 @@ public class BOBrowserScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
-        // Left panel background
+        // Left panel first: 26.3 draws in submission order, so the search box and
+        // Back button must come after its translucent background
         graphics.fill(0, 0, leftPanelW, height, 0xCC000000);
-
-        // Title
-        graphics.centeredText(font, title, leftPanelW / 2, 5, 0xFFFFFFFF);
-
-        int fileCount = treeList != null ? treeList.getTotalFileCount() : 0;
-        graphics.text(font, fileCount + " objects found", 10, 20, 0xFF888888);
 
         if (treeList != null) {
             treeList.render(graphics);
@@ -227,6 +220,14 @@ public class BOBrowserScreen extends Screen {
 
         // Divider line
         graphics.fill(leftPanelW - 1, 0, leftPanelW, height, 0xFF333333);
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+        // Title
+        graphics.centeredText(font, title, leftPanelW / 2, 5, 0xFFFFFFFF);
+
+        int fileCount = treeList != null ? treeList.getTotalFileCount() : 0;
+        graphics.text(font, fileCount + " objects found", 10, 20, 0xFF888888);
 
         // 3D viewport
         if (boRenderer != null && !boRenderer.isEmpty()) {

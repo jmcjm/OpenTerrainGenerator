@@ -135,10 +135,15 @@ public class WorldSettingsScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        // Render background + widgets (buttons, EditBoxes)
+        // Property grid (custom rendering — tabs, row backgrounds, labels) goes first:
+        // 26.3 draws in submission order, so the row EditBoxes must come after it
+        if (propertyGrid != null) {
+            propertyGrid.render(graphics, mouseX, mouseY);
+        }
+
+        // Widgets (buttons, EditBoxes)
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        // Draw text AFTER super.extractRenderState() so it's on top of blur/background
         graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
 
         // Error message
@@ -146,9 +151,8 @@ public class WorldSettingsScreen extends Screen {
             graphics.centeredText(font, errorMessage, width / 2, height / 2, 0xFFFF4444);
         }
 
-        // Property grid (custom rendering — tabs, row backgrounds, labels)
         if (propertyGrid != null) {
-            propertyGrid.render(graphics, mouseX, mouseY);
+            propertyGrid.renderOverlay(graphics, mouseX, mouseY);
         }
 
         // Dirty indicator

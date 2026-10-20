@@ -379,14 +379,7 @@ public class GroupSettingsScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
-        graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
-
-        // Left panel header
-        int visibleCount = groups != null ? (int) groups.stream().filter(g -> !g.isDeleted()).count() : 0;
-        graphics.text(font, "Groups (" + visibleCount + ")", 6, 16, 0xFF888888);
-
+        // Panels first: 26.3 draws in submission order, so the widgets must come after them
         // Left panel divider
         graphics.fill(LEFT_PANEL_WIDTH, 0, LEFT_PANEL_WIDTH + 1, height, 0xFF333333);
 
@@ -395,10 +388,26 @@ public class GroupSettingsScreen extends Screen {
             groupList.render(graphics);
         }
 
-        // Center panel
-        int centerX = LEFT_PANEL_WIDTH + 4;
+        // Center panel divider
         graphics.fill(LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 4, 0,
             LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 5, height, 0xFF333333);
+
+        // Right panel: PropertyGrid
+        boolean showGrid = propertyGrid != null && !overrideProperties.isEmpty();
+        if (showGrid) {
+            propertyGrid.render(graphics, mouseX, mouseY);
+        }
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+        graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
+
+        // Left panel header
+        int visibleCount = groups != null ? (int) groups.stream().filter(g -> !g.isDeleted()).count() : 0;
+        graphics.text(font, "Groups (" + visibleCount + ")", 6, 16, 0xFF888888);
+
+        // Center panel
+        int centerX = LEFT_PANEL_WIDTH + 4;
 
         if (selectedGroupIndex >= 0) {
             BiomeGroupData group = getSelectedGroup();
@@ -427,9 +436,9 @@ public class GroupSettingsScreen extends Screen {
                 LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH / 2, height / 2, 0xFF666666);
         }
 
-        // Right panel: PropertyGrid
-        if (propertyGrid != null && !overrideProperties.isEmpty()) {
-            propertyGrid.render(graphics, mouseX, mouseY);
+        // Right panel: PropertyGrid dropdown, or placeholder
+        if (showGrid) {
+            propertyGrid.renderOverlay(graphics, mouseX, mouseY);
         } else if (selectedGroupIndex >= 0) {
             int gridX = LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 8;
             int gridCenterX = gridX + (width - gridX - 4) / 2;

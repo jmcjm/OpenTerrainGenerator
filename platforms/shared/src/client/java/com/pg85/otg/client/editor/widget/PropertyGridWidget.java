@@ -110,6 +110,11 @@ public class PropertyGridWidget {
         }
     }
 
+    /**
+     * Grid background, tabs and rows. Call before the screen's widgets are extracted:
+     * the 26.3 GUI draws in submission order, so anything submitted after the row
+     * EditBoxes would cover them.
+     */
     public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (tabs == null) return;
         graphics.fill(x, y, x + width, y + height, 0xFF222222);
@@ -120,8 +125,10 @@ public class PropertyGridWidget {
             row.render(graphics, mouseX, mouseY);
         }
         graphics.disableScissor();
+    }
 
-        // Dropdown overlay — renders on top of everything, outside scissor
+    /** Dropdown overlay. Call after the screen's widgets so it covers the row EditBoxes. */
+    public void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (activeDropdown != null) {
             activeDropdown.render(graphics, mouseX, mouseY);
         }

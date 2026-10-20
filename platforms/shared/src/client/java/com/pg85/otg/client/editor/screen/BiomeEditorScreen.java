@@ -323,18 +323,25 @@ public class BiomeEditorScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
-        graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
-        graphics.text(font, "Biomes (" + biomeEntries.size() + ")", 6, 16, 0xFF888888);
+        // Panels first: 26.3 draws in submission order, so the widgets must come after them
         graphics.fill(LEFT_PANEL_WIDTH, 0, LEFT_PANEL_WIDTH + 1, height, 0xFF333333);
 
         if (biomeList != null) {
             biomeList.render(graphics);
         }
 
-        if (propertyGrid != null && !properties.isEmpty()) {
+        boolean showGrid = propertyGrid != null && !properties.isEmpty();
+        if (showGrid) {
             propertyGrid.render(graphics, mouseX, mouseY);
+        }
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+        graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
+        graphics.text(font, "Biomes (" + biomeEntries.size() + ")", 6, 16, 0xFF888888);
+
+        if (showGrid) {
+            propertyGrid.renderOverlay(graphics, mouseX, mouseY);
         } else if (selectedBiomeIndex < 0) {
             graphics.centeredText(font, "Select a biome to edit",
                 LEFT_PANEL_WIDTH + (width - LEFT_PANEL_WIDTH) / 2, height / 2, 0xFF666666);
