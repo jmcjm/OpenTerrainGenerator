@@ -120,17 +120,6 @@ Registry(minecraft:red_mushroom_normal,VEGETAL_DECORATION)
 Registry(minecraft:patch_pumpkin,VEGETAL_DECORATION)
 Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
 
-# --- Ores ---
-# Standard stone ores
-
-# Extra copper — Dripstone Caves have more copper in vanilla
-
-# Deepslate ores
-
-# --- Underground lakes and liquids ---
-
-# --- Dungeons ---
-
 #######################################################################
 # +-----------------------------------------------------------------+ #
 # |                        Vanilla structures                       | #

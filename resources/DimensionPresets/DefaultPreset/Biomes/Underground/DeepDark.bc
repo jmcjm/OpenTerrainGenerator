@@ -121,17 +121,6 @@ Registry(minecraft:red_mushroom_normal,VEGETAL_DECORATION)
 Registry(minecraft:patch_pumpkin,VEGETAL_DECORATION)
 Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
 
-# --- Ores ---
-# Standard stone ores (less generous — deep dark is sparse)
-
-# Deepslate ores — primary in deep dark
-
-# --- No underground lakes — Deep Dark is dry in vanilla ---
-
-# Lava only at deepest levels
-
-# --- Dungeons ---
-
 
 #######################################################################
 # +-----------------------------------------------------------------+ #
