@@ -111,6 +111,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private static final ResourceKey<PlacedFeature> FREEZE_TOP_LAYER =
             ResourceKey.create(Registries.PLACED_FEATURE, Identifier.withDefaultNamespace("freeze_top_layer"));
 
+    private static final ResourceKey<WorldCarver> VANILLA_CANYON =
+            ResourceKey.create(Registries.CARVER, Identifier.withDefaultNamespace("canyon"));
+    /** Index of minecraft:canyon in the carver list of every vanilla overworld biome (cave, cave_extra_underground, canyon). */
+    private static final long VANILLA_CANYON_CARVER_INDEX = 2;
+    private volatile @Nullable Holder<WorldCarver> vanillaCanyonCarver;
+
     // --- Timing counters (thread-safe) ---
     private static final int TIMING_LOG_INTERVAL = 50;
     private final AtomicInteger fillNoiseCount = new AtomicInteger();
@@ -390,7 +396,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     /**
      * The pre-26.1 CARVERS step: OTG legacy carvers plus the vanilla carvers of template biomes,
-     * or, with modern caves, only the vanilla carvers that noise caves do not replace.
+     * or, with modern caves, only the vanilla carvers that noise caves do not replace: modded
+     * carvers and, with RavinesEnabled, the vanilla canyon.
      */
     private void applyCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState, BiomeManager biomeManager,
                               @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager) {
@@ -421,6 +428,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      *
      * @param modernCaves noise caves replace the vanilla default carvers, and the carver index
      *                    stays positional so surviving (modded) carvers keep their vanilla seeds.
+     *                    With RavinesEnabled, the vanilla canyon runs in every biome (OTG-built
+     *                    ones included) unless the biome has its own canyon-type carver.
      *                    The legacy path skips the same carvers and counts carved carvers only.
      */
     private void applyVanillaCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState, BiomeManager biomeManager,
@@ -430,6 +439,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         ChunkPos chunkPos = chunkAccess.getPos();
         WorldGenerationContext context = new WorldGenerationContext(this, chunkAccess.getHeightAccessorForGeneration());
         CarvingMask carvingMask = null;
+        Holder<WorldCarver> vanillaCanyon = modernCaves && this.preset.getConfig().getCarverSettings().isRavinesEnabled()
+                ? getVanillaCanyon(carverBiomeRegion) : null;
 
         for (int j2 = -8; j2 <= 8; ++j2) {
             for (int k2 = -8; k2 <= 8; ++k2) {
@@ -439,26 +450,32 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                                 this.getBiomeGenerationSettingsForCarver(biomeResolver, chunkPos2))
                         : this.getBiomeGenerationSettingsForCarver(biomeResolver, chunkPos2);
                 int m = 0;
+                boolean hasCanyon = false;
                 for (Holder<WorldCarver> carver : biomeGenerationSettings.getCarvers()) {
                     // Noise caves (modern) or OTG's legacy carvers REPLACE the vanilla default
                     // carvers. Template biomes (real vanilla biome holders) carry
                     // minecraft:cave/canyon — running them on top of noise caves double-carved
-                    // those chunks and cost ~24 ms/chunk.
-                    if (!carver.isBound() || isDefaultCaveOrRavine(carver)) {
+                    // those chunks and cost ~24 ms/chunk. Noise caves do not replace the
+                    // vanilla canyon, so modern mode keeps it when ravines are enabled.
+                    boolean keepCanyon = vanillaCanyon != null && isVanillaCanyon(carver);
+                    if (!carver.isBound() || (isDefaultCaveOrRavine(carver) && !keepCanyon)) {
                         if (modernCaves) {
                             ++m;
                         }
                         continue;
                     }
                     WorldCarver worldCarver = carver.value();
-                    worldgenRandom.setLargeFeatureSeed(randomState.seed() + (long) m, chunkPos2.x(), chunkPos2.z());
-                    if (worldCarver.isStartChunk(worldgenRandom)) {
-                        if (carvingMask == null) {
-                            carvingMask = createCarvingMask(chunkAccess, context);
-                        }
-                        worldCarver.carve(context, worldgenRandom, chunkPos, chunkPos2, carvingMask);
-                    }
+                    hasCanyon |= worldCarver instanceof CanyonWorldCarver;
+                    carvingMask = carveFrom(worldCarver, randomState.seed() + (long) m, chunkAccess, chunkPos2, context, worldgenRandom,
+                            carvingMask);
                     ++m;
+                }
+                // OTG-built biomes carry no carvers: run the vanilla canyon with the carver index it
+                // has in every vanilla overworld biome, so canyons start where vanilla's do. A biome
+                // with its own (e.g. modded) canyon-type carver keeps only that one.
+                if (vanillaCanyon != null && !hasCanyon) {
+                    carvingMask = carveFrom(vanillaCanyon.value(), randomState.seed() + VANILLA_CANYON_CARVER_INDEX, chunkAccess, chunkPos2,
+                            context, worldgenRandom, carvingMask);
                 }
             }
         }
@@ -470,6 +487,38 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                         noiseChunk, carverBiomeManager::getBiome, blender.getCarvingFilter());
             }
         }
+    }
+
+    /** Vanilla carver seeding: one large-feature seed per carver index and start chunk. */
+    private static CarvingMask carveFrom(WorldCarver worldCarver, long seed, ChunkAccess chunkAccess, ChunkPos startChunkPos,
+                                         WorldGenerationContext context, WorldgenRandom worldgenRandom, @Nullable CarvingMask carvingMask) {
+        worldgenRandom.setLargeFeatureSeed(seed, startChunkPos.x(), startChunkPos.z());
+        if (worldCarver.isStartChunk(worldgenRandom)) {
+            if (carvingMask == null) {
+                carvingMask = createCarvingMask(chunkAccess, context);
+            }
+            worldCarver.carve(context, worldgenRandom, chunkAccess.getPos(), startChunkPos, carvingMask);
+        }
+        return carvingMask;
+    }
+
+    /** The vanilla {@code minecraft:canyon} carver, or null if no registry is reachable or it is not registered. */
+    private @Nullable Holder<WorldCarver> getVanillaCanyon(@Nullable WorldGenRegion carverBiomeRegion) {
+        Holder<WorldCarver> canyon = this.vanillaCanyonCarver;
+        if (canyon == null) {
+            RegistryAccess registryAccess = carverBiomeRegion != null ? carverBiomeRegion.registryAccess()
+                    : this.serverLevel != null ? this.serverLevel.registryAccess() : null;
+            if (registryAccess == null) {
+                return null;
+            }
+            canyon = registryAccess.lookupOrThrow(Registries.CARVER).get(VANILLA_CANYON).orElse(null);
+            this.vanillaCanyonCarver = canyon;
+        }
+        return canyon;
+    }
+
+    private static boolean isVanillaCanyon(Holder<WorldCarver> carver) {
+        return carver.is(VANILLA_CANYON);
     }
 
     private BiomeGenerationSettings getBiomeGenerationSettingsForCarver(BiomeResolver biomeResolver, ChunkPos chunkPos) {
