@@ -141,9 +141,9 @@ UseFrozenOceanTemperature: false
 
 BiomeWetness: 0.4
 
-SkyColor: 0x7BA5FF
+SkyColor: 0x839EFF
 
-WaterColor: 0xFFFFFF
+WaterColor: 0x3D57D6
 
 WaterColorControl: 
 

@@ -143,17 +143,17 @@ BiomeWetness: 0.9
 
 SkyColor: 0x7BA5FF
 
-WaterColor: 0x555742
+WaterColor: 0x617B64
 
 WaterColorControl: 
 
-GrassColor: 0x4A5129
+GrassColor: 0xFFFFFF
 
 GrassColorControl: 
 
 GrassColorModifier: Swamp
 
-FoliageColor: 0x5A6232
+FoliageColor: 0x6A7039
 
 FoliageColorControl: 
 
@@ -161,17 +161,17 @@ FogColor: 0x000000
 
 FogDensity: 0.0
 
-WaterFogColor: 0x000000
+WaterFogColor: 0x232317
 
 ParticleType: 
 
 ParticleProbability: 0.118093334
 
-Music: 
+Music: minecraft:music.overworld.swamp
 
-MusicMinDelay: 0
+MusicMinDelay: 12000
 
-MusicMaxDelay: 0
+MusicMaxDelay: 24000
 
 ReplaceCurrentMusic: false
 

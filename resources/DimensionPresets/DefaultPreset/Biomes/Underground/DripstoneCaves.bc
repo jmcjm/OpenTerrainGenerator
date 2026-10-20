@@ -36,10 +36,10 @@ MaxSurfaceWetness: 1.0
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeTemperature: 0.5
-BiomeWetness: 0.2
+BiomeTemperature: 0.8
+BiomeWetness: 0.4
 
-SkyColor: 0x7BA5FF
+SkyColor: 0x78A7FF
 WaterColor: 0x3F76E4
 WaterFogColor: 0x050533
 FogColor: 0xC0D8FF
@@ -130,3 +130,23 @@ Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
 # --- Underground lakes and liquids ---
 
 # --- Dungeons ---
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                           Mob spawning                          | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+SpawnMonsters: []
+
+SpawnCreatures: []
+
+SpawnWaterCreatures: []
+
+SpawnAmbientCreatures: []
+
+SpawnWaterAmbientCreatures: []
+
+SpawnMiscCreatures: []
+
+InheritMobsBiomeName: minecraft:dripstone_caves

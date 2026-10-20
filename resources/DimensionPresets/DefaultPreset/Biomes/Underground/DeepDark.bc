@@ -43,7 +43,7 @@ BiomeWetness: 0.4
 SkyColor: 0x7BA5FF
 WaterColor: 0x3F76E4
 WaterFogColor: 0x050533
-FogColor: 0x0A0A1A
+FogColor: 0x000000
 FogDensity: 0.15
 
 GrassColor: 0xFFFFFF
@@ -56,8 +56,8 @@ MoodSoundDelay: 6000
 MoodSearchRange: 8
 MoodOffset: 2.0
 
-AmbientSound: minecraft:ambient.cave
-AdditionsSound: minecraft:ambient.cave
+AmbientSound: 
+AdditionsSound: 
 AdditionsTickChance: 0.001
 
 Music: minecraft:music.overworld.deep_dark

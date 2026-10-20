@@ -135,13 +135,13 @@ CooledLavaBlock: minecraft:lava
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeTemperature: 1.0
+BiomeTemperature: 2.0
 
 UseFrozenOceanTemperature: false
 
 BiomeWetness: 0.0
 
-SkyColor: 0x7BA5FF
+SkyColor: 0x6EB1FF
 
 WaterColor: 0xFFFFFF
 

@@ -167,11 +167,11 @@ ParticleType:
 
 ParticleProbability: 0.118093334
 
-Music: 
+Music: minecraft:music.overworld.desert
 
-MusicMinDelay: 0
+MusicMinDelay: 12000
 
-MusicMaxDelay: 0
+MusicMaxDelay: 24000
 
 ReplaceCurrentMusic: false
 
