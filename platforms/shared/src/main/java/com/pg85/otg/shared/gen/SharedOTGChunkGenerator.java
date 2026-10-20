@@ -31,6 +31,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.*;
@@ -733,12 +734,23 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /**
      * 26.1 merged the NOISE, SURFACE and CARVERS chunk steps into TERRAIN. This runs the three
      * former steps in their old order: OTG noise fill (surface included, then noise caves),
-     * then carvers. Runs on the calling thread, as fillFromNoise did.
+     * then carvers. Like vanilla's NoiseBasedChunkGenerator, the work runs on the background
+     * executor: the calling thread is the chunk map's consecutive worldgen executor, which runs
+     * one task at a time, so doing it inline serialised terrain generation of all chunks.
      */
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(
             ChunkAccess chunkAccess, Blender blender, RandomState randomState, StructureManager structureManager,
             BiomeManager biomeManager, @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes
+    ) {
+        return CompletableFuture.supplyAsync(
+                () -> buildTerrainNow(chunkAccess, blender, randomState, structureManager, biomeManager, carverBiomeRegion),
+                Util.backgroundExecutor().forName("buildTerrain"));
+    }
+
+    private ChunkAccess buildTerrainNow(
+            ChunkAccess chunkAccess, Blender blender, RandomState randomState, StructureManager structureManager,
+            BiomeManager biomeManager, @Nullable WorldGenRegion carverBiomeRegion
     ) {
         long t0 = System.nanoTime();
         ChunkCoordinate chunkCoord = ChunkCoordinate.fromChunkCoords(
@@ -795,7 +807,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
         applyCarvers(chunkAccess, blender, randomState, biomeManager, carverBiomeRegion, structureManager);
 
-        return CompletableFuture.completedFuture(chunkAccess);
+        return chunkAccess;
     }
 
     // --- Noise carving ---
