@@ -13,6 +13,7 @@ import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.platform.noise.OTGNoiseRouterData;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.biome.IOTGBiomeProvider;
+import com.pg85.otg.shared.biome.SharedBiome;
 import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.gen.biome.UndergroundBiomeMap;
 import com.pg85.otg.util.gen.ChunkBuffer;
@@ -25,6 +26,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList;
 import lombok.Getter;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -49,6 +51,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.ScopedDensityBuffer;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.*;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -61,6 +64,7 @@ import org.jspecify.annotations.Nullable;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
@@ -101,6 +105,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     protected volatile RandomState caveRandomState = null;
     protected volatile SimplexNoise breakthroughNoise = null;
     protected volatile OTGNoiseRouterData.CaveDensityComponents caveComponents = null;
+    // Biome features are fixed once the world is loaded, so whether OTG's snow/ice pass is skipped for a
+    // chunk whose origin is in a biome is resolved once per biome instead of once per decorated chunk.
+    private final Map<Holder<Biome>, Boolean> skipOTGFreezing = new ConcurrentHashMap<>();
+    private static final ResourceKey<PlacedFeature> FREEZE_TOP_LAYER =
+            ResourceKey.create(Registries.PLACED_FEATURE, Identifier.withDefaultNamespace("freeze_top_layer"));
 
     // --- Timing counters (thread-safe) ---
     private static final int TIMING_LOG_INTERVAL = 50;
@@ -238,7 +247,15 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         long superElapsed = System.nanoTime() - tSuper;
         superDecorationTotalNs.addAndGet(superElapsed);
 
-        if (!biome.getBiomeSettings().getIdentitySettings().isTemplateForBiome()) {
+        // OTG's own snow/ice pass is skipped where vanilla's minecraft:freeze_top_layer runs: that feature
+        // runs in the decoration step above and places the same snow layer and ice on the same surface
+        // blocks, so running both would duplicate the work and let OTG's temperature-based snow height
+        // fight vanilla's one-layer rule. Vanilla decides once per chunk: every feature is placed once at
+        // the chunk origin (minimum x and z, bottom of the world) and its BiomeFilter checks the biome
+        // there, after which freeze_top_layer covers the whole chunk. The same biome decides here, for
+        // the whole pass.
+        BlockPos decorationOrigin = SectionPos.of(chunkAccess.getPos(), worldGenLevel.getMinSectionY()).origin();
+        if (!skipOTGFreezing(worldGenLevel, worldGenLevel.getBiome(decorationOrigin))) {
             this.chunkDecorator.doSnowAndIce(worldGenRegion, chunkBeingDecorated);
         }
         long totalElapsed = System.nanoTime() - t0;
@@ -249,6 +266,37 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     String.format("%.1f", decorationTotalNs.get() / 1_000_000.0 / count),
                     String.format("%.1f", superDecorationTotalNs.get() / 1_000_000.0 / count));
         }
+    }
+
+    /**
+     * True when OTG's snow/ice pass has to leave a chunk alone whose decoration origin is in
+     * {@code originBiome}: the biome gets vanilla's minecraft:freeze_top_layer (checked on its actual
+     * generation settings, exactly like the feature's BiomeFilter), or it is a template biome, which
+     * keeps vanilla's own decoration.
+     */
+    private boolean skipOTGFreezing(WorldGenLevel worldGenLevel, Holder<Biome> originBiome) {
+        return this.skipOTGFreezing.computeIfAbsent(originBiome, biome -> {
+            if (isTemplateBiome(biome)) {
+                return true;
+            }
+            PlacedFeature freezeTopLayer = worldGenLevel.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE)
+                    .getValue(FREEZE_TOP_LAYER);
+            return freezeTopLayer != null && getBiomeGenerationSettings(biome).hasFeature(freezeTopLayer);
+        });
+    }
+
+    private boolean isTemplateBiome(Holder<Biome> biome) {
+        IBiome[] presetBiomes = OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.preset.getFolderName());
+        if (presetBiomes == null) {
+            return false;
+        }
+        for (IBiome presetBiome : presetBiomes) {
+            if (presetBiome instanceof SharedBiome sharedBiome
+                    && biome.is(sharedBiome.getBiomeHolder().key())) {
+                return presetBiome.getBiomeSettings().getIdentitySettings().isTemplateForBiome();
+            }
+        }
+        return false;
     }
 
     // --- Structure cache ---
