@@ -11,6 +11,7 @@ import com.pg85.otg.gen.OTGChunkDecorator;
 import com.pg85.otg.gen.OTGChunkGenerator;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.platform.noise.OTGNoiseRouterData;
+import com.pg85.otg.platform.noise.OTGSurfaceLevelFunction;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.biome.IOTGBiomeProvider;
 import com.pg85.otg.shared.biome.SharedBiome;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.*;
@@ -116,6 +118,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /** Index of minecraft:canyon in the carver list of every vanilla overworld biome (cave, cave_extra_underground, canyon). */
     private static final long VANILLA_CANYON_CARVER_INDEX = 2;
     private volatile @Nullable Holder<WorldCarver> vanillaCanyonCarver;
+    /** Noise settings for the carver NoiseChunk: the aquifer reads OTG's terrain height. Built on first use. */
+    private volatile @Nullable NoiseGeneratorSettings carverNoiseSettings;
+    /** Top of OTG's terrain at quart resolution, as the aquifer samples it. */
+    private final com.pg85.otg.util.ThreadSafeLRUCache<Long, Integer> aquiferSurfaceCache =
+            new com.pg85.otg.util.ThreadSafeLRUCache<>(16384);
 
     // --- Timing counters (thread-safe) ---
     private static final int TIMING_LOG_INTERVAL = 50;
@@ -629,8 +636,80 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         NoiseSettings noiseSettings = this.settings.value().noiseSettings().clampToHeightAccessor(chunkAccess.getHeightAccessorForGeneration());
         ChunkPos pos = chunkAccess.getPos();
         DensityVolume volume = new DensityVolume(16, noiseSettings.height(), 16, pos.getMinBlockX(), noiseSettings.minY(), pos.getMinBlockZ());
-        return new NoiseChunk(randomState, Beardifier.forStructuresInChunk(structureManager, pos), this.settings.value(),
+        return new NoiseChunk(randomState, Beardifier.forStructuresInChunk(structureManager, pos), this.getCarverNoiseSettings(),
                 this.globalFluidPicker, blender, volume);
+    }
+
+    private NoiseGeneratorSettings getCarverNoiseSettings() {
+        NoiseGeneratorSettings carverSettings = this.carverNoiseSettings;
+        if (carverSettings == null) {
+            synchronized (this) {
+                carverSettings = this.carverNoiseSettings;
+                if (carverSettings == null) {
+                    carverSettings = withOTGTerrainAquifer(this.settings.value());
+                    this.carverNoiseSettings = carverSettings;
+                }
+            }
+        }
+        return carverSettings;
+    }
+
+    /**
+     * The vanilla aquifer estimates the terrain height from vanilla's overworld router
+     * (preliminary_surface_level, and the depth in the deep dark exclusion), which has nothing
+     * to do with OTG's terrain: carved blocks were flooded wherever vanilla's terrain is lower.
+     * Both inputs are replaced by OTG's terrain height; the aquifer noises and the erosion part
+     * of the exclusion stay vanilla's.
+     */
+    private NoiseGeneratorSettings withOTGTerrainAquifer(NoiseGeneratorSettings settings) {
+        if (settings.aquifers().isEmpty()) {
+            return settings;
+        }
+        Aquifer.Config aquifers = settings.aquifers().get();
+        int minY = settings.noiseSettings().minY();
+        int maxY = minY + settings.noiseSettings().height() - 1;
+        DensityFunction surfaceLevel = new OTGSurfaceLevelFunction(this::getAquiferSurfaceLevel, minY, maxY);
+        // Vanilla depth is a y gradient of -1/128 per block plus a terrain offset that puts its
+        // zero at the surface; here the zero is OTG's surface.
+        DensityFunction blockY = DensityFunctions.yClampedGradient(-4064, 4064, -4064.0F, 4064.0F);
+        DensityFunction depth = DensityFunctions.mul(DensityFunctions.add(surfaceLevel, DensityFunctions.mul(blockY,
+                DensityFunctions.constant(-1.0F))), DensityFunctions.constant(1.0F / 128.0F));
+        Aquifer.Config otgAquifers = new Aquifer.Config(
+                aquifers.barrierNoise(),
+                aquifers.fluidLevelFloodednessNoise(),
+                aquifers.fluidLevelSpreadNoise(),
+                aquifers.lavaNoise(),
+                OverworldBiomeBuilder.deepDarkRegion(settings.noiseRouter().erosion(), depth),
+                surfaceLevel
+        );
+        return new NoiseGeneratorSettings(settings.noiseSettings(), settings.defaultBlock(), settings.defaultFluid(),
+                settings.noiseRouter(), settings.materialRule(), settings.spawnTarget(), settings.seaLevel(),
+                settings.disableMobGeneration(), Optional.of(otgAquifers), settings.useLegacyRandomSource(),
+                settings.debugFunctions());
+    }
+
+    /**
+     * Vanilla's preliminary_surface_level (find_top_surface, cell height 8) evaluated on OTG's
+     * terrain density: the highest solid noise grid point of the column, ignoring water.
+     * The aquifer samples quart corners, where OTG's interpolated density is the noise column
+     * value itself, so one cached noise column per quart is exact.
+     */
+    private int getAquiferSurfaceLevel(int blockX, int blockZ) {
+        int quartX = blockX >> 2;
+        int quartZ = blockZ >> 2;
+        long key = ((long) quartX << 32) ^ (quartZ & 0xFFFFFFFFL);
+        return this.aquiferSurfaceCache.computeIfAbsent(key, k -> {
+            int noiseSizeY = this.internalGenerator.getNoiseSizeY();
+            double[] column = new double[noiseSizeY + 1];
+            this.internalGenerator.getNoiseColumn(column, quartX, quartZ);
+            int minY = this.settings.value().noiseSettings().minY();
+            for (int noiseY = noiseSizeY - 1; noiseY >= 0; noiseY--) {
+                if (column[noiseY] > 0.0) {
+                    return minY + noiseY * 8;
+                }
+            }
+            return minY;
+        });
     }
 
     // --- Surface / spawning ---
