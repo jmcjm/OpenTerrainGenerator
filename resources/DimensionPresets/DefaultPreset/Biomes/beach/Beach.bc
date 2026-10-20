@@ -12,6 +12,9 @@ BiomeDictTags: beach, OVERWORLD
 
 BiomeCategory: plains
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:beach
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

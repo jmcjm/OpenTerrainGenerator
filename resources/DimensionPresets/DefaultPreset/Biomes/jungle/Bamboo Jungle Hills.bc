@@ -12,6 +12,9 @@ BiomeDictTags: HOT, WET, DENSE, JUNGLE, HILLS, OVERWORLD
 
 BiomeCategory: jungle
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:bamboo_jungle
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

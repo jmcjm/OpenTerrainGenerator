@@ -18,6 +18,9 @@ ConfigVersion: 3
 #######################################################################
 
 IsUndergroundBiome: true
+
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:deep_dark
 UndergroundMinY: -64
 UndergroundMaxY: -20
 UndergroundPriority: 5

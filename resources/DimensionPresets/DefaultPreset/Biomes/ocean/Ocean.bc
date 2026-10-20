@@ -12,6 +12,9 @@ BiomeDictTags: OCEAN, OVERWORLD
 
 BiomeCategory: ocean
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:ocean
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

@@ -12,6 +12,9 @@ BiomeDictTags: COLD, SNOWY, MOUNTAIN, OVERWORLD, SPARSE, SLOPE
 
 BiomeCategory: extreme_hills
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:snowy_slopes
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

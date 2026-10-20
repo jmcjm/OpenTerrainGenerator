@@ -12,6 +12,9 @@ BiomeDictTags: FOREST, OVERWORLD
 
 BiomeCategory: forest
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:old_growth_birch_forest
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

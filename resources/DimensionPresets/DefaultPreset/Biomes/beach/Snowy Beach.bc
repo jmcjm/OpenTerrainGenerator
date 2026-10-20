@@ -12,6 +12,9 @@ BiomeDictTags: COLD, BEACH, SNOWY, OVERWORLD
 
 BiomeCategory: plains
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:snowy_beach
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

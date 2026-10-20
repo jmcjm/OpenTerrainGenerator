@@ -12,6 +12,9 @@ BiomeDictTags: PLAINS, OVERWORLD, SPARSE
 
 BiomeCategory: plains
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:meadow
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

@@ -12,6 +12,9 @@ BiomeDictTags: BEACH, OVERWORLD
 
 BiomeCategory: beach
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:stony_shore
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

@@ -12,6 +12,9 @@ BiomeDictTags: HOT, SAVANNA, PLAINS, SPARSE, OVERWORLD
 
 BiomeCategory: savanna
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:savanna_plateau
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

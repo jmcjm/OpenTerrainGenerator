@@ -12,6 +12,9 @@ BiomeDictTags: MOUNTAIN, FOREST, SPARSE, OVERWORLD
 
 BiomeCategory: extreme_hills
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:windswept_forest
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

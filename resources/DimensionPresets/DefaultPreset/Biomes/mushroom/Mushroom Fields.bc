@@ -12,6 +12,9 @@ BiomeDictTags: MUSHROOM, OVERWORLD
 
 BiomeCategory: mushroom
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:mushroom_fields
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

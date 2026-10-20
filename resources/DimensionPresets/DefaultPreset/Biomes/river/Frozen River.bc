@@ -12,6 +12,9 @@ BiomeDictTags: COLD, RIVER, SNOWY, OVERWORLD
 
 BiomeCategory: river
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:frozen_river
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

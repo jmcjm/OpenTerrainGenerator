@@ -12,6 +12,9 @@ BiomeDictTags: HOT, DRY, SANDY, OVERWORLD
 
 BiomeCategory: desert
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:desert
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

@@ -16,6 +16,9 @@ ConfigVersion: 3
 #######################################################################
 
 IsUndergroundBiome: true
+
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:lush_caves
 UndergroundMinY: -64
 UndergroundMaxY: 256
 UndergroundPriority: 10

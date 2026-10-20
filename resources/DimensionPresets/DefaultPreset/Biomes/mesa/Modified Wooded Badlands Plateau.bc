@@ -12,6 +12,9 @@ BiomeDictTags: MESA, SPARSE, SANDY, OVERWORLD
 
 BiomeCategory: mesa
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:wooded_badlands
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

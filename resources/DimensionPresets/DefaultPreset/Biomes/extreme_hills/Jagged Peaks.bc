@@ -12,6 +12,9 @@ BiomeDictTags: COLD, SNOWY, MOUNTAIN, OVERWORLD, PEAK
 
 BiomeCategory: extreme_hills
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:jagged_peaks
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

@@ -12,6 +12,9 @@ BiomeDictTags: OVERWORLD, FOREST, MOUNTAIN, SLOPE
 
 BiomeCategory: forest
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:cherry_grove
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

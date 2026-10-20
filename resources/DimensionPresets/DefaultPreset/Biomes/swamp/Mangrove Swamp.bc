@@ -12,6 +12,9 @@ BiomeDictTags: HOT, WET, SWAMP, OVERWORLD
 
 BiomeCategory: swamp
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:mangrove_swamp
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

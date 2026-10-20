@@ -12,6 +12,9 @@ BiomeDictTags: RIVER, OVERWORLD
 
 BiomeCategory: river
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:river
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

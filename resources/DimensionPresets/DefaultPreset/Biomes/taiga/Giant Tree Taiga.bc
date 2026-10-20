@@ -12,6 +12,9 @@ BiomeDictTags: COLD, CONIFEROUS, FOREST, OVERWORLD
 
 BiomeCategory: taiga
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:old_growth_pine_taiga
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

@@ -12,6 +12,9 @@ BiomeDictTags: SPOOKY, DENSE, FOREST, OVERWORLD
 
 BiomeCategory: forest
 
+# Vanilla biome whose tags, environment and climate this biome inherits.
+VanillaBiome: minecraft:dark_forest
+
 
 #######################################################################
 # +-----------------------------------------------------------------+ #
