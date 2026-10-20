@@ -7,7 +7,7 @@ modId = "otg"
 version = "${version}"
 displayName = "Open Terrain Generator"
 description = "Custom world generation for Minecraft"
-logoFile = "OTGlogo.png"
+bannerFile = "OTGlogo.png"
 
 [[mixins]]
 config = "otg-neoforge.mixins.json"
