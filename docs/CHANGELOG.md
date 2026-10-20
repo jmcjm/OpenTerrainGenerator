@@ -16,6 +16,7 @@
 - **Fixed (smoke test): production jars unpacked no preset.** Unpacking now creates the parent directory of each file. Shadow 9 writes jar directory entries after the files, so 0.8.0 production jars unpacked no preset and fell back to a vanilla world.
 - **Fixed (smoke test): the NeoForge production jar did not start.** It now relocates its `META-INF/services` files together with Jackson (`mergeServiceFiles()`). FML 12 validates service providers as module `provides` and refused to start with the unrelocated Jackson service files.
 - NeoForge: `neoforge.mods.toml` uses `bannerFile` instead of the `logoFile` key, which FML 12 deprecates.
+- **DefaultPreset trees and berries match vanilla 26.3.** Forest, Wooded Hills, Birch Forest and Flower Forest place exactly the vanilla tree feature of their biome (`trees_birch_and_oak_leaf_litter`, `trees_birch`, `trees_flower_forest`) instead of an OTG `Tree()` stacked on top of it, and Forest no longer places `trees_plains`, which vanilla forests do not have. Plains and Sunflower Plains keep vanilla `trees_plains`. The old-growth (giant) taigas use vanilla `patch_berry_common` instead of `patch_berry_rare`.
 
 ## Minecraft 1.21.1 — Fabric + NeoForge
 
