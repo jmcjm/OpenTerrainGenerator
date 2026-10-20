@@ -70,7 +70,7 @@ loom {
     // load the shared mixins (otg-shared.mixins.json) in runServer/runClient. Production
     // jars are unaffected (shared is merged via transformProductionNeoForge in shadowJar).
     mods {
-        create("otg") {
+        named("main") {
             sourceSet(sourceSets.getByName("main"))
             val sharedSourceSets = project(":platforms:shared").extensions.getByType(SourceSetContainer::class.java)
             sourceSet(sharedSourceSets.getByName("main"))
