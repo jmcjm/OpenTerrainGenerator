@@ -40,7 +40,7 @@ BiomeRarityWhenIsle: 97
 # Border biomes #
 #################
 
-BiomeIsBorder: Mesa
+BiomeIsBorder: Badlands
 
 OnlyBorderNear:
 
