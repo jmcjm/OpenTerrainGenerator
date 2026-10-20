@@ -10,9 +10,11 @@ import com.pg85.otg.interfaces.ILayerSource;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
@@ -22,6 +24,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Predicate;
 import java.util.function.ToIntBiFunction;
@@ -89,22 +92,65 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
 
     @Override
     public Holder<Biome> getNoiseBiome(int i, int j, int k) {
-        return resolveNoiseBiome(i, j, k);
+        return resolveNoiseBiome(i, j, k, null);
     }
 
-    private Holder<Biome> resolveNoiseBiome(int noiseX, int noiseY, int noiseZ) {
+    /**
+     * Same loop and same resulting set as the default implementation, which structure placement uses to
+     * check the biomes around a candidate (ocean monuments sample a radius of 29 blocks around every
+     * candidate, thousands of times per /locate). A position whose possible biomes are all in the set
+     * already cannot change the set, so it skips the surface height estimate of its underground lookup.
+     */
+    @Override
+    public Set<Holder<Biome>> getBiomesWithin(int x, int y, int z, int radius) {
+        int x0 = QuartPos.fromBlock(x - radius);
+        int y0 = QuartPos.fromBlock(y - radius);
+        int z0 = QuartPos.fromBlock(z - radius);
+        int x1 = QuartPos.fromBlock(x + radius);
+        int y1 = QuartPos.fromBlock(y + radius);
+        int z1 = QuartPos.fromBlock(z + radius);
+        Set<Holder<Biome>> biomeSet = new ObjectOpenHashSet<>();
+
+        for (int noiseZ = z0; noiseZ <= z1; noiseZ++) {
+            for (int noiseX = x0; noiseX <= x1; noiseX++) {
+                for (int noiseY = y0; noiseY <= y1; noiseY++) {
+                    biomeSet.add(this.resolveNoiseBiome(noiseX, noiseY, noiseZ, biomeSet));
+                }
+            }
+        }
+
+        return biomeSet;
+    }
+
+    /**
+     * @param known when not null, the biome may be answered with any biome of this set that the position
+     *              can resolve to, as long as that answer cannot change the set
+     */
+    private Holder<Biome> resolveNoiseBiome(int noiseX, int noiseY, int noiseZ, @Nullable Set<Holder<Biome>> known) {
         int surfaceBiomeId = this.getLayer().get().sample(noiseX, noiseZ);
 
-        if (undergroundResolver != null && undergroundResolver.hasUndergroundBiomes()) {
+        UndergroundBiomeResolver resolver = this.undergroundResolver;
+        if (resolver != null && resolver.hasUndergroundBiomes()) {
             int worldY = noiseY << 2;
             int worldX = noiseX << 2;
             int worldZ = noiseZ << 2;
 
-            int estimatedSurfaceY = surfaceHeightEstimator != null
-                    ? surfaceHeightEstimator.applyAsInt(worldX, worldZ)
-                    : 64;
+            if (known != null) {
+                Holder<Biome> surface = keyLookup.get(surfaceBiomeId);
+                if (known.contains(surface) && resolver.canOnlyResolveTo(surfaceBiomeId, worldX, worldY, worldZ,
+                        id -> {
+                            Holder<Biome> underground = keyLookup.get(id);
+                            return underground == null || known.contains(underground);
+                        })) {
+                    return surface;
+                }
+            }
 
-            int undergroundBiomeId = undergroundResolver.resolve(surfaceBiomeId, worldX, worldY, worldZ, estimatedSurfaceY);
+            // The surface estimate costs a terrain noise column, so the resolver only asks for it when the
+            // region noise says the position could be underground.
+            ToIntBiFunction<Integer, Integer> estimator = surfaceHeightEstimator;
+            int undergroundBiomeId = resolver.resolve(surfaceBiomeId, worldX, worldY, worldZ,
+                    () -> estimator != null ? estimator.applyAsInt(worldX, worldZ) : 64);
             if (undergroundBiomeId >= 0) {
                 Holder<Biome> underground = keyLookup.get(undergroundBiomeId);
                 if (underground != null) {

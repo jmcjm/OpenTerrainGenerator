@@ -11,6 +11,8 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.IntPredicate;
+import java.util.function.IntSupplier;
 
 /**
  * Resolves underground biomes from a 3D noise field, independent of the surface biome
@@ -181,6 +183,68 @@ public class UndergroundBiomeResolver {
             if (n >= threshold) return c.otgBiomeId();
         }
         return -1;
+    }
+
+    /**
+     * Same result as {@link #resolve(int, int, int, int, int)}, but asks for the surface height only when
+     * the outcome depends on it. The surface estimate is a full terrain noise column, while the region
+     * noise is cheap, so the region noise is tested first: the depth fade only scales coverage down, which
+     * can only raise a region's threshold, so a sample below the full-coverage threshold can never match.
+     * Biome lookups that sample many columns once each (structure placement, /locate) rarely pay for the
+     * surface estimate this way.
+     *
+     * @return OTG biome id of the underground biome at this position, or -1 for none.
+     */
+    public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, IntSupplier estimatedSurfaceY) {
+        Integer startOffset = this.startOffsetBySurfaceBiome.get(surfaceBiomeId);
+        if (startOffset == null) return -1;
+
+        List<UndergroundCandidate> candidates = this.candidatesBySurfaceBiome.get(surfaceBiomeId);
+        if (candidates == null) return -1;
+
+        double depthWeight = Double.NaN;
+        for (UndergroundCandidate c : candidates) {
+            if (worldY < c.minY() || worldY > c.maxY()) continue;
+            if (c.coverage() <= 0.0f) continue;
+            UndergroundRegionNoise noise = this.noiseByBiomeId.get(c.otgBiomeId());
+            if (noise == null) continue;
+            double n = noise.sample(worldX, worldY, worldZ, c.regionSize(), c.verticalScale());
+            if (n < thresholdForCoverage(c.coverage() / 100.0)) continue;
+
+            if (Double.isNaN(depthWeight)) {
+                int undergroundStart = estimatedSurfaceY.getAsInt() - startOffset.intValue();
+                if (worldY >= undergroundStart) return -1;
+                depthWeight = (undergroundStart - worldY) / (double) DEPTH_TRANSITION;
+                if (depthWeight > 1.0) depthWeight = 1.0;
+            }
+            double effectiveCoverage = (c.coverage() / 100.0) * depthWeight;
+            float threshold = thresholdForCoverage(effectiveCoverage);
+            if (n >= threshold) return c.otgBiomeId();
+        }
+        return -1;
+    }
+
+    /**
+     * Tells whether every underground biome this position can resolve to, whatever the surface height, is
+     * accepted by {@code accepted}, without computing the surface height. Only a region whose noise reaches
+     * its full-coverage threshold can win (see {@link #resolve(int, int, int, int, IntSupplier)}); "no
+     * underground biome" is always possible and is left to the caller.
+     */
+    public boolean canOnlyResolveTo(int surfaceBiomeId, int worldX, int worldY, int worldZ, IntPredicate accepted) {
+        if (this.startOffsetBySurfaceBiome.get(surfaceBiomeId) == null) return true;
+        List<UndergroundCandidate> candidates = this.candidatesBySurfaceBiome.get(surfaceBiomeId);
+        if (candidates == null) return true;
+
+        for (UndergroundCandidate c : candidates) {
+            if (worldY < c.minY() || worldY > c.maxY()) continue;
+            if (c.coverage() <= 0.0f) continue;
+            if (accepted.test(c.otgBiomeId())) continue;
+            UndergroundRegionNoise noise = this.noiseByBiomeId.get(c.otgBiomeId());
+            if (noise == null) continue;
+            double n = noise.sample(worldX, worldY, worldZ, c.regionSize(), c.verticalScale());
+            if (n >= thresholdForCoverage(c.coverage() / 100.0)) return false;
+        }
+        return true;
     }
 
     /**
