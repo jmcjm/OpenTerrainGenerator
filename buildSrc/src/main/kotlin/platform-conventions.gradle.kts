@@ -42,6 +42,15 @@ tasks {
         // Apply relocations for shaded dependencies
         relocate("com.fasterxml.jackson", "com.pg85.otg.dependency.jackson")
         relocate("org.yaml.snakeyaml", "com.pg85.otg.dependency.snakeyaml")
+        // Relocate META-INF/services together with the classes: a service file that still names
+        // com.fasterxml.jackson.* points at classes that are not in the jar (FML 12 rejects it
+        // as a module `provides`; ServiceLoader lookups through the relocated classes find nothing).
+        mergeServiceFiles()
+        // Shadow 9 excludes duplicate paths by default, which hands the transformer only the first
+        // copy of each service file; jackson-core and jackson-dataformat-yaml both ship one.
+        filesMatching("META-INF/services/**") {
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        }
 
         // Include resources from root project resources directory in shadowJar
         from(rootDir) {
