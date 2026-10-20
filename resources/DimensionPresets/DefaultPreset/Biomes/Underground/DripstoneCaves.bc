@@ -25,7 +25,7 @@ UndergroundVerticalScale: 0.8
 
 # Independent of surface biome (placed by its own 3D noise).
 # To restrict to dry biomes, lower MaxSurfaceWetness (e.g. 0.4).
-MinSurfaceTemperature: 0.0
+MinSurfaceTemperature: -2.0
 MaxSurfaceTemperature: 2.0
 MinSurfaceWetness: 0.0
 MaxSurfaceWetness: 1.0

@@ -1275,23 +1275,23 @@ Density multiplier for pillars (solid stone columns that block carving). `1.0` =
 
 ### MinSurfaceTemperature
 
-Minimum `BiomeTemperature` of the surface biome above for this underground biome to be eligible. Default `0.0` with `MaxSurfaceTemperature: 2.0` means no temperature filtering.
+Minimum `BiomeTemperature` of the surface biome above for this underground biome to be eligible. `BiomeTemperature` can be negative (vanilla snowy biomes), so the default `0.0` excludes surface biomes below zero; `-2.0` with `MaxSurfaceTemperature: 2.0` means no temperature filtering.
 
 | Property | Value |
 |----------|-------|
 | Type | `float` |
 | Default | `0.0` |
-| Range | `0.0` – `2.0` |
+| Range | `-2.0` – `2.0` |
 
 ### MaxSurfaceTemperature
 
-Maximum `BiomeTemperature` of the surface biome above. Default `2.0` with `MinSurfaceTemperature: 0.0` means no temperature filtering.
+Maximum `BiomeTemperature` of the surface biome above. Default `2.0` means no upper boundary; a negative value limits the underground biome to the coldest surface biomes. If it is lower than `MinSurfaceTemperature`, the two values are swapped and a warning is logged (the same applies to `MinSurfaceWetness`/`MaxSurfaceWetness`).
 
 | Property | Value |
 |----------|-------|
 | Type | `float` |
 | Default | `2.0` |
-| Range | `0.0` – `2.0` |
+| Range | `-2.0` – `2.0` |
 
 ### MinSurfaceWetness
 

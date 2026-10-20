@@ -145,9 +145,11 @@ public class BiomeVisualSettings extends ConfigSection {
             "The tick chance that the additions sound plays"
     );
     public static final Setting<Float> BIOME_TEMPERATURE = Settings.floatSetting(
-            "BiomeTemperature", 0.5f, 0, 2,
+            "BiomeTemperature", 0.5f, -2, 2,
             t -> ((BiomeVisualSettings) t).getBiomeTemperature(),
-            "Biome temperature. Float value from 0.0 to 2.0.",
+            "Biome temperature. Float value from -2.0 to 2.0.",
+            "Negative values are colder than 0.0, like vanilla's snowy biomes (frozen peaks -0.7, snowy taiga -0.5,",
+            "snowy slopes -0.3, grove -0.2). Such a biome is permanently covered in snow and its water freezes.",
             "When this value is around 0.2, snow will fall on mountain peaks above y=90.",
             "When this value is around 0.1, the whole biome will be covered in snow and ice."
     );

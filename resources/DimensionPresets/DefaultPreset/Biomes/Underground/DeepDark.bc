@@ -26,7 +26,7 @@ UndergroundRegionSize: 72
 UndergroundVerticalScale: 0.9
 
 # Deep Dark appears under all surface biomes
-MinSurfaceTemperature: 0.0
+MinSurfaceTemperature: -2.0
 MaxSurfaceTemperature: 2.0
 MinSurfaceWetness: 0.0
 MaxSurfaceWetness: 1.0

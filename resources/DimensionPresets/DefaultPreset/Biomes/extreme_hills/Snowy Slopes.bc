@@ -135,7 +135,7 @@ CooledLavaBlock: minecraft:lava
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeTemperature: 0.0
+BiomeTemperature: -0.3
 
 UseFrozenOceanTemperature: false
 

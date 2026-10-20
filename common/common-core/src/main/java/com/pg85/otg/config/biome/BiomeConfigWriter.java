@@ -223,7 +223,9 @@ public class BiomeConfigWriter {
 
         if (!isTemplateBiome) {
             writer.putSetting(BiomeVisualSettings.BIOME_TEMPERATURE, biomeConfig.getVisualSettings().getBiomeTemperature(),
-                    "Biome temperature. Float value from 0.0 to 2.0.",
+                    "Biome temperature. Float value from -2.0 to 2.0.",
+                    "Negative values are colder than 0.0 (vanilla snowy biomes use -0.7 to -0.2);",
+                    "such a biome is covered in snow and its water freezes.",
                     "When this value is around 0.2, snow will fall on mountain peaks above y=90.",
                     "When this value is around 0.1, the whole biome will be covered in snow and ice.");
 

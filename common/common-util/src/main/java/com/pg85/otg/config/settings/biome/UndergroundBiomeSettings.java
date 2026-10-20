@@ -4,6 +4,8 @@ import com.pg85.otg.config.io.SettingsMap;
 import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.config.settingtype.Settings;
 import com.pg85.otg.config.settings.ConfigSection;
+import com.pg85.otg.util.OTGLog;
+import com.pg85.otg.util.logging.LogCategory;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -139,15 +141,18 @@ public class UndergroundBiomeSettings extends ConfigSection {
     // === Conditions based on surface biome ===
 
     public static final Setting<Float> MIN_SURFACE_TEMPERATURE = Settings.floatSetting(
-            "MinSurfaceTemperature", 0.0f, 0.0f, 2.0f,
+            "MinSurfaceTemperature", 0.0f, -2.0f, 2.0f,
             t -> ((UndergroundBiomeSettings) t).getMinSurfaceTemperature(),
-            "Minimum BiomeTemperature of the surface biome above for this underground biome to appear."
+            "Minimum BiomeTemperature of the surface biome above for this underground biome to appear.",
+            "BiomeTemperature can be negative (vanilla snowy biomes), so -2.0 means no lower limit."
     );
 
     public static final Setting<Float> MAX_SURFACE_TEMPERATURE = Settings.floatSetting(
-            "MaxSurfaceTemperature", 2.0f, 0.0f, 2.0f,
+            "MaxSurfaceTemperature", 2.0f, -2.0f, 2.0f,
             t -> ((UndergroundBiomeSettings) t).getMaxSurfaceTemperature(),
-            "Maximum BiomeTemperature of the surface biome above for this underground biome to appear."
+            "Maximum BiomeTemperature of the surface biome above for this underground biome to appear.",
+            "BiomeTemperature can be negative (vanilla snowy biomes), so a negative maximum limits this",
+            "underground biome to the coldest surface biomes. Must not be lower than MinSurfaceTemperature."
     );
 
     public static final Setting<Float> MIN_SURFACE_WETNESS = Settings.floatSetting(
@@ -208,14 +213,31 @@ public class UndergroundBiomeSettings extends ConfigSection {
         builder.caveSpaghetti2dScale(reader.getSetting(CAVE_SPAGHETTI2D_SCALE));
         builder.caveNoodleScale(reader.getSetting(CAVE_NOODLE_SCALE));
         builder.cavePillarScale(reader.getSetting(CAVE_PILLAR_SCALE));
-        builder.minSurfaceTemperature(reader.getSetting(MIN_SURFACE_TEMPERATURE));
-        builder.maxSurfaceTemperature(reader.getSetting(MAX_SURFACE_TEMPERATURE));
-        builder.minSurfaceWetness(reader.getSetting(MIN_SURFACE_WETNESS));
-        builder.maxSurfaceWetness(reader.getSetting(MAX_SURFACE_WETNESS));
+        float[] temperature = orderedRange(reader, MIN_SURFACE_TEMPERATURE, MAX_SURFACE_TEMPERATURE);
+        builder.minSurfaceTemperature(temperature[0]);
+        builder.maxSurfaceTemperature(temperature[1]);
+        float[] wetness = orderedRange(reader, MIN_SURFACE_WETNESS, MAX_SURFACE_WETNESS);
+        builder.minSurfaceWetness(wetness[0]);
+        builder.maxSurfaceWetness(wetness[1]);
         builder.undergroundBiomeStartOffset(reader.getSetting(UNDERGROUND_BIOME_START_OFFSET));
         builder.allowedUndergroundBiomes(reader.getSetting(ALLOWED_UNDERGROUND_BIOMES));
         builder.disallowedUndergroundBiomes(reader.getSetting(DISALLOWED_UNDERGROUND_BIOMES));
 
         return builder.build();
+    }
+
+    /**
+     * Reads a min/max pair of surface conditions. A minimum above the maximum would make the underground
+     * biome unreachable, so the two are swapped (as elevation pairs are) and a WARN names the file.
+     */
+    private static float[] orderedRange(SettingsMap reader, Setting<Float> minSetting, Setting<Float> maxSetting) {
+        float min = reader.getSetting(minSetting);
+        float max = reader.getSetting(maxSetting);
+        if (min > max) {
+            OTGLog.warn(LogCategory.CONFIGS, "{}: {} ({}) is higher than {} ({}), using them the other way round",
+                    reader.getName(), minSetting.getName(), min, maxSetting.getName(), max);
+            return new float[] { max, min };
+        }
+        return new float[] { min, max };
     }
 }
