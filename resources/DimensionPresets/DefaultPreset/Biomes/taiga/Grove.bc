@@ -103,7 +103,7 @@ GroundBlock: minecraft:dirt
 
 UnderWaterSurfaceBlock: minecraft:dirt
 
-SurfaceAndGroundControl:
+SurfaceAndGroundControl: minecraft:snow_block, minecraft:dirt, minecraft:dirt, 2.64, minecraft:powder_snow, minecraft:dirt, minecraft:dirt, 4.10
 
 ReplacedBlocks: None
 

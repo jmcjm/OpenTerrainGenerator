@@ -103,7 +103,7 @@ GroundBlock: minecraft:dirt
 
 UnderWaterSurfaceBlock: minecraft:dirt
 
-SurfaceAndGroundControl: minecraft:podzol, minecraft:dirt, minecraft:dirt, -0.95, minecraft:coarse_dirt, minecraft:dirt, minecraft:dirt, 1.75 
+SurfaceAndGroundControl: minecraft:grass_block, minecraft:dirt, minecraft:dirt, -0.92, minecraft:podzol, minecraft:dirt, minecraft:dirt, 1.68, minecraft:coarse_dirt, minecraft:dirt, minecraft:dirt, 10.0 
 
 ReplacedBlocks: None
 

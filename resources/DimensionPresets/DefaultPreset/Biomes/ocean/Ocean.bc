@@ -97,15 +97,15 @@ RiverBiome:
 
 StoneBlock: minecraft:stone
 
-SurfaceBlock: minecraft:dirt
+SurfaceBlock: minecraft:grass_block
 
-GroundBlock: minecraft:sand
+GroundBlock: minecraft:stone
 
-UnderWaterSurfaceBlock: minecraft:sand
+UnderWaterSurfaceBlock: minecraft:gravel
 
 SurfaceAndGroundControl: 
 
-ReplacedBlocks: (minecraft:dirt,minecraft:sand,62,255)
+ReplacedBlocks: None
 
 
 #######################################################################

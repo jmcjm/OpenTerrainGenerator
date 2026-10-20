@@ -103,7 +103,7 @@ GroundBlock: minecraft:packed_ice
 
 UnderWaterSurfaceBlock: minecraft:stone
 
-SurfaceAndGroundControl: minecraft:packed_ice, minecraft:packed_ice, minecraft:packed_ice, 1.0, minecraft:snow_block, minecraft:snow_block, minecraft:stone, 10.0
+SurfaceAndGroundControl: minecraft:snow_block, minecraft:snow_block, minecraft:packed_ice, 0.0, minecraft:packed_ice, minecraft:packed_ice, minecraft:packed_ice, 1.59, minecraft:ice, minecraft:ice, minecraft:ice, 1.76, minecraft:snow_block, minecraft:snow_block, minecraft:snow_block, 10.0
 
 ReplacedBlocks: None
 

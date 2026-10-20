@@ -103,7 +103,7 @@ GroundBlock: minecraft:stone
 
 UnderWaterSurfaceBlock: minecraft:stone
 
-SurfaceAndGroundControl: minecraft:snow_block, minecraft:stone, minecraft:stone, 1.0, minecraft:stone, minecraft:stone, minecraft:stone, 10.0
+SurfaceAndGroundControl: minecraft:snow_block, minecraft:stone, minecraft:stone, 0.31, minecraft:powder_snow, minecraft:snow_block, minecraft:stone, 1.0, minecraft:stone, minecraft:stone, minecraft:stone, 10.0
 
 ReplacedBlocks: None
 

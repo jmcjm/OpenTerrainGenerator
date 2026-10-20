@@ -103,7 +103,7 @@ GroundBlock: minecraft:dirt
 
 UnderWaterSurfaceBlock: minecraft:dirt
 
-SurfaceAndGroundControl: 
+SurfaceAndGroundControl: minecraft:grass_block, minecraft:dirt, minecraft:dirt, 1.0, minecraft:stone, minecraft:stone, minecraft:stone, 10.0 
 
 ReplacedBlocks: None
 

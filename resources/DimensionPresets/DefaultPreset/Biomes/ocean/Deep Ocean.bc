@@ -99,9 +99,9 @@ StoneBlock: minecraft:stone
 
 SurfaceBlock: minecraft:grass_block
 
-GroundBlock: minecraft:dirt
+GroundBlock: minecraft:stone
 
-UnderWaterSurfaceBlock: minecraft:dirt
+UnderWaterSurfaceBlock: minecraft:gravel
 
 SurfaceAndGroundControl: 
 

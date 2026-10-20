@@ -103,7 +103,7 @@ GroundBlock: minecraft:stone
 
 UnderWaterSurfaceBlock: minecraft:stone
 
-SurfaceAndGroundControl: 
+SurfaceAndGroundControl: minecraft:stone, minecraft:stone, minecraft:stone, -0.40, minecraft:gravel, minecraft:gravel, minecraft:stone, 0.41 
 
 ReplacedBlocks: None
 

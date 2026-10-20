@@ -101,7 +101,7 @@ SurfaceBlock: minecraft:grass_block
 
 GroundBlock: minecraft:dirt
 
-UnderWaterSurfaceBlock: minecraft:dirt
+UnderWaterSurfaceBlock: minecraft:gravel
 
 SurfaceAndGroundControl: 
 
