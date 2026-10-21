@@ -122,6 +122,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private volatile @Nullable Holder<WorldCarver> vanillaCanyonCarver;
     /** Noise settings for the carver NoiseChunk: the aquifer reads OTG's terrain height. Built on first use. */
     private volatile @Nullable NoiseGeneratorSettings carverNoiseSettings;
+    /** Ore vein rules of the preset's material rule. Built on first use. */
+    private volatile @Nullable OreVeinPlacer oreVeinPlacer;
     /** Top of OTG's terrain at quart resolution, as the aquifer samples it. */
     private final com.pg85.otg.util.ThreadSafeLRUCache<Long, Integer> aquiferSurfaceCache =
             new com.pg85.otg.util.ThreadSafeLRUCache<>(16384);
@@ -891,6 +893,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             caveRandomState.releaseDensityBufferPool(bufferPool);
         }
 
+        // Vanilla places its large ore veins in the material pass, on the stone left after noise
+        // caves. OTG never runs that pass, so the veins go into the blocks this loop keeps solid.
+        OreVeinPlacer veinPlacer = getOreVeinPlacer();
+        OreVeinPlacer.Chunk oreVeins = veinPlacer.forChunk(randomState, minX, minZ, minY, maxY);
+        int veinMinY = veinPlacer.minY();
+        int veinMaxY = veinPlacer.maxY();
+
         for (int x = 0; x < Constants.CHUNK_SIZE; x++) {
             int worldX = minX + x;
             for (int z = 0; z < Constants.CHUNK_SIZE; z++) {
@@ -942,6 +951,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                         carved++;
                     } else {
                         skippedSolid++;
+                        if (oreVeins != null && worldY >= veinMinY && worldY <= veinMaxY
+                                && (existing.is(Blocks.STONE) || existing.is(Blocks.DEEPSLATE))) {
+                            BlockState veinBlock = oreVeins.blockAt(worldX, worldY, worldZ);
+                            if (veinBlock != null) {
+                                targetChunk.setBlockState(blockPos, veinBlock);
+                            }
+                        }
                     }
                 }
             }
@@ -950,6 +966,15 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         if (firstChunk) {
             OTGLog.info(LogCategory.PERFORMANCE, "carveWithNoise chunk(0,0): carved={} skippedSolid={}", carved, skippedSolid);
         }
+    }
+
+    private OreVeinPlacer getOreVeinPlacer() {
+        OreVeinPlacer placer = this.oreVeinPlacer;
+        if (placer == null) {
+            placer = OreVeinPlacer.fromMaterialRule(this.settings.value().materialRule().value());
+            this.oreVeinPlacer = placer;
+        }
+        return placer;
     }
 
     /** Samples one cave function on the corner lattice, copied out of the pooled buffer. */
