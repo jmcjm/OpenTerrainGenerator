@@ -24,6 +24,8 @@ public class BiomeTerrainSettings extends ConfigSection {
     private final double volatility2;
     private final double volatilityWeight1;
     private final double volatilityWeight2;
+    private final double biomeFractureHorizontal;
+    private final double biomeFractureVertical;
     private final boolean disableBiomeHeight;
     private final double[] customHeightControl;
     @Override
@@ -66,6 +68,20 @@ public class BiomeTerrainSettings extends ConfigSection {
     public static final Setting<Double> VOLATILITY_WEIGHT_2 = Settings.doubleSetting(
             "VolatilityWeight2", 0.5, -1000, 1000,
             t -> ((BiomeTerrainSettings) t).getVolatilityWeight2()
+    );
+    public static final Setting<Double> BIOME_FRACTURE_HORIZONTAL = Settings.doubleSetting(
+            "BiomeFractureHorizontal", 1.0, 0.01, 100,
+            t -> ((BiomeTerrainSettings) t).getBiomeFractureHorizontal(),
+            "Multiplier on the dimension preset's effective FractureHorizontal for this biome only.",
+            "Values above 1.0 make the terrain noise finer (rougher, steeper slopes), values below 1.0 smoother.",
+            "Blended across SmoothRadius like the other biome terrain settings. 1.0 = no change."
+    );
+    public static final Setting<Double> BIOME_FRACTURE_VERTICAL = Settings.doubleSetting(
+            "BiomeFractureVertical", 1.0, 0.01, 100,
+            t -> ((BiomeTerrainSettings) t).getBiomeFractureVertical(),
+            "Multiplier on the dimension preset's effective FractureVertical for this biome only.",
+            "Values above 1.0 give more vertical variation (overhangs, cliffs), values below 1.0 less.",
+            "Blended across SmoothRadius like the other biome terrain settings. 1.0 = no change."
     );
     public static final Setting<Double> PEAK_FACTOR = Settings.doubleSetting(
             "PeakFactor", 1.0, -1000, 1000,
@@ -126,6 +142,8 @@ public class BiomeTerrainSettings extends ConfigSection {
         builder.volatility2(reader.getSetting(VOLATILITY_2));
         builder.volatilityWeight1(reader.getSetting(VOLATILITY_WEIGHT_1));
         builder.volatilityWeight2(reader.getSetting(VOLATILITY_WEIGHT_2));
+        builder.biomeFractureHorizontal(reader.getSetting(BIOME_FRACTURE_HORIZONTAL));
+        builder.biomeFractureVertical(reader.getSetting(BIOME_FRACTURE_VERTICAL));
         int configVersion = reader.getVersion();
         if (configVersion < 2) {
             // In older configs, the values were stored as negative values and then converted.

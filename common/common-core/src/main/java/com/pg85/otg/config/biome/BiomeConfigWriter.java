@@ -134,6 +134,16 @@ public class BiomeConfigWriter {
 
         writer.putSetting(BiomeTerrainSettings.VOLATILITY_WEIGHT_2, biomeConfig.getTerrainSettings().getVolatilityWeight2());
 
+        writer.putSetting(BiomeTerrainSettings.BIOME_FRACTURE_HORIZONTAL, biomeConfig.getTerrainSettings().getBiomeFractureHorizontal(),
+                "Multiplier on the dimension preset's effective FractureHorizontal for this biome only.",
+                "Values above 1.0 make the terrain noise finer (rougher, steeper slopes), values below 1.0 smoother.",
+                "Blended across SmoothRadius like the other biome terrain settings. 1.0 = no change.");
+
+        writer.putSetting(BiomeTerrainSettings.BIOME_FRACTURE_VERTICAL, biomeConfig.getTerrainSettings().getBiomeFractureVertical(),
+                "Multiplier on the dimension preset's effective FractureVertical for this biome only.",
+                "Values above 1.0 give more vertical variation (overhangs, cliffs), values below 1.0 less.",
+                "Blended across SmoothRadius like the other biome terrain settings. 1.0 = no change.");
+
         writer.putSetting(BiomeTerrainSettings.DISABLE_BIOME_HEIGHT, biomeConfig.getTerrainSettings().isDisableBiomeHeight(),
                 "Disable all noises except Volatility1 and Volatility2. Also disable default block chance from height.");
 

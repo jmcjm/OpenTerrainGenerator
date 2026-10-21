@@ -152,6 +152,17 @@ public record TerrainNoisePipeline(
         return falloff;
     }
 
+    // Volatility-blended 3D terrain noise at one fracture (horizontal/vertical noise scale).
+    private double sampleTerrainNoise(int x, int y, int z, double horizontalScale, double verticalScale, BlendedBiomeParams params) {
+        double delta = interpolate(x, y, z, horizontalScale / 80, verticalScale / 160);
+        return selectVolatility(
+                delta, x, y, z,
+                horizontalScale, verticalScale,
+                params.volatility1(), params.volatility2(),
+                params.volatilityWeight1(), params.volatilityWeight2()
+        );
+    }
+
     public void generateColumn(
             double[] noiseColumn,
             int noiseX, int noiseZ,
@@ -167,16 +178,20 @@ public record TerrainNoisePipeline(
 
         double horizontalScale = WORLD_GEN_CONSTANT * params.horizontalFracture();
         double verticalScale = WORLD_GEN_CONSTANT * params.verticalFracture();
+        BlendedBiomeParams.FractureSample[] fractureSamples = params.fractureSamples();
 
         for (int y = 0; y <= this.noiseSizeY; ++y) {
             double falloff = computeFalloff(centerHeight, y, biomeVolatility);
-            double delta = interpolate(noiseX, y, noiseZ, horizontalScale / 80, verticalScale / 160);
-            double noise = selectVolatility(
-                    delta, noiseX, y, noiseZ,
-                    horizontalScale, verticalScale,
-                    params.volatility1(), params.volatility2(),
-                    params.volatilityWeight1(), params.volatilityWeight2()
-            );
+            double noise;
+            if (fractureSamples == null) {
+                noise = sampleTerrainNoise(noiseX, y, noiseZ, horizontalScale, verticalScale, params);
+            } else {
+                noise = 0.0D;
+                for (BlendedBiomeParams.FractureSample sample : fractureSamples) {
+                    noise += sample.weight() * sampleTerrainNoise(noiseX, y, noiseZ,
+                            WORLD_GEN_CONSTANT * sample.horizontal(), WORLD_GEN_CONSTANT * sample.vertical(), params);
+                }
+            }
 
             if (!disableBiomeHeight) {
                 noise += falloff;

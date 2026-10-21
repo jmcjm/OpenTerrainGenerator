@@ -101,8 +101,10 @@ public class BiomeHeightmapGenerator {
         int waterLevel = useWorldWater
             ? getInt(presetProperties, "WaterLevelMax", 63)
             : getInt(biomeProperties, "WaterLevelMax", 63);
-        double fractureH = getFloat(presetProperties, "FractureHorizontal", 0f);
-        double fractureV = getFloat(presetProperties, "FractureVertical", 0f);
+        double fractureH = getFloat(presetProperties, "FractureHorizontal", 0f)
+            * getFloat(biomeProperties, "BiomeFractureHorizontal", 1.0f);
+        double fractureV = getFloat(presetProperties, "FractureVertical", 0f)
+            * getFloat(biomeProperties, "BiomeFractureVertical", 1.0f);
 
         var samplers = TerrainNoisePipeline.createNoiseSamplers(new Random(seed));
         TerrainNoisePipeline pipeline = new TerrainNoisePipeline(

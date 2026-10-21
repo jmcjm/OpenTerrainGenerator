@@ -329,6 +329,28 @@ Controls how much `Volatility2` contributes. See `VolatilityWeight1` for the hig
 | Default | `0.5` |
 | Range | `-1000.0` – `1000.0` |
 
+### BiomeFractureHorizontal
+
+Multiplier on the DimensionPreset's effective `FractureHorizontal` (the value after the legacy `+1` conversion; `FractureHorizontal: 0.0` in an old-format preset means an effective `1.0`) for this biome only. The biome's terrain noise is sampled at `effective FractureHorizontal × BiomeFractureHorizontal`. Values above `1.0` give finer noise and therefore rougher terrain with steeper slopes; values below `1.0` give smoother, more gradual terrain. Use it to make mountains rough while plains stay smooth, which the preset-wide `FractureHorizontal` cannot do.
+
+Blended across `SmoothRadius` like the other biome terrain settings. Where biomes with different values meet, the noise is sampled once per distinct value and the results are blended by weight (blending the frequency itself would stretch the terrain at biome borders far from the world origin). Such border columns cost one extra noise evaluation per distinct value.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `1.0` (no change) |
+| Range | `0.01` – `100.0` |
+
+### BiomeFractureVertical
+
+Multiplier on the DimensionPreset's effective `FractureVertical` for this biome only, with the same semantics and blending as `BiomeFractureHorizontal`. Values above `1.0` give more vertical variation (cliffs, overhangs, floating bits at high values); values below `1.0` less.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `1.0` (no change) |
+| Range | `0.01` – `100.0` |
+
 ### DisableBiomeHeight
 
 When `true`, disables all noise except `Volatility1` and `Volatility2`, and removes the default block-chance-from-height calculation. Useful for flat or fully custom terrain shapes.
