@@ -68,26 +68,42 @@ public class BiomeVisualSettings extends ConfigSection {
     public static final Setting<String> MUSIC = Settings.stringSetting(
             "Music", "",
             t -> ((BiomeVisualSettings) t).getMusic(),
-            "Music for the biome, takes a resource location. Leave empty to disable. Examples: ",
-            "Music: minecraft:music_disc.cat", "Music: minecraft:music.nether.basalt_deltas"
+            "Music for the biome, takes a resource location. Examples: ",
+            "Music: minecraft:music_disc.cat", "Music: minecraft:music.nether.basalt_deltas",
+            "When VanillaBiome is set, leave empty to inherit that biome's music (or the dimension's",
+            "music if it has none), or use \"none\" to play no music in this biome.",
+            "Without VanillaBiome, empty and \"none\" both play the dimension's music."
     );
     public static final Setting<String> AMBIENT_SOUND = Settings.stringSetting(
             "AmbientSound", "",
             t -> ((BiomeVisualSettings) t).getAmbientSound(),
-            "Ambient sound for the biome. Leave empty to disable. Example:",
-            "AmbientSound: minecraft:ambient.cave"
+            "Ambient sound for the biome. Example:",
+            "AmbientSound: minecraft:ambient.cave",
+            "When VanillaBiome is set, leave empty to inherit that biome's ambient sound, or use",
+            "\"none\" to disable it. Without VanillaBiome, empty and \"none\" both disable it.",
+            "If that biome has no ambient sounds of its own (overworld and end biomes), an empty value",
+            "inherits nothing; and if AmbientSound, MoodSound and AdditionsSound are all empty, the",
+            "biome sets no ambient sounds at all, so the dimension's apply (the overworld's cave mood",
+            "sound, for example)."
     );
     public static final Setting<String> MOOD_SOUND = Settings.stringSetting(
             "MoodSound", "minecraft:ambient.cave",
             t -> ((BiomeVisualSettings) t).getMoodSound(),
-            "Mood sound for the biome. Leave empty to disable. Example:",
-            "MoodSound: minecraft:ambient.crimson_forest.mood"
+            "Mood sound for the biome. Example:",
+            "MoodSound: minecraft:ambient.crimson_forest.mood",
+            "When VanillaBiome is set, leave empty to inherit that biome's mood sound (including its",
+            "delay, search range and offset), or use \"none\" to disable it. Without VanillaBiome,",
+            "empty and \"none\" both disable it. See AmbientSound for the case where all three",
+            "sounds are empty."
     );
     public static final Setting<String> ADDITIONS_SOUND = Settings.stringSetting(
             "AdditionsSound", "",
             t -> ((BiomeVisualSettings) t).getAdditionsSound(),
-            "Additions sound for the biome. Leave empty to disable. Example:",
-            "AdditionsSound: minecraft:ambient.soul_sand_valley.additions"
+            "Additions sound for the biome. Example:",
+            "AdditionsSound: minecraft:ambient.soul_sand_valley.additions",
+            "When VanillaBiome is set, leave empty to inherit that biome's additions sound (including",
+            "its tick chance), or use \"none\" to disable it. Without VanillaBiome, empty and \"none\"",
+            "both disable it. See AmbientSound for the case where all three sounds are empty."
     );
     public static final Setting<Integer> MUSIC_MIN_DELAY = Settings.intSetting(
             "MusicMinDelay", 0, 0, Integer.MAX_VALUE,

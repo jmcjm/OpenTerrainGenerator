@@ -37,6 +37,7 @@ public final class BiomeRegistrar {
         IBiome[] globalIdMapping,
         Map<ResourceKey<Biome>, BiomeStructureTagConfig> structureTagConfigs,
         Map<ResourceKey<Biome>, BiomeTagSettings> biomeTagConfigs,
+        Map<ResourceKey<Biome>, String> vanillaBiomeIds,
         List<ResourceKey<Biome>> presetBiomes
     ) {}
 
@@ -55,6 +56,7 @@ public final class BiomeRegistrar {
         List<ResourceKey<Biome>> presetBiomes = new ArrayList<>();
         Map<ResourceKey<Biome>, BiomeStructureTagConfig> structureTagConfigs = new LinkedHashMap<>();
         Map<ResourceKey<Biome>, BiomeTagSettings> biomeTagConfigs = new LinkedHashMap<>();
+        Map<ResourceKey<Biome>, String> vanillaBiomeIds = new LinkedHashMap<>();
 
         // MC requires one feature order per generation step across all biomes of a dimension, so whether
         // the .bc order can be kept is a property of the whole preset and has to be decided before the
@@ -112,7 +114,10 @@ public final class BiomeRegistrar {
                 }
                 resourceKey = ResourceKey.create(Registries.BIOME, resourceLocation);
                 BiomeConfig biomeConfig = (BiomeConfig) biomeSettings;
-                biome = biomeFactory.createOTGBiome(presetConfig, biomeConfig);
+                // Resolved once per biome: it warns about an unusable VanillaBiome, and its result
+                // decides both the inherited attributes and the inherited tags.
+                Biome vanillaBiome = biomeFactory.resolveVanillaBiome(presetConfig, biomeConfig);
+                biome = biomeFactory.createOTGBiome(presetConfig, biomeConfig, vanillaBiome);
                 ref = biomeRegistry.register(resourceKey, biome, RegistrationInfo.BUILT_IN);
 
                 if (biomeConfig.getBiomeStructureTagConfig() != null) {
@@ -120,6 +125,11 @@ public final class BiomeRegistrar {
                 }
                 if (biomeConfig.getBiomeTagSettings() != null) {
                     biomeTagConfigs.put(resourceKey, biomeConfig.getBiomeTagSettings());
+                }
+                // Only accepted counterparts (resolvable, same dimension as the preset) pass
+                // their tags on; a rejected one leaves the biome with OTG's own tags.
+                if (vanillaBiome != null) {
+                    vanillaBiomeIds.put(resourceKey, biomeConfig.getIdentitySettings().getVanillaBiome().trim());
                 }
             }
 
@@ -139,6 +149,6 @@ public final class BiomeRegistrar {
             System.arraycopy(presetIdMapping, 1, presetIdMapping, 0, presetIdMapping.length - 1);
         }
 
-        return new RegistrationResult(presetIdMapping, structureTagConfigs, biomeTagConfigs, presetBiomes);
+        return new RegistrationResult(presetIdMapping, structureTagConfigs, biomeTagConfigs, vanillaBiomeIds, presetBiomes);
     }
 }

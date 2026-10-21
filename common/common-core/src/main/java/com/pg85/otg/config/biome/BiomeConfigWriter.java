@@ -30,6 +30,8 @@ public class BiomeConfigWriter {
 
         writer.putSetting(IdentitySettings.DISPLAY_NAME, biomeConfig.getIdentitySettings());
 
+        writer.putSetting(IdentitySettings.VANILLA_BIOME, biomeConfig.getIdentitySettings());
+
         writer.header1("Biome placement");
 
         writer.putSetting(BiomePlacementSettings.BIOME_SIZE, biomeConfig.getGenerationSettings().getBiomeSize(),

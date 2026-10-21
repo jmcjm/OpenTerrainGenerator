@@ -4,8 +4,10 @@
   "package": "com.pg85.otg.shared.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "BiomeClimateMixin",
     "BiomeDataMixin",
     "ChunkAccessAccessor",
+    "ClimateSettingsAccessor",
     "CocoaDecoratorMixin",
     "LanguageMixin",
     "LevelGameRulesMixin",

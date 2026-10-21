@@ -49,6 +49,9 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
 
     private static final Map<ResourceKey<Biome>, BiomeStructureTagConfig> structureTagConfigs = new LinkedHashMap<>();
     private static final Map<ResourceKey<Biome>, BiomeTagSettings> biomeTagConfigs = new LinkedHashMap<>();
+    // VanillaBiome setting per OTG biome, consumed by OTGTagBinder after the vanilla tags are
+    // loaded. Kept next to the tag configs so both survive a datapack reload the same way.
+    private static final Map<ResourceKey<Biome>, String> vanillaBiomeIds = new LinkedHashMap<>();
 
     public static Map<ResourceKey<Biome>, BiomeStructureTagConfig> getStructureTagConfigs() {
         return structureTagConfigs;
@@ -56,6 +59,10 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
 
     public static Map<ResourceKey<Biome>, BiomeTagSettings> getBiomeTagConfigs() {
         return biomeTagConfigs;
+    }
+
+    public static Map<ResourceKey<Biome>, String> getVanillaBiomeIds() {
+        return vanillaBiomeIds;
     }
 
     private final BiomePlatformAdapter platformAdapter;
@@ -75,6 +82,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
         this.biomesByPresetFolderName = new LinkedHashMap<>();
         structureTagConfigs.clear();
         biomeTagConfigs.clear();
+        vanillaBiomeIds.clear();
 
         if (this.presetsDir.exists() && this.presetsDir.isDirectory()) {
             for (File presetDir : Objects.requireNonNull(this.presetsDir.listFiles())) {
@@ -143,7 +151,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
 
         BiomePlan plan = BiomePlanResolver.resolve(presetConfig, biomeConfigsByResourceLocation, biomeConfigsByName);
 
-        BiomeFactory biomeFactory = new BiomeFactory(featureHolder, carverHolder);
+        BiomeFactory biomeFactory = new BiomeFactory(featureHolder, carverHolder, biomeRegistry);
         BiomeRegistrar.RegistrationResult result = BiomeRegistrar.register(
                 plan, biomeConfigsByResourceLocation, biomeFactory,
                 presetConfig, biomeRegistry, platformAdapter::createPlatformBiome);
@@ -151,6 +159,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
         presetBiomes.addAll(result.presetBiomes());
         structureTagConfigs.putAll(result.structureTagConfigs());
         biomeTagConfigs.putAll(result.biomeTagConfigs());
+        vanillaBiomeIds.putAll(result.vanillaBiomeIds());
         putGlobalIdMapping(preset.getFolderName(), result.globalIdMapping());
 
         BiomeLayerData data = new BiomeLayerData(

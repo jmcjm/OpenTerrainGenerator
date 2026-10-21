@@ -69,7 +69,9 @@ public final class OTGTagBinder {
         Map<ResourceKey<Biome>, BiomeTagSettings> tagConfigs =
                 SharedDimensionPresetBiomeLoader.getBiomeTagConfigs();
 
-        if (structureConfigs.isEmpty() && tagConfigs.isEmpty()) return;
+        Map<ResourceKey<Biome>, String> vanillaBiomeIds = SharedDimensionPresetBiomeLoader.getVanillaBiomeIds();
+
+        if (structureConfigs.isEmpty() && tagConfigs.isEmpty() && vanillaBiomeIds.isEmpty()) return;
 
         Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap = currentTags(biomeRegistry);
 
@@ -97,13 +99,70 @@ public final class OTGTagBinder {
             }
         }
 
+        int inheritedTagCount = inheritVanillaTags(biomeRegistry, biomeTagMap, vanillaBiomeIds);
+        added += inheritedTagCount;
+
         // Nothing new means OTG's entries survived (e.g. a reload that touched no biome
         // tags), so skip re-applying an identical tag set.
         if (added > 0) {
             biomeRegistry.prepareTagReload(new TagLoader.LoadResult<>(biomeRegistry.key(), biomeTagMap)).apply();
         }
-        OTGLog.info("Injected {} structure tag and {} biome tag entries for OTG biomes",
-                structureTagCount, biomeTagCount);
+        OTGLog.info("Injected {} structure tag, {} biome tag and {} inherited tag entries for OTG biomes",
+                structureTagCount, biomeTagCount, inheritedTagCount);
+    }
+
+    /**
+     * Adds every OTG biome that declares {@code VanillaBiome: X} to every tag X is a member of.
+     * Tags are read after vanilla's own tag files were loaded, and the tag loader already
+     * flattened nested tags, so a membership through {@code #minecraft:is_ocean} (for example
+     * {@code #minecraft:required_ocean_monument_surrounding}) is in the member list too.
+     * This is a union with the tags OTG derives from the .bc file; those are never removed.
+     * {@code vanillaBiomeIds} only holds counterparts {@code BiomeRegistrar} accepted, so a
+     * counterpart from another dimension than the preset's (its {@code #minecraft:is_nether}
+     * and nested nether structure tags, say) never gets here.
+     */
+    private static int inheritVanillaTags(
+            Registry<Biome> biomeRegistry,
+            Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap,
+            Map<ResourceKey<Biome>, String> vanillaBiomeIds
+    ) {
+        if (vanillaBiomeIds.isEmpty()) {
+            return 0;
+        }
+
+        List<TagKey<Biome>> tagKeys = new ArrayList<>(biomeTagMap.keySet());
+        int inherited = 0;
+        for (var entry : vanillaBiomeIds.entrySet()) {
+            Holder.Reference<Biome> holder = biomeHolder(biomeRegistry, entry.getKey());
+            if (holder == null) continue;
+
+            Identifier vanillaId = Identifier.tryParse(entry.getValue());
+            if (vanillaId == null) {
+                // BiomeFactory already warned about this id when it built the biome.
+                continue;
+            }
+            ResourceKey<Biome> vanillaKey = ResourceKey.create(Registries.BIOME, vanillaId);
+
+            for (TagKey<Biome> tagKey : tagKeys) {
+                if (containsKey(biomeTagMap.get(tagKey), vanillaKey) && addToTag(biomeTagMap, tagKey, holder)) {
+                    inherited++;
+                }
+            }
+        }
+        return inherited;
+    }
+
+    /** Membership test by registry key, so it does not depend on holder identity after a reload. */
+    private static boolean containsKey(List<Holder<Biome>> members, ResourceKey<Biome> key) {
+        if (members == null) {
+            return false;
+        }
+        for (Holder<Biome> member : members) {
+            if (member.unwrapKey().map(key::equals).orElse(false)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

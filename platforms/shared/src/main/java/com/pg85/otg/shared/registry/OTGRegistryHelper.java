@@ -147,7 +147,7 @@ public final class OTGRegistryHelper {
      * through the registry's value-to-holder map.
      */
     @SuppressWarnings("unchecked")
-    static <T> @Nullable T valueOf(Registry<T> registry, ResourceKey<T> key) {
+    public static <T> @Nullable T valueOf(Registry<T> registry, ResourceKey<T> key) {
         Optional<Holder.Reference<T>> holder = registry.get(key);
         if (holder.isEmpty()) {
             return null;

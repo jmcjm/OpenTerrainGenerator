@@ -668,7 +668,7 @@ Ambient, mood, and additions sounds, plus biome music and its playback timing.
 
 ### AmbientSound
 
-Looping ambient sound for the biome. Leave empty to disable.
+Looping ambient sound for the biome. Without `VanillaBiome`, an empty value and `none` both disable it. With `VanillaBiome`, an empty value inherits the vanilla biome's ambient sound and `none` disables it. If the vanilla biome has no ambient sounds of its own (overworld and end biomes) and `AmbientSound`, `MoodSound` and `AdditionsSound` are all empty, the biome sets no ambient sounds at all and the dimension's apply (the overworld's cave mood sound, for example).
 
 | Property | Value |
 |----------|-------|
@@ -681,7 +681,7 @@ AmbientSound: minecraft:ambient.cave
 
 ### MoodSound
 
-Mood sound (plays at low frequency in dark areas). Leave empty to disable.
+Mood sound (plays at low frequency in dark areas). Without `VanillaBiome`, an empty value and `none` both disable it. With `VanillaBiome`, an empty value inherits the vanilla biome's mood sound, including its delay, search range and offset, and `none` disables it.
 
 | Property | Value |
 |----------|-------|
@@ -719,7 +719,7 @@ Spatial offset applied to the mood sound event position.
 
 ### AdditionsSound
 
-High-frequency additions sound layer. Leave empty to disable.
+High-frequency additions sound layer. Without `VanillaBiome`, an empty value and `none` both disable it. With `VanillaBiome`, an empty value inherits the vanilla biome's additions sound, including its tick chance, and `none` disables it.
 
 | Property | Value |
 |----------|-------|
@@ -741,7 +741,7 @@ Per-tick probability that the additions sound plays.
 
 ### Music
 
-Background music for the biome. Accepts a resource location. Leave empty to disable.
+Background music for the biome. Accepts a resource location. Without `VanillaBiome`, an empty value and `none` both play the dimension's music. With `VanillaBiome`, an empty value inherits the vanilla biome's music (or the dimension's, if it has none) and `none` plays no music in this biome.
 
 | Property | Value |
 |----------|-------|

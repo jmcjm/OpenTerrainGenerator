@@ -5,8 +5,10 @@ import com.pg85.otg.config.biome.BiomeConfig;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.biome.BiomeVisualSettings;
 import com.pg85.otg.config.settings.preset.DimensionPresetSettings;
+import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.gen.resource.RegistryResource;
 import com.pg85.otg.shared.gen.LegacyFeatureIds;
+import com.pg85.otg.util.Color;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.biome.WeightedMobSpawnGroup;
 import com.pg85.otg.util.logging.LogCategory;
@@ -55,6 +57,9 @@ public final class BiomeFactory {
 
     private final HolderGetter<PlacedFeature> featureHolder;
     private final HolderGetter<WorldCarver> carverHolder;
+    // Vanilla biomes of the VanillaBiome setting are read from here. Null during bootstrap,
+    // where no registry exists yet and no biome is created either.
+    private final @Nullable Registry<Biome> biomeRegistry;
     // One factory is built per preset load, so this limits the WARN to once per id per preset load.
     private final Set<String> unknownFeatureIds = new HashSet<>();
     // Registry() features of every OTG-built biome, resolved once per preset load, in .bc order and
@@ -80,9 +85,11 @@ public final class BiomeFactory {
 
     public BiomeFactory(
             HolderGetter<PlacedFeature> featureHolder,
-            HolderGetter<WorldCarver> carverHolder) {
+            HolderGetter<WorldCarver> carverHolder,
+            @Nullable Registry<Biome> biomeRegistry) {
         this.featureHolder = featureHolder;
         this.carverHolder = carverHolder;
+        this.biomeRegistry = biomeRegistry;
     }
 
     /**
@@ -516,7 +523,12 @@ public final class BiomeFactory {
         }
     }
 
-    public Biome createOTGBiome(DimensionPresetSettings presetConfig, BiomeConfig biomeConfig) {
+    /**
+     * Builds the biome. {@code vanillaBiome} is its counterpart from
+     * {@link #resolveVanillaBiome}, or {@code null} when it has none or the counterpart was
+     * rejected; then nothing is inherited.
+     */
+    public Biome createOTGBiome(DimensionPresetSettings presetConfig, BiomeConfig biomeConfig, @Nullable Biome vanillaBiome) {
         BiomeGenerationSettings.Builder generationSettings = new BiomeGenerationSettings.Builder(featureHolder, carverHolder);
 
         MobSpawnSettings.Builder mobSpawnSettings = createMobSpawnSettings(biomeConfig);
@@ -535,14 +547,31 @@ public final class BiomeFactory {
         float temperature = biomeConfig.getVisualSettings().getBiomeTemperature();
         float downfall = biomeConfig.getVisualSettings().getBiomeWetness();
         Biome.BiomeBuilder biomeBuilder = new Biome.BiomeBuilder();
-        BiomeSpecialEffects.Builder specialEffects = getSpecialEffects(presetConfig, biomeConfig, biomeBuilder);
+
+        // Attribute precedence, bottom to top:
+        //   1. the vanilla counterpart's attributes (VanillaBiome setting), mob spawns excluded;
+        //   2. OTG's own attributes, written by getSpecialEffects() and the calls below. With a
+        //      counterpart each of them is only written when the .bc configures it, so vanilla
+        //      values survive where OTG is silent; OTG's legacy defaults are only used for
+        //      attributes the counterpart does not set, or when there is no counterpart.
+        // Climate works the same way: precipitation and the temperature modifier come from
+        // vanilla, temperature and downfall always come from the .bc file.
+        if (vanillaBiome != null) {
+            VanillaBiomeInheritance.copyAttributes(biomeBuilder, vanillaBiome);
+            VanillaBiomeInheritance.applyClimate(biomeBuilder, vanillaBiome);
+        } else {
+            // 1.21.1 MobSpawnSettings carried this probability with a fixed default of 0.1; 26.3 moved it
+            // to an environment attribute. Set it per biome so a dimension-level value cannot override it.
+            // With a vanilla counterpart the value is inherited from vanilla (badlands 0.03, snowy 0.07,
+            // 0.1 elsewhere) instead of being forced to OTG's old constant.
+            biomeBuilder.setAttribute(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, MobSpawnSettings.DEFAULT_CREATURE_WORLD_GEN_SPAWN_PROBABILITY);
+        }
+
+        BiomeSpecialEffects.Builder specialEffects = getSpecialEffects(presetConfig, biomeConfig, biomeBuilder, vanillaBiome);
 
         return biomeBuilder
                 .generationSettings(generationSettings.build())
                 .mobSpawnSettings(mobSpawnSettings.build())
-                // 1.21.1 MobSpawnSettings carried this probability with a fixed default of 0.1; 26.3 moved it
-                // to an environment attribute. Set it per biome so a dimension-level value cannot override it.
-                .setAttribute(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, MobSpawnSettings.DEFAULT_CREATURE_WORLD_GEN_SPAWN_PROBABILITY)
                 .specialEffects(specialEffects.build())
                 .downfall(downfall)
                 .temperature(temperature)
@@ -550,31 +579,65 @@ public final class BiomeFactory {
     }
 
     /**
+     * The vanilla counterpart named by the biome's VanillaBiome setting, or {@code null} when the
+     * setting is empty, the id cannot be resolved or the counterpart belongs to another
+     * dimension than the preset. Call it once per biome, so an unusable id is reported once per
+     * biome (see {@link VanillaBiomeInheritance#resolve}).
+     */
+    public @Nullable Biome resolveVanillaBiome(DimensionPresetSettings presetConfig, BiomeConfig biomeConfig) {
+        return VanillaBiomeInheritance.resolve(
+                biomeRegistry,
+                presetConfig,
+                biomeConfig.getIdentitySettings().getVanillaBiome(),
+                biomeConfig.getIdentitySettings().getBiomeName());
+    }
+
+    /**
+     * Whether the .bc configures a colour. OTG writes every setting into the file, so the
+     * default value is what marks a colour as not configured (the same convention as
+     * {@code ConfigSection#getAlteredSettings}).
+     */
+    private static boolean isConfigured(Color value, Setting<Color> setting) {
+        return !Objects.equals(value, setting.getDefaultValue());
+    }
+
+    /**
      * Builds the biome's special effects and sets the visual and audio environment attributes on the biome builder.
      * Since 26.1, fog, water fog and sky colors, ambient sounds and music are environment attributes;
      * only water, foliage and grass colors stay in {@link BiomeSpecialEffects}.
      */
-    private static BiomeSpecialEffects.Builder getSpecialEffects(DimensionPresetSettings presetConfig, BiomeSettings biomeConfig, Biome.BiomeBuilder biomeBuilder) {
+    private static BiomeSpecialEffects.Builder getSpecialEffects(
+            DimensionPresetSettings presetConfig,
+            BiomeSettings biomeConfig,
+            Biome.BiomeBuilder biomeBuilder,
+            @Nullable Biome vanillaBiome) {
         BiomeVisualSettings biomeVisualSettings = biomeConfig.getVisualSettings();
         float safeTemperature = biomeConfig.getVisualSettings().getBiomeTemperature();
         if (safeTemperature >= 0.1 && safeTemperature <= 0.2) {
             safeTemperature = safeTemperature >= 1.5 ? 0.2f : 0.1f;
         }
 
-        int fogColor = (!Objects.equals(biomeVisualSettings.getFogColor(), BiomeVisualSettings.FOG_COLOR.getDefaultValue())
+        // Fog: the biome's FogColor when configured, otherwise the dimension's WorldFog. WorldFog
+        // always has a value (0xC0D8FF by default) and applies to every biome without its own
+        // FogColor, as it did before VanillaBiome existed, so it also wins over the vanilla
+        // counterpart's fog colour.
+        int fogColor = (isConfigured(biomeVisualSettings.getFogColor(), BiomeVisualSettings.FOG_COLOR)
                 ? biomeVisualSettings.getFogColor()
                 : presetConfig.getVisualSettings().getFogColor()
         ).intValue();
-        int waterFogColor = !Objects.equals(biomeVisualSettings.getWaterFogColor(), BiomeVisualSettings.WATER_FOG_COLOR.getDefaultValue())
-                ? biomeVisualSettings.getWaterFogColor().intValue()
-                : 329011;
-        int skyColor = !Objects.equals(biomeVisualSettings.getSkyColor(), BiomeVisualSettings.SKY_COLOR.getDefaultValue())
-                ? biomeVisualSettings.getSkyColor().intValue()
-                : getSkyColorForTemp(safeTemperature);
-        biomeBuilder
-                .setAttribute(EnvironmentAttributes.FOG_COLOR, ARGB.vector3fFromRGB24(fogColor))
-                .setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, ARGB.vector3fFromRGB24(waterFogColor))
-                .setAttribute(EnvironmentAttributes.SKY_COLOR, ARGB.vector3fFromRGB24(skyColor));
+        biomeBuilder.setAttribute(EnvironmentAttributes.FOG_COLOR, ARGB.vector3fFromRGB24(fogColor));
+        // Water fog and sky: the configured .bc value, otherwise the counterpart's value (copied
+        // before this method runs), otherwise OTG's legacy default.
+        if (isConfigured(biomeVisualSettings.getWaterFogColor(), BiomeVisualSettings.WATER_FOG_COLOR)) {
+            biomeBuilder.setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, ARGB.vector3fFromRGB24(biomeVisualSettings.getWaterFogColor().intValue()));
+        } else if (vanillaBiome == null || !VanillaBiomeInheritance.hasAttribute(vanillaBiome, EnvironmentAttributes.WATER_FOG_COLOR)) {
+            biomeBuilder.setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, ARGB.vector3fFromRGB24(329011));
+        }
+        if (isConfigured(biomeVisualSettings.getSkyColor(), BiomeVisualSettings.SKY_COLOR)) {
+            biomeBuilder.setAttribute(EnvironmentAttributes.SKY_COLOR, ARGB.vector3fFromRGB24(biomeVisualSettings.getSkyColor().intValue()));
+        } else if (vanillaBiome == null || !VanillaBiomeInheritance.hasAttribute(vanillaBiome, EnvironmentAttributes.SKY_COLOR)) {
+            biomeBuilder.setAttribute(EnvironmentAttributes.SKY_COLOR, ARGB.vector3fFromRGB24(getSkyColorForTemp(safeTemperature)));
+        }
 
         BiomeSpecialEffects.Builder specialEffects =
                 new BiomeSpecialEffects.Builder()
@@ -584,49 +647,17 @@ public final class BiomeFactory {
                                         : 4159204
                         );
 
-        Optional<Holder.Reference<SoundEvent>> ambientLoopSoundEvent = getFromRegistry(BuiltInRegistries.SOUND_EVENT, Registries.SOUND_EVENT, biomeVisualSettings.getAmbientSound());
-        Optional<AmbientMoodSettings> ambientMoodSettings = Optional.empty();
-        Optional<Holder.Reference<SoundEvent>> ambientMoodSound = getFromRegistry(BuiltInRegistries.SOUND_EVENT, Registries.SOUND_EVENT, biomeVisualSettings.getMoodSound());
-        if (ambientMoodSound.isPresent()) {
-            ambientMoodSettings = Optional.of(new AmbientMoodSettings(
-                    ambientMoodSound.get(),
-                    biomeVisualSettings.getMoodSoundDelay(),
-                    biomeVisualSettings.getMoodSearchRange(),
-                    biomeVisualSettings.getMoodOffset()
-            ));
-        }
-        List<AmbientAdditionsSettings> ambientAdditionsSettings = new ArrayList<>();
-        Optional<Holder.Reference<SoundEvent>> ambientAdditionsSound = getFromRegistry(BuiltInRegistries.SOUND_EVENT, Registries.SOUND_EVENT, biomeVisualSettings.getAdditionsSound());
-        if (ambientAdditionsSound.isPresent()) {
-            ambientAdditionsSettings.add(new AmbientAdditionsSettings(
-                    ambientAdditionsSound.get(),
-                    biomeVisualSettings.getAdditionsTickChance()
-            ));
-        }
-        // Always set, even when empty: the biome's sounds replace the dimension's, as they did in 1.21.1,
-        // so an empty MoodSound keeps the cave mood sound disabled instead of inheriting it.
-        biomeBuilder.setAttribute(EnvironmentAttributes.AMBIENT_SOUNDS, new AmbientSounds(
-                ambientLoopSoundEvent.<Holder<SoundEvent>>map(sound -> sound),
-                ambientMoodSettings,
-                List.copyOf(ambientAdditionsSettings)
-        ));
-        Optional<Holder.Reference<SoundEvent>> backgroundMusic = getFromRegistry(BuiltInRegistries.SOUND_EVENT, Registries.SOUND_EVENT, biomeVisualSettings.getMusic());
-        if (backgroundMusic.isPresent()) {
-            Music music = new Music(
-                    backgroundMusic.get(),
-                    biomeVisualSettings.getMusicMinDelay(),
-                    biomeVisualSettings.getMusicMaxDelay(),
-                    biomeVisualSettings.isReplaceCurrentMusic()
-            );
-            // 1.21.1 played the creative track in creative mode even when the biome had music, so keep it.
-            // Left unset when no music is configured, so the dimension's background music applies,
-            // matching 1.21.1 where an empty biome music fell back to the default game music.
-            biomeBuilder.setAttribute(EnvironmentAttributes.BACKGROUND_MUSIC,
-                    new BackgroundMusic(Optional.of(music), Optional.of(Musics.CREATIVE), Optional.empty()));
-        }
+        setAmbientSounds(biomeBuilder, biomeVisualSettings, vanillaBiome);
+        setBackgroundMusic(biomeBuilder, biomeVisualSettings, vanillaBiome);
 
         if (biomeVisualSettings.getFoliageColor().intValue() != 0xffffff) {
             specialEffects.foliageColorOverride(biomeVisualSettings.getFoliageColor().intValue());
+        }
+
+        // OTG has no dry foliage setting; leaf litter keeps the vanilla biome's colour
+        // (dark forests, swamps) instead of falling back to the temperature based default.
+        if (vanillaBiome != null) {
+            vanillaBiome.getSpecialEffects().dryFoliageColorOverride().ifPresent(specialEffects::dryFoliageColorOverride);
         }
 
         if (biomeVisualSettings.getGrassColor().intValue() != 0xffffff) {
@@ -645,6 +676,100 @@ public final class BiomeFactory {
         }
 
         return specialEffects;
+    }
+
+    /** Sound and music value that disables the part even where it would be inherited. */
+    private static final String DISABLED_AUDIO = "none";
+
+    private static boolean isDisabledAudio(String value) {
+        return DISABLED_AUDIO.equalsIgnoreCase(value.trim());
+    }
+
+    /** Sound event of a sound or music setting; empty for an empty value and for {@code none}. */
+    private static Optional<Holder.Reference<SoundEvent>> soundEvent(String value) {
+        if (value.isBlank() || isDisabledAudio(value)) {
+            return Optional.empty();
+        }
+        return getFromRegistry(BuiltInRegistries.SOUND_EVENT, Registries.SOUND_EVENT, value.trim());
+    }
+
+    /**
+     * Sets the biome's ambient sounds (loop, mood, additions). Every value OTG writes back into
+     * the .bc is stable across loads (SettingsMode WriteAll rewrites every setting), so the
+     * meaning of a value never depends on whether the line was in the file:
+     * <ul>
+     *     <li>Without a counterpart, an empty value and {@code none} disable the part, and the
+     *     attribute is always set, so the biome's sounds replace the dimension's as in 1.21.1.</li>
+     *     <li>With a counterpart, a configured sound wins, {@code none} disables the part and an
+     *     empty value inherits the counterpart's part. If every part is empty nothing is set: the
+     *     counterpart's attribute (copied earlier) applies, or, when it has none (every overworld
+     *     and end biome, the overworld dimension supplies the cave mood), the dimension's, exactly
+     *     what the vanilla biome gets.</li>
+     * </ul>
+     */
+    private static void setAmbientSounds(Biome.BiomeBuilder biomeBuilder, BiomeVisualSettings settings, @Nullable Biome vanillaBiome) {
+        Optional<Holder<SoundEvent>> loop = soundEvent(settings.getAmbientSound()).map(sound -> sound);
+        Optional<AmbientMoodSettings> mood = soundEvent(settings.getMoodSound()).map(sound -> new AmbientMoodSettings(
+                sound,
+                settings.getMoodSoundDelay(),
+                settings.getMoodSearchRange(),
+                settings.getMoodOffset()
+        ));
+        List<AmbientAdditionsSettings> additions = soundEvent(settings.getAdditionsSound())
+                .map(sound -> List.of(new AmbientAdditionsSettings(sound, settings.getAdditionsTickChance())))
+                .orElse(List.of());
+        if (vanillaBiome != null) {
+            boolean inheritLoop = settings.getAmbientSound().isBlank();
+            boolean inheritMood = settings.getMoodSound().isBlank();
+            boolean inheritAdditions = settings.getAdditionsSound().isBlank();
+            if (inheritLoop && inheritMood && inheritAdditions) {
+                return;
+            }
+            AmbientSounds inherited = VanillaBiomeInheritance.attributeValue(vanillaBiome, EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.EMPTY);
+            if (inheritLoop) {
+                loop = inherited.loop();
+            }
+            if (inheritMood) {
+                mood = inherited.mood();
+            }
+            if (inheritAdditions) {
+                additions = inherited.additions();
+            }
+        }
+        biomeBuilder.setAttribute(EnvironmentAttributes.AMBIENT_SOUNDS, new AmbientSounds(loop, mood, additions));
+    }
+
+    /**
+     * Sets the biome's background music. A configured Music replaces only the default track; the
+     * creative and underwater tracks stay the counterpart's (ocean and river play the underwater
+     * track), and without a counterpart music attribute the creative track is kept as in 1.21.1,
+     * which played it in creative mode even when the biome had music.
+     *
+     * <p>An empty Music sets nothing, so the counterpart's music (copied earlier) or, without one,
+     * the dimension's music applies, as an empty biome music fell back to the game music in
+     * 1.21.1. {@code none} silences the biome when it has a counterpart; without one it is the
+     * same as an empty value.</p>
+     */
+    private static void setBackgroundMusic(Biome.BiomeBuilder biomeBuilder, BiomeVisualSettings settings, @Nullable Biome vanillaBiome) {
+        if (vanillaBiome != null && isDisabledAudio(settings.getMusic())) {
+            biomeBuilder.setAttribute(EnvironmentAttributes.BACKGROUND_MUSIC, BackgroundMusic.EMPTY);
+            return;
+        }
+        Optional<Holder.Reference<SoundEvent>> backgroundMusic = soundEvent(settings.getMusic());
+        if (backgroundMusic.isEmpty()) {
+            return;
+        }
+        Music music = new Music(
+                backgroundMusic.get(),
+                settings.getMusicMinDelay(),
+                settings.getMusicMaxDelay(),
+                settings.isReplaceCurrentMusic()
+        );
+        BackgroundMusic base = vanillaBiome != null && VanillaBiomeInheritance.hasAttribute(vanillaBiome, EnvironmentAttributes.BACKGROUND_MUSIC)
+                ? VanillaBiomeInheritance.attributeValue(vanillaBiome, EnvironmentAttributes.BACKGROUND_MUSIC, BackgroundMusic.EMPTY)
+                : new BackgroundMusic(Optional.empty(), Optional.of(Musics.CREATIVE), Optional.empty());
+        biomeBuilder.setAttribute(EnvironmentAttributes.BACKGROUND_MUSIC,
+                new BackgroundMusic(Optional.of(music), base.creativeMusic(), base.underwaterMusic()));
     }
 
     private static <T> Optional<Holder.Reference<T>> getFromRegistry(Registry<T> registry, ResourceKey<Registry<T>> registryResourceKey, String locationString) {
