@@ -351,6 +351,28 @@ Multiplier on the DimensionPreset's effective `FractureVertical` for this biome 
 | Default | `1.0` (no change) |
 | Range | `0.01` – `100.0` |
 
+### Jaggedness
+
+Amplitude of a ridged, high-frequency 2D height term — the OTG analogue of vanilla's peak `jaggedness`. The term is `(1 − |n|)²` of a small fractal noise seeded from the world seed: `1` along sharp crests, lower in between. It is added to the column's height centre, so `1.0` raises the terrain by up to about 8 blocks (one noise cell) along the crests and less between them. The term is never negative and averages about `0.5`, so it also lifts the whole biome: by about `0.5 × Jaggedness × 8` blocks on average (about 4 blocks per `1.0`). Lower `BiomeHeight` a little if the biome should keep its old mean height. Use it on peak biomes to get sharp, rugged tops.
+
+Blended across `SmoothRadius` like the other biome terrain settings: neighbouring biomes without `Jaggedness` count as `0`, so the effect fades out at the biome border. `0` turns the term off and costs nothing.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.0` (off) |
+| Range | `0.0` – `100.0` |
+
+### JaggednessScale
+
+Horizontal frequency multiplier of the `Jaggedness` ridges. `1.0` = ridges roughly 48 blocks apart, `1.5` = denser, `0.5` = twice as wide. The value is limited to `1.5`: the finest of the three ridge octaves has a period of about 12 blocks at `1.0`, so above `1.5` it becomes shorter than two 4-block noise cells and aliases into noise instead of finer ridges. Where biomes with different scales meet, the noise is evaluated once per scale and blended by amplitude. Does nothing when `Jaggedness` is `0`.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `1.0` |
+| Range | `0.01` – `1.5` |
+
 ### DisableBiomeHeight
 
 When `true`, disables all noise except `Volatility1` and `Volatility2`, and removes the default block-chance-from-height calculation. Useful for flat or fully custom terrain shapes.

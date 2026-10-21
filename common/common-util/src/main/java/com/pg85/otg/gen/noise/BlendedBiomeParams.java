@@ -10,6 +10,9 @@ package com.pg85.otg.gen.noise;
  *                        noise sampled at each fracture by its weight. Blending the noise
  *                        output instead of the frequency avoids the stretching artifacts
  *                        that a spatially varying frequency causes far from the origin.
+ * @param jaggednessSamples null when no biome in the smoothing radius has Jaggedness; the
+ *                          term is then skipped. Otherwise one entry per distinct
+ *                          JaggednessScale, with the weight-averaged Jaggedness of those biomes.
  */
 public record BlendedBiomeParams(
         float height,
@@ -22,7 +25,8 @@ public record BlendedBiomeParams(
         double volatilityWeight2,
         double valleyFactor,
         double peakFactor,
-        FractureSample[] fractureSamples
+        FractureSample[] fractureSamples,
+        JaggednessSample[] jaggednessSamples
 ) {
     public BlendedBiomeParams(
             float height, float biomeVolatility,
@@ -32,11 +36,16 @@ public record BlendedBiomeParams(
             double valleyFactor, double peakFactor
     ) {
         this(height, biomeVolatility, volatility1, volatility2, horizontalFracture, verticalFracture,
-                volatilityWeight1, volatilityWeight2, valleyFactor, peakFactor, null);
+                volatilityWeight1, volatilityWeight2, valleyFactor, peakFactor, null, null);
     }
 
     /**
      * Effective fracture of one group of biomes and its normalized blend weight.
      */
     public record FractureSample(double horizontal, double vertical, double weight) {}
+
+    /**
+     * Jaggedness noise frequency multiplier and the blended amplitude (in noise cells) at it.
+     */
+    public record JaggednessSample(double scale, double amplitude) {}
 }

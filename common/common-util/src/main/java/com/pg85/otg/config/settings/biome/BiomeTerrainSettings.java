@@ -26,6 +26,8 @@ public class BiomeTerrainSettings extends ConfigSection {
     private final double volatilityWeight2;
     private final double biomeFractureHorizontal;
     private final double biomeFractureVertical;
+    private final double jaggedness;
+    private final double jaggednessScale;
     private final boolean disableBiomeHeight;
     private final double[] customHeightControl;
     @Override
@@ -82,6 +84,21 @@ public class BiomeTerrainSettings extends ConfigSection {
             "Multiplier on the dimension preset's effective FractureVertical for this biome only.",
             "Values above 1.0 give more vertical variation (overhangs, cliffs), values below 1.0 less.",
             "Blended across SmoothRadius like the other biome terrain settings. 1.0 = no change."
+    );
+    public static final Setting<Double> JAGGEDNESS = Settings.doubleSetting(
+            "Jaggedness", 0.0, 0.0, 100.0,
+            t -> ((BiomeTerrainSettings) t).getJaggedness(),
+            "Amplitude of a ridged, high-frequency height term that gives this biome sharp peaks and crests.",
+            "1.0 raises the terrain by up to about 8 blocks along the ridge crests and lifts the whole biome",
+            "by about 4 blocks on average (the ridged term averages about 0.5). Blended across SmoothRadius.",
+            "0 = off (no extra cost). Only biomes with a value above 0 are affected."
+    );
+    public static final Setting<Double> JAGGEDNESS_SCALE = Settings.doubleSetting(
+            "JaggednessScale", 1.0, 0.01, 1.5,
+            t -> ((BiomeTerrainSettings) t).getJaggednessScale(),
+            "Horizontal frequency of the Jaggedness ridges. 1.0 = ridges roughly 48 blocks apart, 1.5 = denser,",
+            "0.5 = twice as wide. Limited to 1.5: above that the finest ridge octave is shorter than two",
+            "4-block noise cells and aliases into noise. Does nothing when Jaggedness is 0."
     );
     public static final Setting<Double> PEAK_FACTOR = Settings.doubleSetting(
             "PeakFactor", 1.0, -1000, 1000,
@@ -144,6 +161,8 @@ public class BiomeTerrainSettings extends ConfigSection {
         builder.volatilityWeight2(reader.getSetting(VOLATILITY_WEIGHT_2));
         builder.biomeFractureHorizontal(reader.getSetting(BIOME_FRACTURE_HORIZONTAL));
         builder.biomeFractureVertical(reader.getSetting(BIOME_FRACTURE_VERTICAL));
+        builder.jaggedness(reader.getSetting(JAGGEDNESS));
+        builder.jaggednessScale(reader.getSetting(JAGGEDNESS_SCALE));
         int configVersion = reader.getVersion();
         if (configVersion < 2) {
             // In older configs, the values were stored as negative values and then converted.

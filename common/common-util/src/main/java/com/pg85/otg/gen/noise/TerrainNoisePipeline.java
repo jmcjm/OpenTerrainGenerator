@@ -29,8 +29,22 @@ public record TerrainNoisePipeline(
         double biomeHeightWeight,
         double continentalHeightWeight,
         double falloffSteepness,
-        double noiseAmplitude
+        double noiseAmplitude,
+        JaggednessNoise jaggednessNoise
 ) {
+    // Without jaggedness noise the Jaggedness term is skipped.
+    public TerrainNoisePipeline(
+            OctavePerlinNoiseSampler interpolationNoise, OctavePerlinNoiseSampler lowerNoise,
+            OctavePerlinNoiseSampler upperNoise, OctavePerlinNoiseSampler depthNoise,
+            int noiseSizeY, double surfaceSections, double continentalScale, double continentalBias,
+            double baseHeightFraction, double biomeHeightWeight, double continentalHeightWeight,
+            double falloffSteepness, double noiseAmplitude
+    ) {
+        this(interpolationNoise, lowerNoise, upperNoise, depthNoise, noiseSizeY, surfaceSections,
+                continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
+                continentalHeightWeight, falloffSteepness, noiseAmplitude, null);
+    }
+
     // Vanilla Minecraft base frequency for terrain noise coordinate scaling.
     // Not normalization — controls feature size in world space.
     public static final double WORLD_GEN_CONSTANT = 684.412;
@@ -142,6 +156,15 @@ public record TerrainNoisePipeline(
         return this.surfaceSections * (this.baseHeightFraction + height * this.biomeHeightWeight + extraHeight * this.continentalHeightWeight);
     }
 
+    // Ridged lift of the column center, in noise cells (8 blocks): sharp crests only where biomes ask for it.
+    public double computeJaggedness(int x, int z, BlendedBiomeParams.JaggednessSample[] samples) {
+        double lift = 0.0D;
+        for (BlendedBiomeParams.JaggednessSample sample : samples) {
+            lift += sample.amplitude() * this.jaggednessNoise.sample(x, z, sample.scale());
+        }
+        return lift;
+    }
+
     // Density gradient: the primary signal determining solid vs air.
     // *4 when positive (below center): asymmetric — solid side steeper than air side.
     public double computeFalloff(double centerHeight, int y, double biomeVolatility) {
@@ -175,6 +198,9 @@ public record TerrainNoisePipeline(
         // *0.9+0.1 ensures biomeVolatility never reaches 0 (would divide by zero in falloff).
         float biomeVolatility = params.biomeVolatility() * 0.9f + 0.1f;
         double centerHeight = computeColumnHeight(params.height(), extraHeight);
+        if (params.jaggednessSamples() != null && this.jaggednessNoise != null) {
+            centerHeight += computeJaggedness(noiseX, noiseZ, params.jaggednessSamples());
+        }
 
         double horizontalScale = WORLD_GEN_CONSTANT * params.horizontalFracture();
         double verticalScale = WORLD_GEN_CONSTANT * params.verticalFracture();

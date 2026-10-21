@@ -3,6 +3,7 @@ package com.pg85.otg.client.editor.data;
 import com.pg85.otg.client.preview.world.PreviewBiomes;
 import com.pg85.otg.client.preview.world.PreviewWorld;
 import com.pg85.otg.gen.noise.BlendedBiomeParams;
+import com.pg85.otg.gen.noise.JaggednessNoise;
 import com.pg85.otg.gen.noise.TerrainNoisePipeline;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -117,14 +118,22 @@ public class BiomeHeightmapGenerator {
             getFloat(presetProperties, "BiomeHeightWeight", 0.125f),
             getFloat(presetProperties, "ContinentalHeightWeight", 0.25f),
             getFloat(presetProperties, "FalloffSteepness", 6.0f),
-            getFloat(presetProperties, "NoiseAmplitude", 1.0f)
+            getFloat(presetProperties, "NoiseAmplitude", 1.0f),
+            new JaggednessNoise(seed)
         );
+        double jaggedness = getFloat(biomeProperties, "Jaggedness", 0f);
+        BlendedBiomeParams.JaggednessSample[] jaggednessSamples = jaggedness != 0
+            ? new BlendedBiomeParams.JaggednessSample[] {
+                new BlendedBiomeParams.JaggednessSample(getFloat(biomeProperties, "JaggednessScale", 1.0f), jaggedness)
+            }
+            : null;
         BlendedBiomeParams params = new BlendedBiomeParams(
             biomeHeight, biomeVolatility,
             volatility1, volatility2,
             fractureH, fractureV,
             volatilityWeight1, volatilityWeight2,
-            valleyFactor, peakFactor
+            valleyFactor, peakFactor,
+            null, jaggednessSamples
         );
         return new PreviewSetup(pipeline, params, waterLevel);
     }

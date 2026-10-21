@@ -144,6 +144,17 @@ public class BiomeConfigWriter {
                 "Values above 1.0 give more vertical variation (overhangs, cliffs), values below 1.0 less.",
                 "Blended across SmoothRadius like the other biome terrain settings. 1.0 = no change.");
 
+        writer.putSetting(BiomeTerrainSettings.JAGGEDNESS, biomeConfig.getTerrainSettings().getJaggedness(),
+                "Amplitude of a ridged, high-frequency height term that gives this biome sharp peaks and crests.",
+                "1.0 raises the terrain by up to about 8 blocks along the ridge crests and lifts the whole biome",
+                "by about 4 blocks on average (the ridged term averages about 0.5). Blended across SmoothRadius.",
+                "0 = off (no extra cost). Only biomes with a value above 0 are affected.");
+
+        writer.putSetting(BiomeTerrainSettings.JAGGEDNESS_SCALE, biomeConfig.getTerrainSettings().getJaggednessScale(),
+                "Horizontal frequency of the Jaggedness ridges. 1.0 = ridges roughly 48 blocks apart, 1.5 = denser,",
+                "0.5 = twice as wide. Limited to 1.5: above that the finest ridge octave is shorter than two",
+                "4-block noise cells and aliases into noise. Does nothing when Jaggedness is 0.");
+
         writer.putSetting(BiomeTerrainSettings.DISABLE_BIOME_HEIGHT, biomeConfig.getTerrainSettings().isDisableBiomeHeight(),
                 "Disable all noises except Volatility1 and Volatility2. Also disable default block chance from height.");
 

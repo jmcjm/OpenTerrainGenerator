@@ -11,6 +11,7 @@ import com.pg85.otg.gen.carver.Carver;
 import com.pg85.otg.gen.carver.CaveCarver;
 import com.pg85.otg.gen.carver.RavineCarver;
 import com.pg85.otg.gen.noise.BlendedBiomeParams;
+import com.pg85.otg.gen.noise.JaggednessNoise;
 import com.pg85.otg.gen.noise.WeightedKeyBlend;
 import com.pg85.otg.gen.noise.PerlinNoiseSampler;
 import com.pg85.otg.gen.noise.TerrainNoisePipeline;
@@ -181,7 +182,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 terrainSettings.getBiomeHeightWeight(),
                 terrainSettings.getContinentalHeightWeight(),
                 terrainSettings.getFalloffSteepness(),
-                terrainSettings.getNoiseAmplitude()
+                terrainSettings.getNoiseAmplitude(),
+                new JaggednessNoise(seed)
         );
         this.biomeBlocksNoiseGen = new NoiseGeneratorPerlinMesaBlocks(random, 4);
         // Separate seed so it doesn't perturb the terrain sampler sequence above.
@@ -340,7 +342,15 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         int cacheZ;
         double biomeFractureH;
         double biomeFractureV;
-        WeightedKeyBlend fractureBlend = new WeightedKeyBlend();
+        // The blend is only needed once a second distinct fracture shows up; until then the weight
+        // of the first one is summed here.
+        double firstFractureH = 0;
+        double firstFractureV = 0;
+        double firstFractureWeight = 0;
+        boolean hasFirstFracture = false;
+        WeightedKeyBlend fractureBlend = null;
+        double jaggedness;
+        WeightedKeyBlend jaggednessBlend = null;
         for (int x1 = -smoothRadius; x1 <= smoothRadius; ++x1) {
             cacheX = x1 + largestRadius;
             for (int z1 = -smoothRadius; z1 <= smoothRadius; ++z1) {
@@ -376,7 +386,27 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 biomeFractureV = biomeTerrainSettings.getBiomeFractureVertical();
                 horizontalFracture += terrainSettings.getFractureHorizontal() * biomeFractureH * weightAt;
                 verticalFracture += terrainSettings.getFractureVertical() * biomeFractureV * weightAt;
-                fractureBlend.add(biomeFractureH, biomeFractureV, weightAt);
+                if (fractureBlend != null) {
+                    fractureBlend.add(biomeFractureH, biomeFractureV, weightAt);
+                } else if (!hasFirstFracture) {
+                    firstFractureH = biomeFractureH;
+                    firstFractureV = biomeFractureV;
+                    firstFractureWeight = weightAt;
+                    hasFirstFracture = true;
+                } else if (biomeFractureH == firstFractureH && biomeFractureV == firstFractureV) {
+                    firstFractureWeight += weightAt;
+                } else {
+                    fractureBlend = new WeightedKeyBlend();
+                    fractureBlend.add(firstFractureH, firstFractureV, firstFractureWeight);
+                    fractureBlend.add(biomeFractureH, biomeFractureV, weightAt);
+                }
+                jaggedness = biomeTerrainSettings.getJaggedness();
+                if (jaggedness != 0) {
+                    if (jaggednessBlend == null) {
+                        jaggednessBlend = new WeightedKeyBlend();
+                    }
+                    jaggednessBlend.add(biomeTerrainSettings.getJaggednessScale(), 0, jaggedness * weightAt);
+                }
                 volatilityWeight1 += biomeTerrainSettings.getVolatilityWeight1() * weightAt;
                 volatilityWeight2 += biomeTerrainSettings.getVolatilityWeight2() * weightAt;
                 valleyFactor += biomeTerrainSettings.getValleyFactor() * weightAt;
@@ -428,7 +458,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         // Biomes with different BiomeFracture* in the smoothing radius: sample the noise once per
         // distinct fracture and blend the results, instead of using the averaged fracture.
         BlendedBiomeParams.FractureSample[] fractureSamples = null;
-        if (fractureBlend.size() > 1) {
+        if (fractureBlend != null) {
             double fractureWeight = fractureBlend.totalWeight();
             fractureSamples = new BlendedBiomeParams.FractureSample[fractureBlend.size()];
             for (int i = 0; i < fractureSamples.length; i++) {
@@ -440,13 +470,23 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
             }
         }
 
+        // Jaggedness amplitude is averaged over all biomes (zero for most), per distinct JaggednessScale.
+        BlendedBiomeParams.JaggednessSample[] jaggednessSamples = null;
+        if (jaggednessBlend != null) {
+            jaggednessSamples = new BlendedBiomeParams.JaggednessSample[jaggednessBlend.size()];
+            for (int i = 0; i < jaggednessSamples.length; i++) {
+                jaggednessSamples[i] = new BlendedBiomeParams.JaggednessSample(
+                        jaggednessBlend.keyA(i), jaggednessBlend.weight(i) / weight);
+            }
+        }
+
         BlendedBiomeParams params = new BlendedBiomeParams(
                 height, volatility,
                 volatility1, volatility2,
                 horizontalFracture, verticalFracture,
                 volatilityWeight1, volatilityWeight2,
                 valleyFactor, peakFactor,
-                fractureSamples
+                fractureSamples, jaggednessSamples
         );
         this.noisePipeline.generateColumn(
                 noiseColumn, noiseX, noiseZ, params, chc,
