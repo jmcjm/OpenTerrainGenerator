@@ -130,11 +130,24 @@ public class TerrainSettings extends ConfigSection {
             "1.0 = noise at face value, higher = more chaotic terrain, 0 = falloff-only terrain."
     );
 
+    /**
+     * The fracture value the generator uses for a raw {@code FractureHorizontal}/{@code FractureVertical}
+     * config value. Configs older than version 2 store it offset by one (0 means 1.0); negative values
+     * mean the reciprocal.
+     */
+    public static double effectiveFracture(double raw, int configVersion) {
+        if (configVersion < 2) {
+            return raw < 0.0D ? 1.0D / (Math.abs(raw) + 1.0D) : raw + 1.0D;
+        }
+        return raw < 0.0D ? 1.0D / Math.abs(raw) : raw;
+    }
+
     public static TerrainSettings getTerrainSettings(SettingsMap reader) {
         var builder = builder();
 
-        builder.fractureHorizontal(reader.getSetting(FRACTURE_HORIZONTAL));
-        builder.fractureVertical(reader.getSetting(FRACTURE_VERTICAL));
+        int configVersion = reader.getVersion();
+        builder.fractureHorizontal(effectiveFracture(reader.getSetting(FRACTURE_HORIZONTAL), configVersion));
+        builder.fractureVertical(effectiveFracture(reader.getSetting(FRACTURE_VERTICAL), configVersion));
         builder.worldHeightCap(1 << reader.getSetting(WORLD_HEIGHT_CAP_BITS));
         builder.worldHeightScale(1 << reader.getSetting(WORLD_HEIGHT_SCALE_BITS));
         builder.betterSnowFall(reader.getSetting(BETTER_SNOW_FALL));
@@ -148,18 +161,6 @@ public class TerrainSettings extends ConfigSection {
         builder.continentalHeightWeight(reader.getSetting(CONTINENTAL_HEIGHT_WEIGHT));
         builder.falloffSteepness(reader.getSetting(FALLOFF_STEEPNESS));
         builder.noiseAmplitude(reader.getSetting(NOISE_AMPLITUDE));
-
-        int configVersion = reader.getVersion();
-        if (configVersion < 2) {
-            // In older configs, the values were stored as negative values and then converted
-            // to positive values in the getter. This is no longer necessary.
-            builder.fractureHorizontal(builder.fractureHorizontal < 0.0D
-                    ? 1.0D / (Math.abs(builder.fractureHorizontal) + 1.0D)
-                    : builder.fractureHorizontal + 1.0D);
-            builder.fractureVertical(builder.fractureVertical < 0.0D
-                    ? 1.0D / (Math.abs(builder.fractureVertical) + 1.0D)
-                    : builder.fractureVertical + 1.0D);
-        }
 
         return builder.fixSettings().build();
     }

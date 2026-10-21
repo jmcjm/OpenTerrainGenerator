@@ -2,6 +2,10 @@ package com.pg85.otg.client.editor.data;
 
 import com.pg85.otg.client.preview.world.PreviewBiomes;
 import com.pg85.otg.client.preview.world.PreviewWorld;
+import com.pg85.otg.config.settings.biome.BiomeTerrainSettings;
+import com.pg85.otg.config.settings.preset.TerrainSettings;
+import com.pg85.otg.config.settingtype.Setting;
+import com.pg85.otg.exceptions.InvalidConfigException;
 import com.pg85.otg.gen.noise.BlendedBiomeParams;
 import com.pg85.otg.gen.noise.JaggednessNoise;
 import com.pg85.otg.gen.noise.TerrainNoisePipeline;
@@ -102,10 +106,12 @@ public class BiomeHeightmapGenerator {
         int waterLevel = useWorldWater
             ? getInt(presetProperties, "WaterLevelMax", 63)
             : getInt(biomeProperties, "WaterLevelMax", 63);
-        double fractureH = getFloat(presetProperties, "FractureHorizontal", 0f)
-            * getFloat(biomeProperties, "BiomeFractureHorizontal", 1.0f);
-        double fractureV = getFloat(presetProperties, "FractureVertical", 0f)
-            * getFloat(biomeProperties, "BiomeFractureVertical", 1.0f);
+        // A preset without ConfigVersion is version 1, as in SimpleSettingsMap.getVersion().
+        int configVersion = getInt(presetProperties, "ConfigVersion", 1);
+        double fractureH = TerrainSettings.effectiveFracture(getFloat(presetProperties, "FractureHorizontal", 0f), configVersion)
+            * getSetting(biomeProperties, BiomeTerrainSettings.BIOME_FRACTURE_HORIZONTAL);
+        double fractureV = TerrainSettings.effectiveFracture(getFloat(presetProperties, "FractureVertical", 0f), configVersion)
+            * getSetting(biomeProperties, BiomeTerrainSettings.BIOME_FRACTURE_VERTICAL);
 
         var samplers = TerrainNoisePipeline.createNoiseSamplers(new Random(seed));
         TerrainNoisePipeline pipeline = new TerrainNoisePipeline(
@@ -121,10 +127,10 @@ public class BiomeHeightmapGenerator {
             getFloat(presetProperties, "NoiseAmplitude", 1.0f),
             new JaggednessNoise(seed)
         );
-        double jaggedness = getFloat(biomeProperties, "Jaggedness", 0f);
+        double jaggedness = getSetting(biomeProperties, BiomeTerrainSettings.JAGGEDNESS);
         BlendedBiomeParams.JaggednessSample[] jaggednessSamples = jaggedness != 0
             ? new BlendedBiomeParams.JaggednessSample[] {
-                new BlendedBiomeParams.JaggednessSample(getFloat(biomeProperties, "JaggednessScale", 1.0f), jaggedness)
+                new BlendedBiomeParams.JaggednessSample(getSetting(biomeProperties, BiomeTerrainSettings.JAGGEDNESS_SCALE), jaggedness)
             }
             : null;
         BlendedBiomeParams params = new BlendedBiomeParams(
@@ -263,6 +269,17 @@ public class BiomeHeightmapGenerator {
 
     private static float getFloat(List<PropertyValue> p, String n, float d) {
         return getProperty(p, n, d, Float::parseFloat);
+    }
+
+    /** Reads a setting through its own parser, so out-of-range values are clamped as in the generator. */
+    private static <T> T getSetting(List<PropertyValue> p, Setting<T> setting) {
+        return getProperty(p, setting.getName(), setting.getDefaultValue(), v -> {
+            try {
+                return setting.read(v);
+            } catch (InvalidConfigException e) {
+                throw new IllegalArgumentException(e);
+            }
+        });
     }
 
     private static int getInt(List<PropertyValue> p, String n, int d) {
