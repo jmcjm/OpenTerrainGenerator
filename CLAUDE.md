@@ -7,12 +7,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 The build needs **Java 25** and uses the Gradle 9.6 wrapper. If the default JDK is older, point Gradle at a JDK 25:
 
 ```bash
-# Build all modules and create the distribution JARs
+# Build all modules and create the distribution JAR
 ./gradlew build -Dorg.gradle.java.home=/path/to/jdk-25
 
-# Output: build/distributions/otg-fabric-<version>.jar
-#         build/distributions/otg-neoforge-<version>.jar
+# Output: build/distributions/otg-<version>.jar  (one jar for Fabric and NeoForge, merged with Forgix)
 # <version> is otg_version plus "-<otg_build>" from gradle.properties (e.g. 0.8.0-dev1)
+# Per-loader jars for debugging: ./gradlew :platforms:fabric:copyPlatformJar (or :platforms:neoforge:...)
 
 # Clean rebuild (use sparingly - gradle caching is enabled)
 ./gradlew clean build
@@ -32,8 +32,10 @@ that compares generated terrain against a recorded baseline without starting Min
 
 - Minecraft 26.3 ships unobfuscated, so the platform modules use Architectury Loom in **no-remap** mode
   (`dev.architectury.loom-no-remap`). There is no intermediary/Yarn/MojMap remapping step.
-- The production JAR for each platform is its **shadowJar** (`copyPlatformJar` copies it to `build/distributions/`);
-  the plain `jar` output is not a usable mod.
+- The production JAR for each platform is its **shadowJar**; the plain `jar` output is not a usable mod.
+  Forgix (`mergeJars`) merges both shadowJars into `build/distributions/otg-<version>.jar`, and
+  `verifyMergedJar` fails the build if a mixin config or loader metadata references a missing class or a
+  shared mixin package contains a nested class (enum switch, anonymous class).
 - Access wideners use the `official` namespace (`accessWidener v2 official`).
 - Dev runs (`runServer`/`runClient`) do not unpack the bundled presets from the classes directory. Copy the repository's
   `resources/` folder into `platforms/<platform>/run/config/OpenTerrainGenerator/` before the first dev run.

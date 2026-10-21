@@ -58,18 +58,15 @@ tasks {
         }
     }
 
-    // Task to copy production jar for platform to root project build/distributions directory
-    val copyPlatformJar = register<CopyFile>("copyPlatformJar") {
+    // Copies this platform's production jar to the root build/distributions directory.
+    // Not part of `build`: the release artifact is the merged Fabric+NeoForge jar.
+    // Run `./gradlew :platforms:<platform>:copyPlatformJar` to get a per-loader jar for debugging.
+    register<CopyFile>("copyPlatformJar") {
         sourceFile.set(otgPlatform.productionJar)
         destination.set(rootProject.layout.buildDirectory.dir("distributions").map {
             val build = project.property("otg_build").toString()
             val suffix = if (build.isEmpty()) "" else "-$build"
             it.file("otg-${project.name}-${project.property("otg_version")}$suffix.jar")
         })
-    }
-
-    // Run copyPlatformJar on build
-    build {
-        dependsOn(copyPlatformJar)
     }
 }
