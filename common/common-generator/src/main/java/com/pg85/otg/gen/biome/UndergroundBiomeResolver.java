@@ -146,6 +146,8 @@ public class UndergroundBiomeResolver {
      * that fraction of volume, using the empirical distribution. coverageFraction=1 fills all,
      * 0 fills none.
      */
+    // Must stay non-increasing in coverageFraction: the lazy resolve overload and canOnlyResolveTo
+    // depend on it to stay exact.
     private float thresholdForCoverage(double coverageFraction) {
         double q = 1.0 - coverageFraction; // we want P(n >= threshold) == coverageFraction
         if (q <= 0.0) return Float.NEGATIVE_INFINITY; // fill everything
@@ -155,6 +157,14 @@ public class UndergroundBiomeResolver {
     }
 
     /**
+     * Used by chunk generation. Biome source lookups use the lazy
+     * {@link #resolve(int, int, int, int, IntSupplier)} overload and {@link #canOnlyResolveTo}, which must
+     * return exactly what this method returns, or blocks and the biome source disagree at the same position.
+     * Any change to the decision logic here (depth fade, candidate order, per-candidate terms,
+     * {@link #thresholdForCoverage}) has to be mirrored there, and must keep the invariant they rely on:
+     * the effective coverage never exceeds the full coverage {@code coverage / 100}, and the threshold
+     * never decreases when coverage decreases.
+     *
      * @return OTG biome id of the underground biome at this position, or -1 for none.
      */
     public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, int estimatedSurfaceY) {
@@ -193,6 +203,11 @@ public class UndergroundBiomeResolver {
      * Biome lookups that sample many columns once each (structure placement, /locate) rarely pay for the
      * surface estimate this way.
      *
+     * <p>This is an exact rewrite of the eager overload, not an approximation. It stays exact only while
+     * {@link #thresholdForCoverage} is non-increasing in coverage and the depth weight stays within
+     * (0, 1], so that skipping a sample below the full-coverage threshold never skips a winner. Keep the
+     * two overloads in step when either changes.</p>
+     *
      * @return OTG biome id of the underground biome at this position, or -1 for none.
      */
     public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, IntSupplier estimatedSurfaceY) {
@@ -228,7 +243,8 @@ public class UndergroundBiomeResolver {
      * Tells whether every underground biome this position can resolve to, whatever the surface height, is
      * accepted by {@code accepted}, without computing the surface height. Only a region whose noise reaches
      * its full-coverage threshold can win (see {@link #resolve(int, int, int, int, IntSupplier)}); "no
-     * underground biome" is always possible and is left to the caller.
+     * underground biome" is always possible and is left to the caller. Relies on the same invariant as the
+     * lazy {@code resolve} overload and has to change with it.
      */
     public boolean canOnlyResolveTo(int surfaceBiomeId, int worldX, int worldY, int worldZ, IntPredicate accepted) {
         if (this.startOffsetBySurfaceBiome.get(surfaceBiomeId) == null) return true;

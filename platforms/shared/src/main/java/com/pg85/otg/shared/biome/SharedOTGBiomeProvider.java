@@ -96,10 +96,15 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
     }
 
     /**
-     * Same loop and same resulting set as the default implementation, which structure placement uses to
-     * check the biomes around a candidate (ocean monuments sample a radius of 29 blocks around every
-     * candidate, thousands of times per /locate). A position whose possible biomes are all in the set
-     * already cannot change the set, so it skips the surface height estimate of its underground lookup.
+     * Same loop and same resulting set as the default implementation in {@link BiomeResolver}, which
+     * structure placement uses to check the biomes around a candidate (ocean monuments sample a radius of
+     * 29 blocks around every candidate, thousands of times per /locate). A position whose possible biomes
+     * are all in the set already cannot change the set, so it skips the surface height estimate of its
+     * underground lookup.
+     *
+     * <p>Structure placement calls this through the resolver from {@link #createResolver}, so the override
+     * is only reached because that method returns {@code this}. If it ever returns a wrapper or a cached
+     * resolver, this optimization silently stops applying (results stay correct, /locate gets slower).</p>
      */
     @Override
     public Set<Holder<Biome>> getBiomesWithin(int x, int y, int z, int radius) {

@@ -145,7 +145,8 @@ public final class BiomePlanResolver {
         String name = settings.getIdentitySettings().getBiomeName();
         if (name.equals(presetConfig.getGenerationSettings().getDefaultWarmOceanBiome())) temps[0] = id;
         if (name.equals(presetConfig.getGenerationSettings().getDefaultLukewarmOceanBiome())) temps[1] = id;
-        // OceanTemperatureLayer reads [2]=frozen (noise < -0.4), [3]=cold (noise < -0.2)
+        // Slot order matches OceanTemperatureLayer: [0]=warm, [1]=lukewarm, [2]=frozen, [3]=cold.
+        // The noise thresholds of each slot come from the *OceanThreshold preset settings.
         if (name.equals(presetConfig.getGenerationSettings().getDefaultFrozenOceanBiome())) temps[2] = id;
         if (name.equals(presetConfig.getGenerationSettings().getDefaultColdOceanBiome())) temps[3] = id;
     }

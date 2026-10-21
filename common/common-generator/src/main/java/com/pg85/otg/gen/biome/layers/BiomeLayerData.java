@@ -16,6 +16,7 @@ import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.preset.DimensionPresetSettings;
 import com.pg85.otg.config.settings.preset.ImageSettings;
 import com.pg85.otg.config.settings.preset.DimensionPresetInfo;
+import com.pg85.otg.util.OTGLog;
 
 public class BiomeLayerData
 {
@@ -140,6 +141,91 @@ public class BiomeLayerData
 			getFirstBiomeId(biomeIdsByName, this.biomeSettings.getDefaultDeepFrozenOceanBiome()),
 			getFirstBiomeId(biomeIdsByName, this.biomeSettings.getDefaultDeepColdOceanBiome())
 		};
+
+		warnOnUnusedOceanTemperatureSettings();
+	}
+
+	/**
+	 * Logs a warning for ocean temperature settings that would otherwise be ignored without
+	 * any notice. Diagnostics only, generation does not change.
+	 */
+	private void warnOnUnusedOceanTemperatureSettings()
+	{
+		String preset = this.presetInfo == null ? "?" : this.presetInfo.getRegistryName();
+
+		// OceanTemperatureLayer tests warm, lukewarm, frozen and cold in that order, so a
+		// threshold out of this order hides (part of) a band.
+		double warm = this.biomeSettings.getWarmOceanThreshold();
+		double lukewarm = this.biomeSettings.getLukewarmOceanThreshold();
+		double cold = this.biomeSettings.getColdOceanThreshold();
+		double frozen = this.biomeSettings.getFrozenOceanThreshold();
+		if (!(warm >= lukewarm && lukewarm >= cold && cold >= frozen))
+		{
+			OTGLog.warn("Preset {}: the ocean temperature thresholds must keep the order WarmOceanThreshold ({}) >= LukewarmOceanThreshold ({}) >= ColdOceanThreshold ({}) >= FrozenOceanThreshold ({}); out of order, some ocean temperatures never generate",
+				preset, warm, lukewarm, cold, frozen);
+		}
+
+		// Aligned with oceanTemperatures and deepOceanVariants.
+		String[] temperatures = { "Warm", "Lukewarm", "Frozen", "Cold" };
+		String[] variantNames = {
+			this.biomeSettings.getDefaultDeepWarmOceanBiome(),
+			this.biomeSettings.getDefaultDeepLukewarmOceanBiome(),
+			this.biomeSettings.getDefaultDeepFrozenOceanBiome(),
+			this.biomeSettings.getDefaultDeepColdOceanBiome()
+		};
+
+		String deepOceanName = this.biomeSettings.getDefaultDeepOceanBiome();
+		if (deepOceanName == null || deepOceanName.isEmpty())
+		{
+			for (int i = 0; i < variantNames.length; i++)
+			{
+				if (variantNames[i] != null && !variantNames[i].isEmpty())
+				{
+					OTGLog.warn("Preset {}: DefaultDeep{}OceanBiome '{}' is ignored because DefaultDeepOceanBiome is empty",
+						preset, temperatures[i], variantNames[i]);
+				}
+			}
+			return;
+		}
+		if (this.deepOceanBiome == -1)
+		{
+			OTGLog.warn("Preset {}: DefaultDeepOceanBiome '{}' is not a biome of this preset other than DefaultOceanBiome; deep ocean temperature variants are disabled",
+				preset, deepOceanName);
+			return;
+		}
+
+		for (int i = 0; i < variantNames.length; i++)
+		{
+			if (variantNames[i] == null || variantNames[i].isEmpty())
+			{
+				continue;
+			}
+			if (this.deepOceanVariants[i] == -1)
+			{
+				OTGLog.warn("Preset {}: DefaultDeep{}OceanBiome '{}' is not a biome of this preset; DefaultDeepOceanBiome is kept in {} oceans",
+					preset, temperatures[i], variantNames[i], temperatures[i].toLowerCase());
+			}
+			else if (this.oceanTemperatures[i] == 0)
+			{
+				OTGLog.warn("Preset {}: DefaultDeep{}OceanBiome '{}' is never used, because Default{}OceanBiome is DefaultOceanBiome or not a biome of this preset",
+					preset, temperatures[i], variantNames[i], temperatures[i]);
+			}
+		}
+
+		// getDeepOceanVariant() tells the temperatures apart by their ocean biome only.
+		for (int i = 0; i < this.oceanTemperatures.length; i++)
+		{
+			for (int j = i + 1; j < this.oceanTemperatures.length; j++)
+			{
+				if (this.oceanTemperatures[i] != 0
+					&& this.oceanTemperatures[i] == this.oceanTemperatures[j]
+					&& this.deepOceanVariants[i] != this.deepOceanVariants[j])
+				{
+					OTGLog.warn("Preset {}: Default{}OceanBiome and Default{}OceanBiome are the same biome, so their deep oceans cannot be told apart and use the same deep variant; DefaultDeep{}OceanBiome and DefaultDeep{}OceanBiome cannot both apply",
+						preset, temperatures[i], temperatures[j], temperatures[i], temperatures[j]);
+				}
+			}
+		}
 	}
 
 	private static int getFirstBiomeId(Map<String, List<Integer>> biomeIdsByName, String biomeName)

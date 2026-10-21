@@ -24,7 +24,9 @@ public class MergeOceanTemperatureLayer implements MergingLayer
 			return oceanSampler.sample(x, z);
 		}
 
-		// Land without a biome group is the default ocean, optionally with the local ocean temperature
+		// Land without a biome group is the default ocean, optionally with the local ocean temperature.
+		// The land and river bits are kept, so a river here takes the RiverBiome of the temperature
+		// ocean instead of DefaultOceanBiome's (documented on OceanTemperatureOnUngroupedLand).
 		if (this.data.biomeSettings.isOceanTemperatureOnUngroupedLand() && (sample & BiomeLayers.BIOME_BITS) == 0)
 		{
 			int temperature = oceanSampler.sample(x, z);
