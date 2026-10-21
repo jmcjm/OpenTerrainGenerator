@@ -50,6 +50,8 @@ Biome layout and terrain shape stay OTG code in `common/*`, unchanged: the `Snap
 - **Fixed (client test): world preview navigation and cleanup.** Back returns to the editor screen that opened the preview instead of the title screen. Regenerating deletes the previous temporary `otg-preview-*` save instead of leaving it in the singleplayer list.
 - **Fixed (client test): property-grid text fields were limited to 32 characters**, which truncated long descriptions, BiomeTags and CustomHeightControl lists on load and on save.
 - Build: NeoForge dev runs put `platforms/shared` into Loom's `main` mod group, so `runClient` loads the shared mixin configs instead of crashing at bootstrap.
+- **Vanilla ore veins.** OTG terrain now places vanilla's large ore veins (iron with raw iron blocks and tuff in the deepslate band, copper with raw copper blocks and granite above it). The preset's ore-vein material rules were built but only reached the carver top-material path, so OTG worlds had no veins at all. Veins are placed after noise caves and before carvers using vanilla's `OreVeinRule` logic; presets with veins disabled are unchanged.
+- **One jar for Fabric and NeoForge.** `./gradlew build` also produces `build/distributions/otg-<version>.jar`, merged with Forgix 2.0.0, which runs unchanged on both loaders. `verifyMergedJar` fails the build when a mixin config or loader metadata references a missing class, or when a shared mixin package contains a nested class (enum switch, anonymous class), which Forgix would break.
 
 ## Minecraft 1.21.1 — Fabric + NeoForge
 
