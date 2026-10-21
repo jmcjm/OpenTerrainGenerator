@@ -27,7 +27,8 @@ public class ReplaceBlockMatrix
     @JsonProperty
 	private List<ReplacedBlocksInstruction> instructions;
 
-	public boolean initialised = false;
+	// Volatile: SurfaceSettings checks it without a lock before the lock-free replaceBlock() reads.
+	public volatile boolean initialised = false;
 
 	private static final String NO_REPLACE = "None";
 

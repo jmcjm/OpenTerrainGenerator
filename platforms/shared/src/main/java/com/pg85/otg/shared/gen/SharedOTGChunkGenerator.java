@@ -105,9 +105,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     protected Long seed = 0L;
     protected ServerLevel serverLevel = null;
     protected final OTGWorldInfo otgWorldInfo;
-    protected volatile RandomState caveRandomState = null;
-    protected volatile SimplexNoise breakthroughNoise = null;
-    protected volatile OTGNoiseRouterData.CaveDensityComponents caveComponents = null;
+    /** Noise cave state, published as one immutable object so readers never see a partly built state. */
+    private record CaveState(RandomState randomState, OTGNoiseRouterData.CaveDensityComponents components,
+                             SimplexNoise breakthroughNoise) {}
+    private volatile @Nullable CaveState caveState = null;
     // Biome features are fixed once the world is loaded, so whether OTG's snow/ice pass is skipped for a
     // chunk whose origin is in a biome is resolved once per biome instead of once per decorated chunk.
     private final Map<Holder<Biome>, Boolean> skipOTGFreezing = new ConcurrentHashMap<>();
@@ -188,10 +189,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     // --- Cave initialization ---
 
     protected void initCaveComponents(RandomState randomState) {
-        if (this.caveRandomState != null) return;
+        if (this.caveState != null) return;
         if (!this.preset.getConfig().getCarverSettings().isUseModernCaves()) return;
         synchronized (this) {
-            if (this.caveRandomState != null) return;
+            if (this.caveState != null) return;
             NoiseCaveSettings caveCfg = this.preset.getConfig().getNoiseCaveSettings();
             NoiseSettings ns = this.settings.value().noiseSettings();
 
@@ -207,10 +208,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             DensityFunction zero = DensityFunctions.zero();
             NoiseRouter caveRouter = new NoiseRouter(zero, zero, zero, zero, zero, zero, zero, components.combined());
             NoiseGeneratorSettings original = this.settings.value();
-            this.caveRandomState = RandomState.create(randomState.noises, this.seed, original.useLegacyRandomSource(),
+            RandomState caveRandomState = RandomState.create(randomState.noises, this.seed, original.useLegacyRandomSource(),
                     original.defaultBlock(), original.seaLevel(), caveRouter);
-            this.caveComponents = components;
-            this.breakthroughNoise = new SimplexNoise(new WorldgenRandom(new LegacyRandomSource(this.seed ^ 0xCA0EB1A5L)));
+            SimplexNoise breakthroughNoise = new SimplexNoise(new WorldgenRandom(new LegacyRandomSource(this.seed ^ 0xCA0EB1A5L)));
+            this.caveState = new CaveState(caveRandomState, components, breakthroughNoise);
             OTGLog.info(LogCategory.MAIN, "Created cave-only RandomState (terrain-independent density, debug components resolved)");
         }
     }
@@ -698,19 +699,35 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private int getAquiferSurfaceLevel(int blockX, int blockZ) {
         int quartX = blockX >> 2;
         int quartZ = blockZ >> 2;
-        long key = ((long) quartX << 32) ^ (quartZ & 0xFFFFFFFFL);
-        return this.aquiferSurfaceCache.computeIfAbsent(key, k -> {
-            int noiseSizeY = this.internalGenerator.getNoiseSizeY();
-            double[] column = new double[noiseSizeY + 1];
-            this.internalGenerator.getNoiseColumn(column, quartX, quartZ);
-            int minY = this.settings.value().noiseSettings().minY();
-            for (int noiseY = noiseSizeY - 1; noiseY >= 0; noiseY--) {
-                if (column[noiseY] > 0.0) {
-                    return minY + noiseY * 8;
-                }
+        Long key = quartCacheKey(quartX, quartZ);
+        Integer cached = this.aquiferSurfaceCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        int noiseSizeY = this.internalGenerator.getNoiseSizeY();
+        double[] column = new double[noiseSizeY + 1];
+        this.internalGenerator.getNoiseColumn(column, quartX, quartZ);
+        int minY = this.settings.value().noiseSettings().minY();
+        int level = minY;
+        for (int noiseY = noiseSizeY - 1; noiseY >= 0; noiseY--) {
+            if (column[noiseY] > 0.0) {
+                level = minY + noiseY * 8;
+                break;
             }
-            return minY;
-        });
+        }
+        this.aquiferSurfaceCache.put(key, level);
+        return level;
+    }
+
+    /**
+     * Cache key for a quart column. The packed coordinates are multiplied by an odd constant, which is a
+     * bijection on 64-bit values, so keys stay unique while {@link Long#hashCode()} no longer collapses to
+     * {@code quartX ^ quartZ} (a whole generation area would otherwise share a few hundred hash bins).
+     * The cached functions are pure, so callers compute outside the cache and store the result; two threads
+     * racing on one key compute the same value twice instead of blocking each other on a bin lock.
+     */
+    private static long quartCacheKey(int quartX, int quartZ) {
+        return (((long) quartX << 32) | (quartZ & 0xFFFFFFFFL)) * 0x9E3779B97F4A7C15L;
     }
 
     // --- Surface / spawning ---
@@ -826,7 +843,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         BlockState debugNoodle = Blocks.STAINED_GLASS.blue().defaultBlockState();
         boolean debugCaveTypes = this.preset.getConfig().getNoiseCaveSettings().isDebugCaveTypes();
 
-        OTGNoiseRouterData.CaveDensityComponents components = this.caveComponents;
+        CaveState caveState = this.caveState;
+        OTGNoiseRouterData.CaveDensityComponents components = caveState.components();
+        RandomState caveRandomState = caveState.randomState();
+        SimplexNoise breakthroughNoise = caveState.breakthroughNoise();
 
         int carved = 0, skippedSolid = 0;
         boolean firstChunk = targetChunk.getPos().x() == 0 && targetChunk.getPos().z() == 0;
@@ -858,17 +878,17 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         float[] cornersCheese = null;
         float[] cornersNoodle = null;
         boolean debugComponents = debugCaveTypes && components != null;
-        DensityBufferPool bufferPool = this.caveRandomState.acquireDensityBufferPool();
+        DensityBufferPool bufferPool = caveRandomState.acquireDensityBufferPool();
         try {
             SamplerContext samplerContext = SamplerContext.builder().useBufferArena(bufferPool).enableCaches().build();
-            corners = sampleCaveCorners(components.combined(), samplerContext, cornerVolume);
+            corners = sampleCaveCorners(caveRandomState, components.combined(), samplerContext, cornerVolume);
             if (debugComponents) {
-                cornersSpaghetti = sampleCaveCorners(components.spaghetti(), samplerContext, cornerVolume);
-                cornersCheese = sampleCaveCorners(components.cheese(), samplerContext, cornerVolume);
-                cornersNoodle = sampleCaveCorners(components.noodle(), samplerContext, cornerVolume);
+                cornersSpaghetti = sampleCaveCorners(caveRandomState, components.spaghetti(), samplerContext, cornerVolume);
+                cornersCheese = sampleCaveCorners(caveRandomState, components.cheese(), samplerContext, cornerVolume);
+                cornersNoodle = sampleCaveCorners(caveRandomState, components.noodle(), samplerContext, cornerVolume);
             }
         } finally {
-            this.caveRandomState.releaseDensityBufferPool(bufferPool);
+            caveRandomState.releaseDensityBufferPool(bufferPool);
         }
 
         for (int x = 0; x < Constants.CHUNK_SIZE; x++) {
@@ -880,7 +900,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
                 boolean isBreakthroughColumn = false;
                 if (breakthroughChance > 0.0) {
-                    double bNoise = this.breakthroughNoise.get(
+                    double bNoise = breakthroughNoise.get(
                             worldX / breakthroughScale, worldZ / breakthroughScale);
                     isBreakthroughColumn = bNoise >= breakthroughThreshold;
                 }
@@ -933,8 +953,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /** Samples one cave function on the corner lattice, copied out of the pooled buffer. */
-    private float[] sampleCaveCorners(DensityFunction function, SamplerContext samplerContext, DensityVolume cornerVolume) {
-        try (ScopedDensityBuffer buffer = this.caveRandomState.getSampler(function).bind(samplerContext).sampleVolume(cornerVolume)) {
+    private float[] sampleCaveCorners(RandomState caveRandomState, DensityFunction function, SamplerContext samplerContext, DensityVolume cornerVolume) {
+        try (ScopedDensityBuffer buffer = caveRandomState.getSampler(function).bind(samplerContext).sampleVolume(cornerVolume)) {
             float[] values = new float[cornerVolume.size()];
             for (int i = 0; i < values.length; i++) {
                 values[i] = buffer.get(i);
@@ -1012,9 +1032,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private int estimateSurfaceHeightCached(int worldX, int worldZ) {
         int quartX = worldX >> 2;
         int quartZ = worldZ >> 2;
-        long key = ((long) quartX << 32) ^ (quartZ & 0xFFFFFFFFL);
-        return this.surfaceEstimateCache.computeIfAbsent(key, k ->
-                sampleHeightmap(quartX << 2, quartZ << 2, null, state -> !state.isAir()));
+        Long key = quartCacheKey(quartX, quartZ);
+        Integer cached = this.surfaceEstimateCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        int height = sampleHeightmap(quartX << 2, quartZ << 2, null, state -> !state.isAir());
+        this.surfaceEstimateCache.put(key, height);
+        return height;
     }
 
     private int sampleHeightmap(int x, int z, @Nullable BlockState[] blockStates, @Nullable Predicate<BlockState> predicate) {

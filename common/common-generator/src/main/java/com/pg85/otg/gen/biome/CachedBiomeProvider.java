@@ -25,9 +25,6 @@ import lombok.Setter;
  */
 public class CachedBiomeProvider implements ICachedBiomeProvider
 {
-	static int cacheHits = 0;
-	static int smallCacheHits = 0;
-
     @Setter
     @Getter
     private long seed;
@@ -153,9 +150,6 @@ public class CachedBiomeProvider implements ICachedBiomeProvider
 			// TODO: Technically, we should be providing the hashed seed here. Perhaps this may work for the time being?
 			int biomeId = BiomeInterpolator.getId(this.seed, x, 0, z, this.biomeProvider);
 			return this.biomesById[biomeId].getBiomeSettings();
-		} else {
-			smallCacheHits++;
-			//logger.log(LogLevel.INFO, LogCategory.MAIN, "Small cache hit " + cacheHits);
 		}
 		return biomeConfigs[internalX * Constants.CHUNK_SIZE + internalZ];
 	}
