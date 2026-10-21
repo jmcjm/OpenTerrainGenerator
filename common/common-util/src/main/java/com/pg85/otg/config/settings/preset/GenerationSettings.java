@@ -129,7 +129,9 @@ public class GenerationSettings extends ConfigSection {
             "WarmOceanThreshold", 0.4, -1, 1,
             t -> ((GenerationSettings) t).getWarmOceanThreshold(),
             "Ocean temperature noise (roughly -1 to 1) above which the ocean becomes DefaultWarmOceanBiome.",
-            "Lower values make warm oceans more common."
+            "Lower values make warm oceans more common. The four thresholds must keep the order",
+            "WarmOceanThreshold >= LukewarmOceanThreshold >= ColdOceanThreshold >= FrozenOceanThreshold;",
+            "out of order, a band becomes unreachable and a warning is logged."
     );
     public static final Setting<Double> LUKEWARM_OCEAN_THRESHOLD = Settings.doubleSetting(
             "LukewarmOceanThreshold", 0.2, -1, 1,
@@ -155,7 +157,8 @@ public class GenerationSettings extends ConfigSection {
             t -> ((GenerationSettings) t).isOceanTemperatureOnUngroupedLand(),
             "Land that receives no biome group generates as DefaultOceanBiome (small seas and lakes inside land).",
             "When true, these areas also take the warm, lukewarm, cold or frozen ocean biome of the local ocean temperature.",
-            "When false, they always stay DefaultOceanBiome."
+            "When false, they always stay DefaultOceanBiome.",
+            "A river crossing such an area takes the RiverBiome of the ocean biome it was given, not that of DefaultOceanBiome."
     );
     public static final Setting<Integer> GENERATION_DEPTH = Settings.intSetting(
             "GenerationDepth", 10, 1, 20,

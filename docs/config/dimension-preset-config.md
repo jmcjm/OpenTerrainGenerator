@@ -203,7 +203,7 @@ Ocean biome size. Higher values = smaller individual ocean biomes.
 
 ### DefaultOceanBiome
 
-Fallback ocean biome when temperature doesn't match a specific variant.
+The ocean biome of this world. Ocean takes this biome where the ocean temperature (see [WarmOceanThreshold](#warmoceanthreshold) and the following settings) is neither warm, lukewarm, cold nor frozen, and wherever the temperature biome is not set.
 
 | Property | Value |
 |----------|-------|
@@ -212,31 +212,144 @@ Fallback ocean biome when temperature doesn't match a specific variant.
 
 ### DefaultWarmOceanBiome
 
+The ocean biome used where the ocean temperature is warm (above `WarmOceanThreshold`). Set it to `DefaultOceanBiome` to disable warm oceans. The DefaultPreset uses `Warm Ocean`.
+
 | Property | Value |
 |----------|-------|
 | Type | `string` |
-| Default | `Warm Ocean` |
+| Default | `Ocean` |
 
 ### DefaultLukewarmOceanBiome
 
+The ocean biome used where the ocean temperature is lukewarm (between `LukewarmOceanThreshold` and `WarmOceanThreshold`). The DefaultPreset uses `Lukewarm Ocean`.
+
 | Property | Value |
 |----------|-------|
 | Type | `string` |
-| Default | `Lukewarm Ocean` |
+| Default | `Ocean` |
 
 ### DefaultColdOceanBiome
 
+The ocean biome used where the ocean temperature is cold (between `FrozenOceanThreshold` and `ColdOceanThreshold`). The DefaultPreset uses `Cold Ocean`.
+
 | Property | Value |
 |----------|-------|
 | Type | `string` |
-| Default | `Cold Ocean` |
+| Default | `Ocean` |
 
 ### DefaultFrozenOceanBiome
 
+The ocean biome used where the ocean temperature is frozen (below `FrozenOceanThreshold`). The DefaultPreset uses `Frozen Ocean`.
+
 | Property | Value |
 |----------|-------|
 | Type | `string` |
-| Default | `Frozen Ocean` |
+| Default | `Ocean` |
+
+### DefaultDeepOceanBiome
+
+The deep ocean biome that is replaced by its temperature variant (the four `DefaultDeep*OceanBiome` settings below) where it generates inside a warm, lukewarm, cold or frozen ocean. This mirrors vanilla, where a deep ocean inside a cold ocean becomes a deep cold ocean. Leave empty to disable deep ocean temperature variants. The DefaultPreset uses `Deep Ocean`.
+
+The name must be a biome of this preset other than `DefaultOceanBiome`; otherwise the variants are disabled and a warning is logged.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+### DefaultDeepWarmOceanBiome
+
+Replaces `DefaultDeepOceanBiome` where the ocean temperature is warm. Leave empty to keep `DefaultDeepOceanBiome` there. Only applies when `DefaultWarmOceanBiome` is a different biome than `DefaultOceanBiome`. Vanilla has no deep warm ocean, so the DefaultPreset uses `Warm Ocean` here, like vanilla does.
+
+A name that is not a biome of this preset is ignored with a warning in the log, and `DefaultDeepOceanBiome` is kept.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+### DefaultDeepLukewarmOceanBiome
+
+Replaces `DefaultDeepOceanBiome` where the ocean temperature is lukewarm. Leave empty to keep `DefaultDeepOceanBiome` there. Only applies when `DefaultLukewarmOceanBiome` is a different biome than `DefaultOceanBiome`. The DefaultPreset uses `Deep Lukewarm Ocean`.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+### DefaultDeepColdOceanBiome
+
+Replaces `DefaultDeepOceanBiome` where the ocean temperature is cold. Leave empty to keep `DefaultDeepOceanBiome` there. Only applies when `DefaultColdOceanBiome` is a different biome than `DefaultOceanBiome`. The DefaultPreset uses `Deep Cold Ocean`.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+### DefaultDeepFrozenOceanBiome
+
+Replaces `DefaultDeepOceanBiome` where the ocean temperature is frozen. Leave empty to keep `DefaultDeepOceanBiome` there. Only applies when `DefaultFrozenOceanBiome` is a different biome than `DefaultOceanBiome`. The DefaultPreset uses `Deep Frozen Ocean`.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+!!! note "One ocean biome for two temperatures"
+    The temperature bands are told apart by their ocean biome. If two of `DefaultWarmOceanBiome`, `DefaultLukewarmOceanBiome`, `DefaultColdOceanBiome` and `DefaultFrozenOceanBiome` name the same biome, a deep ocean in that biome takes the deep variant of the first of them that has one, in the order warm, lukewarm, frozen, cold. The other deep variant is never used, and a warning is logged.
+
+### WarmOceanThreshold
+
+The ocean temperature is a noise value, roughly from `-1` to `1`. Above this threshold the ocean becomes `DefaultWarmOceanBiome`. Lower values make warm oceans more common.
+
+The four thresholds split the noise into five bands, from warm to frozen, and must keep the order `WarmOceanThreshold` ≥ `LukewarmOceanThreshold` ≥ `ColdOceanThreshold` ≥ `FrozenOceanThreshold`. Out of order, a band becomes unreachable (for example a `FrozenOceanThreshold` above `ColdOceanThreshold` leaves no room for cold oceans), and a warning is logged. The DefaultPreset uses `0.36`, `0.18`, `-0.06` and `-0.32`, which gives roughly the share of each ocean type of a vanilla 26.3 world.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.4` |
+| Range | `-1.0` – `1.0` |
+
+### LukewarmOceanThreshold
+
+Ocean temperature noise above which (and up to `WarmOceanThreshold`) the ocean becomes `DefaultLukewarmOceanBiome`. Lower values make lukewarm oceans more common.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.2` |
+| Range | `-1.0` – `1.0` |
+
+### ColdOceanThreshold
+
+Ocean temperature noise below which (and down to `FrozenOceanThreshold`) the ocean becomes `DefaultColdOceanBiome`. Higher values make cold oceans more common. Noise between `ColdOceanThreshold` and `LukewarmOceanThreshold` keeps `DefaultOceanBiome`.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `-0.2` |
+| Range | `-1.0` – `1.0` |
+
+### FrozenOceanThreshold
+
+Ocean temperature noise below which the ocean becomes `DefaultFrozenOceanBiome`. Higher values make frozen oceans more common.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `-0.4` |
+| Range | `-1.0` – `1.0` |
+
+### OceanTemperatureOnUngroupedLand
+
+Land that receives no biome group generates as `DefaultOceanBiome`; these are the small seas and lakes inside continents. When `true`, these areas also take the warm, lukewarm, cold or frozen ocean biome of the local ocean temperature. When `false`, they always stay `DefaultOceanBiome`. The DefaultPreset uses `true`.
+
+A river that crosses such an area takes the `RiverBiome` of the ocean biome it was given, not that of `DefaultOceanBiome`. Leave `RiverBiome` empty in the ocean temperature biomes unless rivers should appear there.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `false` |
 
 ### FrozenOcean
 
@@ -727,6 +840,11 @@ Chance for an additional cave pocket beyond the individual cave trigger.
 | Range | `0` – `100` |
 
 ### RavinesEnabled
+
+Enables or disables ravines. OTG should automatically disable ravines and carvers for biomes when modded carvers are detected. The meaning depends on [UseModernCaves](#usemoderncaves):
+
+- `UseModernCaves: false` — controls OTG's own ravines, shaped by the `Ravine*` settings below.
+- `UseModernCaves: true` — controls the vanilla `minecraft:canyon` carver instead. It runs in every biome, with vanilla's seeding, so ravines start in the same chunks and follow the same paths as in a vanilla world with the same seed. The `Ravine*` settings below are not used. Template biomes that carry their own canyon carver keep it and do not get a second one.
 
 | Property | Value |
 |----------|-------|

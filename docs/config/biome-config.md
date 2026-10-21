@@ -28,6 +28,29 @@ Controls what name appears in the F3 overlay and similar info screens. Defaults 
 | Type | `string` |
 | Default | `""` |
 
+### VanillaBiome
+
+The vanilla (or modded) biome this biome represents, for example `minecraft:forest`. Leave empty to disable. When set, the biome inherits from that biome:
+
+- **Biome tags** — the biome joins every biome tag the vanilla biome belongs to, including tags it is a member of only through nested tags (for example `#minecraft:is_ocean` inside `#minecraft:required_ocean_monument_surrounding`). This is in addition to the tags derived from `BiomeDictTags`; those are never removed.
+- **Environment attributes** — environment sounds, music, gameplay flags, ambient particles, sky and fog colours, snow golem melting, fire burnout, the creature spawn probability during world generation, and the other attributes vanilla stores per biome.
+- **Climate** — precipitation and the temperature modifier. `BiomeTemperature` and `BiomeWetness` always come from this file.
+
+Mob spawns are **not** inherited; use [InheritMobsBiomeName](#inheritmobsbiomename) for that.
+
+**Precedence:** a value set explicitly in this `.bc` file wins over the inherited one. OTG's own built-in defaults are only used for attributes the vanilla biome does not set. For `AmbientSound`, `MoodSound`, `AdditionsSound` and `Music`, an empty value inherits the vanilla biome's value and `none` disables it (see [Sounds & Music](#sounds-music)).
+
+**Dimension check:** the vanilla biome must belong to the dimension the preset generates (judged by the `#minecraft:is_overworld`, `#minecraft:is_nether` and `#minecraft:is_end` tags; for `DimensionType: OTG` by the preset's position in `DefaultDimensions`). A biome from another dimension — for example `minecraft:crimson_forest` in an overworld preset — is rejected with a warning in the log, and the biome then inherits nothing: no tags, no attributes, no climate. The same applies to an id that is not a valid biome id or does not exist in the biome registry. Biomes that are in none of the three dimension tags (some modded biomes) are accepted.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+```properties
+VanillaBiome: minecraft:forest
+```
+
 ---
 
 ## Biome Tags
@@ -644,11 +667,13 @@ Per-tick probability that a particle spawns.
 
 Controls precipitation type and snow placement. Values near `0.2` cause snow on mountain peaks above y≈90; values near `0.1` cover the whole biome in snow and ice.
 
+Negative values are colder than `0.0`, like vanilla's snowy biomes (frozen peaks `-0.7`, snowy taiga `-0.5`, snowy slopes `-0.3`, grove `-0.2`). Such a biome is permanently covered in snow and its water freezes.
+
 | Property | Value |
 |----------|-------|
 | Type | `float` |
 | Default | `0.5` |
-| Range | `0.0` – `2.0` |
+| Range | `-2.0` – `2.0` |
 
 ### BiomeWetness
 
@@ -837,6 +862,32 @@ Ambient water creatures (cod, salmon, pufferfish, tropical fish).
 |----------|-------|
 | Type | `mob list (JSON)` |
 | Default | *(empty list)* |
+
+### SpawnAxolotls
+
+Axolotls (in vanilla only lush caves spawn them). Uses the vanilla `axolotls` mob category, which has its own mob cap.
+
+| Property | Value |
+|----------|-------|
+| Type | `mob list (JSON)` |
+| Default | *(empty list)* |
+
+```properties
+SpawnAxolotls: [{"mob": "minecraft:axolotl", "weight": 10, "min": 4, "max": 6}]
+```
+
+### SpawnUndergroundWaterCreatures
+
+Underground water creatures (in vanilla only glow squids). Uses the vanilla `underground_water_creature` mob category, which has its own mob cap.
+
+| Property | Value |
+|----------|-------|
+| Type | `mob list (JSON)` |
+| Default | *(empty list)* |
+
+```properties
+SpawnUndergroundWaterCreatures: [{"mob": "minecraft:glow_squid", "weight": 10, "min": 4, "max": 6}]
+```
 
 ### SpawnMiscCreatures
 

@@ -226,8 +226,8 @@ public class BiomeConfigWriter {
         if (!isTemplateBiome) {
             writer.putSetting(BiomeVisualSettings.BIOME_TEMPERATURE, biomeConfig.getVisualSettings().getBiomeTemperature(),
                     "Biome temperature. Float value from -2.0 to 2.0.",
-                    "Negative values are colder than 0.0 (vanilla snowy biomes use -0.7 to -0.2);",
-                    "such a biome is covered in snow and its water freezes.",
+                    "Negative values are colder than 0.0, like vanilla's snowy biomes (frozen peaks -0.7, snowy taiga -0.5,",
+                    "snowy slopes -0.3, grove -0.2). Such a biome is permanently covered in snow and its water freezes.",
                     "When this value is around 0.2, snow will fall on mountain peaks above y=90.",
                     "When this value is around 0.1, the whole biome will be covered in snow and ice.");
 
@@ -285,8 +285,11 @@ public class BiomeConfigWriter {
                     "Biome particle probability, 0 by default.", "*TODO: Test different values and document usage.");
 
             writer.putSetting(BiomeVisualSettings.MUSIC, biomeConfig.getVisualSettings().getMusic(),
-                    "Music for the biome, takes a resource location. Leave empty to disable. Examples: ",
-                    "Music: minecraft:music_disc.cat", "Music: minecraft:music.nether.basalt_deltas");
+                    "Music for the biome, takes a resource location. Examples: ",
+                    "Music: minecraft:music_disc.cat", "Music: minecraft:music.nether.basalt_deltas",
+                    "When VanillaBiome is set, leave empty to inherit that biome's music (or the dimension's",
+                    "music if it has none), or use \"none\" to play no music in this biome.",
+                    "Without VanillaBiome, empty and \"none\" both play the dimension's music.");
 
             writer.putSetting(BiomeVisualSettings.MUSIC_MIN_DELAY, biomeConfig.getVisualSettings().getMusicMinDelay(),
                     "Minimum delay for music to start, in ticks");
@@ -298,12 +301,22 @@ public class BiomeConfigWriter {
                     "Whether music replaces the current playing music in the client or not");
 
             writer.putSetting(BiomeVisualSettings.AMBIENT_SOUND, biomeConfig.getVisualSettings().getAmbientSound(),
-                    "Ambient sound for the biome. Leave empty to disable. Example:",
-                    "AmbientSound: minecraft:ambient.cave");
+                    "Ambient sound for the biome. Example:",
+                    "AmbientSound: minecraft:ambient.cave",
+                    "When VanillaBiome is set, leave empty to inherit that biome's ambient sound, or use",
+                    "\"none\" to disable it. Without VanillaBiome, empty and \"none\" both disable it.",
+                    "If that biome has no ambient sounds of its own (overworld and end biomes), an empty value",
+                    "inherits nothing; and if AmbientSound, MoodSound and AdditionsSound are all empty, the",
+                    "biome sets no ambient sounds at all, so the dimension's apply (the overworld's cave mood",
+                    "sound, for example).");
 
             writer.putSetting(BiomeVisualSettings.MOOD_SOUND, biomeConfig.getVisualSettings().getMoodSound(),
-                    "Mood sound for the biome. Leave empty to disable. Example:",
-                    "MoodSound: minecraft:ambient.crimson_forest.mood");
+                    "Mood sound for the biome. Example:",
+                    "MoodSound: minecraft:ambient.crimson_forest.mood",
+                    "When VanillaBiome is set, leave empty to inherit that biome's mood sound (including its",
+                    "delay, search range and offset), or use \"none\" to disable it. Without VanillaBiome,",
+                    "empty and \"none\" both disable it. See AmbientSound for the case where all three",
+                    "sounds are empty.");
 
             writer.putSetting(BiomeVisualSettings.MOOD_SOUND_DELAY, biomeConfig.getVisualSettings().getMoodSoundDelay(),
                     "The delay in ticks between triggering mood sound");
@@ -315,8 +328,11 @@ public class BiomeConfigWriter {
                     "The offset of the sound event");
 
             writer.putSetting(BiomeVisualSettings.ADDITIONS_SOUND, biomeConfig.getVisualSettings().getAdditionsSound(),
-                    "Additions sound for the biome. Leave empty to disable. Example:",
-                    "AdditionsSound: minecraft:ambient.soul_sand_valley.additions");
+                    "Additions sound for the biome. Example:",
+                    "AdditionsSound: minecraft:ambient.soul_sand_valley.additions",
+                    "When VanillaBiome is set, leave empty to inherit that biome's additions sound (including",
+                    "its tick chance), or use \"none\" to disable it. Without VanillaBiome, empty and \"none\"",
+                    "both disable it. See AmbientSound for the case where all three sounds are empty.");
 
             writer.putSetting(BiomeVisualSettings.ADDITIONS_TICK_CHANCE, biomeConfig.getVisualSettings().getAdditionsTickChance(),
                     "The tick chance that the additions sound plays");

@@ -156,7 +156,10 @@ public class CarverSettings extends ConfigSection {
     public static final Setting<Boolean> RAVINES_ENABLED = Settings.booleanSetting(
             "RavinesEnabled", true,
             t -> ((CarverSettings) t).isRavinesEnabled(),
-            "Enables/disables OTG ravines. OTG should automatically disable ravines/carvers for biomes when modded carvers are detected."
+            "Enables/disables ravines. OTG should automatically disable ravines/carvers for biomes when modded carvers are detected.",
+            "With UseModernCaves: false this controls OTG's own ravines (the Ravine* settings below).",
+            "With UseModernCaves: true it controls the vanilla minecraft:canyon carver instead, which then runs",
+            "in every biome like in vanilla worlds; the Ravine* settings below are not used."
     );
     public static final Setting<Double> RAVINE_DEPTH = Settings.doubleSetting(
             "RavineDepth", 3, 0.1, 15,

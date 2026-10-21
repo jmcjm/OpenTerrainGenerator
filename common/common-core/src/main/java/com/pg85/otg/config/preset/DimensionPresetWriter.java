@@ -211,28 +211,36 @@ public class DimensionPresetWriter {
         );
 
         writer.putSetting(GenerationSettings.DEFAULT_DEEP_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepOceanBiome(),
-                "The deep ocean biome that is replaced by its temperature variant when it generates inside a Warm, Lukewarm, Cold or Frozen ocean.",
+                "The deep ocean biome that is replaced by its temperature variant when it generates",
+                "inside a Warm, Lukewarm, Cold or Frozen ocean (see the DefaultDeep*OceanBiome settings).",
                 "Leave empty to disable deep ocean temperature variants."
         );
 
         writer.putSetting(GenerationSettings.DEFAULT_DEEP_WARM_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepWarmOceanBiome(),
-                "Replaces DefaultDeepOceanBiome where the ocean temperature is warm. Leave empty to keep DefaultDeepOceanBiome."
+                "Replaces DefaultDeepOceanBiome where the ocean temperature is warm. Leave empty to keep DefaultDeepOceanBiome.",
+                "Only applies when DefaultWarmOceanBiome is a different biome than DefaultOceanBiome."
         );
 
         writer.putSetting(GenerationSettings.DEFAULT_DEEP_LUKEWARM_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepLukewarmOceanBiome(),
-                "Replaces DefaultDeepOceanBiome where the ocean temperature is lukewarm. Leave empty to keep DefaultDeepOceanBiome."
+                "Replaces DefaultDeepOceanBiome where the ocean temperature is lukewarm. Leave empty to keep DefaultDeepOceanBiome.",
+                "Only applies when DefaultLukewarmOceanBiome is a different biome than DefaultOceanBiome."
         );
 
         writer.putSetting(GenerationSettings.DEFAULT_DEEP_COLD_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepColdOceanBiome(),
-                "Replaces DefaultDeepOceanBiome where the ocean temperature is cold. Leave empty to keep DefaultDeepOceanBiome."
+                "Replaces DefaultDeepOceanBiome where the ocean temperature is cold. Leave empty to keep DefaultDeepOceanBiome.",
+                "Only applies when DefaultColdOceanBiome is a different biome than DefaultOceanBiome."
         );
 
         writer.putSetting(GenerationSettings.DEFAULT_DEEP_FROZEN_OCEAN_BIOME, presetConfig.getGenerationSettings().getDefaultDeepFrozenOceanBiome(),
-                "Replaces DefaultDeepOceanBiome where the ocean temperature is frozen. Leave empty to keep DefaultDeepOceanBiome."
+                "Replaces DefaultDeepOceanBiome where the ocean temperature is frozen. Leave empty to keep DefaultDeepOceanBiome.",
+                "Only applies when DefaultFrozenOceanBiome is a different biome than DefaultOceanBiome."
         );
 
         writer.putSetting(GenerationSettings.WARM_OCEAN_THRESHOLD, presetConfig.getGenerationSettings().getWarmOceanThreshold(),
-                "Ocean temperature noise (roughly -1 to 1) above which the ocean becomes DefaultWarmOceanBiome. Lower values make warm oceans more common."
+                "Ocean temperature noise (roughly -1 to 1) above which the ocean becomes DefaultWarmOceanBiome.",
+                "Lower values make warm oceans more common. The four thresholds must keep the order",
+                "WarmOceanThreshold >= LukewarmOceanThreshold >= ColdOceanThreshold >= FrozenOceanThreshold;",
+                "out of order, a band becomes unreachable and a warning is logged."
         );
 
         writer.putSetting(GenerationSettings.LUKEWARM_OCEAN_THRESHOLD, presetConfig.getGenerationSettings().getLukewarmOceanThreshold(),
@@ -248,7 +256,10 @@ public class DimensionPresetWriter {
         );
 
         writer.putSetting(GenerationSettings.OCEAN_TEMPERATURE_ON_UNGROUPED_LAND, presetConfig.getGenerationSettings().isOceanTemperatureOnUngroupedLand(),
-                "Land that receives no biome group generates as DefaultOceanBiome (small seas and lakes inside land). When true, these areas also take the warm, lukewarm, cold or frozen ocean biome of the local ocean temperature. When false, they always stay DefaultOceanBiome."
+                "Land that receives no biome group generates as DefaultOceanBiome (small seas and lakes inside land).",
+                "When true, these areas also take the warm, lukewarm, cold or frozen ocean biome of the local ocean temperature.",
+                "When false, they always stay DefaultOceanBiome.",
+                "A river crossing such an area takes the RiverBiome of the ocean biome it was given, not that of DefaultOceanBiome."
         );
 
         writer.header2("Ice Area Settings");
