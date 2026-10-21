@@ -24,7 +24,7 @@ VanillaBiome: minecraft:stony_peaks
 
 BiomeSize: 4
 
-BiomeRarity: 100
+BiomeRarity: 5
 
 BiomeColor: 0x7F7F7F
 
@@ -58,15 +58,15 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: 1.5
+BiomeHeight: 3.0
 
-BiomeVolatility: 0.5
+BiomeVolatility: 0.65
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 2.0
+PeakFactor: 1.0
 
 ValleyFactor: 1.0
 
@@ -77,6 +77,10 @@ Volatility2: 1.0
 VolatilityWeight1: 48.0
 
 VolatilityWeight2: 46.8
+
+BiomeFractureHorizontal: 0.3
+
+BiomeRoughnessMask: 0.0
 
 DisableBiomeHeight: false
 

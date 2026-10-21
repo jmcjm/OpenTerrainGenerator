@@ -60,7 +60,7 @@ BiomeSizeWhenBorder: 8
 
 BiomeHeight: 0.3
 
-BiomeVolatility: 0.4
+BiomeVolatility: 1.56
 
 SmoothRadius: 8
 
@@ -77,6 +77,12 @@ Volatility2: 1.0
 VolatilityWeight1: 48.0
 
 VolatilityWeight2: 46.8
+
+BiomeFractureHorizontal: 0.4
+
+Jaggedness: 2.5
+
+JaggednessScale: 0.5
 
 DisableBiomeHeight: false
 

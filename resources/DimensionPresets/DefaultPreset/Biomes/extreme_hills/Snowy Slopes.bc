@@ -24,7 +24,7 @@ VanillaBiome: minecraft:snowy_slopes
 
 BiomeSize: 4
 
-BiomeRarity: 100
+BiomeRarity: 30
 
 BiomeColor: 0xA0A0A0
 
@@ -58,9 +58,9 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: 1.3
+BiomeHeight: 1.6
 
-BiomeVolatility: 0.4
+BiomeVolatility: 0.52
 
 SmoothRadius: 8
 
@@ -77,6 +77,10 @@ Volatility2: 1.0
 VolatilityWeight1: 48.0
 
 VolatilityWeight2: 46.8
+
+BiomeFractureHorizontal: 0.4
+
+BiomeRoughnessMask: 0.0
 
 DisableBiomeHeight: false
 
