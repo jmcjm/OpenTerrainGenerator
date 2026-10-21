@@ -72,9 +72,14 @@ tasks {
             include(project(":common:common-customobject"))
             include(project(":common:common-generator"))
             include(project(":common:common-core"))
-            include(project(":platforms:shared"))
+            // shared excluded from dep filter — included via Fabric-transformed jar below
             include(dependency("com.github.ben-manes.caffeine:caffeine"))
         }
+        // The Architectury production transform writes shared classes byte-identical to the
+        // NeoForge-transformed copy, so the Forgix merge deduplicates them instead of
+        // duplicating every shared class (and the shared mixin config) per loader.
+        dependsOn(":platforms:shared:transformProductionFabric")
+        from(zipTree(project(":platforms:shared").tasks.named("transformProductionFabric").map { it.outputs.files.singleFile }))
         // Relocate Caffeine to avoid conflicts with other mods
         relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
         exclude("architectury.common.json")
