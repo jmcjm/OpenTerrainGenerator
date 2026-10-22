@@ -861,6 +861,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         double breakthroughChance = caveCfg.getSurfaceBreakthroughChance();
         double breakthroughScale = caveCfg.getSurfaceBreakthroughScale();
         double breakthroughThreshold = 1.0 - 2.0 * breakthroughChance;
+        // Vanilla lets only its entrance tunnels and noodle caves through near the surface. 0 keeps them suppressed.
+        double entranceGradient = caveCfg.getSurfaceEntranceGradient();
+        boolean surfaceEntrances = entranceGradient > 0.0;
 
         // Cave density is evaluated on a 4x8x4 cell-corner lattice and trilinearly
         // interpolated per block — same strategy vanilla NoiseChunk uses. Evaluating the
@@ -879,11 +882,17 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         float[] cornersSpaghetti = null;
         float[] cornersCheese = null;
         float[] cornersNoodle = null;
+        float[] cornersEntrances = null;
+        float[] cornersSurfaceNoodle = null;
         boolean debugComponents = debugCaveTypes && components != null;
         DensityBufferPool bufferPool = caveRandomState.acquireDensityBufferPool();
         try {
             SamplerContext samplerContext = SamplerContext.builder().useBufferArena(bufferPool).enableCaches().build();
             corners = sampleCaveCorners(caveRandomState, components.combined(), samplerContext, cornerVolume);
+            if (surfaceEntrances) {
+                cornersEntrances = sampleCaveCorners(caveRandomState, components.entrances(), samplerContext, cornerVolume);
+                cornersSurfaceNoodle = sampleCaveCorners(caveRandomState, components.noodle(), samplerContext, cornerVolume);
+            }
             if (debugComponents) {
                 cornersSpaghetti = sampleCaveCorners(caveRandomState, components.spaghetti(), samplerContext, cornerVolume);
                 cornersCheese = sampleCaveCorners(caveRandomState, components.cheese(), samplerContext, cornerVolume);
@@ -914,6 +923,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     isBreakthroughColumn = bNoise >= breakthroughThreshold;
                 }
 
+                // Noise caves write plain air without an aquifer pass, so an entrance under an ocean,
+                // river or lake would leave unsupported water over a dry hole; open them on dry land only.
+                boolean entrancesInColumn = false;
+                if (surfaceEntrances && surfaceY > 0) {
+                    blockPos.set(worldX, surfaceY, worldZ);
+                    entrancesInColumn = !targetChunk.getBlockState(blockPos).liquid();
+                }
+
                 for (int worldY = minY; worldY < maxY; worldY++) {
                     blockPos.set(worldX, worldY, worldZ);
                     BlockState existing = targetChunk.getBlockState(blockPos);
@@ -927,6 +944,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                             double t = 1.0 - (double) distFromSurface / suppressionRange;
                             double suppressionFactor = 0.5 * t * t;
                             density += suppressionFactor;
+                            if (entrancesInColumn) {
+                                density = Math.min(density, surfaceEntranceDensity(cornersEntrances, cornerVolume,
+                                        x, worldY - minY, z, cellXZ, cellY, minY, surfaceY, entranceGradient));
+                                density = Math.min(density, trilerp(cornersSurfaceNoodle, cornerVolume, x, worldY - minY, z, cellXZ, cellY));
+                            }
                         }
                     }
 
@@ -1004,6 +1026,34 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 corners[cornerVolume.indexUnchecked(cx, cy + 1, cz)],     corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz)],
                 corners[cornerVolume.indexUnchecked(cx, cy, cz + 1)],     corners[cornerVolume.indexUnchecked(cx + 1, cy, cz + 1)],
                 corners[cornerVolume.indexUnchecked(cx, cy + 1, cz + 1)], corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz + 1)]);
+    }
+
+    /**
+     * Near-surface entrance density blended the way vanilla's final density does it: every cell corner
+     * holds min(gradient * depth below the column surface, 5 * entrance density), so corners above the
+     * surface count as air and a tunnel that comes within a cell of the surface breaks through. Where no
+     * tunnel is near, the depth term is linear in Y and interpolates back to the surface exactly.
+     */
+    private static double surfaceEntranceDensity(float[] corners, DensityVolume cornerVolume, int lx, int ly, int lz,
+                                                 int cellXZ, int cellY, int minY, int surfaceY, double gradient) {
+        int cx = lx / cellXZ;
+        int cy = ly / cellY;
+        int cz = lz / cellXZ;
+        double tx = (lx - cx * cellXZ) / (double) cellXZ;
+        double ty = (ly - cy * cellY) / (double) cellY;
+        double tz = (lz - cz * cellXZ) / (double) cellXZ;
+        // The terrain density crosses zero between the top solid block and the air above it.
+        double lower = gradient * (surfaceY + 0.5 - (minY + cy * cellY));
+        double upper = lower - gradient * cellY;
+        return Mth.lerp3(tx, ty, tz,
+                Math.min(lower, 5.0 * corners[cornerVolume.indexUnchecked(cx, cy, cz)]),
+                Math.min(lower, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy, cz)]),
+                Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx, cy + 1, cz)]),
+                Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz)]),
+                Math.min(lower, 5.0 * corners[cornerVolume.indexUnchecked(cx, cy, cz + 1)]),
+                Math.min(lower, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy, cz + 1)]),
+                Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx, cy + 1, cz + 1)]),
+                Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz + 1)]));
     }
 
     // --- Utility ---

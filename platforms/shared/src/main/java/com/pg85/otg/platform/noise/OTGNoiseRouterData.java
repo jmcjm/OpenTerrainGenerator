@@ -36,6 +36,7 @@ public class OTGNoiseRouterData {
             DensityFunction spaghetti,
             DensityFunction cheese,
             DensityFunction noodle,
+            DensityFunction entrances,
             DensityFunction combined
     ) {}
 
@@ -373,7 +374,7 @@ public class OTGNoiseRouterData {
     ) {
         DensityFunction one = DensityFunctions.constant(1.0F);
         if (!settings.isCavesEnabled()) {
-            return new CaveDensityComponents(one, one, one, one);
+            return new CaveDensityComponents(one, one, one, one, one);
         }
 
         DensityFunction y = DensityFunctions.yClampedGradient(minY, maxY, (float) minY, (float) maxY);
@@ -422,9 +423,10 @@ public class OTGNoiseRouterData {
         DensityFunction spaghettiScaled = applyScaling(DensityFunctions.add(spaghettiCaves, bedrockProtection), scale, offset);
         DensityFunction cheeseScaled = applyScaling(DensityFunctions.add(cheeseCaves, bedrockProtection), scale, offset);
         DensityFunction noodleScaled = applyScaling(DensityFunctions.add(noodleFunc, bedrockProtection), scale, offset);
+        DensityFunction entrancesScaled = applyScaling(DensityFunctions.add(entranceFunc, bedrockProtection), scale, offset);
         DensityFunction combinedScaled = applyScaling(DensityFunctions.add(allCaves, bedrockProtection), scale, offset);
 
-        return new CaveDensityComponents(spaghettiScaled, cheeseScaled, noodleScaled, combinedScaled);
+        return new CaveDensityComponents(spaghettiScaled, cheeseScaled, noodleScaled, entrancesScaled, combinedScaled);
     }
 
     private static DensityFunction applyScaling(DensityFunction df, double scale, double offset) {

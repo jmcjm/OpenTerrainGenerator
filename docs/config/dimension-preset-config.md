@@ -1095,6 +1095,16 @@ Noise scale for breakthrough regions. Larger = bigger entrance areas.
 | Default | `128.0` |
 | Range | `16.0` – `512.0` |
 
+### NoiseCaveSurfaceEntranceGradient
+
+Vanilla-style cave entrances. `0.0` turns them off: the surface suppression applies to every cave type. Above `0.0`, entrance tunnels (the vanilla `entrances` noise) and noodle caves ignore the suppression within `NoiseCaveSurfaceSuppressionRange` and open onto the surface the way vanilla blends them with its terrain density. The value is that terrain density's increase per block of depth (vanilla is roughly 0.1 – 0.2); higher values give more and rougher openings. Cheese and 2D spaghetti caves stay suppressed. Entrances open only in dry-land columns, so the floors of oceans, rivers and lakes are not holed under the water. The entrance noise goes through the same `NoiseCaveFinalDensityScale`/`Offset` as the other cave noise, so changing those also changes how easily entrances open. Only used with `UseModernCaves`.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.0` |
+| Range | `0.0` – `1.0` |
+
 ### NoiseCaveDebugCaveTypes
 
 Color cave air by type: yellow = cheese, red = spaghetti, blue = noodle.
