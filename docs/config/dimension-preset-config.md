@@ -591,6 +591,52 @@ Global multiplier for the terrain noise contribution — scales the effect of ev
 | Default | `1.0` |
 | Range | `0.0` – `1000.0` |
 
+### RoughnessMaskFloor
+
+Turns on the roughness mask and sets how rough its smooth zones are. Without the mask, terrain roughness is the same everywhere; vanilla instead has large, mostly smooth areas with rough zones in between (its `erosion` noise). Below `1.0`, a low-frequency 2D noise splits the world into smooth zones — gentle, rolling ground — and rough zones with the full hills, bumps and crests of each biome, with a soft fade between them.
+
+The value is the roughness multiplier in the smooth zones; rough zones always use `1.0`. `0.5` = smooth zones have half the height variation, `0` = nearly flat apart from biome height and continental shape. It scales only amplitudes: the 3D terrain noise (`Volatility1`/`Volatility2`, i.e. how far the noise moves the surface from the biome's height centre, the same effect as a lower `BiomeVolatility`) and the biome `Jaggedness` term. It never changes noise frequency (`FractureHorizontal`/`FractureVertical`) or `BiomeHeight`, and the per-biome `BiomeRoughnessMask` can exempt a biome.
+
+Smooth zones also end up somewhat lower on average: the terrain noise pushes the surface up further than it pulls it down (the density gradient is four times steeper below the height centre), and `Jaggedness` only ever lifts terrain (about `0.5 × Jaggedness × 8` blocks on average). Scaling both down therefore lowers the mean height of smooth zones a little and can add inland water. Nothing compensates for this automatically; adjust `BaseHeightFraction` or `BiomeHeight` if needed.
+
+`1.0` turns the mask off: it is not created or sampled and terrain is exactly as without it. The mask is one cheap 2D noise sample per noise column.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `1.0` (mask off) |
+| Range | `0.0` – `1.0` |
+
+### RoughnessMaskScale
+
+Typical width, in blocks, of the smooth and rough zones (the base period of the mask noise, which has three octaves). `1024` gives zones roughly a kilometre across; vanilla's rough and smooth areas are roughly 1-3 km across. Does nothing while `RoughnessMaskFloor` is `1.0`.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `1024.0` |
+| Range | `64.0` – `16384.0` |
+
+### RoughnessMaskCoverage
+
+Roughly the share of the world that is rough: `0.35` = about a third of the land keeps its full roughness and the rest is smooth. The value is a share of the map, not a raw noise threshold: the generator samples the mask noise on a fixed grid when the world loads and picks the threshold that gives this share. Does nothing while `RoughnessMaskFloor` is `1.0`.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.35` |
+| Range | `0.0` – `1.0` |
+
+### RoughnessMaskTransition
+
+Share of the world taken by the soft border between smooth and rough zones, where the multiplier fades from `RoughnessMaskFloor` to `1.0` along a smoothstep curve. The border is centred on the coverage threshold: with coverage `0.35` and transition `0.3`, about 50 % of the map is fully smooth, 30 % is in between and 20 % is fully rough. Small values give sharp borders between flat and rugged land, large values a slow fade. If the border would reach past either end of the map share (for example coverage `0.05` with transition `0.5`), it is cut off there, so the actual rough share differs from `RoughnessMaskCoverage`. Does nothing while `RoughnessMaskFloor` is `1.0`.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.3` |
+| Range | `0.01` – `1.0` |
+
 ### BetterSnowFall
 
 When `false`, places a single snow layer on the highest block. When `true`, places 1–8 snow layers based on biome temperature, and snow falls through leaves.

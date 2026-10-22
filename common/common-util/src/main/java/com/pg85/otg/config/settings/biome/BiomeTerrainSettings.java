@@ -28,6 +28,7 @@ public class BiomeTerrainSettings extends ConfigSection {
     private final double biomeFractureVertical;
     private final double jaggedness;
     private final double jaggednessScale;
+    private final double biomeRoughnessMask;
     private final boolean disableBiomeHeight;
     private final double[] customHeightControl;
     @Override
@@ -100,6 +101,14 @@ public class BiomeTerrainSettings extends ConfigSection {
             "0.5 = twice as wide. Limited to 1.5: above that the finest ridge octave is shorter than two",
             "4-block noise cells and aliases into noise. Does nothing when Jaggedness is 0."
     );
+    public static final Setting<Double> BIOME_ROUGHNESS_MASK = Settings.doubleSetting(
+            "BiomeRoughnessMask", 1.0, 0.0, 1.0,
+            t -> ((BiomeTerrainSettings) t).getBiomeRoughnessMask(),
+            "How strongly the preset's roughness mask (RoughnessMaskFloor below 1.0) applies to this biome.",
+            "1.0 = fully: the biome is smooth in the mask's smooth zones and rough in its rough zones.",
+            "0.0 = ignored: the biome keeps its full roughness everywhere, e.g. for mountains and peaks.",
+            "Blended across SmoothRadius. Does nothing while the preset's roughness mask is off."
+    );
     public static final Setting<Double> PEAK_FACTOR = Settings.doubleSetting(
             "PeakFactor", 1.0, -1000, 1000,
             t -> ((BiomeTerrainSettings) t).getPeakFactor(),
@@ -163,6 +172,7 @@ public class BiomeTerrainSettings extends ConfigSection {
         builder.biomeFractureVertical(reader.getSetting(BIOME_FRACTURE_VERTICAL));
         builder.jaggedness(reader.getSetting(JAGGEDNESS));
         builder.jaggednessScale(reader.getSetting(JAGGEDNESS_SCALE));
+        builder.biomeRoughnessMask(reader.getSetting(BIOME_ROUGHNESS_MASK));
         int configVersion = reader.getVersion();
         if (configVersion < 2) {
             // In older configs, the values were stored as negative values and then converted.

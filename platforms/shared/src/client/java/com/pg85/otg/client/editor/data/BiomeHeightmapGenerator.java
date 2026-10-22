@@ -8,6 +8,7 @@ import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.exceptions.InvalidConfigException;
 import com.pg85.otg.gen.noise.BlendedBiomeParams;
 import com.pg85.otg.gen.noise.JaggednessNoise;
+import com.pg85.otg.gen.noise.RoughnessMask;
 import com.pg85.otg.gen.noise.TerrainNoisePipeline;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -40,7 +41,8 @@ public class BiomeHeightmapGenerator {
 
     public record GenerationResult(Vector3f center, float radius, int[] heightmap, int size) {}
 
-    private record PreviewSetup(TerrainNoisePipeline pipeline, BlendedBiomeParams params, int waterLevel) {}
+    private record PreviewSetup(TerrainNoisePipeline pipeline, BlendedBiomeParams params, int waterLevel,
+                                RoughnessMask roughnessMask, double roughnessMaskStrength) {}
 
     /**
      * Generates heightmap and places blocks into world.
@@ -141,7 +143,13 @@ public class BiomeHeightmapGenerator {
             valleyFactor, peakFactor,
             null, jaggednessSamples
         );
-        return new PreviewSetup(pipeline, params, waterLevel);
+        RoughnessMask roughnessMask = RoughnessMask.createIfEnabled(seed,
+            getSetting(presetProperties, TerrainSettings.ROUGHNESS_MASK_SCALE),
+            getSetting(presetProperties, TerrainSettings.ROUGHNESS_MASK_FLOOR),
+            getSetting(presetProperties, TerrainSettings.ROUGHNESS_MASK_COVERAGE),
+            getSetting(presetProperties, TerrainSettings.ROUGHNESS_MASK_TRANSITION));
+        double roughnessMaskStrength = getSetting(biomeProperties, BiomeTerrainSettings.BIOME_ROUGHNESS_MASK);
+        return new PreviewSetup(pipeline, params, waterLevel, roughnessMask, roughnessMaskStrength);
     }
 
     private static double[][] computeNoiseColumns(int size, PreviewSetup setup) {
@@ -153,7 +161,11 @@ public class BiomeHeightmapGenerator {
         for (int nx = 0; nx < noiseCountX; nx++) {
             for (int nz = 0; nz < noiseCountZ; nz++) {
                 double[] column = new double[NOISE_SIZE_Y + 1];
-                setup.pipeline().generateColumn(column, nx, nz, setup.params(), zeroChc, false);
+                BlendedBiomeParams params = setup.params();
+                if (setup.roughnessMask() != null && setup.roughnessMaskStrength() > 0) {
+                    params = params.withRoughness(setup.roughnessMask().multiplier(nx, nz, setup.roughnessMaskStrength()));
+                }
+                setup.pipeline().generateColumn(column, nx, nz, params, zeroChc, false);
                 noiseColumns[nx * noiseCountZ + nz] = column;
             }
         }

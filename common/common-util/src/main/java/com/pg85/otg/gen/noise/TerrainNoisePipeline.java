@@ -199,8 +199,11 @@ public record TerrainNoisePipeline(
         float biomeVolatility = params.biomeVolatility() * 0.9f + 0.1f;
         double centerHeight = computeColumnHeight(params.height(), extraHeight);
         if (params.jaggednessSamples() != null && this.jaggednessNoise != null) {
-            centerHeight += computeJaggedness(noiseX, noiseZ, params.jaggednessSamples());
+            centerHeight += params.roughness() * computeJaggedness(noiseX, noiseZ, params.jaggednessSamples());
         }
+        // RoughnessMask: scales how far the 3D noise moves the surface from the height centre.
+        // Exactly 1.0 when the mask is off.
+        double roughness = params.roughness();
 
         double horizontalScale = WORLD_GEN_CONSTANT * params.horizontalFracture();
         double verticalScale = WORLD_GEN_CONSTANT * params.verticalFracture();
@@ -217,6 +220,9 @@ public record TerrainNoisePipeline(
                     noise += sample.weight() * sampleTerrainNoise(noiseX, y, noiseZ,
                             WORLD_GEN_CONSTANT * sample.horizontal(), WORLD_GEN_CONSTANT * sample.vertical(), params);
                 }
+            }
+            if (roughness != 1.0D) {
+                noise *= roughness;
             }
 
             if (!disableBiomeHeight) {

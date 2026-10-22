@@ -360,6 +360,10 @@ public class DimensionPresetWriter {
         writer.putSetting(TerrainSettings.CONTINENTAL_HEIGHT_WEIGHT, presetConfig.getTerrainSettings());
         writer.putSetting(TerrainSettings.FALLOFF_STEEPNESS, presetConfig.getTerrainSettings());
         writer.putSetting(TerrainSettings.NOISE_AMPLITUDE, presetConfig.getTerrainSettings());
+        writer.putSetting(TerrainSettings.ROUGHNESS_MASK_FLOOR, presetConfig.getTerrainSettings());
+        writer.putSetting(TerrainSettings.ROUGHNESS_MASK_SCALE, presetConfig.getTerrainSettings());
+        writer.putSetting(TerrainSettings.ROUGHNESS_MASK_COVERAGE, presetConfig.getTerrainSettings());
+        writer.putSetting(TerrainSettings.ROUGHNESS_MASK_TRANSITION, presetConfig.getTerrainSettings());
 
         writer.header1("Blocks");
 

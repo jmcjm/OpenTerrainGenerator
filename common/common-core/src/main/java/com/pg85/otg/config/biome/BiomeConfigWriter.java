@@ -155,6 +155,12 @@ public class BiomeConfigWriter {
                 "0.5 = twice as wide. Limited to 1.5: above that the finest ridge octave is shorter than two",
                 "4-block noise cells and aliases into noise. Does nothing when Jaggedness is 0.");
 
+        writer.putSetting(BiomeTerrainSettings.BIOME_ROUGHNESS_MASK, biomeConfig.getTerrainSettings().getBiomeRoughnessMask(),
+                "How strongly the preset's roughness mask (RoughnessMaskFloor below 1.0) applies to this biome.",
+                "1.0 = fully: the biome is smooth in the mask's smooth zones and rough in its rough zones.",
+                "0.0 = ignored: the biome keeps its full roughness everywhere, e.g. for mountains and peaks.",
+                "Blended across SmoothRadius. Does nothing while the preset's roughness mask is off.");
+
         writer.putSetting(BiomeTerrainSettings.DISABLE_BIOME_HEIGHT, biomeConfig.getTerrainSettings().isDisableBiomeHeight(),
                 "Disable all noises except Volatility1 and Volatility2. Also disable default block chance from height.");
 

@@ -26,6 +26,10 @@ public class TerrainSettings extends ConfigSection {
     private final double continentalHeightWeight;
     private final double falloffSteepness;
     private final double noiseAmplitude;
+    private final double roughnessMaskScale;
+    private final double roughnessMaskFloor;
+    private final double roughnessMaskCoverage;
+    private final double roughnessMaskTransition;
 
     public static final Setting<Boolean> BETTER_SNOW_FALL = Settings.booleanSetting(
             "BetterSnowFall", false,
@@ -129,6 +133,37 @@ public class TerrainSettings extends ConfigSection {
             "Scales the effect of Volatility1/Volatility2 from all biomes uniformly.",
             "1.0 = noise at face value, higher = more chaotic terrain, 0 = falloff-only terrain."
     );
+    public static final Setting<Double> ROUGHNESS_MASK_SCALE = Settings.doubleSetting(
+            "RoughnessMaskScale", 1024.0, 64.0, 16384.0,
+            t -> ((TerrainSettings) t).getRoughnessMaskScale(),
+            "Typical width in blocks of the smooth and rough zones made by the roughness mask.",
+            "1024 = zones roughly 1 km across; vanilla's rough and smooth areas are about 1-3 km across.",
+            "Does nothing while RoughnessMaskFloor is 1.0."
+    );
+    public static final Setting<Double> ROUGHNESS_MASK_FLOOR = Settings.doubleSetting(
+            "RoughnessMaskFloor", 1.0, 0.0, 1.0,
+            t -> ((TerrainSettings) t).getRoughnessMaskFloor(),
+            "How rough the smooth zones of the roughness mask are, as a multiplier on terrain roughness.",
+            "Below 1.0, a large-scale mask splits the land into smooth zones (gentle, rolling ground) and rough",
+            "zones (full hills and crests): 0.5 = smooth zones have half the height variation, 0 = nearly flat.",
+            "Only the amplitude of the terrain noise and of biome Jaggedness is scaled, never its frequency or",
+            "BiomeHeight. Smooth zones also sit somewhat lower than before, because the noise and Jaggedness",
+            "lift land more than they lower it. 1.0 = mask off (default, no extra cost)."
+    );
+    public static final Setting<Double> ROUGHNESS_MASK_COVERAGE = Settings.doubleSetting(
+            "RoughnessMaskCoverage", 0.35, 0.0, 1.0,
+            t -> ((TerrainSettings) t).getRoughnessMaskCoverage(),
+            "Roughly the share of the world that is rough when the roughness mask is on.",
+            "0.35 = about a third of the land keeps full roughness, the rest is smooth.",
+            "Does nothing while RoughnessMaskFloor is 1.0."
+    );
+    public static final Setting<Double> ROUGHNESS_MASK_TRANSITION = Settings.doubleSetting(
+            "RoughnessMaskTransition", 0.3, 0.01, 1.0,
+            t -> ((TerrainSettings) t).getRoughnessMaskTransition(),
+            "Share of the world taken by the soft border between smooth and rough zones of the roughness mask.",
+            "Small values give sharp borders between flat and rugged land, large values a slow fade.",
+            "Does nothing while RoughnessMaskFloor is 1.0."
+    );
 
     /**
      * The fracture value the generator uses for a raw {@code FractureHorizontal}/{@code FractureVertical}
@@ -161,6 +196,10 @@ public class TerrainSettings extends ConfigSection {
         builder.continentalHeightWeight(reader.getSetting(CONTINENTAL_HEIGHT_WEIGHT));
         builder.falloffSteepness(reader.getSetting(FALLOFF_STEEPNESS));
         builder.noiseAmplitude(reader.getSetting(NOISE_AMPLITUDE));
+        builder.roughnessMaskScale(reader.getSetting(ROUGHNESS_MASK_SCALE));
+        builder.roughnessMaskFloor(reader.getSetting(ROUGHNESS_MASK_FLOOR));
+        builder.roughnessMaskCoverage(reader.getSetting(ROUGHNESS_MASK_COVERAGE));
+        builder.roughnessMaskTransition(reader.getSetting(ROUGHNESS_MASK_TRANSITION));
 
         return builder.fixSettings().build();
     }

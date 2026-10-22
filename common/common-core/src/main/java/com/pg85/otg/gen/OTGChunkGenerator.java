@@ -12,6 +12,7 @@ import com.pg85.otg.gen.carver.CaveCarver;
 import com.pg85.otg.gen.carver.RavineCarver;
 import com.pg85.otg.gen.noise.BlendedBiomeParams;
 import com.pg85.otg.gen.noise.JaggednessNoise;
+import com.pg85.otg.gen.noise.RoughnessMask;
 import com.pg85.otg.gen.noise.WeightedKeyBlend;
 import com.pg85.otg.gen.noise.PerlinNoiseSampler;
 import com.pg85.otg.gen.noise.TerrainNoisePipeline;
@@ -74,6 +75,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     // Thread-safety: happens-before established by worker thread creation in queueChunksForWorkerThreads().
     private TerrainNoisePipeline noisePipeline;
     private PerlinNoiseSampler deepslateNoise; // noisy stone->deepslate boundary around Y=0
+    private RoughnessMask roughnessMask; // null unless the preset enables RoughnessMask
 
     private final DimensionPreset preset;
     private final OTGWorldInfo otgWorldInfo;
@@ -188,6 +190,11 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         this.biomeBlocksNoiseGen = new NoiseGeneratorPerlinMesaBlocks(random, 4);
         // Separate seed so it doesn't perturb the terrain sampler sequence above.
         this.deepslateNoise = new PerlinNoiseSampler(new Random(seed ^ 0x6CB9D7E3A155EC53L));
+        this.roughnessMask = RoughnessMask.createIfEnabled(seed,
+                terrainSettings.getRoughnessMaskScale(),
+                terrainSettings.getRoughnessMaskFloor(),
+                terrainSettings.getRoughnessMaskCoverage(),
+                terrainSettings.getRoughnessMaskTransition());
     }
 
     private static final int DEEPSLATE_BAND = 8;
@@ -351,6 +358,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         WeightedKeyBlend fractureBlend = null;
         double jaggedness;
         WeightedKeyBlend jaggednessBlend = null;
+        double roughnessMaskStrength = 0;
         for (int x1 = -smoothRadius; x1 <= smoothRadius; ++x1) {
             cacheX = x1 + largestRadius;
             for (int z1 = -smoothRadius; z1 <= smoothRadius; ++z1) {
@@ -406,6 +414,9 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                         jaggednessBlend = new WeightedKeyBlend();
                     }
                     jaggednessBlend.add(biomeTerrainSettings.getJaggednessScale(), 0, jaggedness * weightAt);
+                }
+                if (this.roughnessMask != null) {
+                    roughnessMaskStrength += biomeTerrainSettings.getBiomeRoughnessMask() * weightAt;
                 }
                 volatilityWeight1 += biomeTerrainSettings.getVolatilityWeight1() * weightAt;
                 volatilityWeight2 += biomeTerrainSettings.getVolatilityWeight2() * weightAt;
@@ -486,12 +497,22 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 horizontalFracture, verticalFracture,
                 volatilityWeight1, volatilityWeight2,
                 valleyFactor, peakFactor,
-                fractureSamples, jaggednessSamples
+                fractureSamples, jaggednessSamples,
+                roughness(noiseX, noiseZ, roughnessMaskStrength / weight)
         );
         this.noisePipeline.generateColumn(
                 noiseColumn, noiseX, noiseZ, params, chc,
                 center.getTerrainSettings().isDisableBiomeHeight()
         );
+    }
+
+    // RoughnessMask multiplier for a column; 1.0 without sampling when the mask is off or every
+    // biome in the smoothing radius opts out (BiomeRoughnessMask 0).
+    private double roughness(int noiseX, int noiseZ, double strength) {
+        if (this.roughnessMask == null || strength <= 0) {
+            return 1.0D;
+        }
+        return this.roughnessMask.multiplier(noiseX, noiseZ, strength);
     }
 
     // Surface / ground / stone blocks / SAGC

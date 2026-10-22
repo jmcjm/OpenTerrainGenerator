@@ -373,6 +373,18 @@ Horizontal frequency multiplier of the `Jaggedness` ridges. `1.0` = ridges rough
 | Default | `1.0` |
 | Range | `0.01` – `1.5` |
 
+### BiomeRoughnessMask
+
+How strongly the DimensionPreset's roughness mask (`RoughnessMaskFloor` below `1.0`) applies to this biome. `1.0` = fully: the biome is smooth in the mask's smooth zones and keeps its full roughness only in the rough zones. `0.0` = ignored: the biome keeps its full roughness everywhere, which suits mountains and peaks that should always be rugged. Values in between give a partial effect.
+
+Blended across `SmoothRadius` like the other biome terrain settings, so the effect fades at borders between biomes with different values. When every biome around a column has `0`, the mask is not sampled there. Does nothing while the preset's roughness mask is off.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `1.0` (fully subject to the mask) |
+| Range | `0.0` – `1.0` |
+
 ### DisableBiomeHeight
 
 When `true`, disables all noise except `Volatility1` and `Volatility2`, and removes the default block-chance-from-height calculation. Useful for flat or fully custom terrain shapes.
