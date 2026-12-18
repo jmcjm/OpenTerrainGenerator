@@ -190,7 +190,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /**
      * Sets the OTG seed once. The climate sampler for underground placement is built from the same seed
      * and handed to both underground resolvers (the biome source's and the generator's) before either
-     * is built with this seed, so they place the same biomes.
+     * is built with this seed, so they place the same biomes. The surface height estimators are installed
+     * here too, right after the seed: they need only the terrain noise, and vanilla asks for biomes
+     * (structure starts) before the level is handed to {@link #setServerLevel}.
      *
      * @param randomState the world's RandomState, for the noise registry and vertical anchors
      */
@@ -204,6 +206,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 internalGenerator.setClimateSampler(this.climateSampler);
                 otgBiomeProvider.setSeed(seed);
                 internalGenerator.setSeed(seed);
+                installSurfaceHeightEstimators();
             }
         }
     }
@@ -247,19 +250,23 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 if (this.biomeRegistry == null) {
                     this.biomeRegistry = serverLevel.registryAccess().lookupOrThrow(Registries.BIOME);
                 }
-                // Underground biome resolution only needs an approximate surface height for
-                // its 16-block depth fade. The shadow-chunk estimator generated a FULL chunk
-                // (plus ThreadSafeLRUCache lock contention) per uncached column — profiled at
-                // ~16 ms/chunk of pure lock-wait inside applyCarvers' carverBiome lookups and
-                // effectively double-generated every chunk. Pure noise-column math is lock-free
-                // and ~50x cheaper; shadow generation stays in use where exact block columns
-                // matter (BO4s, spawn logic, getHighestBlockYInUnloadedChunk callers).
-                otgBiomeProvider.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
-                this.internalGenerator.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
-                otgBiomeProvider.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached);
-                this.internalGenerator.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached);
             }
         }
+    }
+
+    /**
+     * Underground biome resolution needs the surface height (the depth fade) and the solid-surface height
+     * (depth gates). The shadow-chunk estimator generated a FULL chunk (plus ThreadSafeLRUCache lock
+     * contention) per uncached column — profiled at ~16 ms/chunk of pure lock-wait inside applyCarvers'
+     * carverBiome lookups and effectively double-generated every chunk. Pure noise-column math is
+     * lock-free and ~50x cheaper; shadow generation stays in use where exact block columns matter (BO4s,
+     * spawn logic, getHighestBlockYInUnloadedChunk callers).
+     */
+    private void installSurfaceHeightEstimators() {
+        otgBiomeProvider.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
+        this.internalGenerator.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
+        otgBiomeProvider.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached);
+        this.internalGenerator.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached);
     }
 
     // --- Biome decoration ---
