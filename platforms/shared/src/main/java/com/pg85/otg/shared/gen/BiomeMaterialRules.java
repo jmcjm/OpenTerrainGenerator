@@ -97,11 +97,14 @@ final class BiomeMaterialRules {
     /**
      * Applies the rules to the stone and deepslate of a chunk whose terrain is filled.
      *
-     * @param oreVeins the preset's ore veins when they are placed in this chunk later; vanilla's
-     *                 material rule tries the veins before the underground rule, so a block that a
-     *                 vein will take is left alone
+     * Vanilla's material rule tries the ore veins before the underground rule, so a block that a vein
+     * will take when the chunk is carved is left alone.
+     *
+     * @param oreVeins the preset's ore veins, or null when they are not placed
+     * @param veins    the veins sampled for this chunk (the same instance carving uses), or null when none
+     *                 reaches into it
      */
-    void apply(ChunkAccess chunk, RandomState randomState, @Nullable OreVeinPlacer oreVeins) {
+    void apply(ChunkAccess chunk, RandomState randomState, @Nullable OreVeinPlacer oreVeins, OreVeinPlacer.@Nullable Chunk veins) {
         if (this.rules.isEmpty()) return;
         Map<Holder<Biome>, MaterialRule> chunkRules = new IdentityHashMap<>();
         for (Holder<Biome> biome : chunk.collectBiomesInPalette(new HashSet<>())) {
@@ -124,8 +127,6 @@ final class BiomeMaterialRules {
             evaluators.put(entry.getKey(), entry.getValue().compile(context));
         }
 
-        OreVeinPlacer.Chunk veins = oreVeins == null || oreVeins.isEmpty() ? null
-                : oreVeins.forChunk(randomState, minX, minZ, minY, minY + height);
         int veinMinY = oreVeins == null ? 0 : oreVeins.minY();
         int veinMaxY = oreVeins == null ? -1 : oreVeins.maxY();
 

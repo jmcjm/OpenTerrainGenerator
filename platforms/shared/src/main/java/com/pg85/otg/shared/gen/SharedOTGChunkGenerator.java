@@ -877,11 +877,22 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             long noiseElapsed = System.nanoTime() - tNoise;
             populateNoiseTotalNs.addAndGet(noiseElapsed);
 
-            applyBiomeMaterialRules(chunkAccess, randomState, carverBiomeRegion);
+            // Large ore veins are placed only with modern caves. Their densities are sampled once per
+            // chunk, here, for both the material pass (veins win over the rules) and carving (veins
+            // go into the blocks it keeps solid). A null placer means veins are not placed at all; a
+            // null chunk means none reaches into this chunk.
+            boolean modernCaves = this.preset.getConfig().getCarverSettings().isUseModernCaves();
+            OreVeinPlacer veinPlacer = modernCaves ? getOreVeinPlacer() : null;
+            NoiseSettings veinNoiseSettings = this.settings.value().noiseSettings();
+            OreVeinPlacer.Chunk oreVeins = veinPlacer == null ? null
+                    : veinPlacer.forChunk(randomState, chunkAccess.getPos().getMinBlockX(), chunkAccess.getPos().getMinBlockZ(),
+                            veinNoiseSettings.minY(), veinNoiseSettings.minY() + veinNoiseSettings.height());
 
-            if (this.preset.getConfig().getCarverSettings().isUseModernCaves()) {
+            applyBiomeMaterialRules(chunkAccess, randomState, carverBiomeRegion, veinPlacer, oreVeins);
+
+            if (modernCaves) {
                 long tCarve = System.nanoTime();
-                carveWithNoise(blender, randomState, structureManager, chunkAccess, buffer);
+                carveWithNoise(blender, randomState, structureManager, chunkAccess, buffer, veinPlacer, oreVeins);
                 long carveElapsed = System.nanoTime() - tCarve;
                 carveWithNoiseTotalNs.addAndGet(carveElapsed);
             }
@@ -907,8 +918,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /**
      * Runs the biomes' UndergroundMaterialRule over the filled terrain, before noise caves are
      * carved. Ore veins are only placed with modern caves, so only then do they take precedence.
+     *
+     * @param veinPlacer the preset's ore veins, or null when they are not placed (legacy caves)
+     * @param oreVeins   the veins sampled for this chunk, or null when none reaches into it
      */
-    private void applyBiomeMaterialRules(ChunkAccess chunkAccess, RandomState randomState, @Nullable WorldGenRegion carverBiomeRegion) {
+    private void applyBiomeMaterialRules(ChunkAccess chunkAccess, RandomState randomState, @Nullable WorldGenRegion carverBiomeRegion,
+                                         @Nullable OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
         BiomeMaterialRules rules = this.biomeMaterialRules;
         if (rules == null) {
             RegistryAccess registryAccess = carverBiomeRegion != null ? carverBiomeRegion.registryAccess()
@@ -923,13 +938,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         if (rules.isEmpty()) {
             return;
         }
-        boolean veins = this.preset.getConfig().getCarverSettings().isUseModernCaves();
-        rules.apply(chunkAccess, randomState, veins ? getOreVeinPlacer() : null);
+        rules.apply(chunkAccess, randomState, veinPlacer, oreVeins);
     }
 
     // --- Noise carving ---
 
-    private void carveWithNoise(Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess targetChunk, ChunkBuffer terrainBuffer) {
+    private void carveWithNoise(Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess targetChunk,
+                                ChunkBuffer terrainBuffer, OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
         initCaveComponents(randomState);
 
         NoiseSettings noiseSettings = this.settings.value().noiseSettings();
@@ -1002,8 +1017,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
         // Vanilla places its large ore veins in the material pass, on the stone left after noise
         // caves. OTG never runs that pass, so the veins go into the blocks this loop keeps solid.
-        OreVeinPlacer veinPlacer = getOreVeinPlacer();
-        OreVeinPlacer.Chunk oreVeins = veinPlacer.forChunk(randomState, minX, minZ, minY, maxY);
         int veinMinY = veinPlacer.minY();
         int veinMaxY = veinPlacer.maxY();
 
