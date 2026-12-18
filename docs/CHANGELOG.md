@@ -1,3 +1,16 @@
+## Minecraft 26.4 — Fabric + NeoForge
+
+**2026-12-18 — Ported to Minecraft 26.4.1**
+
+Targets Minecraft 26.4.1, Fabric API 0.170.0+26.4.1, NeoForge 26.4.1.3-beta and Cardinal Components API 8.2.0. Terrain generation is OTG code and unchanged. Verified so far: the build and a headless dev server on Fabric and NeoForge that creates an `otg:otg_default` world; not yet checked in game.
+
+- **Carvers on 26.4.** Vanilla now carves inside its own column fill, which OTG does not use, so OTG applies the carving mask to the finished chunk as before, with vanilla's new mask bounds. Dirt under carved-away grass still gets the material rule's top material.
+- **No default block in noise settings.** OTG's material rule ends with the preset's `DefaultStoneBlock`, as vanilla's overworld rule now ends with stone.
+- **Base column instead of base height.** Structure placement reads the surface from the generator's noise column (top block or top solid block), as vanilla 26.4 does.
+- **Commands use Minecraft's argument and suggestion wrappers.** Brigadier's plain types now make command registration throw, which stopped the server from starting.
+- **Editor 3D preview uses the 26.4 terrain renderer** (vertices in a texel buffer). Editor screens follow the new GUI render signature.
+- Vanilla 26.4 adds the Ice Caves underground biome; DefaultPreset has no counterpart for it yet.
+
 ## Minecraft 26.3 — Fabric + NeoForge
 
 **2026-10-22 — Vanilla-style surface cave entrances**

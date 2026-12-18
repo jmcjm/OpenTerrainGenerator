@@ -28,9 +28,9 @@ No unit tests exist - gameplay testing is done manually in-game. `common/common-
 terrain snapshot CLI (`./gradlew :common:common-test:run --args="verify --seed <seed> --baseline <file.json> --preset DefaultPreset"`)
 that compares generated terrain against a recorded baseline without starting Minecraft.
 
-### Toolchain (MC 26.3)
+### Toolchain (MC 26.4)
 
-- Minecraft 26.3 ships unobfuscated, so the platform modules use Architectury Loom in **no-remap** mode
+- Minecraft 26.x ships unobfuscated, so the platform modules use Architectury Loom in **no-remap** mode
   (`dev.architectury.loom-no-remap`). There is no intermediary/Yarn/MojMap remapping step.
 - The production JAR for each platform is its **shadowJar**; the plain `jar` output is not a usable mod.
   Forgix (`mergeJars`) merges both shadowJars into `build/distributions/otg-<version>.jar`, and
@@ -87,7 +87,7 @@ Most runtime logic lives in `platforms/shared/` (~22k LOC of Java). Fabric (~790
 | `platform.noise` | `OTGNoiseRouterData` — custom noise router with tunable cave scales |
 
 #### Access wideners
-All access wideners use the `official` namespace (MC 26.3 is unobfuscated).
+All access wideners use the `official` namespace (MC 26.x is unobfuscated).
 - `otg-shared.accesswidener` — shared module
 - `otg.accesswidener` — Fabric
 - NeoForge uses `META-INF/accesstransformer.cfg` at runtime; keep it in sync with the access wideners
