@@ -1245,7 +1245,7 @@ The runtime-authoritative way to enable vanilla structures. Each flag adds this 
 
 Underground biomes are a 3D-noise overlay on the normal 2D surface biome map. Rather than replacing the surface biome, each underground biome carves out organic, blob-shaped 3D regions beneath the terrain surface, driven by a continuous 3D noise field. `UndergroundRegionSize` controls the horizontal blob scale and `UndergroundVerticalScale` the aspect ratio. `UndergroundBiomeRarity` is a coverage percentage (0–100) — how much of the qualifying underground volume the biome fills, not a per-block random roll (100 fills every eligible block; 50 produces roughly half-filled blobs with normal stone between them).
 
-By default underground biomes are fully decoupled from the surface: the temperature/wetness filters default to the full valid range, so any surface biome qualifies. Narrow `MinSurfaceTemperature`/`MaxSurfaceTemperature` or `MinSurfaceWetness`/`MaxSurfaceWetness` to pin a biome under specific surface biomes, or set `RequireColdSurface` for cold ones. The `*Climate*` limits gate a biome on vanilla's temperature and humidity climate noise instead, and `MinSurfaceDepth`/`MaxSurfaceDepth` on the depth below the solid surface; both only lower a biome's coverage where they do not hold.
+Underground biomes are nearly decoupled from the surface by default: the wetness filter defaults to its full range, but `MinSurfaceTemperature` defaults to `0.0`, so surface biomes with a negative `BiomeTemperature` (snowy taiga, grove, the peaks…) are excluded unless the biome sets `MinSurfaceTemperature: -2.0`. Narrow `MinSurfaceTemperature`/`MaxSurfaceTemperature` or `MinSurfaceWetness`/`MaxSurfaceWetness` to pin a biome under specific surface biomes, or set `RequireColdSurface` for cold ones. The `*Climate*` limits gate a biome on vanilla's temperature and humidity climate noise instead, and `MinSurfaceDepth`/`MaxSurfaceDepth` on the depth below the solid surface; both only lower a biome's coverage where they do not hold.
 
 The five `Cave*Scale` multipliers (all default `1.0`) let each underground biome independently amplify or suppress each vanilla cave type inside its region — cheese caverns, 3D spaghetti tunnels, 2D spaghetti tunnels, noodle caves, and pillars — cross-fading smoothly into surrounding normal stone. `1.0` everywhere produces identical caves to the default world.
 
@@ -1422,7 +1422,7 @@ Maximum `BiomeWetness` of the surface biome above. Default `1.0` means no upper 
 
 ### RequireColdSurface
 
-When `true`, the underground biome is eligible only below cold surface biomes: those with a `BiomeTemperature` below `0.15` (where snow falls) or with `UseFrozenOceanTemperature: true`. The second part lets frozen oceans count as cold even when their `BiomeTemperature` is not (Deep Frozen Ocean uses `0.5`, like vanilla). It applies on top of `MinSurfaceTemperature`/`MaxSurfaceTemperature`.
+When `true`, the underground biome is eligible only below cold surface biomes: those with a `BiomeTemperature` below `0.15` (where snow falls) or with `UseFrozenOceanTemperature: true`. The second part lets frozen oceans count as cold even when their `BiomeTemperature` is not (Deep Frozen Ocean uses `0.5`, like vanilla). It applies on top of `MinSurfaceTemperature`/`MaxSurfaceTemperature`, whose default minimum `0.0` still excludes the snowy surface biomes with a negative `BiomeTemperature`: set `MinSurfaceTemperature: -2.0` together with `RequireColdSurface: true` to admit every cold surface.
 
 | Property | Value |
 |----------|-------|
