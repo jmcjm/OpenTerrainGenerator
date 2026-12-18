@@ -12,25 +12,13 @@ VanillaBiome: minecraft:ice_caves
 # Ice Caves (Minecraft 26.4) appear well below the coldest surface biomes.
 # Packed ice rock with calcite bands (vanilla's band rule), icicles, ice crystals, snow layers and ice crevasses.
 #
-# Vanilla placement (OverworldBiomeBuilder.addUndergroundBiomes): temperature -1.0..-0.8,
-# humidity -1.0..0.7, continentalness -1.05..-0.19 (deep ocean and ocean), erosion any,
-# weirdness 0.5..1.1, depth 0.2..0.9. Multi-noise picks the nearest entry, so the biome spreads
-# beyond that box: measured with vanilla's own parameter list, it takes about 15% of the volume
-# at depth 0.3..0.7 below frozen-band columns (more below frozen oceans, less below land).
-#
-# How this config maps it:
-# - temperature: the surface above must be cold (RequireColdSurface): BiomeTemperature below 0.15
-#   or a frozen ocean. That admits the frozen-band surface biomes of this preset (Snowy Tundra, Ice
-#   Spikes, Snowy Taiga, Grove, Snowy Slopes, the peaks, Snowy Beach, Frozen River) and both frozen
-#   oceans, Deep Frozen Ocean included (its BiomeTemperature is 0.5, as in vanilla, but it uses the
-#   frozen ocean temperature).
-# - humidity <= 0.7: in vanilla this only hands the humidity 0.7..1.0 overlap to Lush Caves.
-#   Here UndergroundPriority does that: Lush Caves (10) wins over Ice Caves.
-# - continentalness (ocean only) and weirdness: OTG has no such climate parameters; the region
-#   is placed by its own 3D noise under every admitted surface, land included.
-# - depth 0.2..0.9: below an ocean floor at Y 35..48 that is about Y -64..20.
-# - UndergroundPriority 25 (after Deep Dark, Lush, Sulfur and Dripstone): Ice Caves only takes
-#   volume no other underground biome claims, so the existing underground biomes keep theirs.
+# Placement: vanilla's own box (OverworldBiomeBuilder.addUndergroundBiomes, see the underground
+# biome settings below), chosen by nearest distance like vanilla's multi-noise, on vanilla's climate
+# noises seeded from the world. On top of that the surface above must be cold (RequireColdSurface):
+# BiomeTemperature below 0.15 or a frozen ocean, which admits the frozen-band surface biomes of this
+# preset (Snowy Tundra, Ice Spikes, Snowy Taiga, Grove, Snowy Slopes, the peaks, Snowy Beach, Frozen
+# River) and both frozen oceans, Deep Frozen Ocean included. The climate noises do not follow OTG's
+# surface biomes, so both conditions together make Ice Caves rarer than in vanilla.
 
 #######################################################################
 # +-----------------------------------------------------------------+ #
@@ -40,7 +28,7 @@ VanillaBiome: minecraft:ice_caves
 
 IsUndergroundBiome: true
 UndergroundMinY: -64
-UndergroundMaxY: 20
+UndergroundMaxY: 320
 UndergroundPriority: 25
 UndergroundBiomeRarity: 15.0
 UndergroundRegionSize: 96
@@ -50,6 +38,24 @@ MinSurfaceTemperature: -2.0
 MaxSurfaceTemperature: 2.0
 MinSurfaceWetness: 0.0
 MaxSurfaceWetness: 1.0
+
+# Placement (UndergroundBiomePlacement: Climate in DimensionPresetConfig.ini): vanilla 26.4.1's box
+# for this biome, copied 1:1 from OverworldBiomeBuilder.addUndergroundBiomes. A parameter that vanilla
+# leaves at its full range (-1..1) is left open here. Depth is in blocks below the solid surface,
+# 128 blocks = vanilla depth 1. UndergroundBiomeRarity, UndergroundRegionSize and
+# UndergroundVerticalScale are not used in this placement.
+# Vanilla: temperature -1.0..-0.8, humidity -1.0..0.7, continentalness -1.05..-0.19 (deep ocean and
+# ocean), weirdness 0.5..1.1, depth 0.2..0.9. RequireColdSurface below keeps it under cold surfaces.
+MinClimateTemperature: -1.0
+MaxClimateTemperature: -0.8
+MinClimateHumidity: -1.0
+MaxClimateHumidity: 0.7
+MinClimateContinentalness: -1.05
+MaxClimateContinentalness: -0.19
+MinClimateWeirdness: 0.5
+MaxClimateWeirdness: 1.1
+MinSurfaceDepth: 26
+MaxSurfaceDepth: 115
 
 # Cold surface biomes only, frozen oceans included (see above).
 RequireColdSurface: true

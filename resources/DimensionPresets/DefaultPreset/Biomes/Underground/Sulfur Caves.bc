@@ -20,18 +20,36 @@ VanillaBiome: minecraft:sulfur_caves
 
 IsUndergroundBiome: true
 UndergroundMinY: -64
-UndergroundMaxY: 40
+UndergroundMaxY: 320
 UndergroundPriority: 15
 UndergroundBiomeRarity: 5.0
 UndergroundRegionSize: 80
 UndergroundVerticalScale: 0.8
 
-# Independent of surface biome (placed by its own 3D noise).
+# Surface conditions: none (any surface biome above).
 # To restrict to dry biomes, lower MaxSurfaceWetness (e.g. 0.4).
-MinSurfaceTemperature: 0.0
+MinSurfaceTemperature: -2.0
 MaxSurfaceTemperature: 2.0
 MinSurfaceWetness: 0.0
 MaxSurfaceWetness: 1.0
+
+# Placement (UndergroundBiomePlacement: Climate in DimensionPresetConfig.ini): vanilla 26.4.1's box
+# for this biome, copied 1:1 from OverworldBiomeBuilder.addUndergroundBiomes. A parameter that vanilla
+# leaves at its full range (-1..1) is left open here. Depth is in blocks below the solid surface,
+# 128 blocks = vanilla depth 1. UndergroundBiomeRarity, UndergroundRegionSize and
+# UndergroundVerticalScale are not used in this placement.
+# Vanilla: humidity -1.0..0.7, continentalness -0.19..0.55 (coast to inland), erosion 0.45..1.0,
+# weirdness -1.1..-0.85, depth 0.2..0.9.
+MinClimateHumidity: -1.0
+MaxClimateHumidity: 0.7
+MinClimateContinentalness: -0.19
+MaxClimateContinentalness: 0.55
+MinClimateErosion: 0.45
+MaxClimateErosion: 1.0
+MinClimateWeirdness: -1.1
+MaxClimateWeirdness: -0.85
+MinSurfaceDepth: 26
+MaxSurfaceDepth: 115
 
 # The rock: vanilla's own band rule on the 3D noise minecraft:sulfur_cave_gradient. Cinnabar for
 # -0.4..-0.1, sulfur for 0.0..0.4 and cinnabar above 0.4, stone/deepslate elsewhere.
