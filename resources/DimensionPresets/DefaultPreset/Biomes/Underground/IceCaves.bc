@@ -1,0 +1,192 @@
+ConfigVersion: 3
+
+# Vanilla biome this config is modelled on (documentation; this branch does not read it).
+VanillaBiome: minecraft:ice_caves
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                    Ice Caves Underground Biome                  | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+# Ice Caves (Minecraft 26.4) appear well below the coldest surface biomes.
+# Packed ice rock with calcite bands, icicles, ice crystals, snow layers and ice crevasses.
+#
+# Vanilla placement (OverworldBiomeBuilder.addUndergroundBiomes): temperature -1.0..-0.8,
+# humidity -1.0..0.7, continentalness -1.05..-0.19 (deep ocean and ocean), erosion any,
+# weirdness 0.5..1.1, depth 0.2..0.9. Multi-noise picks the nearest entry, so the biome spreads
+# beyond that box: measured with vanilla's own parameter list, it takes about 15% of the volume
+# at depth 0.3..0.7 below frozen-band columns (more below frozen oceans, less below land).
+#
+# How this config maps it:
+# - temperature: MaxSurfaceTemperature 0.0 admits the frozen-band surface biomes of this preset
+#   (Snowy Tundra, Ice Spikes, Snowy Taiga, Grove, Snowy Slopes, the peaks, Frozen Ocean,
+#   Frozen River). Deep Frozen Ocean (BiomeTemperature 0.5, as in vanilla) cannot be told apart
+#   from the other oceans by temperature and is not admitted.
+# - humidity <= 0.7: in vanilla this only hands the humidity 0.7..1.0 overlap to Lush Caves.
+#   Here UndergroundPriority does that: Lush Caves (10) wins over Ice Caves.
+# - continentalness (ocean only) and weirdness: OTG has no such climate parameters; the region
+#   is placed by its own 3D noise under every admitted surface, land included.
+# - depth 0.2..0.9: below an ocean floor at Y 35..48 that is about Y -64..20.
+# - UndergroundPriority 25 (after Deep Dark, Lush, Sulfur and Dripstone): Ice Caves only takes
+#   volume no other underground biome claims, so the existing underground biomes keep theirs.
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                   Underground Biome Settings                    | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+IsUndergroundBiome: true
+UndergroundMinY: -64
+UndergroundMaxY: 20
+UndergroundPriority: 25
+UndergroundBiomeRarity: 15.0
+UndergroundRegionSize: 96
+UndergroundVerticalScale: 0.8
+
+# Frozen-band surface biomes only (see above).
+MinSurfaceTemperature: -2.0
+MaxSurfaceTemperature: 0.0
+MinSurfaceWetness: 0.0
+MaxSurfaceWetness: 1.0
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                         Biome Blocks                            | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+# Vanilla paints the ice cave volume with bands of the 3D noise minecraft:ice_cave_gradient
+# (material rule overworld/ice_cave_bands): packed ice for -0.5..0.2 and 0.3..0.5, calcite for
+# -0.6..-0.5, 0.2..0.3 and 0.5..0.7, stone/deepslate elsewhere. Sampled over the noise, that is
+# about 83% packed ice, 15% calcite and 2% stone/deepslate. The vanilla material rule matches the
+# minecraft:ice_caves biome key only, so it never applies to this OTG biome: the rock is packed
+# ice through StoneBlock (an underground biome's StoneBlock fills its whole region, deepslate
+# depth included) and the calcite bands are approximated with Ore() veins below.
+StoneBlock: minecraft:packed_ice
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                       Visuals and weather                       | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+BiomeTemperature: 0.0
+BiomeWetness: 0.0
+
+SkyColor: 0x7FA1FF
+WaterColor: 0x14559B
+WaterFogColor: 0x14559B
+FogColor: 0x14559B
+FogDensity: 0.0
+
+GrassColor: 0xFFFFFF
+GrassColorModifier: None
+FoliageColor: 0xFFFFFF
+
+MoodSound: minecraft:ambient.cave
+MoodSoundDelay: 6000
+MoodSearchRange: 8
+MoodOffset: 2.0
+
+# Vanilla ice_caves plays the sulfur caves music track.
+Music: minecraft:music.overworld.sulfur_caves
+MusicMinDelay: 12000
+MusicMaxDelay: 24000
+ReplaceCurrentMusic: false
+
+# Vanilla ice caves define no ambient particle.
+ParticleType:
+ParticleProbability: 0.0
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                         Resource Queue                          | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+# --- Vanilla Ice Caves features via Registry ---
+# Decoration below mirrors vanilla minecraft:ice_caves (Minecraft 26.4.1), step by step.
+# The ice_cave_ore_* features first put a stone (above Y 4) or deepslate blob into packed ice or
+# calcite and then the ore into that blob, as in vanilla.
+Registry(minecraft:lake_lava_underground,LAKES)
+Registry(minecraft:lake_lava_surface,LAKES)
+Registry(minecraft:amethyst_geode,LOCAL_MODIFICATIONS)
+Registry(minecraft:large_icicle,LOCAL_MODIFICATIONS)
+Registry(minecraft:monster_room,UNDERGROUND_STRUCTURES)
+Registry(minecraft:monster_room_deep,UNDERGROUND_STRUCTURES)
+Registry(minecraft:ore_tuff,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_coal_upper,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_coal_lower,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_iron_upper,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_iron_middle,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_iron_small,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_gold,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_gold_lower,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_redstone,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_redstone_lower,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_diamond,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_diamond_medium,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_diamond_large,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_diamond_buried,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_lapis,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_lapis_buried,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_copper,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_gravel,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_diorite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_diorite_lower,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_andesite_upper,UNDERGROUND_ORES)
+Registry(minecraft:ice_cave_ore_andesite_lower,UNDERGROUND_ORES)
+Registry(minecraft:disk_sand,UNDERGROUND_ORES)
+Registry(minecraft:disk_clay,UNDERGROUND_ORES)
+Registry(minecraft:disk_gravel,UNDERGROUND_ORES)
+Registry(minecraft:snow_layers,UNDERGROUND_DECORATION)
+Registry(minecraft:ice_crystals,UNDERGROUND_DECORATION)
+Registry(minecraft:icicle_cluster,UNDERGROUND_DECORATION)
+Registry(minecraft:ice_crevasse,UNDERGROUND_DECORATION)
+Registry(minecraft:spring_water,FLUID_SPRINGS)
+Registry(minecraft:spring_lava,FLUID_SPRINGS)
+Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
+
+# --- Calcite bands (approximation) ---
+# About 15% of the rock is calcite in vanilla. Y -64..20 is 85 x 256 = 21760 blocks per chunk, so
+# 34 x 96 calcite blocks per chunk (about 15%) in veins through the packed ice.
+Ore(minecraft:calcite,96,34,100.0,-64,20,minecraft:packed_ice)
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                        Vanilla structures                       | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+# Vanilla tags ice_caves with has_structure/mineshaft, ruined_portal_standard and
+# trial_chambers, and with stronghold_biased_to.
+StrongholdsEnabled: true
+
+MineshaftType: normal
+
+RuinedPortalType: normal
+
+TrialChambers: true
+
+
+#######################################################################
+# +-----------------------------------------------------------------+ #
+# |                           Mob spawning                          | #
+# +-----------------------------------------------------------------+ #
+#######################################################################
+
+SpawnMonsters: []
+
+SpawnCreatures: []
+
+SpawnWaterCreatures: []
+
+SpawnAmbientCreatures: []
+
+SpawnWaterAmbientCreatures: []
+
+SpawnMiscCreatures: []
+
+InheritMobsBiomeName: minecraft:ice_caves

@@ -1,5 +1,10 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-18 — DefaultPreset Ice Caves**
+
+- **Added Ice Caves to DefaultPreset** (`Biomes/Underground/IceCaves.bc`, vanilla `minecraft:ice_caves`). The underground biome appears between Y -64 and 20 below surface biomes with `BiomeTemperature` ≤ 0.0, the counterpart of vanilla's frozen-band placement. It takes about 15 % of that volume (vanilla's share there, measured with vanilla's own climate parameter list) and comes after Deep Dark, Lush, Sulfur and Dripstone Caves in priority, so they keep their volume. The rock is packed ice (`StoneBlock`) with `Ore()` calcite veins for vanilla's calcite bands (vanilla rock is about 83 % packed ice and 15 % calcite). Vanilla's band material rule only matches the `minecraft:ice_caves` key, so it does not apply to an OTG biome. Features are vanilla's own, one `Registry()` per placed feature and step (ice cave ores, icicles, ice crystals, snow layers, crevasses); mobs come from `minecraft:ice_caves`. Placement OTG cannot express: vanilla restricts Ice Caves to ocean continentalness and a weirdness band, while here it follows its own region noise under any frozen-band surface. Deep Frozen Ocean (temperature 0.5 like vanilla) is not admitted. `MinorVersion` 8 → 9 updates installed copies.
+- **Dripstone and Sulfur Caves keep their placement.** Vanilla 26.4 limits them to humidity -1.0..0.7 only because multi-noise entries may no longer overlap, which hands the overlap to Lush Caves (humidity 0.7..1.0). OTG has no humidity parameter (`MaxSurfaceWetness` compares the surface biome's downfall, which does not track vanilla humidity) and already resolves overlaps with `UndergroundPriority`: Lush Caves (10) wins over Sulfur (15) and Dripstone (20), the same precedence vanilla now encodes.
+
 **2026-12-18 — Ported to Minecraft 26.4.1**
 
 Targets Minecraft 26.4.1, Fabric API 0.170.0+26.4.1, NeoForge 26.4.1.3-beta and Cardinal Components API 8.2.0. Terrain generation is OTG code and unchanged. Verified so far: the build and a headless dev server on Fabric and NeoForge that creates an `otg:otg_default` world; not yet checked in game.
@@ -9,7 +14,6 @@ Targets Minecraft 26.4.1, Fabric API 0.170.0+26.4.1, NeoForge 26.4.1.3-beta and 
 - **Base column instead of base height.** Structure placement reads the surface from the generator's noise column (top block or top solid block), as vanilla 26.4 does.
 - **Commands use Minecraft's argument and suggestion wrappers.** Brigadier's plain types now make command registration throw, which stopped the server from starting.
 - **Editor 3D preview uses the 26.4 terrain renderer** (vertices in a texel buffer). Editor screens follow the new GUI render signature.
-- Vanilla 26.4 adds the Ice Caves underground biome; DefaultPreset has no counterpart for it yet.
 
 ## Minecraft 26.3 — Fabric + NeoForge
 
