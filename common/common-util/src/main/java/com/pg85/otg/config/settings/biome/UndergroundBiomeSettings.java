@@ -37,6 +37,12 @@ public class UndergroundBiomeSettings extends ConfigSection {
     private final float maxClimateTemperature;
     private final float minClimateHumidity;
     private final float maxClimateHumidity;
+    private final float minClimateContinentalness;
+    private final float maxClimateContinentalness;
+    private final float minClimateErosion;
+    private final float maxClimateErosion;
+    private final float minClimateWeirdness;
+    private final float maxClimateWeirdness;
     private final float climateBlend;
     private final int minSurfaceDepth;
     private final int maxSurfaceDepth;
@@ -97,14 +103,16 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "Percentage of the qualifying underground volume this biome fills (coverage).",
             "Driven by a 3D noise field: 100 = fills all qualifying volume,",
             "50 = roughly half (organic blobs with gaps of normal cave between them),",
-            "0 = never. Default 100."
+            "0 = never. Default 100.",
+            "Not used with UndergroundBiomePlacement: Climate."
     );
 
     public static final Setting<Integer> UNDERGROUND_REGION_SIZE = Settings.intSetting(
             "UndergroundRegionSize", 96, 8, 1024,
             t -> ((UndergroundBiomeSettings) t).getUndergroundRegionSize(),
             "Approximate size in blocks of the organic regions this biome forms.",
-            "Larger = bigger continuous blobs, smaller = more scattered patches. Default 96."
+            "Larger = bigger continuous blobs, smaller = more scattered patches. Default 96.",
+            "Not used with UndergroundBiomePlacement: Climate."
     );
 
     public static final Setting<Float> UNDERGROUND_VERTICAL_SCALE = Settings.floatSetting(
@@ -112,7 +120,8 @@ public class UndergroundBiomeSettings extends ConfigSection {
             t -> ((UndergroundBiomeSettings) t).getUndergroundVerticalScale(),
             "Vertical stretch of the regions.",
             "Below 1.0 stretches blobs vertically (taller columns); above 1.0 flattens them.",
-            "Default 0.7."
+            "Default 0.7.",
+            "Not used with UndergroundBiomePlacement: Climate."
     );
 
     // === Per-region cave shaping (Phase 2) ===
@@ -208,6 +217,11 @@ public class UndergroundBiomeSettings extends ConfigSection {
     public static final float CLIMATE_UNBOUNDED_MIN = -2.0f;
     public static final float CLIMATE_UNBOUNDED_MAX = 2.0f;
 
+    // With UndergroundBiomePlacement: Noise3D these are soft limits on the noise regions; with Climate they
+    // are the biome's target box (see CLIMATE_PLACEMENT_NOTE).
+    private static final String CLIMATE_PLACEMENT_NOTE =
+            "With UndergroundBiomePlacement: Climate this is a side of the biome's target box instead: outside it the biome is not cut off, it just gets farther from the position, and the nearest biome wins.";
+
     public static final Setting<Float> MIN_CLIMATE_TEMPERATURE = Settings.floatSetting(
             "MinClimateTemperature", CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
             t -> ((UndergroundBiomeSettings) t).getMinClimateTemperature(),
@@ -216,14 +230,16 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "seeded from the world, with the same scale as vanilla's biome parameters: mostly -1..1,",
             "occasionally beyond. It varies over thousands of blocks and does not depend on Y.",
             "Unlike MinSurfaceTemperature it does not follow the surface biome above, so combine both",
-            "when the underground biome should match the surface. -2.0 = no lower limit (default)."
+            "when the underground biome should match the surface. -2.0 = no lower limit (default).",
+            CLIMATE_PLACEMENT_NOTE
     );
 
     public static final Setting<Float> MAX_CLIMATE_TEMPERATURE = Settings.floatSetting(
             "MaxClimateTemperature", CLIMATE_UNBOUNDED_MAX, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
             t -> ((UndergroundBiomeSettings) t).getMaxClimateTemperature(),
             "Maximum value of the climate temperature noise for this underground biome to appear.",
-            "Vanilla's ice caves use -0.8. 2.0 = no upper limit (default)."
+            "Vanilla's ice caves use -0.8. 2.0 = no upper limit (default).",
+            CLIMATE_PLACEMENT_NOTE
     );
 
     public static final Setting<Float> MIN_CLIMATE_HUMIDITY = Settings.floatSetting(
@@ -232,14 +248,70 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "Minimum value of the climate humidity noise for this underground biome to appear.",
             "The noise is vanilla's minecraft:vegetation noise, on the same scale as the temperature noise.",
             "It is independent of BiomeWetness and of MinSurfaceWetness/MaxSurfaceWetness.",
-            "Vanilla's lush caves use 0.7. -2.0 = no lower limit (default)."
+            "Vanilla's lush caves use 0.7. -2.0 = no lower limit (default).",
+            CLIMATE_PLACEMENT_NOTE
     );
 
     public static final Setting<Float> MAX_CLIMATE_HUMIDITY = Settings.floatSetting(
             "MaxClimateHumidity", CLIMATE_UNBOUNDED_MAX, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
             t -> ((UndergroundBiomeSettings) t).getMaxClimateHumidity(),
             "Maximum value of the climate humidity noise for this underground biome to appear.",
-            "Vanilla's dripstone, sulfur and ice caves use 0.7. 2.0 = no upper limit (default)."
+            "Vanilla's dripstone, sulfur and ice caves use 0.7. 2.0 = no upper limit (default).",
+            CLIMATE_PLACEMENT_NOTE
+    );
+
+    public static final Setting<Float> MIN_CLIMATE_CONTINENTALNESS = Settings.floatSetting(
+            "MinClimateContinentalness", CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMinClimateContinentalness(),
+            "Minimum value of the climate continentalness noise for this underground biome to appear.",
+            "The noise is vanilla's minecraft:continentalness noise, seeded from the world. It does not",
+            "describe OTG's land and oceans (those come from OTG's own layers); it only shapes the regions",
+            "the way vanilla's cave biomes are shaped. Vanilla's dripstone caves use 0.8, sulfur caves -0.19.",
+            "-2.0 = no lower limit (default).",
+            CLIMATE_PLACEMENT_NOTE
+    );
+
+    public static final Setting<Float> MAX_CLIMATE_CONTINENTALNESS = Settings.floatSetting(
+            "MaxClimateContinentalness", CLIMATE_UNBOUNDED_MAX, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMaxClimateContinentalness(),
+            "Maximum value of the climate continentalness noise for this underground biome to appear.",
+            "Vanilla's sulfur caves use 0.55, ice caves -0.19. 2.0 = no upper limit (default).",
+            CLIMATE_PLACEMENT_NOTE
+    );
+
+    public static final Setting<Float> MIN_CLIMATE_EROSION = Settings.floatSetting(
+            "MinClimateErosion", CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMinClimateErosion(),
+            "Minimum value of the climate erosion noise for this underground biome to appear.",
+            "The noise is vanilla's minecraft:erosion noise, seeded from the world; like continentalness",
+            "it only shapes the regions. Vanilla's sulfur caves use 0.45. -2.0 = no lower limit (default).",
+            CLIMATE_PLACEMENT_NOTE
+    );
+
+    public static final Setting<Float> MAX_CLIMATE_EROSION = Settings.floatSetting(
+            "MaxClimateErosion", CLIMATE_UNBOUNDED_MAX, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMaxClimateErosion(),
+            "Maximum value of the climate erosion noise for this underground biome to appear.",
+            "Vanilla's deep dark uses -0.375. 2.0 = no upper limit (default).",
+            CLIMATE_PLACEMENT_NOTE
+    );
+
+    public static final Setting<Float> MIN_CLIMATE_WEIRDNESS = Settings.floatSetting(
+            "MinClimateWeirdness", CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMinClimateWeirdness(),
+            "Minimum value of the climate weirdness noise for this underground biome to appear.",
+            "The noise is vanilla's minecraft:ridge noise (weirdness), seeded from the world; like",
+            "continentalness it only shapes the regions. Vanilla's ice caves use 0.5, sulfur caves -1.1.",
+            "-2.0 = no lower limit (default).",
+            CLIMATE_PLACEMENT_NOTE
+    );
+
+    public static final Setting<Float> MAX_CLIMATE_WEIRDNESS = Settings.floatSetting(
+            "MaxClimateWeirdness", CLIMATE_UNBOUNDED_MAX, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMaxClimateWeirdness(),
+            "Maximum value of the climate weirdness noise for this underground biome to appear.",
+            "Vanilla's sulfur caves use -0.85, ice caves 1.1. 2.0 = no upper limit (default).",
+            CLIMATE_PLACEMENT_NOTE
     );
 
     public static final Setting<Float> CLIMATE_BLEND = Settings.floatSetting(
@@ -248,7 +320,8 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "Width, in climate noise units, of the soft edge at each climate limit that is set.",
             "Across the edge the biome's coverage (UndergroundBiomeRarity) fades from full to none, centred",
             "on the limit, so regions thin out near the limit instead of being cut along a straight line.",
-            "0 = hard cut. Default 0.05."
+            "0 = hard cut. Default 0.05.",
+            "Not used with UndergroundBiomePlacement: Climate."
     );
 
     public static final Setting<Integer> MIN_SURFACE_DEPTH = Settings.intSetting(
@@ -259,7 +332,10 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "When this or MaxSurfaceDepth is set, positions above the solid surface never qualify, and",
             "coverage fades in over the first 16 blocks inside each limit that is set.",
             "Works together with UndergroundMinY/UndergroundMaxY and UndergroundBiomeStartOffset.",
-            "0 = no limit (default)."
+            "0 = no limit (default).",
+            "With UndergroundBiomePlacement: Climate, MinSurfaceDepth and MaxSurfaceDepth are the depth side",
+            "of the biome's target box, 128 blocks being vanilla's depth 1: vanilla's cave biomes use 26..115",
+            "(depth 0.2..0.9), the deep dark 141..141 (depth 1.1). There is no fade: the nearest box wins."
     );
 
     public static final Setting<Integer> MAX_SURFACE_DEPTH = Settings.intSetting(
@@ -275,7 +351,9 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "UndergroundBiomeStartOffset", 8, 0, 256,
             t -> ((UndergroundBiomeSettings) t).getUndergroundBiomeStartOffset(),
             "How many blocks below the estimated surface height underground biomes start.",
-            "Only applies to surface biomes (non-underground). Default: 8."
+            "Only applies to surface biomes (non-underground). Default: 8.",
+            "Not used with UndergroundBiomePlacement: Climate, where the depth boxes decide how far below",
+            "the surface underground biomes start."
     );
 
     public static final Setting<List<String>> ALLOWED_UNDERGROUND_BIOMES = Settings.stringListSetting(
@@ -329,6 +407,15 @@ public class UndergroundBiomeSettings extends ConfigSection {
         float[] climateHumidity = orderedRange(reader, MIN_CLIMATE_HUMIDITY, MAX_CLIMATE_HUMIDITY);
         builder.minClimateHumidity(climateHumidity[0]);
         builder.maxClimateHumidity(climateHumidity[1]);
+        float[] climateContinentalness = orderedRange(reader, MIN_CLIMATE_CONTINENTALNESS, MAX_CLIMATE_CONTINENTALNESS);
+        builder.minClimateContinentalness(climateContinentalness[0]);
+        builder.maxClimateContinentalness(climateContinentalness[1]);
+        float[] climateErosion = orderedRange(reader, MIN_CLIMATE_EROSION, MAX_CLIMATE_EROSION);
+        builder.minClimateErosion(climateErosion[0]);
+        builder.maxClimateErosion(climateErosion[1]);
+        float[] climateWeirdness = orderedRange(reader, MIN_CLIMATE_WEIRDNESS, MAX_CLIMATE_WEIRDNESS);
+        builder.minClimateWeirdness(climateWeirdness[0]);
+        builder.maxClimateWeirdness(climateWeirdness[1]);
         builder.climateBlend(reader.getSetting(CLIMATE_BLEND));
         int minDepth = reader.getSetting(MIN_SURFACE_DEPTH);
         int maxDepth = reader.getSetting(MAX_SURFACE_DEPTH);
@@ -350,8 +437,27 @@ public class UndergroundBiomeSettings extends ConfigSection {
 
     /** @return true when any climate limit is set, so the climate noise has to be sampled for this biome. */
     public boolean hasClimateGate() {
-        return minClimateTemperature > CLIMATE_UNBOUNDED_MIN || maxClimateTemperature < CLIMATE_UNBOUNDED_MAX
-                || minClimateHumidity > CLIMATE_UNBOUNDED_MIN || maxClimateHumidity < CLIMATE_UNBOUNDED_MAX;
+        float[] min = getClimateMin();
+        float[] max = getClimateMax();
+        for (int i = 0; i < CLIMATE_PARAMETER_COUNT; i++) {
+            if (min[i] > CLIMATE_UNBOUNDED_MIN || max[i] < CLIMATE_UNBOUNDED_MAX) return true;
+        }
+        return false;
+    }
+
+    /** Number of climate parameters: temperature, humidity, continentalness, erosion, weirdness. */
+    public static final int CLIMATE_PARAMETER_COUNT = 5;
+
+    /** @return the lower climate limits, ordered temperature, humidity, continentalness, erosion, weirdness */
+    public float[] getClimateMin() {
+        return new float[] { minClimateTemperature, minClimateHumidity, minClimateContinentalness, minClimateErosion,
+                minClimateWeirdness };
+    }
+
+    /** @return the upper climate limits, in the order of {@link #getClimateMin} */
+    public float[] getClimateMax() {
+        return new float[] { maxClimateTemperature, maxClimateHumidity, maxClimateContinentalness, maxClimateErosion,
+                maxClimateWeirdness };
     }
 
     /** @return true when MinSurfaceDepth or MaxSurfaceDepth is set, so the solid surface has to be estimated. */

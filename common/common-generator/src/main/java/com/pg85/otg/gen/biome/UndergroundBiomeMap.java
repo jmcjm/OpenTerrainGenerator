@@ -48,13 +48,14 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
 
     /**
      * @param heightEstimator      surface height (top block, water included) for the depth fade
-     * @param solidSurfaceEstimator solid-surface height (water excluded) for the depth gates; asked only
-     *                              for columns where a candidate with such a gate passes its region noise
+     * @param solidSurfaceEstimator solid-surface height (water excluded) for the depth gates and Climate
+     *                              placement; asked only for columns where a biome can still be placed
+     * @param solidSurfaceCeilingY  the highest value {@code solidSurfaceEstimator} returns (64 without one)
      */
     public static UndergroundBiomeMap build(UndergroundBiomeResolver resolver, ILayerSampler sampler,
                                             ToIntBiFunction<Integer, Integer> heightEstimator,
                                             ToIntBiFunction<Integer, Integer> solidSurfaceEstimator,
-                                            ChunkCoordinate chunkCoord, OTGWorldInfo worldInfo,
+                                            int solidSurfaceCeilingY, ChunkCoordinate chunkCoord, OTGWorldInfo worldInfo,
                                             IBiome[] biomesById) {
         int originBlockX = chunkCoord.getBlockX();
         int originBlockZ = chunkCoord.getBlockZ();
@@ -69,20 +70,24 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
                 int worldX = originBlockX + (qx << 2);
                 int worldZ = originBlockZ + (qz << 2);
                 int surfaceId = sampler.sample(worldX >> 2, worldZ >> 2);
-                int estSurfaceY = heightEstimator != null
+                // Climate placement reads only the solid surface, so it skips this estimate.
+                int estSurfaceY = heightEstimator != null && !resolver.isClimatePlacement()
                         ? heightEstimator.applyAsInt(Integer.valueOf(worldX), Integer.valueOf(worldZ))
                         : 64;
                 UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ,
                         () -> solidSurfaceEstimator != null
                                 ? solidSurfaceEstimator.applyAsInt(Integer.valueOf(worldX), Integer.valueOf(worldZ))
-                                : 64);
+                                : 64,
+                        solidSurfaceEstimator != null ? solidSurfaceCeilingY : 64);
                 int base = (qx * 4 + qz) * quartsY;
                 for (int qy = 0; qy < quartsY; qy++) {
                     int worldY = minY + (qy << 2);
                     int id = resolver.resolve(surfaceId, worldX, worldY, worldZ, estSurfaceY, column);
                     ids[base + qy] = id;
                     if (id >= 0) empty = false;
-                    float[] scales = resolver.resolveCaveScales(surfaceId, worldX, worldY, worldZ, estSurfaceY, column);
+                    float[] scales = resolver.isClimatePlacement()
+                            ? resolver.caveScalesOf(id)
+                            : resolver.resolveCaveScales(surfaceId, worldX, worldY, worldZ, estSurfaceY, column);
                     if (notAllOnes(scales)) {
                         if (caveScales == null) {
                             caveScales = new float[16 * quartsY * CAVE_SCALE_COUNT];

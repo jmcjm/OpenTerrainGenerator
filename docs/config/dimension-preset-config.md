@@ -114,6 +114,19 @@ Controls how biomes are placed in the world.
 - **Normal** — biomes generated using biome groups, land/ocean distribution, and temperature
 - **FromImage** — biomes read from a PNG image file (see [Image Settings](#image-settings))
 
+### UndergroundBiomePlacement
+
+How underground biomes (`IsUndergroundBiome: true`) are placed.
+
+| Property | Value |
+|----------|-------|
+| Type | `enum` |
+| Default | `Noise3D` |
+| Options | `Noise3D`, `Climate` |
+
+- **Noise3D** — each underground biome fills organic 3D noise regions about 100 blocks across, sized by `UndergroundRegionSize`, `UndergroundVerticalScale` and `UndergroundBiomeRarity`. Climate and depth limits of a biome thin its regions out softly.
+- **Climate** — vanilla-style selection. Every underground biome is a target box over vanilla's five climate parameters (temperature, humidity, continentalness, erosion, weirdness: the `MinClimate*`/`MaxClimate*` biome settings) and over the depth below the solid surface (`MinSurfaceDepth`/`MaxSurfaceDepth`, 128 blocks = vanilla depth 1). At each position the biome whose box is nearest (sum of squared distances, as in vanilla's `Climate.ParameterList`) wins, unless "no underground biome" is at least as near: that competitor sits at depth 0 and 1 everywhere, like vanilla's surface biomes, with distance `min(d², (1 − d)²)`. Regions come out hundreds to thousands of blocks wide and lens-shaped, like vanilla's cave biomes. `UndergroundBiomeRarity`, `UndergroundRegionSize`, `UndergroundVerticalScale`, `ClimateBlend` and `UndergroundBiomeStartOffset` are not used. The surface conditions (`MinSurfaceTemperature` and the rest, `RequireColdSurface`, `AllowedUndergroundBiomes`/`DisallowedUndergroundBiomes`) and `UndergroundMinY`/`UndergroundMaxY` still apply: where the nearest box belongs to a biome that fails them, there is no underground biome, and the neighbours do not grow into that space. The climate noises are vanilla's, seeded from the world; they do not follow OTG's surface biomes or terrain.
+
 ### GenerationDepth
 
 Maximum depth for BiomeSize, RiverSize, and LandSize calculations. Each +1 roughly doubles biome size.

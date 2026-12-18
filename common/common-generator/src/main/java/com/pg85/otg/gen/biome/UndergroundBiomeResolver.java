@@ -2,6 +2,7 @@ package com.pg85.otg.gen.biome;
 
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.biome.UndergroundBiomeSettings;
+import com.pg85.otg.constants.settings.UndergroundBiomePlacement;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.interfaces.IClimateSampler;
 import com.pg85.otg.interfaces.IUndergroundBiomeMap;
@@ -25,6 +26,11 @@ import java.util.function.IntSupplier;
  * {@link #canOnlyResolveTo} exact. The gate inputs of one column (climate values, solid surface height)
  * come from a {@link Column}, computed at most once per column and only for candidates whose gates
  * need them, after their region noise has passed.</p>
+ *
+ * <p>With {@link UndergroundBiomePlacement#Climate} the noise regions are not used. Every underground biome is
+ * then a target box over the five climate parameters and the depth below the solid surface, and the nearest
+ * box wins against "no underground biome", as in vanilla's {@code Climate.ParameterList}; see
+ * {@link #resolveClimate}.</p>
  *
  * <p>Thread-safe: all state immutable after construction ({@link Column} instances are per lookup).</p>
  */
@@ -67,30 +73,50 @@ public class UndergroundBiomeResolver {
      * from 0 to 1 over {@link #DEPTH_TRANSITION} blocks inside each limit that is set.</p>
      */
     public record Gates(
-            boolean temperature, float minTemperature, float maxTemperature,
-            boolean humidity, float minHumidity, float maxHumidity, float blend,
+            boolean[] climateSet, float[] climateMin, float[] climateMax, float blend,
             boolean depth, boolean minDepthSet, int minDepth, boolean maxDepthSet, int maxDepth) {
 
         static Gates of(UndergroundBiomeSettings ubs) {
-            boolean temperature = ubs.getMinClimateTemperature() > UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MIN
-                    || ubs.getMaxClimateTemperature() < UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MAX;
-            boolean humidity = ubs.getMinClimateHumidity() > UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MIN
-                    || ubs.getMaxClimateHumidity() < UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MAX;
+            float[] min = ubs.getClimateMin();
+            float[] max = ubs.getClimateMax();
+            boolean[] set = new boolean[CLIMATE_PARAMETERS];
+            boolean climate = false;
+            for (int i = 0; i < CLIMATE_PARAMETERS; i++) {
+                set[i] = min[i] > UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MIN
+                        || max[i] < UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MAX;
+                climate |= set[i];
+            }
             boolean depth = ubs.hasSurfaceDepthGate();
-            if (!temperature && !humidity && !depth) return null;
+            if (!climate && !depth) return null;
             int minDepthDefault = UndergroundBiomeSettings.MIN_SURFACE_DEPTH.getDefaultValue();
             int maxDepthDefault = UndergroundBiomeSettings.MAX_SURFACE_DEPTH.getDefaultValue();
             return new Gates(
-                    temperature, ubs.getMinClimateTemperature(), ubs.getMaxClimateTemperature(),
-                    humidity, ubs.getMinClimateHumidity(), ubs.getMaxClimateHumidity(), ubs.getClimateBlend(),
+                    set, min, max, ubs.getClimateBlend(),
                     depth, ubs.getMinSurfaceDepth() > minDepthDefault, ubs.getMinSurfaceDepth(),
                     ubs.getMaxSurfaceDepth() < maxDepthDefault, ubs.getMaxSurfaceDepth());
         }
 
         boolean climate() {
-            return this.temperature || this.humidity;
+            for (boolean set : this.climateSet) {
+                if (set) return true;
+            }
+            return false;
         }
     }
+
+    /** Climate parameters, in this order: temperature, humidity, continentalness, erosion, weirdness. */
+    private static final int CLIMATE_PARAMETERS = UndergroundBiomeSettings.CLIMATE_PARAMETER_COUNT;
+
+    /**
+     * One underground biome in {@link UndergroundBiomePlacement#Climate} placement: its target box on vanilla's
+     * quantized parameter scale ({@link #quantize}), indexed temperature, humidity, continentalness, erosion,
+     * weirdness, and its depth limits in blocks below the solid surface.
+     *
+     * @param winBound {@code winBound[D]} is the largest climate distance with which this biome can still beat
+     *                 "no underground biome" at some depth between 0 and D blocks (see {@link #resolveClimate})
+     */
+    private record ClimateTarget(int otgBiomeId, int minY, int maxY, long[] min, long[] max,
+                                 long minDepth, long maxDepth, long[] winBound, float[] caveScale) {}
 
     /**
      * Gate inputs of one quart-aligned column, computed lazily and at most once: the climate values
@@ -102,31 +128,79 @@ public class UndergroundBiomeResolver {
         private final int worldX;
         private final int worldZ;
         private final IntSupplier solidSurfaceY;
-        private double temperature = Double.NaN;
-        private double humidity = Double.NaN;
+        private final int solidSurfaceCeilingY;
+        /** Climate placement only: this thread's recent columns, else null. */
+        private final ColumnCache cache;
+        private final double[] climateValues = { Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN };
+        private long[] climateDistances;
         private int solidSurface;
         private boolean solidSurfaceKnown;
 
-        private Column(IClimateSampler climate, int worldX, int worldZ, IntSupplier solidSurfaceY) {
+        private Column(IClimateSampler climate, int worldX, int worldZ, IntSupplier solidSurfaceY,
+                       int solidSurfaceCeilingY, ColumnCache cache) {
+            this.cache = cache;
             this.climate = climate;
             this.worldX = worldX;
             this.worldZ = worldZ;
             this.solidSurfaceY = solidSurfaceY;
+            this.solidSurfaceCeilingY = solidSurfaceCeilingY;
         }
 
-        double temperature() {
-            if (Double.isNaN(this.temperature)) this.temperature = this.climate.temperature(this.worldX, this.worldZ);
-            return this.temperature;
+        /** @param parameter 0 temperature, 1 humidity, 2 continentalness, 3 erosion, 4 weirdness */
+        double climate(int parameter) {
+            double value = this.climateValues[parameter];
+            if (Double.isNaN(value)) {
+                value = switch (parameter) {
+                    case 0 -> this.climate.temperature(this.worldX, this.worldZ);
+                    case 1 -> this.climate.humidity(this.worldX, this.worldZ);
+                    case 2 -> this.climate.continentalness(this.worldX, this.worldZ);
+                    case 3 -> this.climate.erosion(this.worldX, this.worldZ);
+                    default -> this.climate.weirdness(this.worldX, this.worldZ);
+                };
+                this.climateValues[parameter] = value;
+            }
+            return value;
         }
 
-        double humidity() {
-            if (Double.isNaN(this.humidity)) this.humidity = this.climate.humidity(this.worldX, this.worldZ);
-            return this.humidity;
+        /** Squared climate distance of every target, without depth; computed once per column. */
+        long[] climateDistances(ClimateTarget[] targets) {
+            if (this.climateDistances == null && this.cache != null) {
+                int slot = this.cache.slot(this.worldX, this.worldZ, this.solidSurfaceCeilingY);
+                if (this.cache.distances[slot] == null) this.cache.distances[slot] = computeClimateDistances(targets);
+                this.climateDistances = this.cache.distances[slot];
+            }
+            if (this.climateDistances == null) this.climateDistances = computeClimateDistances(targets);
+            return this.climateDistances;
+        }
+
+        private long[] computeClimateDistances(ClimateTarget[] targets) {
+            long[] point = new long[CLIMATE_PARAMETERS];
+            for (int p = 0; p < CLIMATE_PARAMETERS; p++) point[p] = quantize(climate(p));
+            long[] distances = new long[targets.length];
+            for (int i = 0; i < targets.length; i++) {
+                ClimateTarget target = targets[i];
+                long sum = 0L;
+                for (int p = 0; p < CLIMATE_PARAMETERS; p++) {
+                    long d = parameterDistance(target.min()[p], target.max()[p], point[p]);
+                    sum += d * d;
+                }
+                distances[i] = sum;
+            }
+            return distances;
         }
 
         int solidSurfaceY() {
             if (!this.solidSurfaceKnown) {
-                this.solidSurface = this.solidSurfaceY.getAsInt();
+                if (this.cache != null) {
+                    int slot = this.cache.slot(this.worldX, this.worldZ, this.solidSurfaceCeilingY);
+                    if (!this.cache.solidKnown[slot]) {
+                        this.cache.solid[slot] = this.solidSurfaceY.getAsInt();
+                        this.cache.solidKnown[slot] = true;
+                    }
+                    this.solidSurface = this.cache.solid[slot];
+                } else {
+                    this.solidSurface = this.solidSurfaceY.getAsInt();
+                }
                 this.solidSurfaceKnown = true;
             }
             return this.solidSurface;
@@ -137,8 +211,54 @@ public class UndergroundBiomeResolver {
         }
     }
 
+    /**
+     * Climate placement: per-thread, direct-mapped cache of the climate distances and solid surface of recent
+     * quart columns. The biome source answers every quart of a chunk separately (1536 lookups), so without it
+     * each lookup would sample the five climate noises again. Both values are pure functions of the column
+     * (the solid surface for a given estimator, told apart by its ceiling), so a hit is exact.
+     */
+    static final class ColumnCache {
+        private static final int SIZE = 256;
+        private final int[] x = new int[SIZE];
+        private final int[] z = new int[SIZE];
+        private final int[] ceiling = new int[SIZE];
+        private final boolean[] used = new boolean[SIZE];
+        final long[][] distances = new long[SIZE][];
+        final int[] solid = new int[SIZE];
+        final boolean[] solidKnown = new boolean[SIZE];
+
+        /** Slot of this column, cleared first when it held another column. */
+        int slot(int worldX, int worldZ, int ceilingY) {
+            int slot = (((worldX >> 2) & 15) << 4) | ((worldZ >> 2) & 15);
+            if (!this.used[slot] || this.x[slot] != worldX || this.z[slot] != worldZ || this.ceiling[slot] != ceilingY) {
+                this.used[slot] = true;
+                this.x[slot] = worldX;
+                this.z[slot] = worldZ;
+                this.ceiling[slot] = ceilingY;
+                this.distances[slot] = null;
+                this.solidKnown[slot] = false;
+            }
+            return slot;
+        }
+    }
+
+    /** Climate placement only, else null. */
+    private final ThreadLocal<ColumnCache> columnCache;
+
     /** Null when no sampler was supplied: climate gates are then ignored (logged at construction). */
     private final IClimateSampler climateSampler;
+
+    /** The placement actually used: {@code Climate} falls back to {@code Noise3D} without a climate sampler. */
+    private final UndergroundBiomePlacement placement;
+
+    /** Climate placement only: every underground biome, ordered by priority (lowest value first), else null. */
+    private final ClimateTarget[] climateTargets;
+
+    /**
+     * Climate placement only: per surface biome id, which of {@link #climateTargets} its surface conditions
+     * admit. Absent for surface biomes that admit none, so those never have an underground biome.
+     */
+    private final Int2ObjectOpenHashMap<boolean[]> admittedBySurfaceBiome;
 
     private final Int2ObjectOpenHashMap<List<UndergroundCandidate>> candidatesBySurfaceBiome;
     private final Int2ObjectOpenHashMap<Integer> startOffsetBySurfaceBiome;
@@ -156,6 +276,15 @@ public class UndergroundBiomeResolver {
      *                       and places those biomes without the climate gates)
      */
     public UndergroundBiomeResolver(IBiome[] biomesById, long worldSeed, IClimateSampler climateSampler) {
+        this(biomesById, worldSeed, climateSampler, UndergroundBiomePlacement.Noise3D);
+    }
+
+    /**
+     * @param placement how the preset places underground biomes; {@code Climate} needs a climate sampler and
+     *                  places with {@code Noise3D} (logging an error) when there is none
+     */
+    public UndergroundBiomeResolver(IBiome[] biomesById, long worldSeed, IClimateSampler climateSampler,
+                                    UndergroundBiomePlacement placement) {
         this.climateSampler = climateSampler;
         this.candidatesBySurfaceBiome = new Int2ObjectOpenHashMap<>();
         this.startOffsetBySurfaceBiome = new Int2ObjectOpenHashMap<>();
@@ -190,6 +319,14 @@ public class UndergroundBiomeResolver {
             if (anyScaling) break;
         }
         this.hasCaveScaling = anyScaling;
+
+        boolean climatePlacement = placement == UndergroundBiomePlacement.Climate;
+        if (climatePlacement && climateSampler == null) {
+            OTGLog.error(LogCategory.BIOME_REGISTRY,
+                    "UndergroundBiomePlacement: Climate needs the climate noise, which is not available here; placing underground biomes with Noise3D");
+            climatePlacement = false;
+        }
+        this.placement = climatePlacement ? UndergroundBiomePlacement.Climate : UndergroundBiomePlacement.Noise3D;
 
         if (climateSampler == null) {
             for (UndergroundBiomeInfo ub : undergroundBiomes) {
@@ -240,9 +377,34 @@ public class UndergroundBiomeResolver {
             }
         }
 
+        if (climatePlacement) {
+            List<UndergroundBiomeInfo> ordered = new ArrayList<>(undergroundBiomes);
+            ordered.sort(Comparator.comparingInt(UndergroundBiomeInfo::priority)); // stable: id order breaks ties
+            this.climateTargets = new ClimateTarget[ordered.size()];
+            for (int i = 0; i < ordered.size(); i++) {
+                this.climateTargets[i] = climateTarget(ordered.get(i), biomesById[ordered.get(i).otgBiomeId()]
+                        .getBiomeSettings().getUndergroundSettings());
+            }
+            this.admittedBySurfaceBiome = new Int2ObjectOpenHashMap<>();
+            for (var entry : this.candidatesBySurfaceBiome.int2ObjectEntrySet()) {
+                boolean[] admitted = new boolean[this.climateTargets.length];
+                for (UndergroundCandidate c : entry.getValue()) {
+                    for (int i = 0; i < this.climateTargets.length; i++) {
+                        if (this.climateTargets[i].otgBiomeId() == c.otgBiomeId()) admitted[i] = true;
+                    }
+                }
+                this.admittedBySurfaceBiome.put(entry.getIntKey(), admitted);
+            }
+            this.columnCache = ThreadLocal.withInitial(ColumnCache::new);
+        } else {
+            this.climateTargets = null;
+            this.admittedBySurfaceBiome = null;
+            this.columnCache = null;
+        }
+
         OTGLog.info(LogCategory.BIOME_REGISTRY,
-                "Underground biome resolver initialized: %d underground biomes, %d surface biomes have candidates",
-                undergroundBiomes.size(), candidatesBySurfaceBiome.size());
+                "Underground biome resolver initialized: %d underground biomes, %d surface biomes have candidates, placement %s",
+                undergroundBiomes.size(), candidatesBySurfaceBiome.size(), this.placement);
     }
 
     /**
@@ -293,6 +455,7 @@ public class UndergroundBiomeResolver {
      * @return OTG biome id of the underground biome at this position, or -1 for none.
      */
     public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, int estimatedSurfaceY, Column column) {
+        if (this.climateTargets != null) return resolveClimate(surfaceBiomeId, worldY, column);
         Integer startOffset = this.startOffsetBySurfaceBiome.get(surfaceBiomeId);
         if (startOffset == null) return -1;
 
@@ -336,23 +499,25 @@ public class UndergroundBiomeResolver {
      * lookup of that column; the climate values and the solid surface are computed at most once, and only
      * if a candidate's gates need them.
      *
-     * @param solidSurfaceY the solid-surface height of this column (terrain without water), asked for only by
-     *                      candidates with MinSurfaceDepth or MaxSurfaceDepth set
+     * @param solidSurfaceY        the solid-surface height of this column (terrain without water), asked for only
+     *                             by candidates with MinSurfaceDepth or MaxSurfaceDepth set, or in Climate
+     *                             placement when a biome can still win here
+     * @param solidSurfaceCeilingY the highest value {@code solidSurfaceY} can return; Climate placement uses it to
+     *                             decide, without the estimate, that no biome can win (a higher value is safe)
      */
-    public Column column(int worldX, int worldZ, IntSupplier solidSurfaceY) {
-        return new Column(this.climateSampler, worldX, worldZ, solidSurfaceY);
+    public Column column(int worldX, int worldZ, IntSupplier solidSurfaceY, int solidSurfaceCeilingY) {
+        return new Column(this.climateSampler, worldX, worldZ, solidSurfaceY, solidSurfaceCeilingY,
+                this.columnCache != null ? this.columnCache.get() : null);
     }
 
     /** Climate part of a candidate's gate weight; 1 when it has no climate limits or there is no sampler. */
     private static double climateWeight(Gates gates, Column column) {
         if (!gates.climate() || !column.hasClimate()) return 1.0;
         double weight = 1.0;
-        if (gates.temperature()) {
-            weight = rangeWeight(column.temperature(), gates.minTemperature(), gates.maxTemperature(), gates.blend());
+        for (int p = 0; p < CLIMATE_PARAMETERS; p++) {
+            if (!gates.climateSet()[p]) continue;
+            weight = Math.min(weight, rangeWeight(column.climate(p), gates.climateMin()[p], gates.climateMax()[p], gates.blend()));
             if (weight <= 0.0) return 0.0;
-        }
-        if (gates.humidity()) {
-            weight = Math.min(weight, rangeWeight(column.humidity(), gates.minHumidity(), gates.maxHumidity(), gates.blend()));
         }
         return weight;
     }
@@ -401,6 +566,7 @@ public class UndergroundBiomeResolver {
      */
     public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, IntSupplier estimatedSurfaceY,
                        Column column) {
+        if (this.climateTargets != null) return resolveClimate(surfaceBiomeId, worldY, column);
         Integer startOffset = this.startOffsetBySurfaceBiome.get(surfaceBiomeId);
         if (startOffset == null) return -1;
 
@@ -446,6 +612,7 @@ public class UndergroundBiomeResolver {
      */
     public boolean canOnlyResolveTo(int surfaceBiomeId, int worldX, int worldY, int worldZ, Column column,
                                     IntPredicate accepted) {
+        if (this.climateTargets != null) return canOnlyResolveToClimate(surfaceBiomeId, worldY, column, accepted);
         if (this.startOffsetBySurfaceBiome.get(surfaceBiomeId) == null) return true;
         List<UndergroundCandidate> candidates = this.candidatesBySurfaceBiome.get(surfaceBiomeId);
         if (candidates == null) return true;
@@ -476,6 +643,7 @@ public class UndergroundBiomeResolver {
     public float[] resolveCaveScales(int surfaceBiomeId, int worldX, int worldY, int worldZ, int estimatedSurfaceY,
                                      Column column) {
         if (!this.hasCaveScaling) return ALL_ONES;
+        if (this.climateTargets != null) return caveScalesOf(resolveClimate(surfaceBiomeId, worldY, column));
 
         Integer startOffset = this.startOffsetBySurfaceBiome.get(surfaceBiomeId);
         if (startOffset == null) return ALL_ONES;
@@ -537,6 +705,167 @@ public class UndergroundBiomeResolver {
 
     public boolean hasUndergroundBiomes() {
         return !this.candidatesBySurfaceBiome.isEmpty();
+    }
+
+    /** @return true when underground biomes are placed by climate targets (UndergroundBiomePlacement: Climate) */
+    public boolean isClimatePlacement() {
+        return this.climateTargets != null;
+    }
+
+    /**
+     * Cave-type density multipliers of one resolved underground biome, for Climate placement, where a
+     * position's cave shaping is exactly its biome's (no cross-fade: the biome changes at one quart boundary).
+     *
+     * @param otgBiomeId the result of {@code resolve}, -1 for none
+     */
+    public float[] caveScalesOf(int otgBiomeId) {
+        if (!this.hasCaveScaling || otgBiomeId < 0 || this.climateTargets == null) return ALL_ONES;
+        for (ClimateTarget target : this.climateTargets) {
+            if (target.otgBiomeId() == otgBiomeId) return target.caveScale();
+        }
+        return ALL_ONES;
+    }
+
+    // --- Climate placement ---
+
+    /** Vanilla's {@code Climate.quantizeCoord}: parameters are compared as longs, 1 = 0.0001. */
+    private static long quantize(double value) {
+        return (long) ((float) value * 10000.0F);
+    }
+
+    /** Quantized depth of a position {@code blocks} below the solid surface: vanilla's depth scale, 128 blocks = 1. */
+    private static long depthTarget(int blocks) {
+        return quantize(blocks / 128.0);
+    }
+
+    /**
+     * Vanilla's {@code Climate.Parameter.distance}: 0 inside [min, max], else the distance to the nearer end,
+     * with vanilla's one-unit offset above the maximum.
+     */
+    private static long parameterDistance(long min, long max, long target) {
+        long above = target - max + 1L;
+        long below = min - target;
+        return above > 0L ? above : Math.max(below, 0L);
+    }
+
+    private static final long SURFACE_DEPTH = 0L;
+    private static final long BOTTOM_DEPTH = quantize(1.0);
+
+    /**
+     * Fitness of "no underground biome" at a quantized depth. Vanilla's overworld lists every surface biome
+     * twice, at depth 0 and at depth 1, tiling the whole climate range, so outside cave boxes the surface biome
+     * wins with fitness {@code min(d², (1 - d)²)}. Climate distances of those entries are taken as 0: only
+     * values outside [-1, 1] would add to them, and they add the same to a cave box that spans that range.
+     */
+    private static long noneFitness(long depth) {
+        long top = parameterDistance(SURFACE_DEPTH, SURFACE_DEPTH, depth);
+        long bottom = parameterDistance(BOTTOM_DEPTH, BOTTOM_DEPTH, depth);
+        return Math.min(top * top, bottom * bottom);
+    }
+
+    /**
+     * Depth table length for {@link ClimateTarget#winBound}: depths in blocks from 0 to this minus 1. Deeper
+     * positions (taller worlds) are treated as able to hold any biome, which stays exact.
+     */
+    private static final int WIN_BOUND_DEPTHS = 4096;
+
+    private static ClimateTarget climateTarget(UndergroundBiomeInfo ub, UndergroundBiomeSettings ubs) {
+        float[] climateMin = ubs.getClimateMin();
+        float[] climateMax = ubs.getClimateMax();
+        long[] min = new long[CLIMATE_PARAMETERS];
+        long[] max = new long[CLIMATE_PARAMETERS];
+        for (int p = 0; p < CLIMATE_PARAMETERS; p++) {
+            min[p] = quantize(climateMin[p]);
+            max[p] = quantize(climateMax[p]);
+        }
+        long minDepth = depthTarget(ubs.getMinSurfaceDepth());
+        long maxDepth = depthTarget(ubs.getMaxSurfaceDepth());
+        // winBound[D] = max over depths 0..D blocks of none(d) - depthDistance(d)²: the biome can beat "none"
+        // somewhere in that range only if its climate distance is below this.
+        long[] winBound = new long[WIN_BOUND_DEPTHS];
+        long best = Long.MIN_VALUE;
+        for (int blocks = 0; blocks < WIN_BOUND_DEPTHS; blocks++) {
+            long depth = depthTarget(blocks);
+            long dd = parameterDistance(minDepth, maxDepth, depth);
+            best = Math.max(best, noneFitness(depth) - dd * dd);
+            winBound[blocks] = best;
+        }
+        return new ClimateTarget(ub.otgBiomeId(), ub.minY(), ub.maxY(), min, max, minDepth, maxDepth, winBound,
+                ub.caveScale());
+    }
+
+    /**
+     * Largest climate distance with which {@code target} can still win at {@code worldY} for some solid surface
+     * this column can have. Above the surface (negative depth) no biome can win: its depth box starts at 0 or
+     * deeper, so it is at least as far as "none" at depth 0.
+     */
+    private static long winBound(ClimateTarget target, int worldY, Column column) {
+        int deepest = column.solidSurfaceCeilingY - worldY;
+        if (deepest < 0) return Long.MIN_VALUE;
+        if (deepest >= WIN_BOUND_DEPTHS) return Long.MAX_VALUE;
+        return target.winBound()[deepest];
+    }
+
+    /**
+     * Climate placement, as vanilla's {@code Climate.ParameterList} picks a biome: the fitness of a target is the
+     * sum of squared parameter distances to its box (temperature, humidity, continentalness, erosion, weirdness,
+     * depth; no offset term, vanilla's cave biomes use offset 0), and the smallest fitness wins. The competitor
+     * "none" ({@link #noneFitness}) wins ties; between targets, the lower {@code UndergroundPriority} wins ties
+     * (vanilla's R-tree has no fixed tie order). A winner that fails the surface conditions of this column's
+     * surface biome or its {@code UndergroundMinY/MaxY} band gives "none": it is not dropped from the
+     * competition, so its neighbours do not grow into its place.
+     *
+     * <p>The solid-surface estimate is asked for only when some admitted target's climate distance is below its
+     * {@link #winBound}; otherwise no target can win at any depth this column can have. The lazy and eager
+     * overloads of {@code resolve} both come here, so the biome source and chunk generation agree.</p>
+     */
+    private int resolveClimate(int surfaceBiomeId, int worldY, Column column) {
+        boolean[] admitted = this.admittedBySurfaceBiome.get(surfaceBiomeId);
+        if (admitted == null) return -1;
+        ClimateTarget[] targets = this.climateTargets;
+        long[] climate = column.climateDistances(targets);
+        boolean possible = false;
+        for (int i = 0; i < targets.length && !possible; i++) {
+            // A target that is not admitted here or out of its Y band can only make the result "none".
+            ClimateTarget target = targets[i];
+            possible = admitted[i] && worldY >= target.minY() && worldY <= target.maxY()
+                    && climate[i] < winBound(target, worldY, column);
+        }
+        if (!possible) return -1;
+
+        long depth = depthTarget(column.solidSurfaceY() - worldY);
+        long best = noneFitness(depth);
+        int winner = -1;
+        for (int i = 0; i < targets.length; i++) {
+            long fitness = climate[i];
+            if (fitness >= best) continue;
+            long dd = parameterDistance(targets[i].minDepth(), targets[i].maxDepth(), depth);
+            fitness += dd * dd;
+            if (fitness < best) {
+                best = fitness;
+                winner = i;
+            }
+        }
+        if (winner < 0 || !admitted[winner]) return -1;
+        ClimateTarget target = targets[winner];
+        if (worldY < target.minY() || worldY > target.maxY()) return -1;
+        return target.otgBiomeId();
+    }
+
+    /** {@link #canOnlyResolveTo} for Climate placement: only admitted targets within their bound can result. */
+    private boolean canOnlyResolveToClimate(int surfaceBiomeId, int worldY, Column column, IntPredicate accepted) {
+        boolean[] admitted = this.admittedBySurfaceBiome.get(surfaceBiomeId);
+        if (admitted == null) return true;
+        ClimateTarget[] targets = this.climateTargets;
+        long[] climate = null;
+        for (int i = 0; i < targets.length; i++) {
+            ClimateTarget target = targets[i];
+            if (!admitted[i] || worldY < target.minY() || worldY > target.maxY()) continue;
+            if (accepted.test(target.otgBiomeId())) continue;
+            if (climate == null) climate = column.climateDistances(targets);
+            if (climate[i] < winBound(target, worldY, column)) return false;
+        }
+        return true;
     }
 
     private record UndergroundBiomeInfo(

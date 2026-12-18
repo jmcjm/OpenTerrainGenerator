@@ -85,6 +85,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     private final IBiome[] undergroundBiomesById;
     private volatile java.util.function.ToIntBiFunction<Integer, Integer> surfaceHeightEstimator;
     private volatile java.util.function.ToIntBiFunction<Integer, Integer> solidSurfaceHeightEstimator;
+    private volatile int solidSurfaceCeilingY = 64;
     private volatile com.pg85.otg.interfaces.IClimateSampler climateSampler;
     private volatile com.pg85.otg.gen.biome.UndergroundBiomeResolver undergroundResolver;
 
@@ -228,8 +229,13 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         this.surfaceHeightEstimator = estimator;
     }
 
-    /** Solid-surface height (water excluded) for the underground depth gates. */
-    public void setSolidSurfaceHeightEstimator(java.util.function.ToIntBiFunction<Integer, Integer> estimator) {
+    /**
+     * Solid-surface height (water excluded) for the underground depth gates and Climate placement.
+     *
+     * @param ceilingY the highest value the estimator returns
+     */
+    public void setSolidSurfaceHeightEstimator(java.util.function.ToIntBiFunction<Integer, Integer> estimator, int ceilingY) {
+        this.solidSurfaceCeilingY = ceilingY;
         this.solidSurfaceHeightEstimator = estimator;
     }
 
@@ -250,7 +256,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 r = this.undergroundResolver;
                 if (r == null) {
                     r = new com.pg85.otg.gen.biome.UndergroundBiomeResolver(this.undergroundBiomesById, this.seed,
-                            this.climateSampler);
+                            this.climateSampler, this.preset.getConfig().getGenerationSettings().getUndergroundBiomePlacement());
                     this.undergroundResolver = r;
                 }
             }
@@ -263,7 +269,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
             com.pg85.otg.util.gen.OTGWorldInfo worldInfo) {
         return com.pg85.otg.gen.biome.UndergroundBiomeMap.build(
                 undergroundResolver(), this.undergroundLayerSource.getSampler(),
-                this.surfaceHeightEstimator, this.solidSurfaceHeightEstimator, chunkCoord, worldInfo, this.undergroundBiomesById);
+                this.surfaceHeightEstimator, this.solidSurfaceHeightEstimator, this.solidSurfaceCeilingY, chunkCoord, worldInfo,
+                this.undergroundBiomesById);
     }
 
     /** @return true if any underground biome defines a non-1.0 cave-type scale (else carving uses constant scaling). */

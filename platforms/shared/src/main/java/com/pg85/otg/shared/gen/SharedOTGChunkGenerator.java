@@ -265,8 +265,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private void installSurfaceHeightEstimators() {
         otgBiomeProvider.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
         this.internalGenerator.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
-        otgBiomeProvider.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached);
-        this.internalGenerator.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached);
+        int solidCeilingY = this.settings.value().noiseSettings().minY() + this.internalGenerator.getNoiseSizeY() * 8;
+        otgBiomeProvider.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached, solidCeilingY);
+        this.internalGenerator.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached, solidCeilingY);
     }
 
     // --- Biome decoration ---

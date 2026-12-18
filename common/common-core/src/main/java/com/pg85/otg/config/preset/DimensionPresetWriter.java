@@ -67,6 +67,8 @@ public class DimensionPresetWriter {
                 "FromImage - biome layout defined by an image file."
         );
 
+        writer.putSetting(GenerationSettings.UNDERGROUND_BIOME_PLACEMENT, presetConfig.getGenerationSettings());
+
         writer.header1("Settings for BiomeMode: Normal");
 
         writer.putSetting(GenerationSettings.GENERATION_DEPTH, presetConfig.getGenerationSettings().getGenerationDepth(),

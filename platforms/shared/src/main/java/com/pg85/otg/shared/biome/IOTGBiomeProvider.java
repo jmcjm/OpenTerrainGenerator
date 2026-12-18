@@ -12,7 +12,7 @@ public interface IOTGBiomeProvider {
     String getPresetFolderName();
     void setSeed(long seed);
     void setSurfaceHeightEstimator(ToIntBiFunction<Integer, Integer> estimator);
-    void setSolidSurfaceHeightEstimator(ToIntBiFunction<Integer, Integer> estimator);
+    void setSolidSurfaceHeightEstimator(ToIntBiFunction<Integer, Integer> estimator, int ceilingY);
     /** Climate noise for the underground climate gates; set it before {@link #setSeed}, which builds the resolver. */
     void setClimateSampler(IClimateSampler climateSampler);
 }

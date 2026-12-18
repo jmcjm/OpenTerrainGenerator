@@ -11,6 +11,7 @@ import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.config.settingtype.Settings;
 import com.pg85.otg.config.settings.ConfigSection;
 import com.pg85.otg.constants.settings.BiomeMode;
+import com.pg85.otg.constants.settings.UndergroundBiomePlacement;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import lombok.Builder;
@@ -49,6 +50,7 @@ public class GenerationSettings extends ConfigSection {
     private final double frozenOceanThreshold;
     private final boolean oceanTemperatureOnUngroupedLand;
     private final BiomeMode biomeMode;
+    private final UndergroundBiomePlacement undergroundBiomePlacement;
     private final double frozenOceanTemperature;
     private final boolean frozenOcean;
     private final List<String> isleBiomes;
@@ -68,6 +70,24 @@ public class GenerationSettings extends ConfigSection {
             "Possible biome modes:",
             "Normal - standard random generation with biome groups, uses all features.",
             "FromImage - biome layout defined by an image file."
+    );
+    public static final Setting<UndergroundBiomePlacement> UNDERGROUND_BIOME_PLACEMENT = Settings.enumSetting(
+            "UndergroundBiomePlacement", UndergroundBiomePlacement.Noise3D,
+            t -> ((GenerationSettings) t).getUndergroundBiomePlacement(),
+            "How underground biomes (IsUndergroundBiome: true) are placed:",
+            "Noise3D - each underground biome fills organic 3D noise regions, sized by UndergroundRegionSize,",
+            "  UndergroundVerticalScale and UndergroundBiomeRarity; the climate and depth limits of a biome",
+            "  thin its regions out softly. Default.",
+            "Climate - vanilla-style selection: every underground biome is a target box in climate space",
+            "  (MinClimate*/MaxClimate* temperature, humidity, continentalness, erosion, weirdness) and in",
+            "  depth below the solid surface (MinSurfaceDepth/MaxSurfaceDepth, 128 blocks = vanilla depth 1).",
+            "  At each position the nearest box wins against \"no underground biome\", which sits at the",
+            "  surface and 128 blocks below it, as vanilla's surface biomes do. This gives regions",
+            "  hundreds to thousands of blocks wide, shaped like vanilla's cave biomes.",
+            "  UndergroundBiomeRarity, UndergroundRegionSize, UndergroundVerticalScale, ClimateBlend and",
+            "  UndergroundBiomeStartOffset are not used. Surface conditions (MinSurfaceTemperature and the",
+            "  rest, RequireColdSurface, Allowed/DisallowedUndergroundBiomes) and UndergroundMinY/MaxY still",
+            "  apply: where the nearest box fails them, there is no underground biome."
     );
     public static final Setting<String> DEFAULT_OCEAN_BIOME = Settings.stringSetting(
             "DefaultOceanBiome", "Ocean",
@@ -323,6 +343,7 @@ public class GenerationSettings extends ConfigSection {
             }
         }
         generationSettingsBuilder.biomeMode(biomeMode);
+        generationSettingsBuilder.undergroundBiomePlacement(reader.getSetting(UNDERGROUND_BIOME_PLACEMENT));
 
         // BiomeGroups requires that values like genDepth are initialized
         generationSettingsBuilder.templateBiomes(readTemplateBiomes(reader, presetConfig, biomeResourcesManager));
