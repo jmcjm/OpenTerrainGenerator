@@ -6,6 +6,7 @@
 - With `Vanilla`, the aquifer's deep dark exclusion (vanilla's `deepDarkRegion`: erosion below -0.225 and depth above 0.9) reads the erosion of the OTG-seeded climate sampler and the depth below the solid surface, the same inputs as `UndergroundBiomePlacement: Climate`, so the deep dark stays free of water as in vanilla. The world's own erosion router is seeded differently and would not line up with the placed deep dark. Ravines in such presets use the same exclusion.
 - With `Vanilla`, cave entrances (`NoiseCaveSurfaceEntranceGradient`) also open under oceans, rivers and lakes, as in vanilla. Terrain water or lava next to a dry carved block in the same chunk is marked to flow into it when the chunk is finished, so it does not float over the hole.
 - **`NoiseCaveAquifersEnabled` is documented for what it does:** it decides whether the aquifer noises exist (without them ravines fill with plain water below sea level); it never filled noise caves. `NoiseCaveAquifers: Vanilla` needs it and logs a warning without it. **`AquifersEnabled` is deprecated:** it has no effect.
+- **DefaultPreset fills its noise caves with `NoiseCaveAquifers: Vanilla`.** `MinorVersion` 12 → 13. Existing DefaultPreset worlds keep their generated chunks; new chunks next to them have wet caves where the old ones are dry.
 
 **2026-12-18 — Climate placement for underground biomes**
 
