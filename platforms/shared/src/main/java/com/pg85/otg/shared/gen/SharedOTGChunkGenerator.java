@@ -1229,8 +1229,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * Underground placement facts for the debug screen: the biome resolved in 3D at the player's
      * noise cell (the biome source's answer, so underground biomes show), the solid-surface height
      * of the player's column, and the depth below it in blocks and on vanilla's depth scale
-     * ({@code (surface - y) / 128}), and the climate values the underground climate gates read at the
-     * player's quart column. Further climate parameters (continentalness, erosion, weirdness) belong here too.
+     * ({@code (surface - y) / 128}), and the five climate values underground placement reads at the
+     * player's quart column (temperature, humidity, continentalness, erosion, weirdness).
      */
     private void addUndergroundDebugFacts(BiConsumer<String, String> addFact, RandomState randomState, BlockPos blockPos,
                                           int quartX, int quartY, int quartZ) {
@@ -1244,8 +1244,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         if (climate != null) {
             int columnX = QuartPos.toBlock(quartX);
             int columnZ = QuartPos.toBlock(quartZ);
-            addFact.accept("Climate", String.format(Locale.ROOT, "T %.3f H %.3f",
-                    climate.temperature(columnX, columnZ), climate.humidity(columnX, columnZ)));
+            addFact.accept("Climate", String.format(Locale.ROOT, "T %.3f H %.3f C %.3f E %.3f W %.3f",
+                    climate.temperature(columnX, columnZ), climate.humidity(columnX, columnZ),
+                    climate.continentalness(columnX, columnZ), climate.erosion(columnX, columnZ),
+                    climate.weirdness(columnX, columnZ)));
         }
     }
 

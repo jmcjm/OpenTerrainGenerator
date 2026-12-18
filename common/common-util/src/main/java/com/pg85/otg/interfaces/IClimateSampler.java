@@ -9,8 +9,9 @@ package com.pg85.otg.interfaces;
  * have to get the same answer at the same column. Underground placement always samples quart-aligned
  * columns ({@code x} and {@code z} multiples of 4).</p>
  *
- * <p>Temperature and humidity are what the {@code Noise3D} placement uses. Continentalness, erosion
- * and weirdness are meant to join here for climate-based placement.</p>
+ * <p>The {@code Climate} placement reads all five values the way vanilla's biome source does. There
+ * continentalness, erosion and weirdness serve only as fields that shape the underground regions: they
+ * do not describe OTG's terrain, which comes from its own layers and noise.</p>
  */
 public interface IClimateSampler {
 
@@ -19,4 +20,13 @@ public interface IClimateSampler {
 
     /** Vanilla's {@code minecraft:vegetation} climate parameter (humidity) at this column. */
     double humidity(int blockX, int blockZ);
+
+    /** Vanilla's {@code minecraft:continentalness} climate parameter at this column. */
+    double continentalness(int blockX, int blockZ);
+
+    /** Vanilla's {@code minecraft:erosion} climate parameter at this column. */
+    double erosion(int blockX, int blockZ);
+
+    /** Vanilla's weirdness climate parameter ({@code minecraft:ridge} noise, unfolded) at this column. */
+    double weirdness(int blockX, int blockZ);
 }

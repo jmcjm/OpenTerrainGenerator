@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-18 — Climate placement for underground biomes**
+
+- **The climate sampler for underground placement also reads continentalness, erosion and weirdness**, from vanilla's `minecraft:continentalness`, `minecraft:erosion` and `minecraft:ridge` noise parameters, shifted and scaled like vanilla's `overworld/continents`, `overworld/erosion` and `overworld/ridges` and seeded from the OTG seed like temperature and humidity (they match vanilla's own climate sampler at the same seed to within its 0.0001 quantization). They are region-shape fields only: they do not describe OTG's terrain. The debug screen's `Climate` line shows all five.
+
 **2026-12-18 — Underground climate and depth gates**
 
 - **New underground biome settings `MinClimateTemperature`/`MaxClimateTemperature`, `MinClimateHumidity`/`MaxClimateHumidity` and `ClimateBlend`.** They gate an underground biome on vanilla's own temperature and humidity (`vegetation`) climate noises, on vanilla's biome-parameter scale, so vanilla's cave-biome boxes can be copied. The noise parameters come from the noise registry and are shifted like vanilla's `overworld/temperature` and `overworld/vegetation` density functions, but seeded from the OTG seed, so the values exist before the world's RandomState and also with legacy caves. Both underground resolvers (biome source and chunk generation) get the same sampler before they are built. A gate is a coverage weight, like the depth fade: 1 inside the range, 0 outside, with a soft edge `ClimateBlend` wide (default 0.05) centred on each limit that is set. The climate values do not follow OTG's surface biomes. The debug screen (F3) shows them as `Climate T … H …`.

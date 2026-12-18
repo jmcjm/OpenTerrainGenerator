@@ -17,8 +17,9 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 /**
  * Vanilla's overworld climate parameters, seeded from the OTG seed, for underground biome placement.
  *
- * <p>Each parameter is built the way vanilla's {@code minecraft:overworld/temperature} and
- * {@code overworld/vegetation} density functions are: the noise parameters come from the noise registry
+ * <p>Each parameter is built the way vanilla's {@code minecraft:overworld/temperature},
+ * {@code overworld/vegetation}, {@code overworld/continents}, {@code overworld/erosion} and
+ * {@code overworld/ridges} density functions are: the noise parameters come from the noise registry
  * (so data packs and version changes apply), shifted by {@code shift_a}/{@code shift_b} of the
  * {@code minecraft:offset} noise, at an XZ scale of 0.25 and no Y dependence. The noises are instantiated
  * by a {@link RandomState} of its own, from the OTG seed with vanilla's positional scheme (a random
@@ -36,10 +37,17 @@ public final class VanillaClimateSampler implements IClimateSampler {
 
     private final DensitySampler temperature;
     private final DensitySampler humidity;
+    private final DensitySampler continentalness;
+    private final DensitySampler erosion;
+    private final DensitySampler weirdness;
 
-    private VanillaClimateSampler(DensitySampler temperature, DensitySampler humidity) {
+    private VanillaClimateSampler(DensitySampler temperature, DensitySampler humidity, DensitySampler continentalness,
+                                  DensitySampler erosion, DensitySampler weirdness) {
         this.temperature = temperature;
         this.humidity = humidity;
+        this.continentalness = continentalness;
+        this.erosion = erosion;
+        this.weirdness = weirdness;
     }
 
     /**
@@ -59,7 +67,10 @@ public final class VanillaClimateSampler implements IClimateSampler {
         DensityFunction shiftZ = DensityFunctions.shiftB(offset);
         return new VanillaClimateSampler(
                 randomState.getSampler(shifted(noises, Noises.TEMPERATURE, shiftX, shiftZ)),
-                randomState.getSampler(shifted(noises, Noises.VEGETATION, shiftX, shiftZ)));
+                randomState.getSampler(shifted(noises, Noises.VEGETATION, shiftX, shiftZ)),
+                randomState.getSampler(shifted(noises, Noises.CONTINENTALNESS, shiftX, shiftZ)),
+                randomState.getSampler(shifted(noises, Noises.EROSION, shiftX, shiftZ)),
+                randomState.getSampler(shifted(noises, Noises.RIDGE, shiftX, shiftZ)));
     }
 
     private static DensityFunction shifted(HolderGetter<NormalNoise> noises, ResourceKey<NormalNoise> key,
@@ -75,5 +86,20 @@ public final class VanillaClimateSampler implements IClimateSampler {
     @Override
     public double humidity(int blockX, int blockZ) {
         return this.humidity.sampleValue(SamplerContext.EMPTY_UNCACHED, blockX, 0, blockZ);
+    }
+
+    @Override
+    public double continentalness(int blockX, int blockZ) {
+        return this.continentalness.sampleValue(SamplerContext.EMPTY_UNCACHED, blockX, 0, blockZ);
+    }
+
+    @Override
+    public double erosion(int blockX, int blockZ) {
+        return this.erosion.sampleValue(SamplerContext.EMPTY_UNCACHED, blockX, 0, blockZ);
+    }
+
+    @Override
+    public double weirdness(int blockX, int blockZ) {
+        return this.weirdness.sampleValue(SamplerContext.EMPTY_UNCACHED, blockX, 0, blockZ);
     }
 }
