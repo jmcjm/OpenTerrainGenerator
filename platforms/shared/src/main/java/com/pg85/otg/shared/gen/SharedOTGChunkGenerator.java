@@ -837,13 +837,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes
     ) {
         return CompletableFuture.supplyAsync(
-                () -> buildTerrainNow(chunkAccess, blender, randomState, structureManager, carverBiomeRegion),
+                () -> buildTerrainNow(chunkAccess, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes),
                 Util.backgroundExecutor().forName("buildTerrain"));
     }
 
     private ChunkAccess buildTerrainNow(
             ChunkAccess chunkAccess, Blender blender, RandomState randomState, StructureManager structureManager,
-            @Nullable WorldGenRegion carverBiomeRegion
+            @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes
     ) {
         long t0 = System.nanoTime();
         ChunkCoordinate chunkCoord = ChunkCoordinate.fromChunkCoords(
@@ -888,7 +888,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     : veinPlacer.forChunk(randomState, chunkAccess.getPos().getMinBlockX(), chunkAccess.getPos().getMinBlockZ(),
                             veinNoiseSettings.minY(), veinNoiseSettings.minY() + veinNoiseSettings.height());
 
-            applyBiomeMaterialRules(chunkAccess, randomState, carverBiomeRegion, veinPlacer, oreVeins);
+            applyBiomeMaterialRules(chunkAccess, randomState, carverBiomeRegion, possibleBiomes, veinPlacer, oreVeins);
 
             if (modernCaves) {
                 long tCarve = System.nanoTime();
@@ -919,11 +919,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * Runs the biomes' UndergroundMaterialRule over the filled terrain, before noise caves are
      * carved. Ore veins are only placed with modern caves, so only then do they take precedence.
      *
+     * @param possibleBiomes the biomes of the chunk, as vanilla collects them for the terrain fill
      * @param veinPlacer the preset's ore veins, or null when they are not placed (legacy caves)
      * @param oreVeins   the veins sampled for this chunk, or null when none reaches into it
      */
     private void applyBiomeMaterialRules(ChunkAccess chunkAccess, RandomState randomState, @Nullable WorldGenRegion carverBiomeRegion,
-                                         @Nullable OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
+                                         Set<Holder<Biome>> possibleBiomes, @Nullable OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
         BiomeMaterialRules rules = this.biomeMaterialRules;
         if (rules == null) {
             RegistryAccess registryAccess = carverBiomeRegion != null ? carverBiomeRegion.registryAccess()
@@ -938,7 +939,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         if (rules.isEmpty()) {
             return;
         }
-        rules.apply(chunkAccess, randomState, veinPlacer, oreVeins);
+        rules.apply(chunkAccess, randomState, possibleBiomes, veinPlacer, oreVeins);
     }
 
     // --- Noise carving ---

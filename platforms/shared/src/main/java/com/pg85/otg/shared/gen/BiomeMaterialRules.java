@@ -27,9 +27,9 @@ import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The material pass for biomes with an {@code UndergroundMaterialRule}, e.g. vanilla's
@@ -100,14 +100,15 @@ final class BiomeMaterialRules {
      * Vanilla's material rule tries the ore veins before the underground rule, so a block that a vein
      * will take when the chunk is carved is left alone.
      *
+     * @param possibleBiomes the biomes stored in the chunk (vanilla passes them to the terrain fill)
      * @param oreVeins the preset's ore veins, or null when they are not placed
      * @param veins    the veins sampled for this chunk (the same instance carving uses), or null when none
      *                 reaches into it
      */
-    void apply(ChunkAccess chunk, RandomState randomState, @Nullable OreVeinPlacer oreVeins, OreVeinPlacer.@Nullable Chunk veins) {
+    void apply(ChunkAccess chunk, RandomState randomState, Set<Holder<Biome>> possibleBiomes, @Nullable OreVeinPlacer oreVeins, OreVeinPlacer.@Nullable Chunk veins) {
         if (this.rules.isEmpty()) return;
         Map<Holder<Biome>, MaterialRule> chunkRules = new IdentityHashMap<>();
-        for (Holder<Biome> biome : chunk.collectBiomesInPalette(new HashSet<>())) {
+        for (Holder<Biome> biome : possibleBiomes) {
             MaterialRule rule = biome.unwrapKey().map(this.rules::get).orElse(null);
             if (rule != null) {
                 chunkRules.put(biome, rule);
