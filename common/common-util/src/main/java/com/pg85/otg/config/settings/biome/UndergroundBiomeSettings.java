@@ -157,7 +157,10 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "The rule runs on the stone and deepslate of every block whose biome is this biome,",
             "after the terrain fill and before noise caves are carved. Where it returns no block,",
             "the stone or deepslate stays. Ore veins win over the rule, as in vanilla.",
-            "Blocks count as deep inside rock: stone depth, water and steepness conditions never hold.",
+            "Blocks count as deep inside dry rock: stone_depth floor/ceiling and steep conditions never hold,",
+            "water conditions always hold (no water above), and a y_above with add_stone_depth practically",
+            "always holds. above_preliminary_surface is not supported: OTG has no preliminary surface",
+            "for material rules, so it treats nearly every Y above about -5 as above the surface.",
             "Leave empty for no rule (default)."
     );
 

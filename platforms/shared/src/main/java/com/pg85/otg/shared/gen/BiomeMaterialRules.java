@@ -45,8 +45,10 @@ import java.util.Map;
  * The rule is referenced directly by its registry key, so a {@code biome_is minecraft:*} condition in
  * vanilla's {@code overworld/underground} sequence, which never matches an OTG biome key, is not in
  * the way. The context is built for underground use: noise thresholds, Y and biome conditions behave
- * as in vanilla, while every block counts as deep inside rock (no stone depth, no water above, no
- * surface gradient).
+ * as in vanilla, while every block counts as deep inside dry rock: stone-depth floor/ceiling and steep
+ * conditions never hold, {@code water} conditions always hold (vanilla's "no water above" sentinel), and
+ * {@code above_preliminary_surface} is meaningless because the world RandomState of a non-noise-based
+ * generator has a zero preliminary surface.
  */
 final class BiomeMaterialRules {
     private static final BiomeMaterialRules NONE = new BiomeMaterialRules(Map.of());
