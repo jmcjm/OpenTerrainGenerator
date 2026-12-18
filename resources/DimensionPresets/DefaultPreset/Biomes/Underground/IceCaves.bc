@@ -10,7 +10,7 @@ VanillaBiome: minecraft:ice_caves
 #######################################################################
 
 # Ice Caves (Minecraft 26.4) appear well below the coldest surface biomes.
-# Packed ice rock with calcite bands, icicles, ice crystals, snow layers and ice crevasses.
+# Packed ice rock with calcite bands (vanilla's band rule), icicles, ice crystals, snow layers and ice crevasses.
 #
 # Vanilla placement (OverworldBiomeBuilder.addUndergroundBiomes): temperature -1.0..-0.8,
 # humidity -1.0..0.7, continentalness -1.05..-0.19 (deep ocean and ocean), erosion any,
@@ -51,20 +51,18 @@ MaxSurfaceTemperature: 0.0
 MinSurfaceWetness: 0.0
 MaxSurfaceWetness: 1.0
 
+# The rock: vanilla's own band rule on the 3D noise minecraft:ice_cave_gradient. Packed ice for
+# -0.5..0.2 and 0.3..0.5, calcite for -0.6..-0.5, 0.2..0.3 and 0.5..0.7, stone/deepslate elsewhere.
+UndergroundMaterialRule: minecraft:overworld/ice_cave_bands
+
 #######################################################################
 # +-----------------------------------------------------------------+ #
 # |                         Biome Blocks                            | #
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-# Vanilla paints the ice cave volume with bands of the 3D noise minecraft:ice_cave_gradient
-# (material rule overworld/ice_cave_bands): packed ice for -0.5..0.2 and 0.3..0.5, calcite for
-# -0.6..-0.5, 0.2..0.3 and 0.5..0.7, stone/deepslate elsewhere. Sampled over the noise, that is
-# about 83% packed ice, 15% calcite and 2% stone/deepslate. The vanilla material rule matches the
-# minecraft:ice_caves biome key only, so it never applies to this OTG biome: the rock is packed
-# ice through StoneBlock (an underground biome's StoneBlock fills its whole region, deepslate
-# depth included) and the calcite bands are approximated with Ore() veins below.
-StoneBlock: minecraft:packed_ice
+# The biome keeps the default stone and deepslate; UndergroundMaterialRule (above) turns them
+# into packed ice and calcite bands.
 
 #######################################################################
 # +-----------------------------------------------------------------+ #
@@ -148,11 +146,6 @@ Registry(minecraft:ice_crevasse,UNDERGROUND_DECORATION)
 Registry(minecraft:spring_water,FLUID_SPRINGS)
 Registry(minecraft:spring_lava,FLUID_SPRINGS)
 Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
-
-# --- Calcite bands (approximation) ---
-# About 15% of the rock is calcite in vanilla. Y -64..20 is 85 x 256 = 21760 blocks per chunk, so
-# 34 x 96 calcite blocks per chunk (about 15%) in veins through the packed ice.
-Ore(minecraft:calcite,96,34,100.0,-64,20,minecraft:packed_ice)
 
 #######################################################################
 # +-----------------------------------------------------------------+ #

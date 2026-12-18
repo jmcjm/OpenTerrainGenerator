@@ -3,6 +3,7 @@
 **2026-12-18 — Underground material rules**
 
 - **New biome setting `UndergroundMaterialRule`** (registry key of a material rule, default empty = none). The rule decides the rock of every block whose stored biome is this biome: it runs on stone and deepslate after the terrain fill and before noise caves are carved, as vanilla's material rule shares the column fill with carving. Where the rule returns nothing, the stone or deepslate stays; blocks that a large ore vein takes keep the vein, as in vanilla. The biome is the chunk's per-block biome, the one F3 and feature biome filters read. The rule is referenced directly, so vanilla's `biome_is minecraft:…` condition, which never matches an OTG biome key, is not involved. Blocks count as deep inside rock: stone-depth, water and steepness conditions never hold. Presets without the setting generate unchanged.
+- **DefaultPreset Ice and Sulfur Caves use vanilla's band rules.** Ice Caves sets `minecraft:overworld/ice_cave_bands` (packed ice and calcite bands on `ice_cave_gradient`) instead of the packed-ice `StoneBlock` and `Ore()` calcite veins; Sulfur Caves sets `minecraft:overworld/sulfur_cave_bands` (sulfur and cinnabar bands on `sulfur_cave_gradient`) instead of `Ore()` sulfur and cinnabar. The `ice_cave_ore_*` features still put their stone or deepslate blobs into the bands. `MinorVersion` 9 → 10 updates installed copies.
 
 **2026-12-18 — Underground biome diagnostics**
 

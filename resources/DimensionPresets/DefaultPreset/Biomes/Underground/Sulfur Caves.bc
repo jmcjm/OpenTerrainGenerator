@@ -10,7 +10,7 @@ VanillaBiome: minecraft:sulfur_caves
 #######################################################################
 
 # Sulfur Caves appear under coast..inland continentalness with high erosion, well below the surface.
-# Sulfur pools, sulfur spikes and the vanilla sulfur/cinnabar bands (bands approximated, see the resource queue).
+# Sulfur pools, sulfur spikes and the vanilla sulfur/cinnabar bands.
 
 #######################################################################
 # +-----------------------------------------------------------------+ #
@@ -32,6 +32,10 @@ MinSurfaceTemperature: 0.0
 MaxSurfaceTemperature: 2.0
 MinSurfaceWetness: 0.0
 MaxSurfaceWetness: 1.0
+
+# The rock: vanilla's own band rule on the 3D noise minecraft:sulfur_cave_gradient. Cinnabar for
+# -0.4..-0.1, sulfur for 0.0..0.4 and cinnabar above 0.4, stone/deepslate elsewhere.
+UndergroundMaterialRule: minecraft:overworld/sulfur_cave_bands
 
 #######################################################################
 # +-----------------------------------------------------------------+ #
@@ -117,15 +121,6 @@ Registry(minecraft:spring_lava,FLUID_SPRINGS)
 Registry(minecraft:glow_lichen,VEGETAL_DECORATION)
 Registry(minecraft:patch_tall_grass_2,VEGETAL_DECORATION)
 Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)
-
-# --- Sulfur/cinnabar bands (approximation) ---
-# Vanilla paints the sulfur cave volume with three bands of the 3D noise minecraft:sulfur_cave_gradient
-# (OverworldMaterialRules.java:100-108,113): cinnabar for -0.4..-0.1, sulfur for 0.0..0.4 and cinnabar above 0.4,
-# i.e. about 35% sulfur and 40% cinnabar of the rock. No .bc setting reads 3D noise, so the bands are
-# approximated with dense Ore() veins inside the biome's Y range (25 x 96 sulfur and 20 x 96 cinnabar blocks
-# per chunk, roughly 9% and 7% of the rock): visible bands instead of exact banding, and cheap to generate.
-Ore(minecraft:sulfur,96,25,100.0,-64,40,minecraft:stone,minecraft:deepslate,minecraft:tuff)
-Ore(minecraft:cinnabar,96,20,100.0,-64,40,minecraft:stone,minecraft:deepslate,minecraft:tuff)
 
 #######################################################################
 # +-----------------------------------------------------------------+ #
