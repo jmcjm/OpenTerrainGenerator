@@ -6,6 +6,7 @@
 - **New settings `MinSurfaceDepth`/`MaxSurfaceDepth`:** limits in blocks below the solid surface (the terrain without water), estimated from the terrain noise per quart column. Coverage fades in over 16 blocks inside each limit that is set.
 - **New setting `RequireColdSurface`:** the underground biome appears only below surface biomes with `BiomeTemperature` below 0.15 or `UseFrozenOceanTemperature: true`, so frozen oceans count as cold whatever their temperature.
 - Defaults leave every limit open; a biome without limits never samples the climate noise or the solid surface, so presets without the new settings place underground biomes exactly as before. The lookup paths that skip the surface estimate (`/locate`, structure biome checks) stay exact: the gates only lower coverage and are evaluated after the region noise passes.
+- **DefaultPreset Ice Caves now also appear below Deep Frozen Ocean.** `RequireColdSurface: true` replaces `MaxSurfaceTemperature: 0.0`, so the frozen oceans count as cold whatever their `BiomeTemperature` (Deep Frozen Ocean uses 0.5, as in vanilla), and Snowy Beach (0.05) is admitted too. Ice Caves has the lowest priority, so the other cave biomes are unchanged. DefaultPreset does not use the climate limits yet: vanilla 26.4's climate noises put humidity above 0.7 in about 0.1 % of columns, so vanilla's box values gate Lush Caves out almost entirely; vanilla reaches its cave-biome volume by nearest-parameter selection, not by the boxes. `MinorVersion` 10 → 11.
 
 **2026-12-18 — Underground material rules**
 

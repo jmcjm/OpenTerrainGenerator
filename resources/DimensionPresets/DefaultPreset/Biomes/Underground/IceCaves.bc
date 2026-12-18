@@ -19,10 +19,11 @@ VanillaBiome: minecraft:ice_caves
 # at depth 0.3..0.7 below frozen-band columns (more below frozen oceans, less below land).
 #
 # How this config maps it:
-# - temperature: MaxSurfaceTemperature 0.0 admits the frozen-band surface biomes of this preset
-#   (Snowy Tundra, Ice Spikes, Snowy Taiga, Grove, Snowy Slopes, the peaks, Frozen Ocean,
-#   Frozen River). Deep Frozen Ocean (BiomeTemperature 0.5, as in vanilla) cannot be told apart
-#   from the other oceans by temperature and is not admitted.
+# - temperature: the surface above must be cold (RequireColdSurface): BiomeTemperature below 0.15
+#   or a frozen ocean. That admits the frozen-band surface biomes of this preset (Snowy Tundra, Ice
+#   Spikes, Snowy Taiga, Grove, Snowy Slopes, the peaks, Snowy Beach, Frozen River) and both frozen
+#   oceans, Deep Frozen Ocean included (its BiomeTemperature is 0.5, as in vanilla, but it uses the
+#   frozen ocean temperature).
 # - humidity <= 0.7: in vanilla this only hands the humidity 0.7..1.0 overlap to Lush Caves.
 #   Here UndergroundPriority does that: Lush Caves (10) wins over Ice Caves.
 # - continentalness (ocean only) and weirdness: OTG has no such climate parameters; the region
@@ -45,11 +46,13 @@ UndergroundBiomeRarity: 15.0
 UndergroundRegionSize: 96
 UndergroundVerticalScale: 0.8
 
-# Frozen-band surface biomes only (see above).
 MinSurfaceTemperature: -2.0
-MaxSurfaceTemperature: 0.0
+MaxSurfaceTemperature: 2.0
 MinSurfaceWetness: 0.0
 MaxSurfaceWetness: 1.0
+
+# Cold surface biomes only, frozen oceans included (see above).
+RequireColdSurface: true
 
 # The rock: vanilla's own band rule on the 3D noise minecraft:ice_cave_gradient. Packed ice for
 # -0.5..0.2 and 0.3..0.5, calcite for -0.6..-0.5, 0.2..0.3 and 0.5..0.7, stone/deepslate elsewhere.
