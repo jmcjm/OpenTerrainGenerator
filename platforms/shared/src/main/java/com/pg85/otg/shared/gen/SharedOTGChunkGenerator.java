@@ -1171,6 +1171,72 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
+     * The four terrain noise columns around one block column and the block's position between them.
+     * {@code x0z0} and the other fields are indexed by noise Y, one entry per 8 blocks.
+     */
+    private record NoiseColumnCorners(double[] x0z0, double[] x0z1, double[] x1z0, double[] x1z1,
+                                      double xLerp, double zLerp) {
+    }
+
+    private NoiseColumnCorners noiseColumnCorners(int x, int z) {
+        int noiseX = Math.floorDiv(x, 4);
+        int noiseZ = Math.floorDiv(z, 4);
+        int size = this.internalGenerator.getNoiseSizeY() + 1;
+        double[] x0z0 = new double[size];
+        double[] x0z1 = new double[size];
+        double[] x1z0 = new double[size];
+        double[] x1z1 = new double[size];
+        this.internalGenerator.getNoiseColumn(x0z0, noiseX, noiseZ);
+        this.internalGenerator.getNoiseColumn(x0z1, noiseX, noiseZ + 1);
+        this.internalGenerator.getNoiseColumn(x1z0, noiseX + 1, noiseZ);
+        this.internalGenerator.getNoiseColumn(x1z1, noiseX + 1, noiseZ + 1);
+        return new NoiseColumnCorners(x0z0, x0z1, x1z0, x1z1,
+                Math.floorMod(x, 4) / 4.0, Math.floorMod(z, 4) / 4.0);
+    }
+
+    /**
+     * Raw terrain density of one block, interpolated in the same order as the terrain fill in
+     * {@code OTGChunkGenerator} (Y, then X, then Z), so its sign matches the placed terrain exactly.
+     * The fill's later clamp and cubic shaping keep the sign, so {@code > 0} means solid.
+     */
+    private static double interpolatedDensity(NoiseColumnCorners c, int noiseY, double yLerp) {
+        double x0z0 = MathHelper.lerp(yLerp, c.x0z0[noiseY], c.x0z0[noiseY + 1]);
+        double x1z0 = MathHelper.lerp(yLerp, c.x1z0[noiseY], c.x1z0[noiseY + 1]);
+        double x0z1 = MathHelper.lerp(yLerp, c.x0z1[noiseY], c.x0z1[noiseY + 1]);
+        double x1z1 = MathHelper.lerp(yLerp, c.x1z1[noiseY], c.x1z1[noiseY + 1]);
+        double z0 = MathHelper.lerp(c.xLerp, x0z0, x1z0);
+        double z1 = MathHelper.lerp(c.xLerp, x0z1, x1z1);
+        return MathHelper.lerp(c.zLerp, z0, z1);
+    }
+
+    /**
+     * Solid-surface height of one block column from the terrain noise: one above the highest block
+     * whose terrain density is solid. Water and other fluids are not surface, so over an ocean this
+     * is the sea floor. Unlike {@link #estimateSurfaceHeightCached}, the density is interpolated
+     * correctly in all three axes at the exact block column, not snapped to quart columns.
+     *
+     * <p>Like any noise-based estimate it does not see what later passes change: noise caves and
+     * carvers that open the surface, jigsaw structure terrain adaptation, surface blocks or features.</p>
+     *
+     * <p>Not used by the {@code Noise3D} underground placement, which keeps
+     * {@link #estimateSurfaceHeightCached} so existing worlds generate unchanged.</p>
+     *
+     * @return the Y one above the top solid block, or the world's minimum Y if the column has none
+     */
+    public int estimateSolidSurfaceHeight(int x, int z) {
+        int minY = this.settings.value().noiseSettings().minY();
+        NoiseColumnCorners corners = noiseColumnCorners(x, z);
+        for (int noiseY = this.internalGenerator.getNoiseSizeY() - 1; noiseY >= 0; --noiseY) {
+            for (int pieceY = 7; pieceY >= 0; --pieceY) {
+                if (interpolatedDensity(corners, noiseY, pieceY / 8.0) > 0.0) {
+                    return minY + noiseY * 8 + pieceY + 1;
+                }
+            }
+        }
+        return minY;
+    }
+
+    /**
      * Walks OTG's interpolated terrain density down one column. Fills {@code column} with solid
      * and fluid blocks if given, and with {@code stopAtNonAir} returns one above the first block
      * that is not air (the top block, ocean water included); otherwise returns the minimum Y.
