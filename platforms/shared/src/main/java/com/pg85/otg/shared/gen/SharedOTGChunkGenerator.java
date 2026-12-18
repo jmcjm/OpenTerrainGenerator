@@ -1132,8 +1132,19 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      */
     @Override
     public NoiseColumn getBaseColumn(int i, int j, LevelHeightAccessor levelHeightAccessor, RandomState randomState) {
-        NoiseColumn column = new NoiseColumn(this.getMinY(), this.internalGenerator.getNoiseSizeY() * 8);
-        this.sampleHeightmap(i, j, column, false);
+        int minY = this.settings.value().noiseSettings().minY();
+        NoiseColumn column = new NoiseColumn(minY, this.internalGenerator.getNoiseSizeY() * 8);
+        NoiseColumnCorners corners = noiseColumnCorners(i, j);
+        for (int noiseY = this.internalGenerator.getNoiseSizeY() - 1; noiseY >= 0; --noiseY) {
+            for (int pieceY = 7; pieceY >= 0; --pieceY) {
+                int blockY = minY + noiseY * 8 + pieceY;
+                if (interpolatedDensity(corners, noiseY, pieceY / 8.0) > 0.0) {
+                    column.setSolid(blockY);
+                } else if (blockY < this.getSeaLevel()) {
+                    column.setFluid(blockY, this.settings.value().defaultFluid());
+                }
+            }
+        }
         return column;
     }
 
@@ -1185,7 +1196,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         if (cached != null) {
             return cached;
         }
-        int height = sampleHeightmap(quartX << 2, quartZ << 2, null, true);
+        int height = sampleTopNonAirLegacy(quartX << 2, quartZ << 2);
         this.surfaceEstimateCache.put(key, height);
         return height;
     }
@@ -1257,11 +1268,16 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Walks OTG's interpolated terrain density down one column. Fills {@code column} with solid
-     * and fluid blocks if given, and with {@code stopAtNonAir} returns one above the first block
-     * that is not air (the top block, ocean water included); otherwise returns the minimum Y.
+     * Walks OTG's terrain density down one column and returns one above the first block that is
+     * not air (the top block, ocean water included), or the minimum Y.
+     *
+     * <p>Deliberately kept as it was for the {@code Noise3D} underground placement, which depends on
+     * it through {@link #estimateSurfaceHeightCached}: it passes the corners to {@code lerp3} in
+     * X, Z, Y order instead of X, Y, Z, so Y is not interpolated within a noise cell and the result
+     * leans towards the column at z + 1. Fixing it would move underground biomes in existing
+     * worlds. New code uses {@link #estimateSolidSurfaceHeight}.</p>
      */
-    private int sampleHeightmap(int x, int z, @Nullable NoiseColumn column, boolean stopAtNonAir) {
+    private int sampleTopNonAirLegacy(int x, int z) {
         int minY = this.settings.value().noiseSettings().minY();
         int xStart = Math.floorDiv(x, 4);
         int zStart = Math.floorDiv(z, 4);
@@ -1299,15 +1315,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 int blockY = y + minY;
                 boolean solid = density > 0.0D;
                 boolean fluid = !solid && blockY < this.getSeaLevel();
-                if (column != null) {
-                    if (solid) {
-                        column.setSolid(blockY);
-                    } else if (fluid) {
-                        column.setFluid(blockY, this.settings.value().defaultFluid());
-                    }
-                }
-
-                if (stopAtNonAir && (solid || fluid)) {
+                if (solid || fluid) {
                     return blockY + 1;
                 }
             }
