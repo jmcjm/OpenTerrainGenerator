@@ -5,6 +5,7 @@ import com.pg85.otg.OTG;
 import com.pg85.otg.gen.biome.UndergroundBiomeResolver;
 import com.pg85.otg.gen.biome.layers.BiomeLayers;
 import com.pg85.otg.gen.biome.layers.util.CachingLayerSampler;
+import com.pg85.otg.interfaces.IClimateSampler;
 import com.pg85.otg.interfaces.ILayerSampler;
 import com.pg85.otg.interfaces.ILayerSource;
 import com.pg85.otg.util.OTGLog;
@@ -39,6 +40,8 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
     private final Int2ObjectOpenHashMap<Holder<Biome>> keyLookup = new Int2ObjectOpenHashMap<>();
     private volatile UndergroundBiomeResolver undergroundResolver;
     private volatile ToIntBiFunction<Integer, Integer> surfaceHeightEstimator;
+    private volatile ToIntBiFunction<Integer, Integer> solidSurfaceHeightEstimator;
+    private volatile IClimateSampler climateSampler;
 
     protected SharedOTGBiomeProvider(String presetFolderName, long seed) {
         this.presetFolderName = presetFolderName;
@@ -61,7 +64,7 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
         for (int otgBiomeID = 0; otgBiomeID < iBiomes.length; otgBiomeID++) {
             keyLookup.put(otgBiomeID, ((SharedBiome) iBiomes[otgBiomeID]).getBiomeHolder());
         }
-        this.undergroundResolver = new UndergroundBiomeResolver(iBiomes, this.seed);
+        this.undergroundResolver = new UndergroundBiomeResolver(iBiomes, this.seed, this.climateSampler);
         return Stream.of(iBiomes).map(iBiome -> ((SharedBiome) iBiome).getBiomeHolder());
     }
 
@@ -139,10 +142,13 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
             int worldY = noiseY << 2;
             int worldX = noiseX << 2;
             int worldZ = noiseZ << 2;
+            ToIntBiFunction<Integer, Integer> solidEstimator = solidSurfaceHeightEstimator;
+            UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ,
+                    () -> solidEstimator != null ? solidEstimator.applyAsInt(worldX, worldZ) : 64);
 
             if (known != null) {
                 Holder<Biome> surface = keyLookup.get(surfaceBiomeId);
-                if (known.contains(surface) && resolver.canOnlyResolveTo(surfaceBiomeId, worldX, worldY, worldZ,
+                if (known.contains(surface) && resolver.canOnlyResolveTo(surfaceBiomeId, worldX, worldY, worldZ, column,
                         id -> {
                             Holder<Biome> underground = keyLookup.get(id);
                             return underground == null || known.contains(underground);
@@ -155,7 +161,7 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
             // region noise says the position could be underground.
             ToIntBiFunction<Integer, Integer> estimator = surfaceHeightEstimator;
             int undergroundBiomeId = resolver.resolve(surfaceBiomeId, worldX, worldY, worldZ,
-                    () -> estimator != null ? estimator.applyAsInt(worldX, worldZ) : 64);
+                    () -> estimator != null ? estimator.applyAsInt(worldX, worldZ) : 64, column);
             if (undergroundBiomeId >= 0) {
                 Holder<Biome> underground = keyLookup.get(undergroundBiomeId);
                 if (underground != null) {
@@ -169,6 +175,15 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
 
     public void setSurfaceHeightEstimator(ToIntBiFunction<Integer, Integer> estimator) {
         this.surfaceHeightEstimator = estimator;
+    }
+
+    public void setSolidSurfaceHeightEstimator(ToIntBiFunction<Integer, Integer> estimator) {
+        this.solidSurfaceHeightEstimator = estimator;
+    }
+
+    @Override
+    public void setClimateSampler(IClimateSampler climateSampler) {
+        this.climateSampler = climateSampler;
     }
 
     public void setSeed(long seed) {
@@ -189,7 +204,7 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
             // features disagree with OTG block conversion and resources.
             var iBiomesForResolver = OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(presetFolderName);
             if (iBiomesForResolver != null) {
-                this.undergroundResolver = new UndergroundBiomeResolver(iBiomesForResolver, seed);
+                this.undergroundResolver = new UndergroundBiomeResolver(iBiomesForResolver, seed, this.climateSampler);
             }
             layer = ThreadLocal.withInitial(() -> BiomeLayers.create(seed, OTG.getEngine().getDimensionPresetLoader().getPresetGenerationData().get(presetFolderName), OTG.getEngine().getLogger()));
             latch.countDown();

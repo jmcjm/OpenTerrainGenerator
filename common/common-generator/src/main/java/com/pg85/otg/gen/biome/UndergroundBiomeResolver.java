@@ -3,6 +3,7 @@ package com.pg85.otg.gen.biome;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.biome.UndergroundBiomeSettings;
 import com.pg85.otg.interfaces.IBiome;
+import com.pg85.otg.interfaces.IClimateSampler;
 import com.pg85.otg.interfaces.IUndergroundBiomeMap;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
@@ -17,7 +18,15 @@ import java.util.function.IntSupplier;
 /**
  * Resolves underground biomes from a 3D noise field, independent of the surface biome
  * by default. Pre-computes per-surface-biome candidate lists at construction.
- * Thread-safe: all state immutable after construction.
+ *
+ * <p>Per position, a candidate's coverage is scaled down by the depth fade below the surface and by
+ * its optional climate and solid-surface depth gates ({@link Gates}). Every such term is a weight in
+ * [0, 1] that only lowers coverage, which is what keeps the lazy {@code resolve} overload and
+ * {@link #canOnlyResolveTo} exact. The gate inputs of one column (climate values, solid surface height)
+ * come from a {@link Column}, computed at most once per column and only for candidates whose gates
+ * need them, after their region noise has passed.</p>
+ *
+ * <p>Thread-safe: all state immutable after construction ({@link Column} instances are per lookup).</p>
  */
 public class UndergroundBiomeResolver {
 
@@ -30,12 +39,106 @@ public class UndergroundBiomeResolver {
     /** Width (in noise-value units) of the cross-fade band straddling each region's coverage threshold. */
     private static final double BLEND_BAND = 0.12;
 
+    /**
+     * Below this BiomeTemperature a surface biome is cold (snow falls, as in vanilla), for
+     * {@code RequireColdSurface}.
+     */
+    private static final float COLD_SURFACE_TEMPERATURE = 0.15f;
+
     /** Returned (shared, never mutated by callers) when a position has no cave-scale influence. */
     private static final float[] ALL_ONES = { 1f, 1f, 1f, 1f, 1f };
 
+    /**
+     * @param gates the candidate's climate and depth gates, or null when it has none (then no gate input
+     *              is ever computed for it and its placement is exactly the ungated one)
+     */
     public record UndergroundCandidate(
             int otgBiomeId, int minY, int maxY, int priority,
-            float coverage, int regionSize, float verticalScale, float[] caveScale) {}
+            float coverage, int regionSize, float verticalScale, float[] caveScale, Gates gates) {}
+
+    /**
+     * Per-position gates of one underground biome, each a coverage weight in [0, 1].
+     *
+     * <p>Climate: each limit that is set (see {@link UndergroundBiomeSettings#hasClimateGate}) has a soft
+     * edge {@code blend} wide, centred on the limit: weight 1 inside the range, 0 outside, linear across
+     * the edge. A blend of 0 is a hard cut.</p>
+     *
+     * <p>Depth: blocks below the solid surface must lie within [minDepth, maxDepth]; the weight rises
+     * from 0 to 1 over {@link #DEPTH_TRANSITION} blocks inside each limit that is set.</p>
+     */
+    public record Gates(
+            boolean temperature, float minTemperature, float maxTemperature,
+            boolean humidity, float minHumidity, float maxHumidity, float blend,
+            boolean depth, boolean minDepthSet, int minDepth, boolean maxDepthSet, int maxDepth) {
+
+        static Gates of(UndergroundBiomeSettings ubs) {
+            boolean temperature = ubs.getMinClimateTemperature() > UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MIN
+                    || ubs.getMaxClimateTemperature() < UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MAX;
+            boolean humidity = ubs.getMinClimateHumidity() > UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MIN
+                    || ubs.getMaxClimateHumidity() < UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MAX;
+            boolean depth = ubs.hasSurfaceDepthGate();
+            if (!temperature && !humidity && !depth) return null;
+            int minDepthDefault = UndergroundBiomeSettings.MIN_SURFACE_DEPTH.getDefaultValue();
+            int maxDepthDefault = UndergroundBiomeSettings.MAX_SURFACE_DEPTH.getDefaultValue();
+            return new Gates(
+                    temperature, ubs.getMinClimateTemperature(), ubs.getMaxClimateTemperature(),
+                    humidity, ubs.getMinClimateHumidity(), ubs.getMaxClimateHumidity(), ubs.getClimateBlend(),
+                    depth, ubs.getMinSurfaceDepth() > minDepthDefault, ubs.getMinSurfaceDepth(),
+                    ubs.getMaxSurfaceDepth() < maxDepthDefault, ubs.getMaxSurfaceDepth());
+        }
+
+        boolean climate() {
+            return this.temperature || this.humidity;
+        }
+    }
+
+    /**
+     * Gate inputs of one quart-aligned column, computed lazily and at most once: the climate values
+     * and the solid-surface height. Create one per column per lookup with {@link #column}; not
+     * thread-safe.
+     */
+    public static final class Column {
+        private final IClimateSampler climate;
+        private final int worldX;
+        private final int worldZ;
+        private final IntSupplier solidSurfaceY;
+        private double temperature = Double.NaN;
+        private double humidity = Double.NaN;
+        private int solidSurface;
+        private boolean solidSurfaceKnown;
+
+        private Column(IClimateSampler climate, int worldX, int worldZ, IntSupplier solidSurfaceY) {
+            this.climate = climate;
+            this.worldX = worldX;
+            this.worldZ = worldZ;
+            this.solidSurfaceY = solidSurfaceY;
+        }
+
+        double temperature() {
+            if (Double.isNaN(this.temperature)) this.temperature = this.climate.temperature(this.worldX, this.worldZ);
+            return this.temperature;
+        }
+
+        double humidity() {
+            if (Double.isNaN(this.humidity)) this.humidity = this.climate.humidity(this.worldX, this.worldZ);
+            return this.humidity;
+        }
+
+        int solidSurfaceY() {
+            if (!this.solidSurfaceKnown) {
+                this.solidSurface = this.solidSurfaceY.getAsInt();
+                this.solidSurfaceKnown = true;
+            }
+            return this.solidSurface;
+        }
+
+        boolean hasClimate() {
+            return this.climate != null;
+        }
+    }
+
+    /** Null when no sampler was supplied: climate gates are then ignored (logged at construction). */
+    private final IClimateSampler climateSampler;
 
     private final Int2ObjectOpenHashMap<List<UndergroundCandidate>> candidatesBySurfaceBiome;
     private final Int2ObjectOpenHashMap<Integer> startOffsetBySurfaceBiome;
@@ -47,7 +150,13 @@ public class UndergroundBiomeResolver {
     /** True if any underground biome defines a non-1.0 cave scale; when false, cave-scale resolution is skipped entirely. */
     private final boolean hasCaveScaling;
 
-    public UndergroundBiomeResolver(IBiome[] biomesById, long worldSeed) {
+    /**
+     * @param climateSampler the climate noise for the climate gates, seeded from the same world seed; may be
+     *                       null when no candidate needs it (a preset with climate limits then logs a warning
+     *                       and places those biomes without the climate gates)
+     */
+    public UndergroundBiomeResolver(IBiome[] biomesById, long worldSeed, IClimateSampler climateSampler) {
+        this.climateSampler = climateSampler;
         this.candidatesBySurfaceBiome = new Int2ObjectOpenHashMap<>();
         this.startOffsetBySurfaceBiome = new Int2ObjectOpenHashMap<>();
         this.noiseByBiomeId = new Int2ObjectOpenHashMap<>();
@@ -66,7 +175,8 @@ public class UndergroundBiomeResolver {
                     ubs.getUndergroundBiomeRarity(), ubs.getUndergroundRegionSize(), ubs.getUndergroundVerticalScale(),
                     ubs.getMinSurfaceTemperature(), ubs.getMaxSurfaceTemperature(),
                     ubs.getMinSurfaceWetness(), ubs.getMaxSurfaceWetness(),
-                    ubs.getCaveScales()));
+                    ubs.isRequireColdSurface(),
+                    ubs.getCaveScales(), Gates.of(ubs)));
             this.noiseByBiomeId.put(id, new UndergroundRegionNoise(worldSeed, id));
         }
 
@@ -81,6 +191,17 @@ public class UndergroundBiomeResolver {
         }
         this.hasCaveScaling = anyScaling;
 
+        if (climateSampler == null) {
+            for (UndergroundBiomeInfo ub : undergroundBiomes) {
+                if (ub.gates() != null && ub.gates().climate()) {
+                    OTGLog.warn(LogCategory.BIOME_REGISTRY,
+                            "No climate sampler for the underground biome resolver; climate limits of {} and other underground biomes are ignored",
+                            ub.biomeName());
+                    break;
+                }
+            }
+        }
+
         for (int surfaceId = 0; surfaceId < biomesById.length; surfaceId++) {
             if (biomesById[surfaceId] == null) continue;
             BiomeSettings surfaceSettings = biomesById[surfaceId].getBiomeSettings();
@@ -93,6 +214,8 @@ public class UndergroundBiomeResolver {
 
             float surfaceTemp = surfaceSettings.getVisualSettings().getBiomeTemperature();
             float surfaceWet = surfaceSettings.getVisualSettings().getBiomeWetness();
+            boolean coldSurface = surfaceTemp < COLD_SURFACE_TEMPERATURE
+                    || surfaceSettings.getSurfaceSettings().isUseFrozenOceanTemperature();
 
             List<String> allowed = (surfaceUbs != null) ? surfaceUbs.getAllowedUndergroundBiomes() : List.of();
             List<String> disallowed = (surfaceUbs != null) ? surfaceUbs.getDisallowedUndergroundBiomes() : List.of();
@@ -104,11 +227,12 @@ public class UndergroundBiomeResolver {
                 // Optional soft coupling to the surface biome (defaults = no coupling).
                 if (surfaceTemp < ub.minTemp || surfaceTemp > ub.maxTemp) continue;
                 if (surfaceWet < ub.minWet || surfaceWet > ub.maxWet) continue;
+                if (ub.requireColdSurface && !coldSurface) continue;
                 if (hasAllowedFilter && !allowed.contains(ub.biomeName)) continue;
                 if (hasDisallowedFilter && disallowed.contains(ub.biomeName)) continue;
                 candidates.add(new UndergroundCandidate(
                         ub.otgBiomeId, ub.minY, ub.maxY, ub.priority,
-                        ub.coverage, ub.regionSize, ub.verticalScale, ub.caveScale()));
+                        ub.coverage, ub.regionSize, ub.verticalScale, ub.caveScale(), ub.gates()));
             }
             candidates.sort(Comparator.comparingInt(UndergroundCandidate::priority));
             if (!candidates.isEmpty()) {
@@ -162,12 +286,13 @@ public class UndergroundBiomeResolver {
      * return exactly what this method returns, or blocks and the biome source disagree at the same position.
      * Any change to the decision logic here (depth fade, candidate order, per-candidate terms,
      * {@link #thresholdForCoverage}) has to be mirrored there, and must keep the invariant they rely on:
-     * the effective coverage never exceeds the full coverage {@code coverage / 100}, and the threshold
-     * never decreases when coverage decreases.
+     * the effective coverage never exceeds the full coverage {@code coverage / 100}, nor the full coverage
+     * times the climate weight, and the threshold never decreases when coverage decreases.
      *
+     * @param column gate inputs of this column, from {@link #column} with the same x and z
      * @return OTG biome id of the underground biome at this position, or -1 for none.
      */
-    public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, int estimatedSurfaceY) {
+    public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, int estimatedSurfaceY, Column column) {
         Integer startOffset = this.startOffsetBySurfaceBiome.get(surfaceBiomeId);
         if (startOffset == null) return -1;
 
@@ -187,12 +312,75 @@ public class UndergroundBiomeResolver {
             if (c.coverage() <= 0.0f) continue;
             UndergroundRegionNoise noise = this.noiseByBiomeId.get(c.otgBiomeId());
             if (noise == null) continue;
-            double effectiveCoverage = (c.coverage() / 100.0) * depthWeight; // [0,1] target volume fraction
-            float threshold = thresholdForCoverage(effectiveCoverage);
             double n = noise.sample(worldX, worldY, worldZ, c.regionSize(), c.verticalScale());
+            Gates gates = c.gates();
+            double gateWeight = 1.0;
+            if (gates != null) {
+                // Gates only lower coverage, so a sample below the ungated threshold cannot match: skip
+                // the gate inputs for it (exact, see the lazy overload).
+                if (n < thresholdForCoverage(c.coverage() / 100.0)) continue;
+                double climateWeight = climateWeight(gates, column);
+                if (n < thresholdForCoverage((c.coverage() / 100.0) * climateWeight)) continue;
+                gateWeight = climateWeight * depthGateWeight(gates, column, worldY);
+            }
+            double effectiveCoverage = (c.coverage() / 100.0) * depthWeight; // [0,1] target volume fraction
+            if (gates != null) effectiveCoverage *= gateWeight;
+            float threshold = thresholdForCoverage(effectiveCoverage);
             if (n >= threshold) return c.otgBiomeId();
         }
         return -1;
+    }
+
+    /**
+     * Gate inputs for the quart-aligned column at {@code worldX, worldZ}. Pass the same column to every
+     * lookup of that column; the climate values and the solid surface are computed at most once, and only
+     * if a candidate's gates need them.
+     *
+     * @param solidSurfaceY the solid-surface height of this column (terrain without water), asked for only by
+     *                      candidates with MinSurfaceDepth or MaxSurfaceDepth set
+     */
+    public Column column(int worldX, int worldZ, IntSupplier solidSurfaceY) {
+        return new Column(this.climateSampler, worldX, worldZ, solidSurfaceY);
+    }
+
+    /** Climate part of a candidate's gate weight; 1 when it has no climate limits or there is no sampler. */
+    private static double climateWeight(Gates gates, Column column) {
+        if (!gates.climate() || !column.hasClimate()) return 1.0;
+        double weight = 1.0;
+        if (gates.temperature()) {
+            weight = rangeWeight(column.temperature(), gates.minTemperature(), gates.maxTemperature(), gates.blend());
+            if (weight <= 0.0) return 0.0;
+        }
+        if (gates.humidity()) {
+            weight = Math.min(weight, rangeWeight(column.humidity(), gates.minHumidity(), gates.maxHumidity(), gates.blend()));
+        }
+        return weight;
+    }
+
+    /** Soft membership of {@code value} in [min, max]; a limit at the unbounded default is open. */
+    private static double rangeWeight(double value, float min, float max, float blend) {
+        double weight = 1.0;
+        if (min > UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MIN) weight = edgeWeight(value - min, blend);
+        if (max < UndergroundBiomeSettings.CLIMATE_UNBOUNDED_MAX) weight = Math.min(weight, edgeWeight(max - value, blend));
+        return weight;
+    }
+
+    /** @param inside distance inside the limit (negative outside) */
+    private static double edgeWeight(double inside, float blend) {
+        if (blend <= 0.0f) return inside >= 0.0 ? 1.0 : 0.0;
+        double weight = inside / blend + 0.5;
+        return weight <= 0.0 ? 0.0 : (weight >= 1.0 ? 1.0 : weight);
+    }
+
+    /** Depth part of a candidate's gate weight; asks the column for its solid surface only when needed. */
+    private static double depthGateWeight(Gates gates, Column column, int worldY) {
+        if (!gates.depth()) return 1.0;
+        int depth = column.solidSurfaceY() - worldY;
+        if (depth < gates.minDepth() || depth > gates.maxDepth()) return 0.0;
+        double weight = 1.0;
+        if (gates.minDepthSet()) weight = Math.min(weight, (depth - gates.minDepth()) / (double) DEPTH_TRANSITION);
+        if (gates.maxDepthSet()) weight = Math.min(weight, (gates.maxDepth() - depth) / (double) DEPTH_TRANSITION);
+        return weight;
     }
 
     /**
@@ -206,11 +394,13 @@ public class UndergroundBiomeResolver {
      * <p>This is an exact rewrite of the eager overload, not an approximation. It stays exact only while
      * {@link #thresholdForCoverage} is non-increasing in coverage and the depth weight stays within
      * (0, 1], so that skipping a sample below the full-coverage threshold never skips a winner. Keep the
-     * two overloads in step when either changes.</p>
+     * two overloads in step when either changes. The climate weight needs no surface height, so a sample
+     * below the climate-weighted threshold is skipped before the estimate as well.</p>
      *
      * @return OTG biome id of the underground biome at this position, or -1 for none.
      */
-    public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, IntSupplier estimatedSurfaceY) {
+    public int resolve(int surfaceBiomeId, int worldX, int worldY, int worldZ, IntSupplier estimatedSurfaceY,
+                       Column column) {
         Integer startOffset = this.startOffsetBySurfaceBiome.get(surfaceBiomeId);
         if (startOffset == null) return -1;
 
@@ -225,6 +415,12 @@ public class UndergroundBiomeResolver {
             if (noise == null) continue;
             double n = noise.sample(worldX, worldY, worldZ, c.regionSize(), c.verticalScale());
             if (n < thresholdForCoverage(c.coverage() / 100.0)) continue;
+            Gates gates = c.gates();
+            double climateWeight = 1.0;
+            if (gates != null) {
+                climateWeight = climateWeight(gates, column);
+                if (n < thresholdForCoverage((c.coverage() / 100.0) * climateWeight)) continue;
+            }
 
             if (Double.isNaN(depthWeight)) {
                 int undergroundStart = estimatedSurfaceY.getAsInt() - startOffset.intValue();
@@ -233,6 +429,7 @@ public class UndergroundBiomeResolver {
                 if (depthWeight > 1.0) depthWeight = 1.0;
             }
             double effectiveCoverage = (c.coverage() / 100.0) * depthWeight;
+            if (gates != null) effectiveCoverage *= climateWeight * depthGateWeight(gates, column, worldY);
             float threshold = thresholdForCoverage(effectiveCoverage);
             if (n >= threshold) return c.otgBiomeId();
         }
@@ -244,9 +441,11 @@ public class UndergroundBiomeResolver {
      * accepted by {@code accepted}, without computing the surface height. Only a region whose noise reaches
      * its full-coverage threshold can win (see {@link #resolve(int, int, int, int, IntSupplier)}); "no
      * underground biome" is always possible and is left to the caller. Relies on the same invariant as the
-     * lazy {@code resolve} overload and has to change with it.
+     * lazy {@code resolve} overload and has to change with it. The climate weight is applied (it needs no
+     * surface height); the depth gate is not, which only keeps more candidates possible.
      */
-    public boolean canOnlyResolveTo(int surfaceBiomeId, int worldX, int worldY, int worldZ, IntPredicate accepted) {
+    public boolean canOnlyResolveTo(int surfaceBiomeId, int worldX, int worldY, int worldZ, Column column,
+                                    IntPredicate accepted) {
         if (this.startOffsetBySurfaceBiome.get(surfaceBiomeId) == null) return true;
         List<UndergroundCandidate> candidates = this.candidatesBySurfaceBiome.get(surfaceBiomeId);
         if (candidates == null) return true;
@@ -258,7 +457,10 @@ public class UndergroundBiomeResolver {
             UndergroundRegionNoise noise = this.noiseByBiomeId.get(c.otgBiomeId());
             if (noise == null) continue;
             double n = noise.sample(worldX, worldY, worldZ, c.regionSize(), c.verticalScale());
-            if (n >= thresholdForCoverage(c.coverage() / 100.0)) return false;
+            if (n < thresholdForCoverage(c.coverage() / 100.0)) continue;
+            Gates gates = c.gates();
+            if (gates != null && n < thresholdForCoverage((c.coverage() / 100.0) * climateWeight(gates, column))) continue;
+            return false;
         }
         return true;
     }
@@ -271,7 +473,8 @@ public class UndergroundBiomeResolver {
      *
      * @return length-{@link IUndergroundBiomeMap#CAVE_SCALE_COUNT} array; all 1.0 when no region applies.
      */
-    public float[] resolveCaveScales(int surfaceBiomeId, int worldX, int worldY, int worldZ, int estimatedSurfaceY) {
+    public float[] resolveCaveScales(int surfaceBiomeId, int worldX, int worldY, int worldZ, int estimatedSurfaceY,
+                                     Column column) {
         if (!this.hasCaveScaling) return ALL_ONES;
 
         Integer startOffset = this.startOffsetBySurfaceBiome.get(surfaceBiomeId);
@@ -294,9 +497,16 @@ public class UndergroundBiomeResolver {
             if (c.coverage() <= 0.0f) continue;
             UndergroundRegionNoise noise = this.noiseByBiomeId.get(c.otgBiomeId());
             if (noise == null) continue;
-            double effectiveCoverage = (c.coverage() / 100.0) * depthWeight;
-            float threshold = thresholdForCoverage(effectiveCoverage);
             double sample = noise.sample(worldX, worldY, worldZ, c.regionSize(), c.verticalScale());
+            Gates gates = c.gates();
+            double effectiveCoverage = (c.coverage() / 100.0) * depthWeight;
+            if (gates != null) {
+                // Same weight as resolve(), so cave shaping follows the biome. Gates only raise the
+                // threshold, so a sample a full blend band below the ungated one has no weight anyway.
+                if (sample - thresholdForCoverage(c.coverage() / 100.0) + BLEND_BAND <= 0.0) continue;
+                effectiveCoverage *= climateWeight(gates, column) * depthGateWeight(gates, column, worldY);
+            }
+            float threshold = thresholdForCoverage(effectiveCoverage);
             double margin = sample - threshold;             // >0 = core, ~0 = edge
             double w = (margin + BLEND_BAND) / BLEND_BAND;  // 1 at/above threshold, ramps to 0 a BLEND_BAND below
             if (w <= 0.0) continue;
@@ -334,5 +544,6 @@ public class UndergroundBiomeResolver {
             int minY, int maxY, int priority,
             float coverage, int regionSize, float verticalScale,
             float minTemp, float maxTemp, float minWet, float maxWet,
-            float[] caveScale) {}
+            boolean requireColdSurface,
+            float[] caveScale, Gates gates) {}
 }

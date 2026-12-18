@@ -46,8 +46,14 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
         return EMPTY;
     }
 
+    /**
+     * @param heightEstimator      surface height (top block, water included) for the depth fade
+     * @param solidSurfaceEstimator solid-surface height (water excluded) for the depth gates; asked only
+     *                              for columns where a candidate with such a gate passes its region noise
+     */
     public static UndergroundBiomeMap build(UndergroundBiomeResolver resolver, ILayerSampler sampler,
                                             ToIntBiFunction<Integer, Integer> heightEstimator,
+                                            ToIntBiFunction<Integer, Integer> solidSurfaceEstimator,
                                             ChunkCoordinate chunkCoord, OTGWorldInfo worldInfo,
                                             IBiome[] biomesById) {
         int originBlockX = chunkCoord.getBlockX();
@@ -66,13 +72,17 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
                 int estSurfaceY = heightEstimator != null
                         ? heightEstimator.applyAsInt(Integer.valueOf(worldX), Integer.valueOf(worldZ))
                         : 64;
+                UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ,
+                        () -> solidSurfaceEstimator != null
+                                ? solidSurfaceEstimator.applyAsInt(Integer.valueOf(worldX), Integer.valueOf(worldZ))
+                                : 64);
                 int base = (qx * 4 + qz) * quartsY;
                 for (int qy = 0; qy < quartsY; qy++) {
                     int worldY = minY + (qy << 2);
-                    int id = resolver.resolve(surfaceId, worldX, worldY, worldZ, estSurfaceY);
+                    int id = resolver.resolve(surfaceId, worldX, worldY, worldZ, estSurfaceY, column);
                     ids[base + qy] = id;
                     if (id >= 0) empty = false;
-                    float[] scales = resolver.resolveCaveScales(surfaceId, worldX, worldY, worldZ, estSurfaceY);
+                    float[] scales = resolver.resolveCaveScales(surfaceId, worldX, worldY, worldZ, estSurfaceY, column);
                     if (notAllOnes(scales)) {
                         if (caveScales == null) {
                             caveScales = new float[16 * quartsY * CAVE_SCALE_COUNT];

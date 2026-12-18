@@ -32,6 +32,14 @@ public class UndergroundBiomeSettings extends ConfigSection {
     private final float minSurfaceWetness;
     private final float maxSurfaceWetness;
     private final String undergroundMaterialRule;
+    private final boolean requireColdSurface;
+    private final float minClimateTemperature;
+    private final float maxClimateTemperature;
+    private final float minClimateHumidity;
+    private final float maxClimateHumidity;
+    private final float climateBlend;
+    private final int minSurfaceDepth;
+    private final int maxSurfaceDepth;
 
     // Surface biome settings for underground biome control
     private final int undergroundBiomeStartOffset;
@@ -182,6 +190,82 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "Maximum BiomeWetness of the surface biome above for this underground biome to appear."
     );
 
+    public static final Setting<Boolean> REQUIRE_COLD_SURFACE = Settings.booleanSetting(
+            "RequireColdSurface", false,
+            t -> ((UndergroundBiomeSettings) t).isRequireColdSurface(),
+            "Set to true to allow this underground biome only below cold surface biomes: those with a",
+            "BiomeTemperature below 0.15 (where snow falls) or with UseFrozenOceanTemperature: true.",
+            "The second part lets frozen oceans whose BiomeTemperature is not cold (Deep Frozen Ocean)",
+            "count as cold. Applies on top of MinSurfaceTemperature/MaxSurfaceTemperature. Default false."
+    );
+
+    // === Conditions based on the climate noise ===
+
+    /** Climate bounds at these values leave that side of the range open: the climate noise is never sampled for it. */
+    public static final float CLIMATE_UNBOUNDED_MIN = -2.0f;
+    public static final float CLIMATE_UNBOUNDED_MAX = 2.0f;
+
+    public static final Setting<Float> MIN_CLIMATE_TEMPERATURE = Settings.floatSetting(
+            "MinClimateTemperature", CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMinClimateTemperature(),
+            "Minimum value of the climate temperature noise for this underground biome to appear.",
+            "The noise is vanilla's minecraft:temperature noise (the one vanilla uses to place its biomes),",
+            "seeded from the world, with the same scale as vanilla's biome parameters: mostly -1..1,",
+            "occasionally beyond. It varies over thousands of blocks and does not depend on Y.",
+            "Unlike MinSurfaceTemperature it does not follow the surface biome above, so combine both",
+            "when the underground biome should match the surface. -2.0 = no lower limit (default)."
+    );
+
+    public static final Setting<Float> MAX_CLIMATE_TEMPERATURE = Settings.floatSetting(
+            "MaxClimateTemperature", CLIMATE_UNBOUNDED_MAX, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMaxClimateTemperature(),
+            "Maximum value of the climate temperature noise for this underground biome to appear.",
+            "Vanilla's ice caves use -0.8. 2.0 = no upper limit (default)."
+    );
+
+    public static final Setting<Float> MIN_CLIMATE_HUMIDITY = Settings.floatSetting(
+            "MinClimateHumidity", CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMinClimateHumidity(),
+            "Minimum value of the climate humidity noise for this underground biome to appear.",
+            "The noise is vanilla's minecraft:vegetation noise, on the same scale as the temperature noise.",
+            "It is independent of BiomeWetness and of MinSurfaceWetness/MaxSurfaceWetness.",
+            "Vanilla's lush caves use 0.7. -2.0 = no lower limit (default)."
+    );
+
+    public static final Setting<Float> MAX_CLIMATE_HUMIDITY = Settings.floatSetting(
+            "MaxClimateHumidity", CLIMATE_UNBOUNDED_MAX, CLIMATE_UNBOUNDED_MIN, CLIMATE_UNBOUNDED_MAX,
+            t -> ((UndergroundBiomeSettings) t).getMaxClimateHumidity(),
+            "Maximum value of the climate humidity noise for this underground biome to appear.",
+            "Vanilla's dripstone, sulfur and ice caves use 0.7. 2.0 = no upper limit (default)."
+    );
+
+    public static final Setting<Float> CLIMATE_BLEND = Settings.floatSetting(
+            "ClimateBlend", 0.05f, 0.0f, 1.0f,
+            t -> ((UndergroundBiomeSettings) t).getClimateBlend(),
+            "Width, in climate noise units, of the soft edge at each climate limit that is set.",
+            "Across the edge the biome's coverage (UndergroundBiomeRarity) fades from full to none, centred",
+            "on the limit, so regions thin out near the limit instead of being cut along a straight line.",
+            "0 = hard cut. Default 0.05."
+    );
+
+    public static final Setting<Integer> MIN_SURFACE_DEPTH = Settings.intSetting(
+            "MinSurfaceDepth", 0, 0, 4096,
+            t -> ((UndergroundBiomeSettings) t).getMinSurfaceDepth(),
+            "Minimum depth in blocks below the solid surface for this underground biome to appear.",
+            "The solid surface is the terrain without water: below an ocean it is the sea floor.",
+            "When this or MaxSurfaceDepth is set, positions above the solid surface never qualify, and",
+            "coverage fades in over the first 16 blocks inside each limit that is set.",
+            "Works together with UndergroundMinY/UndergroundMaxY and UndergroundBiomeStartOffset.",
+            "0 = no limit (default)."
+    );
+
+    public static final Setting<Integer> MAX_SURFACE_DEPTH = Settings.intSetting(
+            "MaxSurfaceDepth", 4096, 0, 4096,
+            t -> ((UndergroundBiomeSettings) t).getMaxSurfaceDepth(),
+            "Maximum depth in blocks below the solid surface for this underground biome to appear.",
+            "4096 = no limit (default)."
+    );
+
     // === Surface biome control over underground ===
 
     public static final Setting<Integer> UNDERGROUND_BIOME_START_OFFSET = Settings.intSetting(
@@ -235,11 +319,41 @@ public class UndergroundBiomeSettings extends ConfigSection {
         builder.minSurfaceWetness(wetness[0]);
         builder.maxSurfaceWetness(wetness[1]);
         builder.undergroundMaterialRule(reader.getSetting(UNDERGROUND_MATERIAL_RULE));
+        builder.requireColdSurface(reader.getSetting(REQUIRE_COLD_SURFACE));
+        float[] climateTemperature = orderedRange(reader, MIN_CLIMATE_TEMPERATURE, MAX_CLIMATE_TEMPERATURE);
+        builder.minClimateTemperature(climateTemperature[0]);
+        builder.maxClimateTemperature(climateTemperature[1]);
+        float[] climateHumidity = orderedRange(reader, MIN_CLIMATE_HUMIDITY, MAX_CLIMATE_HUMIDITY);
+        builder.minClimateHumidity(climateHumidity[0]);
+        builder.maxClimateHumidity(climateHumidity[1]);
+        builder.climateBlend(reader.getSetting(CLIMATE_BLEND));
+        int minDepth = reader.getSetting(MIN_SURFACE_DEPTH);
+        int maxDepth = reader.getSetting(MAX_SURFACE_DEPTH);
+        if (minDepth > maxDepth) {
+            OTGLog.warn(LogCategory.CONFIGS, "{}: {} ({}) is higher than {} ({}), using them the other way round",
+                    reader.getName(), MIN_SURFACE_DEPTH.getName(), minDepth, MAX_SURFACE_DEPTH.getName(), maxDepth);
+            int swap = minDepth;
+            minDepth = maxDepth;
+            maxDepth = swap;
+        }
+        builder.minSurfaceDepth(minDepth);
+        builder.maxSurfaceDepth(maxDepth);
         builder.undergroundBiomeStartOffset(reader.getSetting(UNDERGROUND_BIOME_START_OFFSET));
         builder.allowedUndergroundBiomes(reader.getSetting(ALLOWED_UNDERGROUND_BIOMES));
         builder.disallowedUndergroundBiomes(reader.getSetting(DISALLOWED_UNDERGROUND_BIOMES));
 
         return builder.build();
+    }
+
+    /** @return true when any climate limit is set, so the climate noise has to be sampled for this biome. */
+    public boolean hasClimateGate() {
+        return minClimateTemperature > CLIMATE_UNBOUNDED_MIN || maxClimateTemperature < CLIMATE_UNBOUNDED_MAX
+                || minClimateHumidity > CLIMATE_UNBOUNDED_MIN || maxClimateHumidity < CLIMATE_UNBOUNDED_MAX;
+    }
+
+    /** @return true when MinSurfaceDepth or MaxSurfaceDepth is set, so the solid surface has to be estimated. */
+    public boolean hasSurfaceDepthGate() {
+        return minSurfaceDepth > MIN_SURFACE_DEPTH.getDefaultValue() || maxSurfaceDepth < MAX_SURFACE_DEPTH.getDefaultValue();
     }
 
     /**

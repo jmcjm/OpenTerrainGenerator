@@ -10,11 +10,13 @@ import com.pg85.otg.customobject.structures.CustomStructureCache;
 import com.pg85.otg.gen.OTGChunkDecorator;
 import com.pg85.otg.gen.OTGChunkGenerator;
 import com.pg85.otg.interfaces.IBiome;
+import com.pg85.otg.interfaces.IClimateSampler;
 import com.pg85.otg.platform.noise.OTGNoiseRouterData;
 import com.pg85.otg.platform.noise.OTGSurfaceLevelFunction;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.biome.IOTGBiomeProvider;
 import com.pg85.otg.shared.biome.SharedBiome;
+import com.pg85.otg.shared.biome.VanillaClimateSampler;
 import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.gen.biome.UndergroundBiomeMap;
 import com.pg85.otg.util.gen.ChunkBuffer;
@@ -106,6 +108,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     protected volatile CustomStructureCache structureCache = null;
     private final Object structureCacheLock = new Object();
     protected Long seed = 0L;
+    /** Climate noise for underground placement, built with the seed in {@link #setSeed}; null before. */
+    private volatile IClimateSampler climateSampler;
     protected ServerLevel serverLevel = null;
     protected final OTGWorldInfo otgWorldInfo;
     /** Noise cave state, published as one immutable object so readers never see a partly built state. */
@@ -177,16 +181,27 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSetLookup, RandomState randomState, long seed) {
         if (this.seed == 0L) {
-            this.setSeed(BiomeManager.obfuscateSeed(seed));
+            this.setSeed(BiomeManager.obfuscateSeed(seed), randomState);
         }
         initCaveComponents(randomState);
         return super.createState(structureSetLookup, randomState, seed);
     }
 
-    public void setSeed(Long seed) {
+    /**
+     * Sets the OTG seed once. The climate sampler for underground placement is built from the same seed
+     * and handed to both underground resolvers (the biome source's and the generator's) before either
+     * is built with this seed, so they place the same biomes.
+     *
+     * @param randomState the world's RandomState, for the noise registry and vertical anchors
+     */
+    public void setSeed(long seed, RandomState randomState) {
         synchronized (this) {
             if (this.seed == 0L) {
                 this.seed = seed;
+                this.climateSampler = VanillaClimateSampler.create(randomState.noises, seed,
+                        this.settings.value().useLegacyRandomSource(), randomState.verticalAnchors());
+                otgBiomeProvider.setClimateSampler(this.climateSampler);
+                internalGenerator.setClimateSampler(this.climateSampler);
                 otgBiomeProvider.setSeed(seed);
                 internalGenerator.setSeed(seed);
             }
@@ -241,6 +256,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 // matter (BO4s, spawn logic, getHighestBlockYInUnloadedChunk callers).
                 otgBiomeProvider.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
                 this.internalGenerator.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
+                otgBiomeProvider.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached);
+                this.internalGenerator.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached);
             }
         }
     }
@@ -1191,7 +1208,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * Underground placement facts for the debug screen: the biome resolved in 3D at the player's
      * noise cell (the biome source's answer, so underground biomes show), the solid-surface height
      * of the player's column, and the depth below it in blocks and on vanilla's depth scale
-     * ({@code (surface - y) / 128}). Climate facts for climate-based placement belong here too.
+     * ({@code (surface - y) / 128}), and the climate values the underground climate gates read at the
+     * player's quart column. Further climate parameters (continentalness, erosion, weirdness) belong here too.
      */
     private void addUndergroundDebugFacts(BiConsumer<String, String> addFact, RandomState randomState, BlockPos blockPos,
                                           int quartX, int quartY, int quartZ) {
@@ -1201,6 +1219,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         int depth = surfaceY - blockPos.getY();
         addFact.accept("Solid surface", "Y " + surfaceY + ", depth " + depth + " blocks, d "
                 + String.format(Locale.ROOT, "%.3f", depth / 128.0));
+        IClimateSampler climate = this.climateSampler;
+        if (climate != null) {
+            int columnX = QuartPos.toBlock(quartX);
+            int columnZ = QuartPos.toBlock(quartZ);
+            addFact.accept("Climate", String.format(Locale.ROOT, "T %.3f H %.3f",
+                    climate.temperature(columnX, columnZ), climate.humidity(columnX, columnZ)));
+        }
     }
 
     // --- Heightmap sampling ---
@@ -1225,6 +1250,28 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
         int height = sampleTopNonAirLegacy(quartX << 2, quartZ << 2);
         this.surfaceEstimateCache.put(key, height);
+        return height;
+    }
+
+    /** Quart-resolution solid-surface heights for the underground depth gates. */
+    private final com.pg85.otg.util.ThreadSafeLRUCache<Long, Integer> solidSurfaceEstimateCache =
+            new com.pg85.otg.util.ThreadSafeLRUCache<>(16384);
+
+    /**
+     * {@link #estimateSolidSurfaceHeight} of the quart-aligned column containing this block column,
+     * cached per quart column. Underground placement samples quart-aligned columns only, so the biome
+     * source and chunk generation always see the same value.
+     */
+    private int estimateSolidSurfaceHeightCached(int worldX, int worldZ) {
+        int quartX = worldX >> 2;
+        int quartZ = worldZ >> 2;
+        Long key = quartCacheKey(quartX, quartZ);
+        Integer cached = this.solidSurfaceEstimateCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        int height = estimateSolidSurfaceHeight(quartX << 2, quartZ << 2);
+        this.solidSurfaceEstimateCache.put(key, height);
         return height;
     }
 

@@ -84,6 +84,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     private final com.pg85.otg.interfaces.ILayerSource undergroundLayerSource;
     private final IBiome[] undergroundBiomesById;
     private volatile java.util.function.ToIntBiFunction<Integer, Integer> surfaceHeightEstimator;
+    private volatile java.util.function.ToIntBiFunction<Integer, Integer> solidSurfaceHeightEstimator;
+    private volatile com.pg85.otg.interfaces.IClimateSampler climateSampler;
     private volatile com.pg85.otg.gen.biome.UndergroundBiomeResolver undergroundResolver;
 
     /**
@@ -226,13 +228,29 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         this.surfaceHeightEstimator = estimator;
     }
 
+    /** Solid-surface height (water excluded) for the underground depth gates. */
+    public void setSolidSurfaceHeightEstimator(java.util.function.ToIntBiFunction<Integer, Integer> estimator) {
+        this.solidSurfaceHeightEstimator = estimator;
+    }
+
+    /**
+     * Climate noise for the underground climate gates. Must be set before the first chunk is generated
+     * and from the same seed as the biome source's, so both resolvers place the same biomes; setting it
+     * rebuilds the underground resolver.
+     */
+    public void setClimateSampler(com.pg85.otg.interfaces.IClimateSampler climateSampler) {
+        this.climateSampler = climateSampler;
+        this.undergroundResolver = null;
+    }
+
     private com.pg85.otg.gen.biome.UndergroundBiomeResolver undergroundResolver() {
         com.pg85.otg.gen.biome.UndergroundBiomeResolver r = this.undergroundResolver;
         if (r == null) {
             synchronized (this) {
                 r = this.undergroundResolver;
                 if (r == null) {
-                    r = new com.pg85.otg.gen.biome.UndergroundBiomeResolver(this.undergroundBiomesById, this.seed);
+                    r = new com.pg85.otg.gen.biome.UndergroundBiomeResolver(this.undergroundBiomesById, this.seed,
+                            this.climateSampler);
                     this.undergroundResolver = r;
                 }
             }
@@ -245,7 +263,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
             com.pg85.otg.util.gen.OTGWorldInfo worldInfo) {
         return com.pg85.otg.gen.biome.UndergroundBiomeMap.build(
                 undergroundResolver(), this.undergroundLayerSource.getSampler(),
-                this.surfaceHeightEstimator, chunkCoord, worldInfo, this.undergroundBiomesById);
+                this.surfaceHeightEstimator, this.solidSurfaceHeightEstimator, chunkCoord, worldInfo, this.undergroundBiomesById);
     }
 
     /** @return true if any underground biome defines a non-1.0 cave-type scale (else carving uses constant scaling). */

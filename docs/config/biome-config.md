@@ -1245,7 +1245,7 @@ The runtime-authoritative way to enable vanilla structures. Each flag adds this 
 
 Underground biomes are a 3D-noise overlay on the normal 2D surface biome map. Rather than replacing the surface biome, each underground biome carves out organic, blob-shaped 3D regions beneath the terrain surface, driven by a continuous 3D noise field. `UndergroundRegionSize` controls the horizontal blob scale and `UndergroundVerticalScale` the aspect ratio. `UndergroundBiomeRarity` is a coverage percentage (0–100) — how much of the qualifying underground volume the biome fills, not a per-block random roll (100 fills every eligible block; 50 produces roughly half-filled blobs with normal stone between them).
 
-By default underground biomes are fully decoupled from the surface: the temperature/wetness filters default to the full valid range, so any surface biome qualifies. Narrow `MinSurfaceTemperature`/`MaxSurfaceTemperature` or `MinSurfaceWetness`/`MaxSurfaceWetness` to pin a biome under specific climates.
+By default underground biomes are fully decoupled from the surface: the temperature/wetness filters default to the full valid range, so any surface biome qualifies. Narrow `MinSurfaceTemperature`/`MaxSurfaceTemperature` or `MinSurfaceWetness`/`MaxSurfaceWetness` to pin a biome under specific surface biomes, or set `RequireColdSurface` for cold ones. The `*Climate*` limits gate a biome on vanilla's temperature and humidity climate noise instead, and `MinSurfaceDepth`/`MaxSurfaceDepth` on the depth below the solid surface; both only lower a biome's coverage where they do not hold.
 
 The five `Cave*Scale` multipliers (all default `1.0`) let each underground biome independently amplify or suppress each vanilla cave type inside its region — cheese caverns, 3D spaghetti tunnels, 2D spaghetti tunnels, noodle caves, and pillars — cross-fading smoothly into surrounding normal stone. `1.0` everywhere produces identical caves to the default world.
 
@@ -1419,6 +1419,47 @@ Maximum `BiomeWetness` of the surface biome above. Default `1.0` means no upper 
 | Type | `float` |
 | Default | `1.0` |
 | Range | `0.0` – `1.0` |
+
+### RequireColdSurface
+
+When `true`, the underground biome is eligible only below cold surface biomes: those with a `BiomeTemperature` below `0.15` (where snow falls) or with `UseFrozenOceanTemperature: true`. The second part lets frozen oceans count as cold even when their `BiomeTemperature` is not (Deep Frozen Ocean uses `0.5`, like vanilla). It applies on top of `MinSurfaceTemperature`/`MaxSurfaceTemperature`.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `false` |
+
+### MinClimateTemperature / MaxClimateTemperature / MinClimateHumidity / MaxClimateHumidity
+
+Limits on the climate noise at the position's column. The noises are vanilla's own `minecraft:temperature` and `minecraft:vegetation` (humidity) climate noises, seeded from the world, on the same scale as vanilla's biome parameters (mostly `-1`..`1`, occasionally beyond), so vanilla's cave-biome values can be copied: lush caves need humidity ≥ `0.7`, dripstone, sulfur and ice caves humidity ≤ `0.7`, and ice caves temperature ≤ `-0.8`. The values vary over thousands of blocks and do not depend on Y.
+
+They are independent of the surface biome above: OTG's surface biomes do not come from these noises, so lush caves can lie below a desert. Combine them with the surface filters (`MinSurfaceTemperature`, `RequireColdSurface`, …) where the cave should match the surface. A limit at its default (`-2.0` for minimums, `2.0` for maximums) is open; a biome with no limit set never samples the noise and places exactly as without these settings.
+
+| Property | Value |
+|----------|-------|
+| Type | `float` |
+| Default | `-2.0` (minimums), `2.0` (maximums) |
+| Range | `-2.0` – `2.0` |
+
+### ClimateBlend
+
+Width, in climate noise units, of the soft edge at each climate limit that is set. Across the edge, centred on the limit, the biome's coverage (`UndergroundBiomeRarity`) fades from full to none, so its regions thin out near the limit instead of being cut along a long straight line. `0` is a hard cut.
+
+| Property | Value |
+|----------|-------|
+| Type | `float` |
+| Default | `0.05` |
+| Range | `0.0` – `1.0` |
+
+### MinSurfaceDepth / MaxSurfaceDepth
+
+Limits on the depth in blocks below the **solid** surface of the column: the terrain without water, so below an ocean it is the sea floor. When either is set, positions above the solid surface never qualify, and coverage fades in over the first 16 blocks inside each limit that is set. This works alongside `UndergroundMinY`/`UndergroundMaxY` and the surface biome's `UndergroundBiomeStartOffset`. The solid surface is estimated from the terrain noise, so caves or carvers that open the surface do not change it.
+
+| Property | Value |
+|----------|-------|
+| Type | `int` |
+| Default | `0` (minimum), `4096` (maximum): no limit |
+| Range | `0` – `4096` |
 
 ### UndergroundBiomeStartOffset
 
