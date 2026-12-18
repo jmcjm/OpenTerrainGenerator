@@ -1139,10 +1139,30 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     @Override
     public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos blockPos, SamplerContext samplerContext) {
-        IBiome biome = this.internalGenerator.getCachedBiomeProvider().getNoiseBiome(blockPos.getX(), blockPos.getZ());
+        int quartX = QuartPos.fromBlock(blockPos.getX());
+        int quartY = QuartPos.fromBlock(blockPos.getY());
+        int quartZ = QuartPos.fromBlock(blockPos.getZ());
+        IBiome surfaceBiome = this.internalGenerator.getCachedBiomeProvider().getNoiseBiome(quartX, quartZ);
         addFact.accept("Preset", this.preset.getFolderName());
-        addFact.accept("Biome", biome.getBiomeSettings().getIdentitySettings().getDisplayName());
+        addFact.accept("Biome", surfaceBiome.getBiomeSettings().getIdentitySettings().getDisplayName());
+        addUndergroundDebugFacts(addFact, randomState, blockPos, quartX, quartY, quartZ);
         addFact.accept("OTG Debug", "{ " + otgWorldInfo.toString() + " }");
+    }
+
+    /**
+     * Underground placement facts for the debug screen: the biome resolved in 3D at the player's
+     * noise cell (the biome source's answer, so underground biomes show), the solid-surface height
+     * of the player's column, and the depth below it in blocks and on vanilla's depth scale
+     * ({@code (surface - y) / 128}). Climate facts for climate-based placement belong here too.
+     */
+    private void addUndergroundDebugFacts(BiConsumer<String, String> addFact, RandomState randomState, BlockPos blockPos,
+                                          int quartX, int quartY, int quartZ) {
+        Holder<Biome> biome = this.getBiomeSource().createUncachedResolver(randomState).getNoiseBiome(quartX, quartY, quartZ);
+        addFact.accept("Biome 3D", biome.unwrapKey().map(key -> key.identifier().toString()).orElse("[unregistered]"));
+        int surfaceY = this.estimateSolidSurfaceHeight(blockPos.getX(), blockPos.getZ());
+        int depth = surfaceY - blockPos.getY();
+        addFact.accept("Solid surface", "Y " + surfaceY + ", depth " + depth + " blocks, d "
+                + String.format(Locale.ROOT, "%.3f", depth / 128.0));
     }
 
     // --- Heightmap sampling ---
