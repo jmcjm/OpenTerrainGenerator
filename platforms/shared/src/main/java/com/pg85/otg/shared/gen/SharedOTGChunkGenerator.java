@@ -125,6 +125,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private volatile @Nullable Holder<WorldCarver> vanillaCanyonCarver;
     /** Noise settings for the carver NoiseChunk: the aquifer reads OTG's terrain height. Built on first use. */
     private volatile @Nullable NoiseGeneratorSettings carverNoiseSettings;
+    /** UndergroundMaterialRule of the preset's biomes. Built on first use, once a registry is reachable. */
+    private volatile @Nullable BiomeMaterialRules biomeMaterialRules;
     /** Ore vein rules of the preset's material rule. Built on first use. */
     private volatile @Nullable OreVeinPlacer oreVeinPlacer;
     /** Top of OTG's terrain at quart resolution, as the aquifer samples it. */
@@ -858,6 +860,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             long noiseElapsed = System.nanoTime() - tNoise;
             populateNoiseTotalNs.addAndGet(noiseElapsed);
 
+            applyBiomeMaterialRules(chunkAccess, randomState, carverBiomeRegion);
+
             if (this.preset.getConfig().getCarverSettings().isUseModernCaves()) {
                 long tCarve = System.nanoTime();
                 carveWithNoise(blender, randomState, structureManager, chunkAccess, buffer);
@@ -881,6 +885,29 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         applyCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager);
 
         return chunkAccess;
+    }
+
+    /**
+     * Runs the biomes' UndergroundMaterialRule over the filled terrain, before noise caves are
+     * carved. Ore veins are only placed with modern caves, so only then do they take precedence.
+     */
+    private void applyBiomeMaterialRules(ChunkAccess chunkAccess, RandomState randomState, @Nullable WorldGenRegion carverBiomeRegion) {
+        BiomeMaterialRules rules = this.biomeMaterialRules;
+        if (rules == null) {
+            RegistryAccess registryAccess = carverBiomeRegion != null ? carverBiomeRegion.registryAccess()
+                    : this.serverLevel != null ? this.serverLevel.registryAccess() : null;
+            if (registryAccess == null) {
+                return;
+            }
+            rules = BiomeMaterialRules.create(
+                    OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.preset.getFolderName()), registryAccess);
+            this.biomeMaterialRules = rules;
+        }
+        if (rules.isEmpty()) {
+            return;
+        }
+        boolean veins = this.preset.getConfig().getCarverSettings().isUseModernCaves();
+        rules.apply(chunkAccess, randomState, veins ? getOreVeinPlacer() : null);
     }
 
     // --- Noise carving ---

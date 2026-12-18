@@ -31,6 +31,7 @@ public class UndergroundBiomeSettings extends ConfigSection {
     private final float maxSurfaceTemperature;
     private final float minSurfaceWetness;
     private final float maxSurfaceWetness;
+    private final String undergroundMaterialRule;
 
     // Surface biome settings for underground biome control
     private final int undergroundBiomeStartOffset;
@@ -138,6 +139,20 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "Density multiplier for pillars (solid columns that block carving) inside this biome's region.",
             "1.0 = unchanged, >1 = more/thicker pillars, 0 = none. Default 1.0.");
 
+    // === Rock ===
+
+    public static final Setting<String> UNDERGROUND_MATERIAL_RULE = Settings.stringSetting(
+            "UndergroundMaterialRule", "",
+            t -> ((UndergroundBiomeSettings) t).getUndergroundMaterialRule(),
+            "Registry key of a material rule that decides this biome's rock, for example",
+            "minecraft:overworld/ice_cave_bands or minecraft:overworld/sulfur_cave_bands.",
+            "The rule runs on the stone and deepslate of every block whose biome is this biome,",
+            "after the terrain fill and before noise caves are carved. Where it returns no block,",
+            "the stone or deepslate stays. Ore veins win over the rule, as in vanilla.",
+            "Blocks count as deep inside rock: stone depth, water and steepness conditions never hold.",
+            "Leave empty for no rule (default)."
+    );
+
     // === Conditions based on surface biome ===
 
     public static final Setting<Float> MIN_SURFACE_TEMPERATURE = Settings.floatSetting(
@@ -219,6 +234,7 @@ public class UndergroundBiomeSettings extends ConfigSection {
         float[] wetness = orderedRange(reader, MIN_SURFACE_WETNESS, MAX_SURFACE_WETNESS);
         builder.minSurfaceWetness(wetness[0]);
         builder.maxSurfaceWetness(wetness[1]);
+        builder.undergroundMaterialRule(reader.getSetting(UNDERGROUND_MATERIAL_RULE));
         builder.undergroundBiomeStartOffset(reader.getSetting(UNDERGROUND_BIOME_START_OFFSET));
         builder.allowedUndergroundBiomes(reader.getSetting(ALLOWED_UNDERGROUND_BIOMES));
         builder.disallowedUndergroundBiomes(reader.getSetting(DISALLOWED_UNDERGROUND_BIOMES));
