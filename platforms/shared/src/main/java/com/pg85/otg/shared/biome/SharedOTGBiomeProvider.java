@@ -65,7 +65,8 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
         for (int otgBiomeID = 0; otgBiomeID < iBiomes.length; otgBiomeID++) {
             keyLookup.put(otgBiomeID, ((SharedBiome) iBiomes[otgBiomeID]).getBiomeHolder());
         }
-        this.undergroundResolver = newUndergroundResolver(iBiomes, this.seed);
+        // The underground resolver is built in setSeed only, once the seed and the climate sampler are final:
+        // vanilla may collect the possible biomes earlier, and a resolver built then would have no sampler.
         return Stream.of(iBiomes).map(iBiome -> ((SharedBiome) iBiome).getBiomeHolder());
     }
 
@@ -209,11 +210,9 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
                         this.seed, seed);
             }
             this.seed = seed;
-            // Rebuild the underground resolver with the final seed so the biome source's
-            // 3D regions match block placement: OTGChunkGenerator builds its own resolver
-            // from this same seed. Without this, collectPossibleBiomes() may have built it
-            // earlier with the constructor's placeholder seed (often 0), making F3/vanilla
-            // features disagree with OTG block conversion and resources.
+            // Build the underground resolver with the final seed and climate sampler so the biome
+            // source's 3D regions match block placement: OTGChunkGenerator builds its own resolver
+            // from this same seed.
             var iBiomesForResolver = OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(presetFolderName);
             if (iBiomesForResolver != null) {
                 this.undergroundResolver = newUndergroundResolver(iBiomesForResolver, seed);
