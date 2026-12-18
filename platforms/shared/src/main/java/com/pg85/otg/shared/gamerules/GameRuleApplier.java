@@ -7,7 +7,6 @@ import com.pg85.otg.util.OTGLog;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -285,7 +284,7 @@ public final class GameRuleApplier {
 
     private static int clampToRange(GameRule<?> rule, int value) {
         if (rule.argument() instanceof IntegerArgumentType range) {
-            return Mth.clamp(value, range.getMinimum(), range.getMaximum());
+            return Math.clamp(value, range.getMinimum(), range.getMaximum());
         }
         return value;
     }

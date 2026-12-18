@@ -25,6 +25,7 @@ import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.util.bo3.Rotation;
 import com.pg85.otg.util.gen.LocalWorldGenRegion;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +47,7 @@ public class ExportBO4DataCommand {
     public static void register(LiteralArgumentBuilder<CommandSourceStack> otgCommand) {
         otgCommand.then(
             Commands.literal("exportbo4data")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .executes(ctx -> execute(ctx.getSource()))
         );
     }

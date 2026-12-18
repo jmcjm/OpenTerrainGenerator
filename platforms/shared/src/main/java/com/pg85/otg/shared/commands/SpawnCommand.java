@@ -1,6 +1,5 @@
 package com.pg85.otg.shared.commands;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -16,8 +15,11 @@ import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.util.bo3.Rotation;
 import com.pg85.otg.util.gen.LocalWorldGenRegion;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,15 +35,15 @@ import java.util.Random;
 
 public class SpawnCommand {
 
-    private static final SuggestionProvider<CommandSourceStack> PRESET_SUGGESTIONS = (ctx, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> PRESET_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
         List<String> names = new ArrayList<>(OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresetFolderNames());
-        return SharedSuggestionProvider.suggest(names, builder);
-    };
+        return SuggestionContext.suggest(names, builder);
+    });
 
-    private static final SuggestionProvider<CommandSourceStack> OBJECT_SUGGESTIONS = (ctx, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> OBJECT_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
         String presetName;
         try {
-            presetName = StringArgumentType.getString(ctx, "preset");
+            presetName = StringArgument.getString(ctx, "preset");
         } catch (IllegalArgumentException e) {
             presetName = OTG.getEngine().getDimensionPresetLoader().getDefaultDimensionPresetFolderName();
         }
@@ -61,27 +63,27 @@ public class SpawnCommand {
             objectNames.addAll(globalObjects);
         }
 
-        return SharedSuggestionProvider.suggest(objectNames, builder);
-    };
+        return SuggestionContext.suggest(objectNames, builder);
+    });
 
-    private static final SuggestionProvider<CommandSourceStack> ROTATION_SUGGESTIONS = (ctx, builder) ->
-        SharedSuggestionProvider.suggest(new String[]{"NORTH", "SOUTH", "EAST", "WEST"}, builder);
+    private static final SuggestionProvider<CommandSourceStack> ROTATION_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) ->
+        SuggestionContext.suggest(new String[]{"NORTH", "SOUTH", "EAST", "WEST"}, builder));
 
     public static void register(LiteralArgumentBuilder<CommandSourceStack> otgCommand) {
         otgCommand.then(
             Commands.literal("spawn")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(
-                    Commands.argument("preset", StringArgumentType.string())
+                    Commands.argument("preset", StringArgument.string())
                         .suggests(PRESET_SUGGESTIONS)
                         .then(
-                            Commands.argument("object", StringArgumentType.string())
+                            Commands.argument("object", StringArgument.string())
                                 .suggests(OBJECT_SUGGESTIONS)
                                 .executes(ctx -> execute(ctx, "NORTH"))
                                 .then(
-                                    Commands.argument("rotation", StringArgumentType.word())
+                                    Commands.argument("rotation", StringArgument.word())
                                         .suggests(ROTATION_SUGGESTIONS)
-                                        .executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "rotation")))
+                                        .executes(ctx -> execute(ctx, StringArgument.getString(ctx, "rotation")))
                                 )
                         )
                 )
@@ -90,8 +92,8 @@ public class SpawnCommand {
 
     private static int execute(CommandContext<CommandSourceStack> ctx, String rotationStr) {
         CommandSourceStack source = ctx.getSource();
-        String presetName = StringArgumentType.getString(ctx, "preset");
-        String objectName = StringArgumentType.getString(ctx, "object");
+        String presetName = StringArgument.getString(ctx, "preset");
+        String objectName = StringArgument.getString(ctx, "object");
 
         // Validate rotation
         Rotation rotation;

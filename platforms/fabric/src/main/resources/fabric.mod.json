@@ -37,7 +37,7 @@
     "minecraft": "${minecraft_version}",
     "fabricloader": ">=${fabric_loader_version}",
     "java": ">=25",
-    "cardinal-components-entity": ">=8.1.0"
+    "cardinal-components-entity": ">=8.2.0"
   },
   "suggests": {
     "another-mod": "*"

@@ -339,7 +339,9 @@ public class WorldPresetEditorScreen extends Screen {
     // --- Rendering ---
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         // Panels with backgrounds first: 26.3 draws in submission order, so their
         // EditBoxes and buttons (registered as screen widgets) must come after them
         switch (activeTab) {
@@ -352,7 +354,7 @@ public class WorldPresetEditorScreen extends Screen {
             default -> {}
         }
 
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g);
 
         String titleText = "WorldPreset Editor" + (dirty ? "  ●" : "") +
             (working != null && working.DisplayName != null && !working.DisplayName.isBlank()

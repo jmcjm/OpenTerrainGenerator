@@ -4,7 +4,7 @@ import com.pg85.otg.config.settings.preset.PortalColors;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.shared.portals.SharedOTGPortalBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -33,7 +33,7 @@ public class NeoForgePortalBlocks {
                             .noCollision()
                             .randomTicks()
                             .strength(-1.0F)
-                            .sound(SoundType.GLASS)
+                            .sound(BlockSoundSets.GLASS)
                             .lightLevel(state -> 11));
             PORTAL_BLOCKS.put(color, holder);
         }

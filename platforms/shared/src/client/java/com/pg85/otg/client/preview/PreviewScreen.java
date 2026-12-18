@@ -224,11 +224,12 @@ public class PreviewScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        float partialTick = graphics.partialTicks();
         // Opaque background to hide spectator world rendering behind the screen
         graphics.fill(0, 0, width, height, 0xFF000000);
         // Widgets on top of black background
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         // Title
         graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);

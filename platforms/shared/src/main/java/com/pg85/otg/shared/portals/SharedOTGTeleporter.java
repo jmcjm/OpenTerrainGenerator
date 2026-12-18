@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
@@ -41,9 +40,9 @@ public class SharedOTGTeleporter {
         double scale = sourceScale / destScale;
 
         BlockPos sourcePos = entity.blockPosition();
-        int destX = Mth.clamp((int)(sourcePos.getX() * scale),
+        int destX = Math.clamp((int)(sourcePos.getX() * scale),
                 (int)border.getMinX() + 16, (int)border.getMaxX() - 16);
-        int destZ = Mth.clamp((int)(sourcePos.getZ() * scale),
+        int destZ = Math.clamp((int)(sourcePos.getZ() * scale),
                 (int)border.getMinZ() + 16, (int)border.getMaxZ() - 16);
         BlockPos searchPos = new BlockPos(destX, sourcePos.getY(), destZ);
 

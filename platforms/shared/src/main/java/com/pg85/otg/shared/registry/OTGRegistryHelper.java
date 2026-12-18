@@ -15,11 +15,11 @@ import com.pg85.otg.shared.mixin.TimelineAccessor;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.minecraft.OTGDimensionType;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.material.VanillaMaterialRules;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -80,9 +80,9 @@ public final class OTGRegistryHelper {
      */
     public static final class LoadContext {
         private final Map<ResourceKey<? extends Registry<?>>, WritableRegistry<?>> registries;
-        private final RegistryOps.RegistryInfoLookup lookups;
+        private final HolderGetter.Provider lookups;
 
-        private LoadContext(Map<ResourceKey<? extends Registry<?>>, WritableRegistry<?>> registries, RegistryOps.RegistryInfoLookup lookups) {
+        private LoadContext(Map<ResourceKey<? extends Registry<?>>, WritableRegistry<?>> registries, HolderGetter.Provider lookups) {
             this.registries = registries;
             this.lookups = lookups;
         }
@@ -101,11 +101,11 @@ public final class OTGRegistryHelper {
     // RegistryDataLoader hands the same load-task list to createContext() and, once every
     // task has loaded, to the completion lambda OTG hooks. The list is the key that carries
     // the decoding context across; weak keys drop it when a load fails before completion.
-    private static final Map<List<?>, RegistryOps.RegistryInfoLookup> LOAD_CONTEXTS =
+    private static final Map<List<?>, HolderGetter.Provider> LOAD_CONTEXTS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     /** Called from the platform RegistryLoaderMixin when RegistryDataLoader builds its decoding context. */
-    public static void rememberLoadContext(List<?> loadTasks, RegistryOps.RegistryInfoLookup lookups) {
+    public static void rememberLoadContext(List<?> loadTasks, HolderGetter.Provider lookups) {
         LOAD_CONTEXTS.put(loadTasks, lookups);
     }
 
@@ -437,13 +437,18 @@ public final class OTGRegistryHelper {
      * vanilla ones. This is the 26.3 counterpart of the 1.21.1 SurfaceRuleData.overworld()
      * plus the ore vein flag; OTG only uses it for the vanilla carvers' top material fix.
      */
-    private static Holder<MaterialRule> createMaterialRule(LoadContext context, List<MaterialRule> oreVeins) {
+    /**
+     * Since 26.4 noise settings have no default block: like vanilla's overworld rule, the
+     * sequence ends with a plain block rule, here the preset's DefaultStoneBlock.
+     */
+    private static Holder<MaterialRule> createMaterialRule(LoadContext context, List<MaterialRule> oreVeins, BlockState defaultStone) {
         HolderGetter<MaterialRule> rules = getRegistryOrThrow(context, Registries.MATERIAL_RULE).createRegistrationLookup();
         List<MaterialRule> sequence = new ArrayList<>();
         sequence.add(MaterialRules.getRule(rules, VanillaMaterialRules.BEDROCK_FLOOR));
         sequence.addAll(oreVeins);
         sequence.add(MaterialRules.ifTrue(MaterialRules.abovePreliminarySurface(), MaterialRules.getRule(rules, OVERWORLD_SURFACE_RULE)));
         sequence.add(MaterialRules.getRule(rules, OVERWORLD_UNDERGROUND_RULE));
+        sequence.add(MaterialRules.state(defaultStone));
         return Holder.direct(MaterialRules.sequence(sequence));
     }
 
@@ -483,10 +488,9 @@ public final class OTGRegistryHelper {
         // spawnTarget is only read by NoiseBasedChunkGenerator; OTG finds spawn on its own
         NoiseGeneratorSettings ngs = new NoiseGeneratorSettings(
                 new NoiseSettings(dimensionSettings.getMinY(), dimensionSettings.getHeight()),
-                toBlockState.apply(blockSettings.getDefaultStoneBlock()),
                 toBlockState.apply(blockSettings.getWaterBlock()),
                 router,
-                createMaterialRule(context, oreVeinRules),
+                createMaterialRule(context, oreVeinRules, toBlockState.apply(blockSettings.getDefaultStoneBlock())),
                 List.of(),
                 63,
                 false,
@@ -636,7 +640,7 @@ public final class OTGRegistryHelper {
             ChunkGeneratorFactory chunkGeneratorFactory,
             Function<LocalMaterialData, BlockState> toBlockState
     ) {
-        RegistryOps.RegistryInfoLookup lookups = LOAD_CONTEXTS.remove(loadTasks);
+        HolderGetter.Provider lookups = LOAD_CONTEXTS.remove(loadTasks);
         Map<ResourceKey<? extends Registry<?>>, WritableRegistry<?>> registries = new HashMap<>();
         for (Object task : loadTasks) {
             WritableRegistry<?> registry = ((RegistryLoadTaskAccessor) task).otg$getRegistry();

@@ -4,11 +4,11 @@ import com.pg85.otg.fabric.biome.OTGFabricBiomeProvider;
 import com.pg85.otg.fabric.gen.OTGFabricChunkGenerator;
 import com.pg85.otg.shared.materials.SharedMaterialData;
 import com.pg85.otg.shared.registry.OTGRegistryHelper;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.RegistryLoadTask;
-import net.minecraft.resources.RegistryOps;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -31,7 +31,7 @@ public class RegistryLoaderMixin {
     private static void otg$rememberLoadContext(
             List<HolderLookup.RegistryLookup<?>> contextRegistries,
             List<RegistryLoadTask<?>> loadTasks,
-            CallbackInfoReturnable<RegistryOps.RegistryInfoLookup> cir
+            CallbackInfoReturnable<HolderGetter.Provider> cir
     ) {
         OTGRegistryHelper.rememberLoadContext(loadTasks, cir.getReturnValue());
     }

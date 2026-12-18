@@ -203,8 +203,8 @@ public class ManageDimensionPresetsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
         g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
 
         if (listWidget != null) listWidget.render(g);

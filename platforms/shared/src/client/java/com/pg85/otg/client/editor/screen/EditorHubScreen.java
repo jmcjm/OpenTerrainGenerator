@@ -126,8 +126,8 @@ public class EditorHubScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         // Draw text AFTER super.extractRenderState() so it's on top of blur/background
         graphics.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);

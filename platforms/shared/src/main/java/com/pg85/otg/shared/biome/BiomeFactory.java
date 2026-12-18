@@ -822,7 +822,7 @@ public final class BiomeFactory {
 
     private static int getSkyColorForTemp(float temp) {
         float skyColor = temp / 3.0F;
-        skyColor = Mth.clamp(skyColor, -1.0F, 1.0F);
+        skyColor = Math.clamp(skyColor, -1.0F, 1.0F);
         return Mth.hsvToRgb(0.62222224F - skyColor * 0.05F, 0.5F + skyColor * 0.1F, 1.0F);
     }
 }

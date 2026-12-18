@@ -134,7 +134,9 @@ public class WorldSettingsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // Property grid (custom rendering — tabs, row backgrounds, labels) goes first:
         // 26.3 draws in submission order, so the row EditBoxes must come after it
         if (propertyGrid != null) {
@@ -142,7 +144,7 @@ public class WorldSettingsScreen extends Screen {
         }
 
         // Widgets (buttons, EditBoxes)
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
 

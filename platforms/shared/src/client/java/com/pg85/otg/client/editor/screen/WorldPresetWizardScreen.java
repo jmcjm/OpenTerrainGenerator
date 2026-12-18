@@ -190,8 +190,8 @@ public class WorldPresetWizardScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
 
         g.centeredText(font, STEP_TITLES[step], width / 2, 20, 0xFFFFFFFF);
 

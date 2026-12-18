@@ -44,8 +44,10 @@ public class PreviewWorld implements BlockAndTintGetter {
         for (int bx = 0; bx < 4; bx++) {
             for (int bz = 0; bz < 4; bz++) {
                 for (int by = 0; by < chunkHeight / 4; by++) {
-                    Holder<Biome> biome = access.getNoiseBiome(
-                        bx + cx * 4, by + (chunkMinY >> 2), bz + cz * 4
+                    // Since 26.4 chunks store biomes per block; the preview keeps one per
+                    // 4x4x4 cell and takes the biome at the cell's corner.
+                    Holder<Biome> biome = access.getBiome(
+                        (bx + cx * 4) << 2, (by << 2) + chunkMinY, (bz + cz * 4) << 2
                     );
                     chunk.setBiome(bx, by, bz, biome);
                 }

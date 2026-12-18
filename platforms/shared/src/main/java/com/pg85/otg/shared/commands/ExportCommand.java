@@ -1,6 +1,5 @@
 package com.pg85.otg.shared.commands;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -24,8 +23,11 @@ import com.pg85.otg.util.gen.LocalWorldGenRegion;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.nbt.LocalNBTHelper;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,14 +44,14 @@ import java.util.stream.Collectors;
 
 public class ExportCommand {
 
-    private static final SuggestionProvider<CommandSourceStack> PRESET_SUGGESTIONS = (ctx, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> PRESET_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
         List<String> names = new ArrayList<>(OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresetFolderNames());
         names.add("global");
-        return SharedSuggestionProvider.suggest(names, builder);
-    };
+        return SuggestionContext.suggest(names, builder);
+    });
 
-    private static final SuggestionProvider<CommandSourceStack> TEMPLATE_SUGGESTIONS = (ctx, builder) -> {
-        String preset = StringArgumentType.getString(ctx, "preset");
+    private static final SuggestionProvider<CommandSourceStack> TEMPLATE_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) -> {
+        String preset = StringArgument.getString(ctx, "preset");
         Path otgRootPath = OTG.getEngine().getOTGRootFolder();
         List<String> list;
         if (preset.equalsIgnoreCase("global")) {
@@ -64,36 +66,36 @@ public class ExportCommand {
             .map(name -> name.contains(" ") ? "\"" + name + "\"" : name)
             .collect(Collectors.toList());
         list.add("default");
-        return SharedSuggestionProvider.suggest(list, builder);
-    };
+        return SuggestionContext.suggest(list, builder);
+    });
 
-    private static final SuggestionProvider<CommandSourceStack> FLAG_SUGGESTIONS = (ctx, builder) ->
-        SharedSuggestionProvider.suggest(new String[]{
+    private static final SuggestionProvider<CommandSourceStack> FLAG_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) ->
+        SuggestionContext.suggest(new String[]{
             "-a", "-o", "-b", "-t", "-bo4",
             "-a -o", "-a -b", "-o -b", "-a -o -b",
             "-a -bo4", "-o -bo4", "-b -bo4",
             "-e stone,dirt,gravel"
-        }, builder);
+        }, builder));
 
     public static void register(LiteralArgumentBuilder<CommandSourceStack> otgCommand) {
         otgCommand.then(
             Commands.literal("export")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(
-                    Commands.argument("name", StringArgumentType.string())
+                    Commands.argument("name", StringArgument.string())
                         .then(
-                            Commands.argument("preset", StringArgumentType.string())
+                            Commands.argument("preset", StringArgument.string())
                                 .suggests(PRESET_SUGGESTIONS)
                                 .executes(ctx -> execute(ctx, "", ""))
                                 .then(
-                                    Commands.argument("template", StringArgumentType.string())
+                                    Commands.argument("template", StringArgument.string())
                                         .suggests(TEMPLATE_SUGGESTIONS)
-                                        .executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "template"), ""))
+                                        .executes(ctx -> execute(ctx, StringArgument.getString(ctx, "template"), ""))
                                         .then(
-                                            Commands.argument("flags", StringArgumentType.greedyString())
+                                            Commands.argument("flags", StringArgument.greedyString())
                                                 .suggests(FLAG_SUGGESTIONS)
-                                                .executes(ctx -> execute(ctx, StringArgumentType.getString(ctx, "template"),
-                                                    StringArgumentType.getString(ctx, "flags")))
+                                                .executes(ctx -> execute(ctx, StringArgument.getString(ctx, "template"),
+                                                    StringArgument.getString(ctx, "flags")))
                                         )
                                 )
                         )
@@ -110,8 +112,8 @@ public class ExportCommand {
             return 0;
         }
 
-        String objectName = StringArgumentType.getString(ctx, "name");
-        String presetName = StringArgumentType.getString(ctx, "preset");
+        String objectName = StringArgument.getString(ctx, "name");
+        String presetName = StringArgument.getString(ctx, "preset");
 
         // Parse flags — split on whitespace, check each token individually
         Set<String> flags = new HashSet<>();

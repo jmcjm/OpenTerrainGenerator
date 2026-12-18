@@ -2,8 +2,8 @@ package com.pg85.otg.client.preview;
 
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.device.GpuDevice;
@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.pg85.otg.client.preview.world.PreviewWorld;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
 import net.minecraft.client.renderer.block.BlockModelLighter;
@@ -36,11 +37,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * Compiles block meshes from PreviewWorld into GPU buffers and draws them.
  *
  * Compilation mirrors vanilla SectionCompiler.compile (which only accepts a ClientLevel-backed
- * RenderSectionRegion): ModelBlockRenderer/FluidRenderer tesselate into one BufferBuilder per
- * ChunkSectionLayer, vertices are section-relative (0-15).
+ * RenderSectionRegion): ModelBlockRenderer/FluidRenderer tesselate into one SectionBufferBuilder
+ * per ChunkSectionLayer, vertices are section-relative (0-15).
  *
  * Drawing mirrors ChunkSectionsToRender.DrawSeparate: vanilla terrain pipeline per layer, one
- * ChunkSection UBO per section carrying the section origin.
+ * ChunkSection UBO per section carrying the section origin. Since 26.4 the terrain shader reads
+ * its vertices from a texel buffer (TerrainVertexBuffer): per-face data first, then the baked
+ * quads, whose start the ChunkSection UBO carries.
  */
 public class PreviewRenderer {
 
@@ -72,12 +75,13 @@ public class PreviewRenderer {
             bufferPack = new SectionBufferBuilderPack();
         }
         SectionBufferBuilderPack pack = bufferPack;
-        Map<ChunkSectionLayer, BufferBuilder> builders = new EnumMap<>(ChunkSectionLayer.class);
+        Map<ChunkSectionLayer, SectionBufferBuilder> builders = new EnumMap<>(ChunkSectionLayer.class);
         BlockQuadOutput quadOutput = (x, y, z, quad, instance) ->
-            getOrBeginLayer(builders, pack, quad.materialInfo().layer()).putBlockBakedQuad(x, y, z, quad, instance);
+            getOrBeginLayer(builders, pack, quad.materialInfo().layer()).addQuad(x, y, z, quad, instance);
         BlockQuadOutput opaqueQuadOutput = (x, y, z, quad, instance) ->
-            getOrBeginLayer(builders, pack, ChunkSectionLayer.SOLID).putBlockBakedQuad(x, y, z, quad, instance);
-        FluidRenderer.Output fluidOutput = layer -> getOrBeginLayer(builders, pack, layer);
+            getOrBeginLayer(builders, pack, ChunkSectionLayer.SOLID).addQuad(x, y, z, quad, instance);
+        FluidRenderer.Output fluidOutput = (layer, x, y, z, quad, color, brightness, lightCoords) ->
+            getOrBeginLayer(builders, pack, layer).addFluidQuad(x, y, z, quad, color, brightness, lightCoords);
 
         int baseX = SectionPos.sectionToBlockCoord(sectionX);
         int baseY = SectionPos.sectionToBlockCoord(sectionY);
@@ -109,24 +113,29 @@ public class PreviewRenderer {
                 }
             }
 
-            for (Map.Entry<ChunkSectionLayer, BufferBuilder> entry : builders.entrySet()) {
+            int texelSize = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
+            for (Map.Entry<ChunkSectionLayer, SectionBufferBuilder> entry : builders.entrySet()) {
                 ChunkSectionLayer layer = entry.getKey();
                 try (MeshData mesh = entry.getValue().build()) {
                     if (mesh == null) continue;
                     int indexCount = mesh.drawState().indexCount();
                     GpuBuffer vertexBuffer = device.createBuffer(
-                        () -> "OTG preview section " + layer.label(), GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
-                    section.setMesh(layer, new PreviewSection.LayerMesh(vertexBuffer, indexCount));
+                        () -> "OTG preview section " + layer.label(), GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, mesh.vertexBuffer());
+                    // Same offsets as LevelRenderer.extractSectionDrawGroups for a buffer of its own:
+                    // the faces start at texel 0, the baked quads after the last face.
+                    long bakedFaceStartOffset = (long) (indexCount / 6) * layer.vertexBufferFaceSize();
+                    GpuBuffer sectionInfo;
+                    try (MemoryStack stack = MemoryStack.stackPush()) {
+                        ByteBuffer info = Std140Builder.onStack(stack, DynamicGpuData.CHUNK_SECTION_UBO_SIZE)
+                            .putIVec3(baseX, baseY, baseZ)
+                            .putFloat(1.0F) // ChunkVisibility: no fade-in
+                            .putIVec2(0, (int) (bakedFaceStartOffset / texelSize))
+                            .get();
+                        sectionInfo = device.createBuffer(() -> "OTG preview section info " + layer.label(), GpuBuffer.USAGE_UNIFORM, info);
+                    }
+                    section.setMesh(layer, new PreviewSection.LayerMesh(vertexBuffer, sectionInfo, indexCount));
                     maxIndexCount = Math.max(maxIndexCount, indexCount);
                 }
-            }
-
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                ByteBuffer info = Std140Builder.onStack(stack, DynamicGpuData.CHUNK_SECTION_UBO_SIZE)
-                    .putIVec3(baseX, baseY, baseZ)
-                    .putFloat(1.0F) // ChunkVisibility: no fade-in
-                    .get();
-                section.setSectionInfo(device.createBuffer(() -> "OTG preview section info", GpuBuffer.USAGE_UNIFORM, info));
             }
         } catch (RuntimeException e) {
             section.close();
@@ -141,10 +150,10 @@ public class PreviewRenderer {
         if (old != null) old.close();
     }
 
-    private static BufferBuilder getOrBeginLayer(
-            Map<ChunkSectionLayer, BufferBuilder> builders, SectionBufferBuilderPack pack, ChunkSectionLayer layer) {
+    private static SectionBufferBuilder getOrBeginLayer(
+            Map<ChunkSectionLayer, SectionBufferBuilder> builders, SectionBufferBuilderPack pack, ChunkSectionLayer layer) {
         return builders.computeIfAbsent(layer,
-            l -> new BufferBuilder(pack.buffer(l), PrimitiveTopology.QUADS, l.vertexFormat()));
+            l -> new SectionBufferBuilder(pack.buffer(l), PrimitiveTopology.QUADS, l));
     }
 
     /**
@@ -188,13 +197,14 @@ public class PreviewRenderer {
      * (Globals/Fog/Projection/TerrainUniform/Sampler0/Sampler2 bound by Viewport3DRenderer).
      */
     public void draw(RenderPass pass, ChunkSectionLayer layer, GpuBuffer indexBuffer, IndexType indexType) {
-        pass.setPipeline(RenderSystem.getCompiledPipeline(layer.pipeline(false)));
+        // Separate draws, no improved fog, no clouds, no wireframe, no OIT, no water mask
+        pass.setPipeline(RenderSystem.getCompiledPipeline(layer.pipeline(false, false, false, false, null, false), pass.activeSubpass()));
         pass.setIndexBuffer(indexBuffer, indexType);
         for (PreviewSection section : sections.values()) {
             PreviewSection.LayerMesh mesh = section.getMesh(layer);
             if (mesh == null) continue;
-            pass.setUniform("ChunkSection", section.getSectionInfo());
-            pass.setVertexBuffer(0, mesh.vertexBuffer().slice());
+            pass.setUniform("ChunkSection", mesh.sectionInfo());
+            pass.setUniform("TerrainVertexBuffer", mesh.vertexBuffer().slice());
             pass.drawIndexed(mesh.indexCount(), 1, 0, 0, 0);
         }
     }

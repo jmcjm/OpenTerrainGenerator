@@ -9,7 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -31,7 +31,7 @@ public class FabricPortalBlocks {
                             .noCollision()
                             .randomTicks()
                             .strength(-1.0F)
-                            .sound(SoundType.GLASS)
+                            .sound(BlockSoundSets.GLASS)
                             .lightLevel(state -> 11),
                     color
             );

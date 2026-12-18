@@ -115,8 +115,8 @@ public class ResourceQueueScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
         long count = entries.stream().filter(e -> !e.isDeleted()).count();
         graphics.text(font, count + " entries", MARGIN, 20, 0xFF888888);

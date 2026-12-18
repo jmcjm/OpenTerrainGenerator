@@ -20,7 +20,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -166,8 +165,6 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
                     derivedLevelData,
                     levelKey,
                     levelStem,
-                    false,
-                    BiomeManager.obfuscateSeed(seed),
                     ImmutableList.of(),
                     false
             );

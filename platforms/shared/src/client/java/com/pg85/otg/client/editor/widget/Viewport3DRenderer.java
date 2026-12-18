@@ -23,7 +23,8 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
@@ -86,7 +87,7 @@ public final class Viewport3DRenderer {
 
         Matrix4f view = camera.getViewMatrix();
         Matrix4f proj = camera.getProjectionMatrixReversedZ((float) vpW / vpH, device.getDeviceInfo().isZZeroToOne());
-        GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
         boolean rgss = mc.options.textureFiltering().get() == TextureFilteringMethod.RGSS;
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -116,7 +117,7 @@ public final class Viewport3DRenderer {
         IndexType indexType = autoIndices.type();
 
         try (RenderPass pass = encoder.createRenderPass(
-                () -> "OTG preview viewport", colorView, Optional.empty(), depthView, OptionalDouble.empty())) {
+                () -> "OTG preview viewport", RenderPassLayouts.COLOR_DEPTH, colorView, Optional.empty(), depthView, OptionalDouble.empty())) {
             pass.setUniform("Globals", globalsBuffer);
             pass.setUniform("Fog", fogBuffer);
             pass.setUniform("Projection", projection);
@@ -133,7 +134,7 @@ public final class Viewport3DRenderer {
 
         // Same blit PictureInPictureRenderer.blitTexture issues (v flipped, premultiplied alpha).
         mc.gameRenderer.gameRenderState().guiRenderState.addGuiElement(new BlitRenderState(
-            RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+            GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA,
             TextureSetup.singleTexture(colorView, RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST)),
             new Matrix3x2f(graphics.pose()),
             vpX, vpY, vpX + vpW, vpY + vpH,

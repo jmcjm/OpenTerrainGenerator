@@ -1,6 +1,5 @@
 package com.pg85.otg.shared.commands;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -11,8 +10,11 @@ import com.pg85.otg.shared.dimensions.DimensionKeys;
 import com.pg85.otg.shared.dimensions.DimensionManager;
 import com.pg85.otg.shared.dimensions.PlatformDimensionHelper;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -27,14 +29,14 @@ import java.util.Set;
 
 public class DimensionCommands {
 
-    private static final SuggestionProvider<CommandSourceStack> PRESET_SUGGESTIONS = (context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> PRESET_SUGGESTIONS = SuggestionProviders.serverOnly((server, context, builder) -> {
         List<String> presets = OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresets().stream()
                 .map(DimensionPreset::getFolderName)
                 .toList();
-        return SharedSuggestionProvider.suggest(presets, builder);
-    };
+        return SuggestionContext.suggest(presets, builder);
+    });
 
-    private static final SuggestionProvider<CommandSourceStack> DIMENSION_SUGGESTIONS = (context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> DIMENSION_SUGGESTIONS = SuggestionProviders.serverOnly((server, context, builder) -> {
         List<String> dimensions = new ArrayList<>();
         dimensions.add("overworld");
         dimensions.add("the_nether");
@@ -45,20 +47,20 @@ public class DimensionCommands {
                     .map(DimensionInfo::getName)
                     .forEach(dimensions::add);
         }
-        return SharedSuggestionProvider.suggest(dimensions, builder);
-    };
+        return SuggestionContext.suggest(dimensions, builder);
+    });
 
     public static void register(LiteralArgumentBuilder<CommandSourceStack> otgCommand) {
         otgCommand
             .then(Commands.literal("dimension")
                 .then(Commands.literal("create")
-                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                    .then(Commands.argument("preset", StringArgumentType.string())
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                    .then(Commands.argument("preset", StringArgument.string())
                         .suggests(PRESET_SUGGESTIONS)
                         .executes(DimensionCommands::createDimension)))
                 .then(Commands.literal("delete")
-                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                    .then(Commands.argument("dimension", StringArgumentType.string())
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                    .then(Commands.argument("dimension", StringArgument.string())
                         .suggests(DIMENSION_SUGGESTIONS)
                         .executes(ctx -> deleteDimension(ctx, false, false))
                         .then(Commands.literal("--purge")
@@ -68,11 +70,11 @@ public class DimensionCommands {
                 .then(Commands.literal("list")
                     .executes(DimensionCommands::listDimensions))
                 .then(Commands.literal("info")
-                    .then(Commands.argument("dimension", StringArgumentType.string())
+                    .then(Commands.argument("dimension", StringArgument.string())
                         .suggests(DIMENSION_SUGGESTIONS)
                         .executes(DimensionCommands::dimensionInfo))))
             .then(Commands.literal("tp")
-                .then(Commands.argument("dimension", StringArgumentType.string())
+                .then(Commands.argument("dimension", StringArgument.string())
                     .suggests(DIMENSION_SUGGESTIONS)
                     .executes(DimensionCommands::teleport)));
     }
@@ -89,7 +91,7 @@ public class DimensionCommands {
         DimensionManager manager = getManager(ctx);
         if (manager == null) return 0;
 
-        String presetName = StringArgumentType.getString(ctx, "preset");
+        String presetName = StringArgument.getString(ctx, "preset");
         var result = manager.createDimension(presetName);
 
         if (result.success()) {
@@ -108,7 +110,7 @@ public class DimensionCommands {
         DimensionManager manager = getManager(ctx);
         if (manager == null) return 0;
 
-        String dimensionName = StringArgumentType.getString(ctx, "dimension");
+        String dimensionName = StringArgument.getString(ctx, "dimension");
         var result = manager.deleteDimension(dimensionName, purge, confirmed);
 
         if (result.needsConfirmation()) {
@@ -162,7 +164,7 @@ public class DimensionCommands {
         DimensionManager manager = getManager(ctx);
         if (manager == null) return 0;
 
-        String dimensionName = StringArgumentType.getString(ctx, "dimension");
+        String dimensionName = StringArgument.getString(ctx, "dimension");
         var infoOpt = manager.getDimensionInfo(dimensionName);
 
         if (infoOpt.isEmpty()) {
@@ -191,7 +193,7 @@ public class DimensionCommands {
     }
 
     private static int teleport(CommandContext<CommandSourceStack> ctx) {
-        String dimensionName = StringArgumentType.getString(ctx, "dimension");
+        String dimensionName = StringArgument.getString(ctx, "dimension");
 
         if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
             ctx.getSource().sendFailure(Component.literal("This command can only be used by players"));

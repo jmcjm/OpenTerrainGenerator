@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * Partial reimplementation of NoiseRouterData.overworld with tunable cave scales.
  * Uses vanilla noise keys but applies per-component scaling and offsets from preset.
- * Cell size of every interpolated function matches the OTG noise settings (4 x 8 blocks).
+ * Cell size of every upscaled (linearly interpolated) function matches the OTG noise settings (4 x 8 blocks).
  */
 public class OTGNoiseRouterData {
 
@@ -547,7 +547,7 @@ public class OTGNoiseRouterData {
     }
 
     private static DensityFunction yLimitedInterpolatable(DensityFunction y, DensityFunction value, int min, int max, int out) {
-        return DensityFunctions.interpolated(
+        return DensityFunctions.linearUpscale(
                 DensityFunctions.rangeChoice(y, (float) min, (float) (max + 1), value, DensityFunctions.constant((float) out)),
                 CELL_XZ, CELL_Y
         );
@@ -555,7 +555,7 @@ public class OTGNoiseRouterData {
 
     private static DensityFunction postProcess(DensityFunction d) {
         DensityFunction blend = DensityFunctions.blendDensity(d);
-        return DensityFunctions.mul(DensityFunctions.interpolated(blend, CELL_XZ, CELL_Y), DensityFunctions.constant(0.64F)).squeeze();
+        return DensityFunctions.mul(DensityFunctions.linearUpscale(blend, CELL_XZ, CELL_Y), DensityFunctions.constant(0.64F)).squeeze();
     }
 
     private static DensityFunction slideOverworld(boolean amplified, DensityFunction d) {

@@ -17,7 +17,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -31,7 +31,7 @@ import java.util.function.ToIntBiFunction;
 import java.util.stream.Stream;
 
 @Getter
-public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILayerSource, BiomeResolver, IOTGBiomeProvider {
+public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILayerSource, NoiseBiomeResolver, IOTGBiomeProvider {
     private final String presetFolderName;
     private final CountDownLatch latch = new CountDownLatch(1);
     private long seed;
@@ -86,7 +86,7 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
      * and every resolver is this provider (the 26.3 replacement of getNoiseBiome(x, y, z, sampler)).
      */
     @Override
-    public BiomeResolver createResolver(Climate.Sampler sampler) {
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
         return this;
     }
 
@@ -96,7 +96,7 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
     }
 
     /**
-     * Same loop and same resulting set as the default implementation in {@link BiomeResolver}, which
+     * Same loop and same resulting set as the default implementation in {@link NoiseBiomeResolver}, which
      * structure placement uses to check the biomes around a candidate (ocean monuments sample a radius of
      * 29 blocks around every candidate, thousands of times per /locate). A position whose possible biomes
      * are all in the set already cannot change the set, so it skips the surface height estimate of its

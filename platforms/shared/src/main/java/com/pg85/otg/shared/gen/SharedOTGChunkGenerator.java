@@ -32,13 +32,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,10 +51,13 @@ import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBufferPool;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.ScopedDensityBuffer;
+import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.*;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -70,8 +74,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Function;
-import java.util.function.Predicate;
+import java.util.function.BiConsumer;
 
 @Getter
 public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
@@ -210,8 +213,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             DensityFunction zero = DensityFunctions.zero();
             NoiseRouter caveRouter = new NoiseRouter(zero, zero, zero, zero, zero, zero, zero, components.combined());
             NoiseGeneratorSettings original = this.settings.value();
-            RandomState caveRandomState = RandomState.create(randomState.noises, this.seed, original.useLegacyRandomSource(),
-                    original.defaultBlock(), original.seaLevel(), caveRouter);
+            RandomState caveRandomState = new RandomState(randomState.noises, this.seed, original.useLegacyRandomSource(),
+                    caveRouter, randomState.verticalAnchors());
             SimplexNoise breakthroughNoise = new SimplexNoise(new WorldgenRandom(new LegacyRandomSource(this.seed ^ 0xCA0EB1A5L)));
             this.caveState = new CaveState(caveRandomState, components, breakthroughNoise);
             OTGLog.info(LogCategory.MAIN, "Created cave-only RandomState (terrain-independent density, debug components resolved)");
@@ -358,23 +361,27 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public void createStructures(
-            RegistryAccess registryAccess,
+    public CompletableFuture<ChunkAccess> createStructures(
+            HolderGetter.Provider registryAccess,
             ChunkGeneratorStructureState chunkGeneratorStructureState,
             StructureManager structureManager,
             ChunkAccess chunkAccess,
             StructureTemplateManager structureTemplateManager,
             ResourceKey<Level> level
     ) {
+        // Since 26.4 structure starts are generated on the background executor; the time is
+        // measured from the call to the completion of that work.
         long t0 = System.nanoTime();
-        super.createStructures(registryAccess, chunkGeneratorStructureState, structureManager, chunkAccess, structureTemplateManager, level);
-        long elapsed = System.nanoTime() - t0;
-        structuresTotalNs.addAndGet(elapsed);
-        int count = structuresCount.incrementAndGet();
-        if (count % TIMING_LOG_INTERVAL == 0) {
-            OTGLog.info(LogCategory.PERFORMANCE, "createStructures #{} avg={}ms", count,
-                    String.format("%.1f", structuresTotalNs.get() / 1_000_000.0 / count));
-        }
+        return super.createStructures(registryAccess, chunkGeneratorStructureState, structureManager, chunkAccess, structureTemplateManager, level)
+                .whenComplete((chunk, error) -> {
+                    long elapsed = System.nanoTime() - t0;
+                    structuresTotalNs.addAndGet(elapsed);
+                    int count = structuresCount.incrementAndGet();
+                    if (count % TIMING_LOG_INTERVAL == 0) {
+                        OTGLog.info(LogCategory.PERFORMANCE, "createStructures #{} avg={}ms", count,
+                                String.format("%.1f", structuresTotalNs.get() / 1_000_000.0 / count));
+                    }
+                });
     }
 
     @Override
@@ -410,11 +417,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * or, with modern caves, only the vanilla carvers that noise caves do not replace: modded
      * carvers and, with RavinesEnabled, the vanilla canyon.
      */
-    private void applyCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState, BiomeManager biomeManager,
+    private void applyCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState,
                               @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager) {
         long t0 = System.nanoTime();
         if (this.preset.getConfig().getCarverSettings().isUseModernCaves()) {
-            applyVanillaCarvers(chunkAccess, blender, randomState, biomeManager, carverBiomeRegion, structureManager, true);
+            applyVanillaCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager, true);
             long elapsed = System.nanoTime() - t0;
             carversTotalNs.addAndGet(elapsed);
             int count = carversCount.incrementAndGet();
@@ -426,7 +433,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
 
         handleOTGCarvers(randomState.seed(), chunkAccess);
-        applyVanillaCarvers(chunkAccess, blender, randomState, biomeManager, carverBiomeRegion, structureManager, false);
+        applyVanillaCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager, false);
     }
 
     /**
@@ -443,12 +450,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      *                    ones included) unless the biome has its own canyon-type carver.
      *                    The legacy path skips the same carvers and counts carved carvers only.
      */
-    private void applyVanillaCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState, BiomeManager biomeManager,
+    private void applyVanillaCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState,
                                      @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager, boolean modernCaves) {
-        BiomeResolver biomeResolver = this.getBiomeSource().createUncachedResolver(randomState);
+        NoiseBiomeResolver biomeResolver = this.getBiomeSource().createUncachedResolver(randomState);
         WorldgenRandom worldgenRandom = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
         ChunkPos chunkPos = chunkAccess.getPos();
-        WorldGenerationContext context = new WorldGenerationContext(this, chunkAccess.getHeightAccessorForGeneration());
+        VerticalAnchor.Context context = randomState.verticalAnchors();
         CarvingMask carvingMask = null;
         Holder<WorldCarver> vanillaCanyon = modernCaves && this.preset.getConfig().getCarverSettings().isRavinesEnabled()
                 ? getVanillaCanyon(carverBiomeRegion) : null;
@@ -492,17 +499,16 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
 
         if (carvingMask != null && !carvingMask.isEmpty()) {
-            BiomeManager carverBiomeManager = biomeManager.withDifferentSource(biomeResolver);
             try (NoiseChunk noiseChunk = this.createNoiseChunk(chunkAccess, structureManager, blender, randomState)) {
-                applyCarvingMask(chunkAccess, carvingMask, randomState, this.settings.value().materialRule().value(), context,
-                        noiseChunk, carverBiomeManager::getBiome, blender.getCarvingFilter());
+                applyCarvingMask(chunkAccess, carvingMask, randomState, this.settings.value().materialRule().value(),
+                        noiseChunk, blender.getCarvingFilter());
             }
         }
     }
 
     /** Vanilla carver seeding: one large-feature seed per carver index and start chunk. */
     private static CarvingMask carveFrom(WorldCarver worldCarver, long seed, ChunkAccess chunkAccess, ChunkPos startChunkPos,
-                                         WorldGenerationContext context, WorldgenRandom worldgenRandom, @Nullable CarvingMask carvingMask) {
+                                         VerticalAnchor.Context context, WorldgenRandom worldgenRandom, @Nullable CarvingMask carvingMask) {
         worldgenRandom.setLargeFeatureSeed(seed, startChunkPos.x(), startChunkPos.z());
         if (worldCarver.isStartChunk(worldgenRandom)) {
             if (carvingMask == null) {
@@ -532,60 +538,99 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         return carver.is(VANILLA_CANYON);
     }
 
-    private BiomeGenerationSettings getBiomeGenerationSettingsForCarver(BiomeResolver biomeResolver, ChunkPos chunkPos) {
+    private BiomeGenerationSettings getBiomeGenerationSettingsForCarver(NoiseBiomeResolver biomeResolver, ChunkPos chunkPos) {
         return this.getBiomeGenerationSettings(biomeResolver.getNoiseBiome(
                 QuartPos.fromBlock(chunkPos.getMinBlockX()), 0, QuartPos.fromBlock(chunkPos.getMinBlockZ())));
     }
 
     /** Same bounds as vanilla: carvers stay out of the bottom layer and the top 7 blocks. */
-    private static CarvingMask createCarvingMask(ChunkAccess chunkAccess, WorldGenerationContext context) {
+    private static CarvingMask createCarvingMask(ChunkAccess chunkAccess, VerticalAnchor.Context context) {
+        LevelHeightAccessor heightAccessor = chunkAccess.getHeightAccessorForGeneration();
         int protectedBlocksOnTop = chunkAccess.isUpgrading() ? 0 : 7;
-        int maxY = context.getMinGenY() + context.getGenDepth() - 1 - protectedBlocksOnTop;
-        return new CarvingMask(context.getMinGenY() + 1, maxY);
+        int minY = Math.max(context.minY(), heightAccessor.getMinY()) + 1;
+        int maxY = Math.min(context.maxY(), heightAccessor.getMaxY()) - protectedBlocksOnTop;
+        return new CarvingMask(minY, maxY);
     }
 
-    /** Copy of vanilla {@code NoiseBasedChunkGenerator.applyCarvingMask}, which is private. */
+    /**
+     * Applies a carving mask to a chunk whose terrain is already built. This is the 26.3
+     * {@code NoiseBasedChunkGenerator.applyCarvingMask}: since 26.4 vanilla folds carving into
+     * its own column fill, which OTG does not use because OTG fills the terrain itself.
+     * The aquifer decides what a carved block becomes, and dirt under carved-away grass gets
+     * the material rule's top material.
+     */
     private static void applyCarvingMask(ChunkAccess chunk, CarvingMask mask, RandomState randomState, MaterialRule materialRule,
-                                         WorldGenerationContext context, NoiseChunk noiseChunk,
-                                         Function<BlockPos, Holder<Biome>> biomeGetter, CarvingMask.@Nullable Filter filter) {
+                                         NoiseChunk noiseChunk, CarvingMask.@Nullable Filter filter) {
+        if (filter != null) {
+            mask.applyFilter(filter);
+        }
         ChunkPos chunkPos = chunk.getPos();
         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos helperPos = new BlockPos.MutableBlockPos();
         Aquifer aquifer = noiseChunk.aquifer();
-        mask.visit((x, z, bottomY, topY) -> {
-            boolean hasGrass = false;
-            int worldX = chunkPos.getBlockX(x);
-            int worldZ = chunkPos.getBlockZ(z);
-            for (int worldY = topY; worldY >= bottomY; worldY--) {
-                if (filter != null && !filter.test(x, worldY, z)) continue;
-                blockPos.set(worldX, worldY, worldZ);
-                BlockState blockState = chunk.getBlockState(blockPos);
-                if (blockState.is(BlockTags.UNCARVABLE)) continue;
-                if (blockState.is(Blocks.GRASS_BLOCK) || blockState.is(Blocks.MYCELIUM)) {
-                    hasGrass = true;
-                }
-                BlockState state = aquifer.computeSubstance(worldX, worldY, worldZ, 0.0);
-                if (state == null) continue;
-                chunk.setBlockState(blockPos, state);
-                if (aquifer.shouldScheduleFluidUpdate() && !state.getFluidState().isEmpty()) {
-                    chunk.markPosForPostProcessing(blockPos);
-                }
-                if (hasGrass) {
-                    helperPos.setWithOffset(blockPos, Direction.DOWN);
-                    if (chunk.getBlockState(helperPos).is(Blocks.DIRT)) {
-                        randomState.surfaceSystem()
-                                .topMaterial(materialRule, randomState, context, biomeGetter, chunk, noiseChunk.cachingSamplers(),
-                                        helperPos, !state.getFluidState().isEmpty())
-                                .ifPresent(topMaterial -> {
-                                    chunk.setBlockState(helperPos, topMaterial);
-                                    if (!topMaterial.getFluidState().isEmpty()) {
-                                        chunk.markPosForPostProcessing(helperPos);
-                                    }
-                                });
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                CarvingMask.Column column = mask.getColumn(x, z);
+                int worldX = chunkPos.getBlockX(x);
+                int worldZ = chunkPos.getBlockZ(z);
+                // Grass is tracked per run of carved blocks, as the 26.3 mask visitor did.
+                boolean hasGrass = false;
+                for (int worldY = mask.maxY(); worldY >= mask.minY(); worldY--) {
+                    if (!column.isCarved(worldY)) {
+                        hasGrass = false;
+                        continue;
+                    }
+                    blockPos.set(worldX, worldY, worldZ);
+                    BlockState blockState = chunk.getBlockState(blockPos);
+                    if (blockState.is(BlockTags.UNCARVABLE)) continue;
+                    if (blockState.is(Blocks.GRASS_BLOCK) || blockState.is(Blocks.MYCELIUM)) {
+                        hasGrass = true;
+                    }
+                    BlockState state = aquifer.computeSubstance(worldX, worldY, worldZ, 0.0);
+                    if (state == NoiseColumn.SOLID) continue;
+                    chunk.setBlockState(blockPos, state);
+                    if (aquifer.shouldScheduleFluidUpdate() && !state.getFluidState().isEmpty()) {
+                        chunk.markPosForPostProcessing(blockPos);
+                    }
+                    if (hasGrass) {
+                        helperPos.setWithOffset(blockPos, Direction.DOWN);
+                        if (chunk.getBlockState(helperPos).is(Blocks.DIRT)) {
+                            BlockState topMaterial = topMaterial(materialRule, randomState, chunk, noiseChunk.cachingSamplers(),
+                                    helperPos, !state.getFluidState().isEmpty());
+                            if (topMaterial != null) {
+                                chunk.setBlockState(helperPos, topMaterial);
+                                if (!topMaterial.getFluidState().isEmpty()) {
+                                    chunk.markPosForPostProcessing(helperPos);
+                                }
+                            }
+                        }
                     }
                 }
             }
-        });
+        }
+    }
+
+    /**
+     * The material rule's block for a surface block at {@code pos}: the 26.3
+     * {@code MaterialSystem.topMaterial}, which 26.4 removed. Biomes come from the chunk.
+     */
+    private static @Nullable BlockState topMaterial(MaterialRule materialRule, RandomState randomState, ChunkAccess chunk,
+                                                    DensitySamplerSet densitySamplers, BlockPos pos, boolean underFluid) {
+        int blockX = pos.getX();
+        int blockY = pos.getY();
+        int blockZ = pos.getZ();
+        DensityVolume volume = new DensityVolume(1, 1, 1, blockX, blockY, blockZ);
+        MaterialRuleContext context = new MaterialRuleContext(randomState.materialSystem(), randomState, volume, densitySamplers, chunk, null);
+        RuleEvaluator rule = materialRule.compile(context);
+        int localX = SectionPos.sectionRelative(blockX);
+        int localZ = SectionPos.sectionRelative(blockZ);
+        int gradientX = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, Math.min(localX + 1, 15), localZ)
+                - chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, Math.max(localX - 1, 0), localZ);
+        int gradientZ = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, localX, Math.min(localZ + 1, 15))
+                - chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, localX, Math.max(localZ - 1, 0));
+        context.updateXZ(blockX, blockZ, gradientX, gradientZ);
+        context.updateY(1, 1, underFluid ? blockY + 1 : Integer.MIN_VALUE, blockY);
+        return rule.tryApply(blockX, blockY, blockZ);
     }
 
     private static final List<String> DEFAULT_CAVES_AND_RAVINES = List.of(
@@ -640,8 +685,18 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         NoiseSettings noiseSettings = this.settings.value().noiseSettings().clampToHeightAccessor(chunkAccess.getHeightAccessorForGeneration());
         ChunkPos pos = chunkAccess.getPos();
         DensityVolume volume = new DensityVolume(16, noiseSettings.height(), 16, pos.getMinBlockX(), noiseSettings.minY(), pos.getMinBlockZ());
-        return new NoiseChunk(randomState, Beardifier.forStructuresInChunk(structureManager, pos), this.getCarverNoiseSettings(),
-                this.globalFluidPicker, blender, volume);
+        ContextMap.Builder samplerFields = ContextMap.builder().set(Beardifier.CONTEXT_KEY, Beardifier.forStructuresInChunk(structureManager, pos));
+        if (!blender.isEmpty()) {
+            Blender.OutputBuffer blendBuffer = blender.blendOffsetAndFactor(volume);
+            samplerFields.set(Blender.CONTEXT_KEY, blender)
+                    .set(Blender.ALPHA_KEY, blendBuffer.createAlphaSampler())
+                    .set(Blender.OFFSET_KEY, blendBuffer.createOffsetSampler());
+        }
+        // Since 26.4 a NoiseChunk samples its final density over the whole volume when it is
+        // built. OTG only needs the aquifer and the cached samplers here (the terrain is OTG's),
+        // so a constant density keeps that pass trivial.
+        return new NoiseChunk(randomState, volume, samplerFields.build(), DensityFunctions.constant(1.0F),
+                this.getCarverNoiseSettings().aquifers().orElse(null), this.globalFluidPicker);
     }
 
     private NoiseGeneratorSettings getCarverNoiseSettings() {
@@ -686,7 +741,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 OverworldBiomeBuilder.deepDarkRegion(settings.noiseRouter().erosion(), depth),
                 surfaceLevel
         );
-        return new NoiseGeneratorSettings(settings.noiseSettings(), settings.defaultBlock(), settings.defaultFluid(),
+        return new NoiseGeneratorSettings(settings.noiseSettings(), settings.defaultFluid(),
                 settings.noiseRouter(), settings.materialRule(), settings.spawnTarget(), settings.seaLevel(),
                 settings.disableMobGeneration(), Optional.of(otgAquifers), settings.useLegacyRandomSource(),
                 settings.debugFunctions());
@@ -760,16 +815,16 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(
             ChunkAccess chunkAccess, Blender blender, RandomState randomState, StructureManager structureManager,
-            BiomeManager biomeManager, @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes
+            @Nullable WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes
     ) {
         return CompletableFuture.supplyAsync(
-                () -> buildTerrainNow(chunkAccess, blender, randomState, structureManager, biomeManager, carverBiomeRegion),
+                () -> buildTerrainNow(chunkAccess, blender, randomState, structureManager, carverBiomeRegion),
                 Util.backgroundExecutor().forName("buildTerrain"));
     }
 
     private ChunkAccess buildTerrainNow(
             ChunkAccess chunkAccess, Blender blender, RandomState randomState, StructureManager structureManager,
-            BiomeManager biomeManager, @Nullable WorldGenRegion carverBiomeRegion
+            @Nullable WorldGenRegion carverBiomeRegion
     ) {
         long t0 = System.nanoTime();
         ChunkCoordinate chunkCoord = ChunkCoordinate.fromChunkCoords(
@@ -780,17 +835,16 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         for (StructureStart start : structureManager.startsForStructure(pos.x(), pos.z(),
                 s -> s.terrainAdaptation() != TerrainAdjustment.NONE
                         && s.terrainAdaptation() != TerrainAdjustment.BURY)) {
-            if (start.isValid()) {
-                for (StructurePiece piece : start.getPieces()) {
-                    if (piece instanceof PoolElementStructurePiece poolPiece
-                            && poolPiece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID
-                            && piece.isCloseToChunk(pos, 12)) {
-                        BoundingBox box = piece.getBoundingBox();
-                        structures.add(new JigsawStructureData(
-                                box.minX(), box.minY(), box.minZ(),
-                                box.maxX(), poolPiece.getGroundLevelDelta(), box.maxZ(),
-                                true, 0, 0, 0));
-                    }
+            // Since 26.4 only valid starts are stored, so there is no isValid() check any more.
+            for (StructurePiece piece : start.getPieces()) {
+                if (piece instanceof PoolElementStructurePiece poolPiece
+                        && poolPiece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID
+                        && piece.isCloseToChunk(pos, 12)) {
+                    BoundingBox box = piece.getBoundingBox();
+                    structures.add(new JigsawStructureData(
+                            box.minX(), box.minY(), box.minZ(),
+                            box.maxX(), poolPiece.getGroundLevelDelta(), box.maxZ(),
+                            true, 0, 0, 0));
                 }
             }
         }
@@ -824,7 +878,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     String.format("%.1f", carveWithNoiseTotalNs.get() / 1_000_000.0 / count));
         }
 
-        applyCarvers(chunkAccess, blender, randomState, biomeManager, carverBiomeRegion, structureManager);
+        applyCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager);
 
         return chunkAccess;
     }
@@ -1072,24 +1126,23 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         return settings.value().noiseSettings().minY();
     }
 
-    @Override
-    public int getBaseHeight(int i, int j, Heightmap.Types types, LevelHeightAccessor levelHeightAccessor, RandomState randomState) {
-        return this.sampleHeightmap(i, j, null, types.isOpaque());
-    }
-
+    /**
+     * Since 26.4 the base height ({@code getFirstFreeHeight}) is derived from this column: the
+     * top block for the WORLD_SURFACE heightmaps, the top solid block for the others.
+     */
     @Override
     public NoiseColumn getBaseColumn(int i, int j, LevelHeightAccessor levelHeightAccessor, RandomState randomState) {
-        BlockState[] blockStates = new BlockState[levelHeightAccessor.getHeight()];
-        this.sampleHeightmap(i, j, blockStates, null);
-        return new NoiseColumn(levelHeightAccessor.getMinY(), blockStates);
+        NoiseColumn column = new NoiseColumn(this.getMinY(), this.internalGenerator.getNoiseSizeY() * 8);
+        this.sampleHeightmap(i, j, column, false);
+        return column;
     }
 
     @Override
-    public void addDebugScreenInfo(List<String> list, RandomState randomState, BlockPos blockPos, SamplerContext samplerContext) {
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos blockPos, SamplerContext samplerContext) {
         IBiome biome = this.internalGenerator.getCachedBiomeProvider().getNoiseBiome(blockPos.getX(), blockPos.getZ());
-        list.add("Preset: " + this.preset.getFolderName());
-        list.add("Biome: " + biome.getBiomeSettings().getIdentitySettings().getDisplayName());
-        list.add("OTG Debug { " + otgWorldInfo.toString() + " }");
+        addFact.accept("Preset", this.preset.getFolderName());
+        addFact.accept("Biome", biome.getBiomeSettings().getIdentitySettings().getDisplayName());
+        addFact.accept("OTG Debug", "{ " + otgWorldInfo.toString() + " }");
     }
 
     // --- Heightmap sampling ---
@@ -1112,12 +1165,17 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         if (cached != null) {
             return cached;
         }
-        int height = sampleHeightmap(quartX << 2, quartZ << 2, null, state -> !state.isAir());
+        int height = sampleHeightmap(quartX << 2, quartZ << 2, null, true);
         this.surfaceEstimateCache.put(key, height);
         return height;
     }
 
-    private int sampleHeightmap(int x, int z, @Nullable BlockState[] blockStates, @Nullable Predicate<BlockState> predicate) {
+    /**
+     * Walks OTG's interpolated terrain density down one column. Fills {@code column} with solid
+     * and fluid blocks if given, and with {@code stopAtNonAir} returns one above the first block
+     * that is not air (the top block, ocean water included); otherwise returns the minimum Y.
+     */
+    private int sampleHeightmap(int x, int z, @Nullable NoiseColumn column, boolean stopAtNonAir) {
         int minY = this.settings.value().noiseSettings().minY();
         int xStart = Math.floorDiv(x, 4);
         int zStart = Math.floorDiv(z, 4);
@@ -1152,28 +1210,24 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
                 int y = (noiseY * 8) + pieceY;
 
-                BlockState state = this.getBlockState(density, y + minY);
-                if (blockStates != null) {
-                    blockStates[y] = state;
+                int blockY = y + minY;
+                boolean solid = density > 0.0D;
+                boolean fluid = !solid && blockY < this.getSeaLevel();
+                if (column != null) {
+                    if (solid) {
+                        column.setSolid(blockY);
+                    } else if (fluid) {
+                        column.setFluid(blockY, this.settings.value().defaultFluid());
+                    }
                 }
 
-                if (predicate != null && predicate.test(state)) {
-                    return y + minY + 1;
+                if (stopAtNonAir && (solid || fluid)) {
+                    return blockY + 1;
                 }
             }
         }
 
         return minY;
-    }
-
-    private BlockState getBlockState(double density, int y) {
-        if (density > 0.0D) {
-            return this.settings.value().defaultBlock();
-        } else if (y < this.getSeaLevel()) {
-            return this.settings.value().defaultFluid();
-        } else {
-            return Blocks.AIR.defaultBlockState();
-        }
     }
 
     // --- Portal settings ---

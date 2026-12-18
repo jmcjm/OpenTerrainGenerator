@@ -4,8 +4,8 @@ import java.util.zip.ZipFile
 plugins {
     id("parent-logic")
     id ("architectury-plugin") version "3.5.170" apply false
-    id ("dev.architectury.loom") version "1.17.493" apply false
-    id ("dev.architectury.loom-no-remap") version "1.17.493" apply false
+    id ("dev.architectury.loom") version "1.17.495" apply false
+    id ("dev.architectury.loom-no-remap") version "1.17.495" apply false
     id ("maven-publish")
     id ("io.github.pacifistmc.forgix") version "2.0.0"
 }
