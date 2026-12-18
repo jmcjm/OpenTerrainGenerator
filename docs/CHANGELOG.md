@@ -1,5 +1,10 @@
 ## Minecraft 26.3 — Fabric + NeoForge
 
+**2026-10-22 — Vanilla-style surface cave entrances**
+
+- **New preset setting `NoiseCaveSurfaceEntranceGradient`** (default `0.0` = off, range `0.0`–`1.0`, modern caves only). Above `0.0`, entrance tunnels and noodle caves ignore `NoiseCaveSurfaceSuppressionRange` and open onto the surface the way vanilla blends them with its terrain density: entrance tunnels are interpolated per cell from corners holding `min(gradient * depth, 5 * entrances)`. Cheese and 2D spaghetti caves stay suppressed. Entrances open only in dry-land columns, so ocean, river and lake floors are not holed under the water. The default skips the new code path, so presets that do not set it generate as before.
+- **DefaultPreset caves open to the surface like vanilla.** `NoiseCaveSurfaceEntranceGradient: 0.2`, about the vanilla 26.3 entrance rate. `MinorVersion` 7 → 8 updates installed copies.
+
 **2026-10-22 — DefaultPreset terrain shape follows vanilla 26.3**
 
 - **Per-biome terrain fracture.** New biome settings `BiomeFractureHorizontal` and `BiomeFractureVertical` (default `1.0`) multiply the preset's effective `FractureHorizontal`/`FractureVertical`, so one biome can have finer or broader terrain noise than its neighbours. Where biomes with different values meet, the noise is sampled once per value and blended by weight, instead of blending the frequency itself, which would stretch terrain away from the origin.
