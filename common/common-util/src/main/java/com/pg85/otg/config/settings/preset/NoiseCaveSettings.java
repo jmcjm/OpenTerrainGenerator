@@ -4,6 +4,7 @@ import com.pg85.otg.config.io.SettingsMap;
 import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.config.settingtype.Settings;
 import com.pg85.otg.config.settings.ConfigSection;
+import com.pg85.otg.constants.settings.NoiseCaveAquifers;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -23,6 +24,7 @@ public class NoiseCaveSettings extends ConfigSection {
     private final double pillarScale;
     private final boolean veinsEnabled;
     private final boolean aquifersEnabled;
+    private final NoiseCaveAquifers noiseCaveAquifers;
     private final int veinMinY;
     private final int veinMaxY;
     private final int surfaceSuppressionRange;
@@ -147,6 +149,18 @@ public class NoiseCaveSettings extends ConfigSection {
             "NoiseCaveAquifersEnabled", true,
             t -> ((NoiseCaveSettings) t).isAquifersEnabled(),
             "Włącza/wyłącza aquifery w jaskiniach szumowych."
+    );
+
+    public static final Setting<NoiseCaveAquifers> NOISE_CAVE_AQUIFERS = Settings.enumSetting(
+            "NoiseCaveAquifers", NoiseCaveAquifers.None,
+            t -> ((NoiseCaveSettings) t).getNoiseCaveAquifers(),
+            "What fills the space noise caves carve out of the terrain:",
+            "None - plain air: noise caves stay dry. Default.",
+            "Vanilla - vanilla's aquifer decides per block, as in vanilla worlds: dry caves, flooded pockets with",
+            "  their own water levels and rock barriers between them, lava below Y -54, and no pockets where",
+            "  vanilla's deep dark exclusion applies (low erosion more than 115 blocks under the solid surface).",
+            "  Cave entrances may then open under water, which floods them. Needs NoiseCaveAquifersEnabled: true;",
+            "  without the aquifer noises the caves stay dry."
     );
 
     public static final Setting<Integer> VEIN_MIN_Y = Settings.intSetting(
@@ -434,6 +448,7 @@ public class NoiseCaveSettings extends ConfigSection {
         builder.pillarScale(reader.getSetting(PILLAR_SCALE));
         builder.veinsEnabled(reader.getSetting(VEINS_ENABLED));
         builder.aquifersEnabled(reader.getSetting(AQUIFERS_ENABLED));
+        builder.noiseCaveAquifers(reader.getSetting(NOISE_CAVE_AQUIFERS));
         int minY = reader.getSetting(VEIN_MIN_Y);
         int maxY = reader.getSetting(VEIN_MAX_Y);
         if (maxY < minY) {

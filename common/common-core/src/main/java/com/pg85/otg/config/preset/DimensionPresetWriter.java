@@ -560,7 +560,10 @@ public class DimensionPresetWriter {
         writer.putSetting(NoiseCaveSettings.VEINS_ENABLED, presetConfig.getNoiseCaveSettings().isVeinsEnabled(),
                 "Enables large ore veins.");
         writer.putSetting(NoiseCaveSettings.AQUIFERS_ENABLED, presetConfig.getNoiseCaveSettings().isAquifersEnabled(),
-                "Enables aquifers in noise caves.");
+                "Whether the aquifer noises exist. Despite the name it does not fill noise caves; NoiseCaveAquifers does.",
+                "When false, ravines and carvers fill everything they carve below sea level with water (lava below",
+                "Y -54) instead of using aquifers, and NoiseCaveAquifers: Vanilla has no effect.");
+        writer.putSetting(NoiseCaveSettings.NOISE_CAVE_AQUIFERS, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.VEIN_MIN_Y, presetConfig.getNoiseCaveSettings().getVeinMinY(),
                 "Minimum Y for ore veins.");
         writer.putSetting(NoiseCaveSettings.VEIN_MAX_Y, presetConfig.getNoiseCaveSettings().getVeinMaxY(),
@@ -695,7 +698,8 @@ public class DimensionPresetWriter {
                 "Enables the 1.18+ style noise-cave pipeline and aquifers. When false, OTG uses only legacy carvers."
         );
         writer.putSetting(CarverSettings.AQUIFERS_ENABLED, presetConfig.getCarverSettings().isAquifersEnabled(),
-                "Controls vanilla-style aquifers (water/lava filling) used by noise caves."
+                "Deprecated: has no effect. Noise caves are filled according to NoiseCaveAquifers, and",
+                "NoiseCaveAquifersEnabled decides whether the aquifer noises exist."
         );
         writer.putSetting(CarverSettings.ORE_VEINS_ENABLED, presetConfig.getCarverSettings().isOreVeinsEnabled(),
                 "Generates large 1.18+ ore veins. Has no effect when ore generation is disabled globally."

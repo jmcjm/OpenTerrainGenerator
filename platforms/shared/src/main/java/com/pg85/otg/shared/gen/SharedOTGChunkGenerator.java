@@ -2,6 +2,7 @@ package com.pg85.otg.shared.gen;
 
 import com.pg85.otg.OTG;
 import com.pg85.otg.config.settings.preset.NoiseCaveSettings;
+import com.pg85.otg.constants.settings.NoiseCaveAquifers;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.constants.Constants;
@@ -12,6 +13,7 @@ import com.pg85.otg.gen.OTGChunkGenerator;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.interfaces.IClimateSampler;
 import com.pg85.otg.platform.noise.OTGNoiseRouterData;
+import com.pg85.otg.platform.noise.OTGPositionFunction;
 import com.pg85.otg.platform.noise.OTGSurfaceLevelFunction;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.biome.IOTGBiomeProvider;
@@ -129,6 +131,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private volatile @Nullable Holder<WorldCarver> vanillaCanyonCarver;
     /** Noise settings for the carver NoiseChunk: the aquifer reads OTG's terrain height. Built on first use. */
     private volatile @Nullable NoiseGeneratorSettings carverNoiseSettings;
+    private volatile boolean noiseCaveAquiferWarned;
     /** UndergroundMaterialRule of the preset's biomes. Built on first use, once a registry is reachable. */
     private volatile @Nullable BiomeMaterialRules biomeMaterialRules;
     /** Ore vein rules of the preset's material rule. Built on first use. */
@@ -746,6 +749,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * to do with OTG's terrain: carved blocks were flooded wherever vanilla's terrain is lower.
      * Both inputs are replaced by OTG's terrain height; the aquifer noises and the erosion part
      * of the exclusion stay vanilla's.
+     *
+     * <p>With {@code NoiseCaveAquifers: Vanilla} the deep dark exclusion takes the erosion and depth
+     * the underground biome placement uses instead, see {@link #deepDarkExclusion}.</p>
      */
     private NoiseGeneratorSettings withOTGTerrainAquifer(NoiseGeneratorSettings settings) {
         if (settings.aquifers().isEmpty()) {
@@ -760,18 +766,42 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         DensityFunction blockY = DensityFunctions.yClampedGradient(-4064, 4064, -4064.0F, 4064.0F);
         DensityFunction depth = DensityFunctions.mul(DensityFunctions.add(surfaceLevel, DensityFunctions.mul(blockY,
                 DensityFunctions.constant(-1.0F))), DensityFunctions.constant(1.0F / 128.0F));
+        DensityFunction exclusion = this.preset.getConfig().getNoiseCaveSettings().getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla
+                ? new OTGPositionFunction(this::deepDarkExclusion, -3.0F, 3.0F)
+                : OverworldBiomeBuilder.deepDarkRegion(settings.noiseRouter().erosion(), depth);
         Aquifer.Config otgAquifers = new Aquifer.Config(
                 aquifers.barrierNoise(),
                 aquifers.fluidLevelFloodednessNoise(),
                 aquifers.fluidLevelSpreadNoise(),
                 aquifers.lavaNoise(),
-                OverworldBiomeBuilder.deepDarkRegion(settings.noiseRouter().erosion(), depth),
+                exclusion,
                 surfaceLevel
         );
         return new NoiseGeneratorSettings(settings.noiseSettings(), settings.defaultFluid(),
                 settings.noiseRouter(), settings.materialRule(), settings.spawnTarget(), settings.seaLevel(),
                 settings.disableMobGeneration(), Optional.of(otgAquifers), settings.useLegacyRandomSource(),
                 settings.debugFunctions());
+    }
+
+    /**
+     * Vanilla's {@code OverworldBiomeBuilder.deepDarkRegion} (positive where erosion is below -0.225
+     * and depth above 0.9; there the aquifer forms no water or lava pockets) on the inputs of the
+     * {@code Climate} underground placement: erosion from the OTG-seeded climate sampler and depth below
+     * the solid surface, both at the quart-aligned column, as the placement samples them. Vanilla's deep
+     * dark box (erosion below -0.375, depth 1.1) lies inside that region, so the deep dark the placement
+     * puts there stays dry, as in vanilla. The world's own erosion router is seeded differently and would
+     * not line up with the biome.
+     */
+    private double deepDarkExclusion(int blockX, int blockY, int blockZ) {
+        IClimateSampler climate = this.climateSampler;
+        if (climate == null) {
+            return -1.0;
+        }
+        int columnX = blockX & ~3;
+        int columnZ = blockZ & ~3;
+        double erosion = climate.erosion(columnX, columnZ);
+        double depth = (this.estimateSolidSurfaceHeightCached(columnX, columnZ) - blockY) / 128.0;
+        return Math.min(-0.225 - erosion, Math.max(depth - 0.9, 0.0));
     }
 
     /**
@@ -1029,84 +1059,178 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         int veinMinY = veinPlacer.minY();
         int veinMaxY = veinPlacer.maxY();
 
-        for (int x = 0; x < Constants.CHUNK_SIZE; x++) {
-            int worldX = minX + x;
-            for (int z = 0; z < Constants.CHUNK_SIZE; z++) {
-                int worldZ = minZ + z;
+        // NoiseCaveAquifers: Vanilla fills carved blocks through the aquifer, as vanilla's column fill
+        // does with its final density. Debug cave types keep their glass instead.
+        NoiseChunk aquiferChunk = null;
+        Aquifer aquifer = null;
+        if (caveCfg.getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla && !debugComponents) {
+            if (this.getCarverNoiseSettings().aquifers().isPresent()) {
+                aquiferChunk = this.createNoiseChunk(targetChunk, structureManager, blender, randomState);
+                aquifer = aquiferChunk.aquifer();
+            } else if (!this.noiseCaveAquiferWarned) {
+                this.noiseCaveAquiferWarned = true;
+                OTGLog.warn(LogCategory.MAIN, "NoiseCaveAquifers: Vanilla needs NoiseCaveAquifersEnabled: true in preset {}; noise caves stay dry.",
+                        this.preset.getFolderName());
+            }
+        }
+        // Carved air written by the aquifer pass, packed as local x, z and y - minY, so that
+        // terrain fluids next to it (oceans, lakes) can be made to flow in instead of floating.
+        int[] carvedAir = aquifer != null ? new int[1024] : null;
+        int carvedAirCount = 0;
+        int lowestTerrainFluidY = Integer.MAX_VALUE;
 
-                int surfaceY = terrainBuffer.getHighestBlockForColumn(x, z);
+        try {
+            for (int x = 0; x < Constants.CHUNK_SIZE; x++) {
+                int worldX = minX + x;
+                for (int z = 0; z < Constants.CHUNK_SIZE; z++) {
+                    int worldZ = minZ + z;
 
-                boolean isBreakthroughColumn = false;
-                if (breakthroughChance > 0.0) {
-                    double bNoise = breakthroughNoise.get(
-                            worldX / breakthroughScale, worldZ / breakthroughScale);
-                    isBreakthroughColumn = bNoise >= breakthroughThreshold;
-                }
+                    int surfaceY = terrainBuffer.getHighestBlockForColumn(x, z);
 
-                // Noise caves write plain air without an aquifer pass, so an entrance under an ocean,
-                // river or lake would leave unsupported water over a dry hole; open them on dry land only.
-                boolean entrancesInColumn = false;
-                if (surfaceEntrances && surfaceY > 0) {
-                    blockPos.set(worldX, surfaceY, worldZ);
-                    entrancesInColumn = !targetChunk.getBlockState(blockPos).liquid();
-                }
-
-                for (int worldY = minY; worldY < maxY; worldY++) {
-                    blockPos.set(worldX, worldY, worldZ);
-                    BlockState existing = targetChunk.getBlockState(blockPos);
-                    if (existing.isAir() || existing.liquid() || existing.is(Blocks.BEDROCK)) continue;
-
-                    double density = trilerp(corners, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
-
-                    if (!isBreakthroughColumn && surfaceY > 0) {
-                        int distFromSurface = surfaceY - worldY;
-                        if (distFromSurface >= 0 && distFromSurface < suppressionRange) {
-                            double t = 1.0 - (double) distFromSurface / suppressionRange;
-                            double suppressionFactor = 0.5 * t * t;
-                            density += suppressionFactor;
-                            if (entrancesInColumn) {
-                                density = Math.min(density, surfaceEntranceDensity(cornersEntrances, cornerVolume,
-                                        x, worldY - minY, z, cellXZ, cellY, minY, surfaceY, entranceGradient));
-                                density = Math.min(density, trilerp(cornersSurfaceNoodle, cornerVolume, x, worldY - minY, z, cellXZ, cellY));
-                            }
-                        }
+                    boolean isBreakthroughColumn = false;
+                    if (breakthroughChance > 0.0) {
+                        double bNoise = breakthroughNoise.get(
+                                worldX / breakthroughScale, worldZ / breakthroughScale);
+                        isBreakthroughColumn = bNoise >= breakthroughThreshold;
                     }
 
-                    if (density <= 0) {
-                        if (debugComponents) {
-                            double spaghettiD = trilerp(cornersSpaghetti, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
-                            double cheeseD = trilerp(cornersCheese, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
-                            double noodleD = trilerp(cornersNoodle, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
+                    // Without the aquifer, noise caves are plain air, so an entrance under an ocean, river
+                    // or lake would leave unsupported water over a dry hole; open them on dry land only.
+                    // With it, entrances open under water as in vanilla: the aquifer floods what lies under
+                    // the sea, and terrain water over dry carved air is made to flow after the loop.
+                    boolean entrancesInColumn = false;
+                    if (surfaceEntrances && surfaceY > 0) {
+                        blockPos.set(worldX, surfaceY, worldZ);
+                        entrancesInColumn = aquifer != null || !targetChunk.getBlockState(blockPos).liquid();
+                    }
 
-                            BlockState debugBlock;
-                            if (cheeseD <= spaghettiD && cheeseD <= noodleD) {
-                                debugBlock = debugCheese;
-                            } else if (spaghettiD <= cheeseD && spaghettiD <= noodleD) {
-                                debugBlock = debugSpaghetti;
-                            } else {
-                                debugBlock = debugNoodle;
-                            }
-                            targetChunk.setBlockState(blockPos, debugBlock);
-                        } else {
-                            targetChunk.setBlockState(blockPos, air);
+                    for (int worldY = minY; worldY < maxY; worldY++) {
+                        blockPos.set(worldX, worldY, worldZ);
+                        BlockState existing = targetChunk.getBlockState(blockPos);
+                        if (existing.liquid()) {
+                            lowestTerrainFluidY = Math.min(lowestTerrainFluidY, worldY);
+                            continue;
                         }
-                        carved++;
-                    } else {
-                        skippedSolid++;
-                        if (oreVeins != null && worldY >= veinMinY && worldY <= veinMaxY
-                                && (existing.is(Blocks.STONE) || existing.is(Blocks.DEEPSLATE))) {
-                            BlockState veinBlock = oreVeins.blockAt(worldX, worldY, worldZ);
-                            if (veinBlock != null) {
-                                targetChunk.setBlockState(blockPos, veinBlock);
+                        if (existing.isAir() || existing.is(Blocks.BEDROCK)) continue;
+
+                        double density = trilerp(corners, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
+
+                        if (!isBreakthroughColumn && surfaceY > 0) {
+                            int distFromSurface = surfaceY - worldY;
+                            if (distFromSurface >= 0 && distFromSurface < suppressionRange) {
+                                double t = 1.0 - (double) distFromSurface / suppressionRange;
+                                double suppressionFactor = 0.5 * t * t;
+                                density += suppressionFactor;
+                                if (entrancesInColumn) {
+                                    density = Math.min(density, surfaceEntranceDensity(cornersEntrances, cornerVolume,
+                                            x, worldY - minY, z, cellXZ, cellY, minY, surfaceY, entranceGradient));
+                                    density = Math.min(density, trilerp(cornersSurfaceNoodle, cornerVolume, x, worldY - minY, z, cellXZ, cellY));
+                                }
+                            }
+                        }
+
+                        // The aquifer may keep a carved block as rock (a barrier between two fluid levels).
+                        BlockState carvedState = air;
+                        if (density <= 0 && aquifer != null) {
+                            carvedState = aquifer.computeSubstance(worldX, worldY, worldZ, vanillaFinalDensity(density));
+                        }
+
+                        if (density <= 0 && carvedState != NoiseColumn.SOLID) {
+                            if (aquifer != null) {
+                                targetChunk.setBlockState(blockPos, carvedState);
+                                if (carvedState.isAir()) {
+                                    if (carvedAirCount == carvedAir.length) {
+                                        carvedAir = Arrays.copyOf(carvedAir, carvedAirCount * 2);
+                                    }
+                                    carvedAir[carvedAirCount++] = (worldY - minY) << 8 | z << 4 | x;
+                                } else if (aquifer.shouldScheduleFluidUpdate()) {
+                                    targetChunk.markPosForPostProcessing(blockPos);
+                                }
+                            } else if (debugComponents) {
+                                double spaghettiD = trilerp(cornersSpaghetti, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
+                                double cheeseD = trilerp(cornersCheese, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
+                                double noodleD = trilerp(cornersNoodle, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
+
+                                BlockState debugBlock;
+                                if (cheeseD <= spaghettiD && cheeseD <= noodleD) {
+                                    debugBlock = debugCheese;
+                                } else if (spaghettiD <= cheeseD && spaghettiD <= noodleD) {
+                                    debugBlock = debugSpaghetti;
+                                } else {
+                                    debugBlock = debugNoodle;
+                                }
+                                targetChunk.setBlockState(blockPos, debugBlock);
+                            } else {
+                                targetChunk.setBlockState(blockPos, air);
+                            }
+                            carved++;
+                        } else {
+                            skippedSolid++;
+                            if (oreVeins != null && worldY >= veinMinY && worldY <= veinMaxY
+                                    && (existing.is(Blocks.STONE) || existing.is(Blocks.DEEPSLATE))) {
+                                BlockState veinBlock = oreVeins.blockAt(worldX, worldY, worldZ);
+                                if (veinBlock != null) {
+                                    targetChunk.setBlockState(blockPos, veinBlock);
+                                }
                             }
                         }
                     }
                 }
             }
+        } finally {
+            if (aquiferChunk != null) {
+                aquiferChunk.close();
+            }
+        }
+
+        if (aquifer != null && lowestTerrainFluidY != Integer.MAX_VALUE) {
+            letTerrainFluidsFlow(targetChunk, carvedAir, carvedAirCount, minX, minY, minZ, lowestTerrainFluidY);
         }
 
         if (firstChunk) {
             OTGLog.info(LogCategory.PERFORMANCE, "carveWithNoise chunk(0,0): carved={} skippedSolid={}", carved, skippedSolid);
+        }
+    }
+
+    /**
+     * Vanilla hands its aquifer the final density, {@code squeeze(0.64 * caves)} underground, and the
+     * aquifer's rock barriers compare against that scale. OTG's cave density is the unscaled cave
+     * term, so it is mapped the same way; the sign, and so what is carved, does not change.
+     */
+    private static double vanillaFinalDensity(double caveDensity) {
+        double d = Math.clamp(caveDensity * 0.64, -1.0, 1.0);
+        return d / 2.0 - d * d * d / 24.0;
+    }
+
+    /**
+     * Terrain fluids (oceans, rivers, lakes) are placed by OTG's terrain fill, not by the aquifer, so
+     * nothing schedules them to flow. Where the aquifer left a carved block dry beside or under one, the
+     * fluid is marked for post-processing, which makes it flow into the cave when the chunk is promoted
+     * (vanilla's own aquifer marks its fluid in the same way where two fluid levels meet). Only
+     * neighbours inside this chunk are visible here.
+     */
+    private static void letTerrainFluidsFlow(ChunkAccess chunk, int[] carvedAir, int count, int minX, int minY, int minZ,
+                                             int lowestTerrainFluidY) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < count; i++) {
+            int packed = carvedAir[i];
+            int x = packed & 15;
+            int z = (packed >> 4) & 15;
+            int y = (packed >> 8) + minY;
+            if (y + 1 < lowestTerrainFluidY) {
+                continue;
+            }
+            markFluidForFlow(chunk, pos.set(minX + x, y + 1, minZ + z));
+            if (x > 0) markFluidForFlow(chunk, pos.set(minX + x - 1, y, minZ + z));
+            if (x < 15) markFluidForFlow(chunk, pos.set(minX + x + 1, y, minZ + z));
+            if (z > 0) markFluidForFlow(chunk, pos.set(minX + x, y, minZ + z - 1));
+            if (z < 15) markFluidForFlow(chunk, pos.set(minX + x, y, minZ + z + 1));
+        }
+    }
+
+    private static void markFluidForFlow(ChunkAccess chunk, BlockPos pos) {
+        if (!chunk.getBlockState(pos).getFluidState().isEmpty()) {
+            chunk.markPosForPostProcessing(pos);
         }
     }
 

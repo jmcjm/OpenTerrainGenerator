@@ -46,7 +46,7 @@ public class CarverSettings extends ConfigSection {
     public static final Setting<Boolean> AQUIFERS_ENABLED = Settings.booleanSetting(
             "AquifersEnabled", true,
             t -> ((CarverSettings) t).isAquifersEnabled(),
-            "Controls vanilla-style aquifers (water/lava filling) used by noise caves."
+            "Deprecated: has no effect. Noise caves are filled according to NoiseCaveAquifers."
     );
     public static final Setting<Boolean> ORE_VEINS_ENABLED = Settings.booleanSetting(
             "OreVeinsEnabled", true,
