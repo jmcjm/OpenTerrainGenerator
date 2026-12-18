@@ -141,6 +141,11 @@ public abstract class StringHelper
 		try
 		{
 			double number = Double.parseDouble(string);
+			// NaN passes both range checks below (every comparison with it is false); infinities are clamped.
+			if (Double.isNaN(number))
+			{
+				throw new InvalidConfigException("Incorrect number: " + string);
+			}
 			if (number < minValue)
 			{
 				return minValue;
