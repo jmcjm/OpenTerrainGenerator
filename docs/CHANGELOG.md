@@ -3,6 +3,7 @@
 **2026-12-19 — Noise cave density constants**
 
 - **New preset settings `NoiseCaveCheeseOffset` (default 0.35) and `NoiseCavePillarCutoff` (default 0.15).** They were fixed constants in the noise cave density: the offset added to the `cave_cheese` noise (a lower value opens larger cheese caverns) and the `pillars` noise level from which pillars stand in them (a lower value gives more pillars). Vanilla 26.4 uses 0.27 and 0.03 in `overworld/final_density`. The defaults are the old constants, so presets without the settings generate unchanged.
+- **DefaultPreset uses vanilla's values, `NoiseCaveCheeseOffset: 0.27` and `NoiseCavePillarCutoff: 0.03`.** `MinorVersion` 13 → 14. Existing DefaultPreset worlds keep their generated chunks; new chunks next to them have larger caverns.
 
 **2026-12-19 — Aquifers in noise caves**
 
