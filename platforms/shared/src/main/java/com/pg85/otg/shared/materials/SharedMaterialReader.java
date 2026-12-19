@@ -178,8 +178,8 @@ public class SharedMaterialReader implements IMaterialReader {
                 {
                     return SharedMaterialData.ofBlockState(blockState, input);
                 }
-                // Failed to parse data, remove. fe STONE:0 or STONE:1 -> STONE
-                blockNameCorrected = blockNameCorrected.substring(0, blockNameCorrected.indexOf(":"));
+                // Failed to parse data, remove. fe STONE:0 or STONE:1 -> STONE; 4:0 -> the name id 4 resolved to.
+                blockNameCorrected = blockNameOrId != null ? blockNameOrId : blockNameCorrected.substring(0, blockNameCorrected.indexOf(":"));
             } catch(NumberFormatException ignored) { /* Not a numeric ID, trying next parse method */ }
         }
 

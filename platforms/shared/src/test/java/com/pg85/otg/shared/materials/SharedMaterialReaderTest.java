@@ -46,6 +46,13 @@ class SharedMaterialReaderTest {
         assertSame(Blocks.DEAD_BUSH, read("31"));
         assertSame(Blocks.SHORT_GRASS, read("31:1"));
         assertSame(Blocks.FERN, read("31:2"));
+        // Block 38 is 1.12's red_flower, not the double plant rose_bush; 37 the dandelion.
+        assertSame(Blocks.POPPY, read("38"));
+        assertSame(Blocks.AZURE_BLUET, read("38:3"));
+        assertSame(Blocks.OXEYE_DAISY, read("38:8"));
+        assertSame(Blocks.DANDELION, read("37"));
+        // A 1.12 double plant upper half (data 8-11) is an upper half; its species comes from the lower half.
+        assertSame(DoubleBlockHalf.UPPER, ((SharedMaterialData) new SharedMaterialReader().readMaterial("175:8")).getState().getValue(DoublePlantBlock.HALF));
     }
 
     // Biome Bundle converted 1.12's bare LONG_GRASS to Grass(minecraft:tall_grass,...); placed as a

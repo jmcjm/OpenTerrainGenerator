@@ -42,7 +42,9 @@ class SharedLegacyMaterials
             case "snow_layer" -> Blocks.SNOW.defaultBlockState();
             case "leaves" -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
             case "leaves_2" -> Blocks.ACACIA_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
-            case "red_rose" -> Blocks.POPPY.defaultBlockState();
+            case "red_rose", "red_flower" -> Blocks.POPPY.defaultBlockState();
+            case "grass_path" -> Blocks.DIRT_PATH.defaultBlockState();
+            case "daylight_detector_inverted" -> Blocks.DAYLIGHT_DETECTOR.defaultBlockState().setValue(DaylightDetectorBlock.INVERTED, true);
             case "double_plant" -> Blocks.SUNFLOWER.defaultBlockState();
             case "wood_stairs", "oak_stairs" ->
                     Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
@@ -124,10 +126,17 @@ class SharedLegacyMaterials
         };
 	}
 
-	// Block 31 is 1.12's tallgrass; BlockNames' modern "tall_grass" would read it as the double plant.
+	// BlockNames gives modern names, which the data tables below read as 1.12 names of other blocks.
 	static String legacyBlockName(int blockId)
 	{
-		return blockId == 31 ? "tallgrass" : BlockNames.blockNameFromLegacyBlockId(blockId);
+		return switch (blockId) {
+			case 31 -> "tallgrass";
+			case 38 -> "red_flower";
+			case 43 -> "double_stone_slab";
+			case 125 -> "double_wooden_slab";
+			case 181 -> "double_stone_slab2";
+			default -> BlockNames.blockNameFromLegacyBlockId(blockId);
+		};
 	}
 
 	static BlockState fromLegacyBlockNameOrIdWithData(String blockName, int data)
@@ -153,10 +162,7 @@ class SharedLegacyMaterials
 			{
 				// Support "GRASS:0" here, or it will be misinterpreted as the new grass (plant)
 				case "grass":
-					if (data == 0)
-					{
-						return Blocks.GRASS_BLOCK.defaultBlockState();
-					}
+					return Blocks.GRASS_BLOCK.defaultBlockState();
 
 				// Legacy blocks with block data that are now their own block
 				case "banner":
@@ -289,11 +295,19 @@ class SharedLegacyMaterials
                         case 5 -> Blocks.PEONY.defaultBlockState();
                     };
 				case "double_stone_slab":
+				case "double_step":
 				case "smooth_stone":
                     return switch (data) {
-                        default -> Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 1 -> Blocks.SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        //case 2:
+                        default -> Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+                        case 1, 9 -> data == 9 ? Blocks.SMOOTH_SANDSTONE.defaultBlockState()
+                            : Blocks.SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+                        case 2, 10 -> Blocks.PETRIFIED_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+                        case 8 -> Blocks.SMOOTH_STONE.defaultBlockState();
+                        case 15 -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
+                        case 11 -> Blocks.COBBLESTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+                        case 12 -> Blocks.BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+                        case 13 -> Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+                        case 14 -> Blocks.NETHER_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
                         case 3 -> Blocks.COBBLESTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
                         case 4 -> Blocks.BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
                         case 5 -> Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
@@ -377,7 +391,7 @@ class SharedLegacyMaterials
                     return switch (data) {
                         default -> Blocks.RED_SANDSTONE.defaultBlockState();
                         case 1 -> Blocks.CHISELED_RED_SANDSTONE.defaultBlockState();
-                        case 2 -> Blocks.SMOOTH_RED_SANDSTONE.defaultBlockState();
+                        case 2 -> Blocks.CUT_RED_SANDSTONE.defaultBlockState();
                     };
 				case "red_sandstone_slab":
 				case "stone_slab2":
@@ -388,7 +402,8 @@ class SharedLegacyMaterials
                     }
 				case "double_red_sandstone_slab":
 				case "double_stone_slab2":
-					return Blocks.RED_SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+					return data == 8 ? Blocks.SMOOTH_RED_SANDSTONE.defaultBlockState()
+						: Blocks.RED_SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
 				case "sand":
                     if (data == 1) {
                         return Blocks.RED_SAND.defaultBlockState();
@@ -399,11 +414,12 @@ class SharedLegacyMaterials
                     return switch (data) {
                         default -> Blocks.SANDSTONE.defaultBlockState();
                         case 1 -> Blocks.CHISELED_SANDSTONE.defaultBlockState();
-                        case 2 -> Blocks.SMOOTH_SANDSTONE.defaultBlockState();
+                        case 2 -> Blocks.CUT_SANDSTONE.defaultBlockState();
                     };
 				case "sapling":
 				case "oak_sapling":
-                    return switch (data) {
+                    // Bit 8 is the growth stage.
+                    return switch (data & 7) {
                         default -> Blocks.OAK_SAPLING.defaultBlockState();
                         case 1 -> Blocks.SPRUCE_SAPLING.defaultBlockState();
                         case 2 -> Blocks.BIRCH_SAPLING.defaultBlockState();
@@ -497,7 +513,7 @@ class SharedLegacyMaterials
                         default ->
                                 Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
                         case 1 -> Blocks.SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        //case 2:
+                        case 2 -> Blocks.PETRIFIED_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
                         case 3 -> Blocks.COBBLESTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
                         case 4 -> Blocks.BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
                         case 5 -> Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
@@ -506,24 +522,12 @@ class SharedLegacyMaterials
                         case 7 -> Blocks.QUARTZ_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
                         case 8 -> Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                         case 9 -> Blocks.SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                        //case 10:
+                        case 10 -> Blocks.PETRIFIED_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                         case 11 -> Blocks.COBBLESTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                         case 12 -> Blocks.BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                         case 13 -> Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                         case 14 -> Blocks.NETHER_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                         case 15 -> Blocks.QUARTZ_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                    };
-				case "double_step":
-                    return switch (data) {
-                        default -> Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 1 -> Blocks.SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        //case 2:
-                        case 3 -> Blocks.COBBLESTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 4 -> Blocks.BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 5 -> Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 6 ->
-                                Blocks.NETHER_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 7 -> Blocks.QUARTZ_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
                     };
 				case "stonebrick":
 				case "stone_bricks":
@@ -537,9 +541,9 @@ class SharedLegacyMaterials
 				case "tallgrass":
 				case "long_grass":
                     return switch (data) {
-                        case 0 -> Blocks.DEAD_BUSH.defaultBlockState();
+                        case 1 -> Blocks.SHORT_GRASS.defaultBlockState();
                         case 2 -> Blocks.FERN.defaultBlockState();
-                        default -> Blocks.SHORT_GRASS.defaultBlockState();
+                        default -> Blocks.DEAD_BUSH.defaultBlockState();
                     };
 				case "wooden_slab":
 				case "wood_step":
@@ -935,18 +939,12 @@ class SharedLegacyMaterials
 		switch(material)
 		{
 			case 0:
-				// 0x4 0x8 state: regular (0x4 & 0x8 = 0), slightly damaged (0x4 = 1), very damaged (0x8 = 1)
-				if((getBit(data, 2) & getBit(data, 3)) == 0)
+				// Damage is data >> 2: 0 regular, 1 slightly damaged, 2 very damaged.
+				switch (data >> 2)
 				{
-					return Blocks.ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
-				}
-				else if(getBit(data, 2) == 1)
-				{
-					return Blocks.CHIPPED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
-				}
-				else if(getBit(data, 3) == 1)
-				{
-					return Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
+					case 1: return Blocks.CHIPPED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
+					case 2: return Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
+					default: return Blocks.ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
 				}
 			case 1:
 				return Blocks.CHIPPED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
@@ -1452,13 +1450,13 @@ class SharedLegacyMaterials
 		switch(material)
 		{
 			case 0:
-				blockState = Blocks.BIRCH_FENCE_GATE.defaultBlockState();
-				break;
-			case 1:
 				blockState = Blocks.OAK_FENCE_GATE.defaultBlockState();
 				break;
-			case 2:
+			case 1:
 				blockState = Blocks.SPRUCE_FENCE_GATE.defaultBlockState();
+				break;
+			case 2:
+				blockState = Blocks.BIRCH_FENCE_GATE.defaultBlockState();
 				break;
 			case 3:
 				blockState = Blocks.JUNGLE_FENCE_GATE.defaultBlockState();
