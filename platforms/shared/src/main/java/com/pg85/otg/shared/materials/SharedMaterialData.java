@@ -13,6 +13,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 
@@ -145,6 +146,17 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
     @Override
     public boolean canSnowFallOn() {
         return this.state != null && this.state.is(BlockTags.SUPPORT_OVERRIDE_SNOW_LAYER);
+    }
+
+    @Override
+    public LocalMaterialData[] getDoublePlantHalves() {
+        if (this.state == null || !(this.state.getBlock() instanceof DoublePlantBlock)) {
+            return null;
+        }
+        return new LocalMaterialData[] {
+            ofBlockState(this.state.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER)),
+            ofBlockState(this.state.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER))
+        };
     }
 
     @Override

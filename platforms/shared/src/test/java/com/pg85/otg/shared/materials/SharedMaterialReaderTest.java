@@ -1,12 +1,17 @@
 package com.pg85.otg.shared.materials;
 
+import com.pg85.otg.util.minecraft.PlantType;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class SharedMaterialReaderTest {
@@ -33,5 +38,23 @@ class SharedMaterialReaderTest {
         assertSame(Blocks.GRASS_BLOCK, read("GRASS:0"));
         assertSame(Blocks.GRASS_BLOCK, read("minecraft:grass:0"));
         assertSame(Blocks.GRASS_BLOCK, read("minecraft:grass_block"));
+        // Block 31 without data is its default state, the 1.12 dead shrub; data 1 is grass, 2 fern.
+        assertSame(Blocks.DEAD_BUSH, read("LONG_GRASS"));
+        assertSame(Blocks.DEAD_BUSH, read("LONG_GRASS:0"));
+        assertSame(Blocks.FERN, read("LONG_GRASS:2"));
+    }
+
+    // Biome Bundle converted 1.12's bare LONG_GRASS to Grass(minecraft:tall_grass,...); placed as a
+    // single block it left lone lower halves of tall grass. A double plant given as a block id is whole.
+    @Test
+    void doublePlantGivenAsBlockIdIsPlacedWithBothHalves() throws Exception {
+        PlantType plant = PlantType.getPlant("minecraft:tall_grass", new SharedMaterialReader());
+        BlockState bottom = ((SharedMaterialData) plant.getBottomMaterial()).getState();
+        assertSame(Blocks.TALL_GRASS, bottom.getBlock());
+        assertSame(DoubleBlockHalf.LOWER, bottom.getValue(DoublePlantBlock.HALF));
+        assertNotNull(plant.getTopMaterial());
+        BlockState top = ((SharedMaterialData) plant.getTopMaterial()).getState();
+        assertSame(Blocks.TALL_GRASS, top.getBlock());
+        assertSame(DoubleBlockHalf.UPPER, top.getValue(DoublePlantBlock.HALF));
     }
 }

@@ -39,6 +39,15 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 
 	public abstract boolean canFall();
 
+	/**
+	 * For one half of a two-block plant, both halves (lower first), so that the plant can be placed whole;
+	 * null for every other block.
+	 */
+	public LocalMaterialData[] getDoublePlantHalves()
+	{
+		return null;
+	}
+
 	public boolean isBlank()
 	{
 		return isBlank;

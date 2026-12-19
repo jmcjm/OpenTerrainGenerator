@@ -36,7 +36,8 @@ class SharedLegacyMaterials
             case "water_lily" -> Blocks.LILY_PAD.defaultBlockState();
             case "soil" -> Blocks.FARMLAND.defaultBlockState();
             case "grass" -> Blocks.GRASS_BLOCK.defaultBlockState();
-            case "long_grass" -> Blocks.TALL_GRASS.defaultBlockState();
+            // Block 31 without data is its default state, type DEAD_BUSH (the 1.12 dead shrub), as in vanilla's 1.13 flattening
+            case "long_grass" -> Blocks.DEAD_BUSH.defaultBlockState();
             case "mycel" -> Blocks.MYCELIUM.defaultBlockState();
             case "snow_layer" -> Blocks.SNOW.defaultBlockState();
             case "leaves" -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
@@ -82,7 +83,7 @@ class SharedLegacyMaterials
             case "log", "wood" -> Blocks.OAK_LOG.defaultBlockState();
             case "log_2" -> Blocks.ACACIA_LOG.defaultBlockState();
             case "magma" -> Blocks.MAGMA_BLOCK.defaultBlockState();
-            case "tallgrass" -> Blocks.SHORT_GRASS.defaultBlockState();
+            case "tallgrass" -> Blocks.DEAD_BUSH.defaultBlockState();
             case "cobble_wall" -> Blocks.COBBLESTONE_WALL.defaultBlockState();
             case "iron_fence" -> Blocks.IRON_BARS.defaultBlockState();
             case "workbench" -> Blocks.CRAFTING_TABLE.defaultBlockState();
@@ -525,10 +526,11 @@ class SharedLegacyMaterials
                     };
 				case "tallgrass":
 				case "long_grass":
-                    if (data == 2) {
-                        return Blocks.FERN.defaultBlockState();
-                    }
-                    return Blocks.SHORT_GRASS.defaultBlockState();
+                    return switch (data) {
+                        case 0 -> Blocks.DEAD_BUSH.defaultBlockState();
+                        case 2 -> Blocks.FERN.defaultBlockState();
+                        default -> Blocks.SHORT_GRASS.defaultBlockState();
+                    };
 				case "wooden_slab":
 				case "wood_step":
 				case "oak_slab":

@@ -123,7 +123,8 @@ public class PlantType
 	}
 
 	/**
-	 * Creates a single-block plant.
+	 * Creates a plant from a block. A half of a two-block plant (minecraft:tall_grass, a
+	 * double_plant id) gives the whole plant, so it is never placed as a lone half.
 	 * 
 	 * @param material Material of the plant.
 	 */
@@ -131,8 +132,9 @@ public class PlantType
 	{
 		this.name = material.toString();
 		this.aliases = null;
-		this.topBlock = null;
-		this.bottomBlock = material;
+		LocalMaterialData[] halves = material.getDoublePlantHalves();
+		this.bottomBlock = halves == null ? material : halves[0];
+		this.topBlock = halves == null ? null : halves[1];
 	}
 
 	/**
