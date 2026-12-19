@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — DefaultPreset Ice Caves balance**
+
+- **DefaultPreset Ice Caves: climate temperature box -1..-0.45** instead of -1..-0.2. Measured on seed 12345 (step "Underground review fixes"), -0.45 gives Ice Caves 0.375 % of the volume below Y 64 (vanilla 0.71 %) and costs Lush Caves 4 % of its volume instead of 11 %; with -0.2 Ice Caves reached vanilla's share but took that much more space from Lush Caves. `MinorVersion` 17 → 18.
+
 **2026-12-19 — Ore() in tall columns**
 
 - **Fixed: `Ore()` skipped columns whose surface is above Y 127.** The per-decoration cache of surface heights stored them as a byte, so a surface at Y 128..255 read back negative on the next lookup and capped the blob below itself; ore with an altitude window above Y 63 was suppressed in mountains. The cap also stayed lowered for the following columns of the blob. Heights are now stored in full and each column caps only itself.
