@@ -124,6 +124,12 @@ class SharedLegacyMaterials
         };
 	}
 
+	// Block 31 is 1.12's tallgrass; BlockNames' modern "tall_grass" would read it as the double plant.
+	static String legacyBlockName(int blockId)
+	{
+		return blockId == 31 ? "tallgrass" : BlockNames.blockNameFromLegacyBlockId(blockId);
+	}
+
 	static BlockState fromLegacyBlockNameOrIdWithData(String blockName, int data)
 	{
 		if(blockName == null || blockName.trim().isEmpty())
@@ -134,7 +140,7 @@ class SharedLegacyMaterials
 		try
 		{
 			int blockId = Integer.parseInt(blockName);
-			blockName = BlockNames.blockNameFromLegacyBlockId(blockId);
+			blockName = legacyBlockName(blockId);
 			if(blockName == null)
 			{
 				return null;
@@ -270,6 +276,10 @@ class SharedLegacyMaterials
 				case "sunflower":
 				case "rose_bush":
 				case "tall_grass":
+                    // 1.12 stores no species in an upper half; SharedWorldGenRegion takes it from the lower one.
+                    if (data >= 8) {
+                        return Blocks.SUNFLOWER.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER);
+                    }
                     return switch (data) {
                         default -> Blocks.SUNFLOWER.defaultBlockState();
                         case 1 -> Blocks.LILAC.defaultBlockState();

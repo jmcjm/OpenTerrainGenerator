@@ -43,7 +43,9 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -487,6 +489,28 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         return result;
     }
 
+    // 1.12 objects store no species in an upper half, so both halves follow the lower one.
+    private BlockState matchDoublePlantHalves(BlockState state, BlockPos pos) {
+        if (!(state.getBlock() instanceof DoublePlantBlock)) {
+            return state;
+        }
+        if (state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) {
+            BlockState below = this.worldGenLevel.getBlockState(pos.below());
+            if (below.getBlock() instanceof DoublePlantBlock && below.getBlock() != state.getBlock()
+                    && below.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER) {
+                return below.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER);
+            }
+        } else {
+            BlockPos abovePos = pos.above();
+            BlockState above = this.worldGenLevel.getBlockState(abovePos);
+            if (above.getBlock() instanceof DoublePlantBlock && above.getBlock() != state.getBlock()
+                    && above.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) {
+                this.worldGenLevel.setBlock(abovePos, state.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 18);
+            }
+        }
+        return state;
+    }
+
     // BlockBehaviour.UPDATE_SHAPE_ORDER is protected.
     private static final Direction[] UPDATE_SHAPE_ORDER = {
         Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.DOWN, Direction.UP
@@ -532,6 +556,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         if (placedState == null) {
             return;
         }
+        placedState = matchDoublePlantHalves(placedState, pos);
         // Notify world: (2 | 16) == update client, don't update observers
         this.worldGenLevel.setBlock(pos, placedState, 18);
 

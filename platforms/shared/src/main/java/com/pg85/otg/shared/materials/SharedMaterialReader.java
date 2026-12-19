@@ -9,7 +9,6 @@ import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.LocalMaterialTag;
-import com.pg85.otg.util.minecraft.BlockNames;
 import net.minecraft.IdentifierException;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.Holder;
@@ -121,7 +120,7 @@ public class SharedMaterialReader implements IMaterialReader {
                     blockNameCorrected = blockNameCorrected.substring(0, blockNameCorrected.length()-2);
                 }
                 int blockId = Integer.parseInt(blockNameCorrected);
-                String fromLegacyIdName = BlockNames.blockNameFromLegacyBlockId(blockId);
+                String fromLegacyIdName = SharedLegacyMaterials.legacyBlockName(blockId);
                 if(fromLegacyIdName != null)
                 {
                     blockNameCorrected = fromLegacyIdName;
@@ -168,7 +167,7 @@ public class SharedMaterialReader implements IMaterialReader {
             try
             {
                 int blockId = Integer.parseInt(blockNameOrId);
-                blockNameOrId = BlockNames.blockNameFromLegacyBlockId(blockId);
+                blockNameOrId = SharedLegacyMaterials.legacyBlockName(blockId);
             } catch(NumberFormatException ignored) { /* Not a numeric ID, trying next parse method */ }
 
             try

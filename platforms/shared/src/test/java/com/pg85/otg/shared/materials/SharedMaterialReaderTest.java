@@ -42,6 +42,10 @@ class SharedMaterialReaderTest {
         assertSame(Blocks.DEAD_BUSH, read("LONG_GRASS"));
         assertSame(Blocks.DEAD_BUSH, read("LONG_GRASS:0"));
         assertSame(Blocks.FERN, read("LONG_GRASS:2"));
+        // Numeric block 31 is the same tallgrass, not the modern double plant tall_grass.
+        assertSame(Blocks.DEAD_BUSH, read("31"));
+        assertSame(Blocks.SHORT_GRASS, read("31:1"));
+        assertSame(Blocks.FERN, read("31:2"));
     }
 
     // Biome Bundle converted 1.12's bare LONG_GRASS to Grass(minecraft:tall_grass,...); placed as a
