@@ -316,6 +316,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         super.applyBiomeDecoration(worldGenLevel, chunkAccess, structureManager);
         long superElapsed = System.nanoTime() - tSuper;
         superDecorationTotalNs.addAndGet(superElapsed);
+        // OTG's resources above ran before vanilla placed the structures; drop plants their paths stranded.
+        StructurePathPlantCleaner.clearChunk(worldGenLevel, chunkAccess.getPos(), structureManager);
 
         // OTG's own snow/ice pass is skipped where vanilla's minecraft:freeze_top_layer runs: that feature
         // runs in the decoration step above and places the same snow layer and ice on the same surface
