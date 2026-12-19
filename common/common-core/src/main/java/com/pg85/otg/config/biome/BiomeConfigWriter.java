@@ -299,17 +299,16 @@ public class BiomeConfigWriter {
                     "Biome fog color.");
 
             writer.putSetting(BiomeVisualSettings.FOG_DENSITY, biomeConfig.getVisualSettings().getFogDensity(),
-                    "Biome fog density, from 0.0 to 1.0. 0 will mimic vanilla fog density.");
+                    "Has no effect: OTG does not pass it to the game. Kept so existing configs load.");
 
             writer.putSetting(BiomeVisualSettings.WATER_FOG_COLOR, biomeConfig.getVisualSettings().getWaterFogColor(),
                     "Biome water fog color.");
 
             writer.putSetting(BiomeVisualSettings.PARTICLE_TYPE, biomeConfig.getVisualSettings().getParticleType(),
-                    "Biome particle type, for example minecraft:white_ash.",
-                    "Use the \"otg particles\" console command to get a list of particles.");
+                    "Has no effect: the particle is not added to the biome. Kept so existing configs load.");
 
             writer.putSetting(BiomeVisualSettings.PARTICLE_PROBABILITY, biomeConfig.getVisualSettings().getParticleProbability(),
-                    "Biome particle probability, 0 by default.", "*TODO: Test different values and document usage.");
+                    "Has no effect, like ParticleType. Kept so existing configs load.");
 
             writer.putSetting(BiomeVisualSettings.MUSIC, biomeConfig.getVisualSettings().getMusic(),
                     "Music for the biome, takes a resource location. Examples: ",

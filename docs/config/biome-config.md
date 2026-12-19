@@ -679,7 +679,7 @@ The colour of the fog in this biome.
 
 ### FogDensity
 
-Density of the fog. `0.0` mimics vanilla (no fog); `1.0` is fully opaque.
+Has no effect: OTG reads the value but never passes it to the game. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -698,7 +698,7 @@ The colour of the fog rendered below the water surface in this biome.
 
 ### ParticleType
 
-Ambient particle effect for the biome. Use the `otg particles` console command for a list. Leave empty to disable.
+Has no effect: OTG reads the value but does not add it to the biome, so no ambient particles appear. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -711,7 +711,7 @@ ParticleType: minecraft:white_ash
 
 ### ParticleProbability
 
-Per-tick probability that a particle spawns.
+Has no effect, like `ParticleType`. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|

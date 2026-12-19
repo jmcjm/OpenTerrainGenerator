@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — Settings without effect**
+
+- **Biome settings `FogDensity`, `ParticleType` and `ParticleProbability` are documented as having no effect** (docs, setting descriptions and the comments written into generated `.bc` files). OTG reads them but never hands them to the game. They stay readable so existing configs load. The carver section's `AquifersEnabled` was already documented as deprecated without effect.
+
 **2026-12-19 — DefaultPreset Ice Caves balance**
 
 - **DefaultPreset Ice Caves: climate temperature box -1..-0.45** instead of -1..-0.2. Measured on seed 12345 (step "Underground review fixes"), -0.45 gives Ice Caves 0.375 % of the volume below Y 64 (vanilla 0.71 %) and costs Lush Caves 4 % of its volume instead of 11 %; with -0.2 Ice Caves reached vanilla's share but took that much more space from Lush Caves. `MinorVersion` 17 → 18.

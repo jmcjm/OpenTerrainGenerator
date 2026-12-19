@@ -62,8 +62,7 @@ public class BiomeVisualSettings extends ConfigSection {
     public static final Setting<String> PARTICLE_TYPE = Settings.stringSetting(
             "ParticleType", "",
             t -> ((BiomeVisualSettings) t).getParticleType(),
-            "Biome particle type, for example minecraft:white_ash.",
-            "Use the \"otg particles\" console command to get a list of particles."
+            "Has no effect: the particle is not added to the biome. Kept so existing configs load."
     );
     public static final Setting<String> MUSIC = Settings.stringSetting(
             "Music", "",
@@ -177,12 +176,12 @@ public class BiomeVisualSettings extends ConfigSection {
     public static final Setting<Float> PARTICLE_PROBABILITY = Settings.floatSetting(
             "ParticleProbability", 0f, 0, 1f,
             t -> ((BiomeVisualSettings) t).getParticleProbability(),
-            "The probability that a particle will spawn in this biome."
+            "Has no effect, like ParticleType. Kept so existing configs load."
     );
     public static final Setting<Float> FOG_DENSITY = Settings.floatSetting(
             "FogDensity", 0.0f, 0f, 1f,
             t -> ((BiomeVisualSettings) t).getFogDensity(),
-            "The density of the fog in this biome. 0.0 will mimic vanilla, 1.0 is opaque fog."
+            "Has no effect: OTG does not pass it to the game. Kept so existing configs load."
     );
     public static final Setting<ColorSet> WATER_COLOR_CONTROL = Settings.colorSetSetting(
             "WaterColorControl",
