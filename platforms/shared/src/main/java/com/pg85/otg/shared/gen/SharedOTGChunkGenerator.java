@@ -26,6 +26,8 @@ import com.pg85.otg.util.gen.JigsawStructureData;
 import com.pg85.otg.util.gen.OTGWorldInfo;
 import com.pg85.otg.util.helpers.MathHelper;
 import com.pg85.otg.util.materials.LocalMaterialData;
+import com.pg85.otg.config.settings.biome.SurfaceSettings;
+import com.pg85.otg.shared.materials.SharedMaterialData;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.shorts.ShortList;
@@ -187,12 +189,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         this.preset = OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(otgBiomeProvider.getPresetFolderName());
         this.biomeRegistry = biomeRegistry;
         this.chunkDecorator = new OTGChunkDecorator();
-        // NoiseCaveAquifers: Vanilla floods caves to the preset's water level, as OTG's terrain fills water to it;
-        // without it the aquifer (ravines only) keeps the noise settings' sea level, 63.
-        int fluidLevel = this.preset.getConfig().getNoiseCaveSettings().getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla
-                ? this.preset.getConfig().getTerrainSettings().getWaterLevelMax()
-                : settings.value().seaLevel();
-        this.globalFluidPicker = createFluidPicker(settings.value(), fluidLevel);
+        // NoiseCaveAquifers: Vanilla floods caves to the water level of the biome above, as OTG's terrain fills
+        // water to it; without it, or without the aquifer (NoiseCaveAquifersEnabled: false, where Vanilla has no
+        // effect), ravines keep the noise settings' sea level, 63.
+        NoiseCaveSettings caveSettings = this.preset.getConfig().getNoiseCaveSettings();
+        this.globalFluidPicker = caveSettings.getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla && caveSettings.isAquifersEnabled()
+                ? createBiomeFluidPicker(this.internalGenerator, settings.value())
+                : createFluidPicker(settings.value(), settings.value().seaLevel());
     }
 
     // --- Seed management ---
@@ -455,6 +458,52 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             }
             return fluidStatus2;
         };
+    }
+
+    /**
+     * The fluid picker for {@code NoiseCaveAquifers: Vanilla}: vanilla's lava below Y -54, above that the
+     * {@code WaterLevelMax} and water block ({@code WaterBlock} with {@code ReplacedBlocks} at that Y) of the
+     * OTG biome at the quart column, the level and block OTG's terrain fills its water with. The aquifer's
+     * pockets take their fluid type from this too, so {@code WaterLevelMin} is not applied: below it the
+     * aquifer would have no fluid for its pockets, while vanilla has them at any depth.
+     */
+    private static Aquifer.FluidPicker createBiomeFluidPicker(OTGChunkGenerator internalGenerator, NoiseGeneratorSettings noiseGeneratorSettings) {
+        Aquifer.FluidStatus lava = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
+        BlockState defaultFluid = noiseGeneratorSettings.defaultFluid();
+        ThreadLocal<BiomeFluidColumn> columns = ThreadLocal.withInitial(BiomeFluidColumn::new);
+        return (x, y, z) -> {
+            BiomeFluidColumn column = columns.get();
+            int quartX = x >> 2;
+            int quartZ = z >> 2;
+            if (column.surface == null || column.quartX != quartX || column.quartZ != quartZ) {
+                column.surface = internalGenerator.getCachedBiomeProvider().getNoiseBiome(quartX, quartZ)
+                        .getBiomeSettings().getSurfaceSettings();
+                column.quartX = quartX;
+                column.quartZ = quartZ;
+                column.water = null;
+            }
+            SurfaceSettings surface = column.surface;
+            int level = surface.getWaterLevelMax();
+            if (y < Math.min(-54, level)) {
+                return lava;
+            }
+            LocalMaterialData water = surface.getWaterBlockReplaced(y);
+            if (water != column.water) {
+                BlockState state = water instanceof SharedMaterialData material ? material.getState() : null;
+                column.water = water;
+                column.status = new Aquifer.FluidStatus(level, state != null ? state : defaultFluid);
+            }
+            return column.status;
+        };
+    }
+
+    /** Per-thread memo of {@link #createBiomeFluidPicker}: the aquifer asks for many blocks of one column in a row. */
+    private static final class BiomeFluidColumn {
+        private int quartX;
+        private int quartZ;
+        private @Nullable SurfaceSettings surface;
+        private @Nullable LocalMaterialData water;
+        private Aquifer.FluidStatus status;
     }
 
     // --- Carvers ---
