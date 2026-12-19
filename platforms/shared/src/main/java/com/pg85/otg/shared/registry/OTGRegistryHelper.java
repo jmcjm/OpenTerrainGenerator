@@ -126,13 +126,15 @@ public final class OTGRegistryHelper {
      * Registration lookup whose {@code get} only finds entries that are actually registered.
      * A plain registration lookup creates a forward reference for any key, which turns a
      * missing entry into an "unbound values" crash when the registry freezes.
+     * {@link Registry#get(ResourceKey)} only reads the registry, and on NeoForge it also
+     * resolves registry aliases of renamed entries, which {@code containsKey} does not.
      */
     static <T> HolderGetter<T> registeredLookup(WritableRegistry<T> registry) {
         HolderGetter<T> lookup = registry.createRegistrationLookup();
         return new HolderGetter<>() {
             @Override
             public Optional<Holder.Reference<T>> get(ResourceKey<T> key) {
-                return registry.containsKey(key) ? lookup.get(key) : Optional.empty();
+                return registry.get(key);
             }
 
             @Override
