@@ -11,29 +11,15 @@ import com.pg85.otg.util.minecraft.BlockNames;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * IMaterialReader implementation for headless testing.
- * Parses material strings into TestMaterialData without Minecraft dependencies.
- *
- * Supported formats:
- * - "minecraft:stone" -> TestMaterialData("minecraft:stone")
- * - "stone" -> TestMaterialData("minecraft:stone")
- * - "STONE" (legacy uppercase) -> TestMaterialData("minecraft:stone")
- * - "1" (legacy block ID) -> TestMaterialData("minecraft:stone")
- * - "12:1" (legacy ID:data) -> TestMaterialData("minecraft:sand") with variant handling
- * - "blank" -> special blank marker
- * - "#minecraft:logs" -> TestMaterialTag
- */
+/** Headless IMaterialReader: accepts modern names, legacy uppercase names, legacy numeric IDs and ID:data pairs. */
 public class TestMaterialReader implements IMaterialReader {
 
     private final LRUCache<String, LocalMaterialData> cachedMaterials = new LRUCache<>(4096);
     private final LRUCache<String, LocalMaterialTag> cachedTags = new LRUCache<>(4096);
 
-    // Legacy uppercase block name mapping
     private static final Map<String, String> LEGACY_NAMES = new HashMap<>();
 
     static {
-        // Common legacy uppercase names to modern lowercase
         LEGACY_NAMES.put("STONE", "stone");
         LEGACY_NAMES.put("GRASS", "grass_block");
         LEGACY_NAMES.put("GRASS_BLOCK", "grass_block");
@@ -79,17 +65,14 @@ public class TestMaterialReader implements IMaterialReader {
         LEGACY_NAMES.put("SMOOTH_BASALT", "smooth_basalt");
     }
 
-    // Materials that are liquids
     private static final String[] LIQUID_MATERIALS = {
         "water", "lava", "flowing_water", "flowing_lava"
     };
 
-    // Materials that are air-like
     private static final String[] AIR_MATERIALS = {
         "air", "cave_air", "void_air", "structure_void"
     };
 
-    // Materials that are non-solid (plants, decorations)
     private static final String[] NON_SOLID_MATERIALS = {
         "grass", "tall_grass", "fern", "large_fern", "dead_bush",
         "dandelion", "poppy", "blue_orchid", "allium", "azure_bluet",
@@ -111,7 +94,6 @@ public class TestMaterialReader implements IMaterialReader {
             return null;
         }
 
-        // Check cache first
         LocalMaterialData cached = cachedMaterials.get(material);
         if (cached != null) {
             return cached;
@@ -137,7 +119,6 @@ public class TestMaterialReader implements IMaterialReader {
             return cached;
         }
 
-        // Normalize tag format
         String normalized = tag;
         if (normalized.startsWith("#")) {
             normalized = normalized.substring(1);
@@ -154,12 +135,10 @@ public class TestMaterialReader implements IMaterialReader {
     private LocalMaterialData parseMaterial(String input) {
         String trimmed = input.trim();
 
-        // Handle "blank" special marker
         if (trimmed.equalsIgnoreCase("blank")) {
             return createBlankMaterial();
         }
 
-        // Handle minecraft:name:data format (strip extra data)
         if (trimmed.matches("minecraft:[A-Za-z_]+:[0-9]+")) {
             String[] parts = trimmed.split(":");
             trimmed = parts[1] + ":" + parts[2];
@@ -167,15 +146,12 @@ public class TestMaterialReader implements IMaterialReader {
 
         String blockName = trimmed.toLowerCase();
 
-        // Try to parse as legacy block ID
         if (!blockName.contains(":") && !blockName.contains("[")) {
-            // Try legacy uppercase name first
             String legacyMapped = LEGACY_NAMES.get(trimmed.toUpperCase());
             if (legacyMapped != null) {
                 return createMaterial("minecraft:" + legacyMapped);
             }
 
-            // Try parsing as numeric block ID
             try {
                 // Handle accidental floats like "1.0"
                 String numStr = blockName;
@@ -188,7 +164,6 @@ public class TestMaterialReader implements IMaterialReader {
                     return createMaterial("minecraft:" + fromLegacyId);
                 }
             } catch (NumberFormatException ignored) {
-                // Not a number, continue
             }
         }
 
@@ -200,7 +175,6 @@ public class TestMaterialReader implements IMaterialReader {
                     int data = Integer.parseInt(parts[1]);
                     String baseName = parts[0];
 
-                    // Try as numeric ID first
                     try {
                         int blockId = Integer.parseInt(baseName);
                         String fromLegacyId = BlockNames.blockNameFromLegacyBlockId(blockId);
@@ -211,26 +185,23 @@ public class TestMaterialReader implements IMaterialReader {
                         // Not numeric, use as-is
                     }
 
-                    // Handle data variants
                     String variantName = resolveDataVariant(baseName, data);
                     if (variantName != null) {
                         return createMaterial("minecraft:" + variantName);
                     }
 
-                    // Just use the base name
                     return createMaterial("minecraft:" + baseName.toLowerCase());
                 } catch (NumberFormatException ignored) {
-                    // Data wasn't numeric, might be minecraft:blockname format
+                    // Not ID:data; fall through.
                 }
             }
         }
 
-        // Strip block state properties [property=value] - we don't track them in test mode
+        // Block states are not tracked headless.
         if (blockName.contains("[")) {
             blockName = blockName.substring(0, blockName.indexOf("["));
         }
 
-        // Add minecraft: prefix if missing
         if (!blockName.contains(":")) {
             blockName = "minecraft:" + blockName;
         }
@@ -238,59 +209,44 @@ public class TestMaterialReader implements IMaterialReader {
         return createMaterial(blockName);
     }
 
-    /**
-     * Creates a material with proper solid/liquid/air classification.
-     */
     private LocalMaterialData createMaterial(String registryName) {
         String simpleName = registryName.replace("minecraft:", "");
 
-        // Check if it's a liquid
         for (String liquid : LIQUID_MATERIALS) {
             if (simpleName.equals(liquid)) {
                 return TestMaterialData.liquid(registryName);
             }
         }
 
-        // Check if it's air
         for (String air : AIR_MATERIALS) {
             if (simpleName.equals(air)) {
                 return TestMaterialData.air(registryName);
             }
         }
 
-        // Check if it's non-solid
         for (String nonSolid : NON_SOLID_MATERIALS) {
             if (simpleName.equals(nonSolid)) {
                 return TestMaterialData.nonSolid(registryName);
             }
         }
 
-        // Default to solid
         return TestMaterialData.solid(registryName);
     }
 
-    /**
-     * Creates a blank material (used as placeholder in BO4).
-     */
+    /** Placeholder block in BO4 files. */
     private LocalMaterialData createBlankMaterial() {
         TestMaterialData blank = TestMaterialData.air("minecraft:air");
-        // Mark as blank via internal state if needed
         return blank;
     }
 
-    /**
-     * Resolves legacy block:data variants to modern block names.
-     * For example: sand:1 -> red_sand, log:1 -> spruce_log
-     */
+    /** Legacy block:data to modern name, e.g. sand:1 -> red_sand. */
     private String resolveDataVariant(String baseName, int data) {
         String lowerName = baseName.toLowerCase();
 
-        // Sand variants
         if (lowerName.equals("sand") && data == 1) {
             return "red_sand";
         }
 
-        // Dirt variants
         if (lowerName.equals("dirt")) {
             return switch (data) {
                 case 1 -> "coarse_dirt";
@@ -299,7 +255,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Stone variants
         if (lowerName.equals("stone")) {
             return switch (data) {
                 case 1 -> "granite";
@@ -312,7 +267,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Log variants
         if (lowerName.equals("log")) {
             return switch (data & 3) { // Lower 2 bits = wood type
                 case 0 -> "oak_log";
@@ -323,7 +277,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Log2 variants (acacia, dark oak)
         if (lowerName.equals("log2")) {
             return switch (data & 1) {
                 case 0 -> "acacia_log";
@@ -332,7 +285,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Leaves variants
         if (lowerName.equals("leaves")) {
             return switch (data & 3) {
                 case 0 -> "oak_leaves";
@@ -343,7 +295,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Leaves2 variants
         if (lowerName.equals("leaves2")) {
             return switch (data & 1) {
                 case 0 -> "acacia_leaves";
@@ -352,7 +303,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Sandstone variants
         if (lowerName.equals("sandstone")) {
             return switch (data) {
                 case 1 -> "chiseled_sandstone";
@@ -361,7 +311,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Terracotta / stained clay
         if (lowerName.equals("stained_clay") || lowerName.equals("stained_hardened_clay")) {
             return switch (data) {
                 case 0 -> "white_terracotta";
@@ -384,7 +333,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Wool colors
         if (lowerName.equals("wool")) {
             return switch (data) {
                 case 0 -> "white_wool";
@@ -407,7 +355,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Planks
         if (lowerName.equals("planks") || lowerName.equals("wood")) {
             return switch (data) {
                 case 0 -> "oak_planks";
@@ -420,7 +367,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // Sapling
         if (lowerName.equals("sapling")) {
             return switch (data & 7) {
                 case 0 -> "oak_sapling";
@@ -433,7 +379,6 @@ public class TestMaterialReader implements IMaterialReader {
             };
         }
 
-        // No special mapping
         return null;
     }
 }

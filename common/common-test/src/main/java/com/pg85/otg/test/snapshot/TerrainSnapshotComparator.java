@@ -8,50 +8,23 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * Compares two terrain snapshots and reports differences.
- * Useful for regression testing terrain generation changes.
- */
 public class TerrainSnapshotComparator {
 
-    /**
-     * Section name for heightmap comparison results.
-     */
     public static final String SECTION_HEIGHTMAP = "heightmap";
 
-    /**
-     * Result of comparing two snapshots.
-     */
     public static class ComparisonResult {
-        /**
-         * True if snapshots are identical.
-         */
         public boolean identical;
 
-        /**
-         * Total number of values compared (heightmap entries + slice entries).
-         */
         public int totalValues;
 
-        /**
-         * Total number of differences found.
-         */
         public int totalDifferences;
 
-        /**
-         * Differences organized by section (heightmap, y64, y-32, etc.).
-         */
         public Map<String, SectionDiff> sections;
 
         public ComparisonResult() {
             this.sections = new LinkedHashMap<>();
         }
 
-        /**
-         * Returns the percentage of values that differ.
-         *
-         * @return difference percentage (0.0 to 100.0)
-         */
         public double getDifferencePercentage() {
             if (totalValues == 0) {
                 return 0.0;
@@ -59,9 +32,6 @@ public class TerrainSnapshotComparator {
             return (totalDifferences * 100.0) / totalValues;
         }
 
-        /**
-         * Returns a summary string for this comparison result.
-         */
         public String getSummary() {
             if (identical) {
                 return String.format("Identical (%d values compared)", totalValues);
@@ -71,28 +41,13 @@ public class TerrainSnapshotComparator {
         }
     }
 
-    /**
-     * Differences within a single section (heightmap or Y-slice).
-     */
     public static class SectionDiff {
-        /**
-         * Name of the section (e.g., "heightmap", "y64", "y-32").
-         */
         public String sectionName;
 
-        /**
-         * Total number of values compared in this section.
-         */
         public int totalValues;
 
-        /**
-         * Number of differences in this section.
-         */
         public int differences;
 
-        /**
-         * List of individual value differences.
-         */
         public List<ValueDiff> diffs;
 
         public SectionDiff(String sectionName) {
@@ -100,11 +55,6 @@ public class TerrainSnapshotComparator {
             this.diffs = new ArrayList<>();
         }
 
-        /**
-         * Returns the percentage of values that differ in this section.
-         *
-         * @return difference percentage (0.0 to 100.0)
-         */
         public double getDifferencePercentage() {
             if (totalValues == 0) {
                 return 0.0;
@@ -112,32 +62,17 @@ public class TerrainSnapshotComparator {
             return (differences * 100.0) / totalValues;
         }
 
-        /**
-         * Adds a difference to this section.
-         */
         public void addDiff(String coord, String oldValue, String newValue) {
             diffs.add(new ValueDiff(coord, oldValue, newValue));
             differences++;
         }
     }
 
-    /**
-     * A single value difference at a coordinate.
-     */
     public static class ValueDiff {
-        /**
-         * Coordinate string (e.g., "0,0" or "16,32").
-         */
         public String coord;
 
-        /**
-         * Value in the baseline snapshot.
-         */
         public String oldValue;
 
-        /**
-         * Value in the current snapshot.
-         */
         public String newValue;
 
         public ValueDiff() {
@@ -155,17 +90,9 @@ public class TerrainSnapshotComparator {
         }
     }
 
-    /**
-     * Compares two terrain snapshots and returns detailed results.
-     *
-     * @param baseline the baseline (expected) snapshot
-     * @param current  the current (actual) snapshot
-     * @return comparison result with all differences
-     */
     public ComparisonResult compare(SnapshotModel baseline, SnapshotModel current) {
         ComparisonResult result = new ComparisonResult();
 
-        // Compare heightmaps
         SectionDiff heightmapDiff = compareHeightmaps(baseline, current);
         if (heightmapDiff.totalValues > 0) {
             result.sections.put(SECTION_HEIGHTMAP, heightmapDiff);
@@ -173,7 +100,6 @@ public class TerrainSnapshotComparator {
             result.totalDifferences += heightmapDiff.differences;
         }
 
-        // Compare slices
         Set<String> allSliceKeys = new HashSet<>();
         if (baseline.slices != null) {
             allSliceKeys.addAll(baseline.slices.keySet());
@@ -198,9 +124,6 @@ public class TerrainSnapshotComparator {
         return result;
     }
 
-    /**
-     * Compares heightmap data from two snapshots.
-     */
     private SectionDiff compareHeightmaps(SnapshotModel baseline, SnapshotModel current) {
         SectionDiff diff = new SectionDiff(SECTION_HEIGHTMAP);
 
@@ -227,9 +150,6 @@ public class TerrainSnapshotComparator {
         return diff;
     }
 
-    /**
-     * Compares slice data for a single Y level.
-     */
     private SectionDiff compareSlices(String sliceKey, Map<String, String> baseline, Map<String, String> current) {
         SectionDiff diff = new SectionDiff(sliceKey);
 
@@ -256,9 +176,6 @@ public class TerrainSnapshotComparator {
         return diff;
     }
 
-    /**
-     * Safely extracts heightmap data from a snapshot.
-     */
     private Map<String, Integer> getHeightmapData(SnapshotModel snapshot) {
         if (snapshot == null || snapshot.heightmap == null || snapshot.heightmap.data == null) {
             return Map.of();

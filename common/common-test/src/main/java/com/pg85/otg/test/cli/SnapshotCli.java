@@ -35,17 +35,8 @@ import com.pg85.otg.test.gen.TestChunkBuffer;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 /**
- * Command-line interface for terrain snapshot generation and comparison.
- *
- * Commands:
- * - generate --seed <seed> --output <file.json> [--preset <name>] [--otg-root <path>]
- * - compare --baseline <file.json> --current <file.json> [--verbose] [--fail-threshold <percent>]
- * - verify --seed <seed> --baseline <file.json> [--preset <name>] [--otg-root <path>]
- *
- * Exit codes:
- * - 0: Success (identical or within threshold)
- * - 1: Differences found (above threshold)
- * - 2: Error (invalid arguments, file not found, etc.)
+ * Headless CLI for terrain snapshots and generation benchmarks.
+ * Exit codes: 0 identical or within threshold, 1 differences above threshold, 2 error.
  */
 public class SnapshotCli {
 
@@ -58,7 +49,6 @@ public class SnapshotCli {
     private static final String DEFAULT_PRESET = "DefaultPreset";
     private static final String VERSION = "0.2.0";
 
-    // Default chunk region: 17x17 chunks (-8,-8 to 8,8)
     private static final int DEFAULT_FROM_CHUNK = -8;
     private static final int DEFAULT_TO_CHUNK = 8;
 
@@ -151,16 +141,12 @@ public class SnapshotCli {
         System.out.println("  --threads <n>         Number of threads for stress-test (default: 4)");
     }
 
-    /**
-     * Runs the generate command.
-     */
     public int runGenerate(String[] args) {
         long seed = 12345;
         String output = null;
         String presetName = DEFAULT_PRESET;
         String otgRoot = DEFAULT_OTG_ROOT;
 
-        // Parse arguments
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--seed":
@@ -204,7 +190,6 @@ public class SnapshotCli {
         try {
             SnapshotModel snapshot = generateSnapshot(seed, presetName, otgRoot);
 
-            // Write to file
             File outputFile = new File(output);
             outputFile.getParentFile().mkdirs();
             mapper.writeValue(outputFile, snapshot);
@@ -223,16 +208,12 @@ public class SnapshotCli {
         }
     }
 
-    /**
-     * Runs the compare command.
-     */
     public int runCompare(String[] args) {
         String baselinePath = null;
         String currentPath = null;
         boolean verbose = false;
         double failThreshold = 0.0;
 
-        // Parse arguments
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--baseline":
@@ -266,7 +247,6 @@ public class SnapshotCli {
             return EXIT_ERROR;
         }
 
-        // Load snapshots
         SnapshotModel baseline;
         SnapshotModel current;
 
@@ -287,9 +267,6 @@ public class SnapshotCli {
         return compareSnapshots(baseline, current, verbose, failThreshold);
     }
 
-    /**
-     * Runs the verify command - generates snapshot and compares against baseline.
-     */
     public int runVerify(String[] args) {
         long seed = 12345;
         String baselinePath = null;
@@ -298,7 +275,6 @@ public class SnapshotCli {
         boolean verbose = false;
         double failThreshold = 0.0;
 
-        // Parse arguments
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--seed":
@@ -352,7 +328,6 @@ public class SnapshotCli {
         System.out.println("  Preset: " + presetName);
         System.out.println("  Baseline: " + baselinePath);
 
-        // Load baseline
         SnapshotModel baseline;
         try {
             baseline = loadSnapshot(baselinePath);
@@ -361,7 +336,6 @@ public class SnapshotCli {
             return EXIT_ERROR;
         }
 
-        // Generate current snapshot
         SnapshotModel current;
         try {
             current = generateSnapshot(seed, presetName, otgRoot);
@@ -375,19 +349,13 @@ public class SnapshotCli {
         return compareSnapshots(baseline, current, verbose, failThreshold);
     }
 
-    /**
-     * Generates a terrain snapshot for the given parameters.
-     */
     private SnapshotModel generateSnapshot(long seed, String presetName, String otgRoot) throws Exception {
         Path otgRootPath = Paths.get(otgRoot);
 
-        // Initialize headless mode with OTG engine
         TestDimensionPresetLoader.initHeadless(otgRootPath);
 
-        // Load the specified preset
         DimensionPreset preset = TestDimensionPresetLoader.loadPreset(otgRootPath, presetName);
         if (preset == null) {
-            // List available presets
             List<DimensionPreset> available = TestDimensionPresetLoader.loadPresets(otgRootPath);
             StringBuilder sb = new StringBuilder("Preset not found: " + presetName);
             if (!available.isEmpty()) {
@@ -403,23 +371,19 @@ public class SnapshotCli {
 
         System.out.println("  Loaded preset: " + preset.getFolderName());
 
-        // Get world info from preset
         OTGWorldInfo worldInfo = preset.getConfig().getWorldInfo();
         System.out.println("  World height: " + worldInfo.minY() + " to " + worldInfo.maxY());
 
-        // Build IBiome array from preset's BiomeConfigs
         List<BiomeConfig> biomeConfigs = preset.getBiomeConfigList();
         System.out.println("  Biomes: " + biomeConfigs.size());
 
-        // Assign OTG biome IDs (LocalDimensionPresetLoader doesn't do this - only platform loaders do)
-        // ID 0 is reserved for ocean, start from 1
+        // LocalDimensionPresetLoader does not assign OTG biome IDs (platform loaders do); 0 is reserved for ocean.
         int currentId = 1;
         for (BiomeConfig bc : biomeConfigs) {
             bc.setOTGBiomeId(currentId++);
         }
         int maxBiomeId = currentId - 1;
 
-        // Create IBiome array indexed by biome ID
         IBiome[] biomes = new IBiome[maxBiomeId + 1];
         int[] availableBiomeIds = new int[biomeConfigs.size()];
         int idx = 0;
@@ -430,10 +394,8 @@ public class SnapshotCli {
             availableBiomeIds[idx++] = id;
         }
 
-        // Create biome provider with seed-based selection
         TestBiomeProvider biomeProvider = new TestBiomeProvider(seed, availableBiomeIds);
 
-        // Create generator and generate snapshot
         TerrainSnapshotGenerator generator = new TerrainSnapshotGenerator(
                 preset,
                 biomeProvider,
@@ -449,9 +411,6 @@ public class SnapshotCli {
         );
     }
 
-    /**
-     * Compares two snapshots and prints results.
-     */
     private int compareSnapshots(SnapshotModel baseline, SnapshotModel current,
                                   boolean verbose, double failThreshold) {
         TerrainSnapshotComparator comparator = new TerrainSnapshotComparator();
@@ -464,7 +423,6 @@ public class SnapshotCli {
             return EXIT_SUCCESS;
         }
 
-        // Snapshots differ
         System.out.println("Snapshots differ!");
         System.out.println();
 
@@ -502,7 +460,6 @@ public class SnapshotCli {
                 result.totalValues,
                 result.getDifferencePercentage());
 
-        // Check threshold
         if (result.getDifferencePercentage() <= failThreshold) {
             System.out.printf("Within threshold (%.1f%% <= %.1f%%)%n",
                     result.getDifferencePercentage(), failThreshold);
@@ -512,9 +469,6 @@ public class SnapshotCli {
         return EXIT_DIFFERS;
     }
 
-    /**
-     * Loads a snapshot from a JSON file.
-     */
     private SnapshotModel loadSnapshot(String path) throws IOException {
         File file = new File(path);
         if (!file.exists()) {
@@ -523,9 +477,6 @@ public class SnapshotCli {
         return mapper.readValue(file, SnapshotModel.class);
     }
 
-    /**
-     * Runs the benchmark command.
-     */
     public int runBenchmark(String[] args) {
         long seed = 12345;
         String presetName = DEFAULT_PRESET;
@@ -534,7 +485,6 @@ public class SnapshotCli {
         int warmupIterations = 3;
         int measureIterations = 5;
 
-        // Parse arguments
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--seed":
@@ -611,10 +561,8 @@ public class SnapshotCli {
                                   int chunksPerIteration, int warmupIterations, int measureIterations) throws Exception {
         Path otgRootPath = Paths.get(otgRoot);
 
-        // Initialize headless mode
         TestDimensionPresetLoader.initHeadless(otgRootPath);
 
-        // Load preset
         DimensionPreset preset = TestDimensionPresetLoader.loadPreset(otgRootPath, presetName);
         if (preset == null) {
             throw new IllegalArgumentException("Preset not found: " + presetName);
@@ -622,7 +570,6 @@ public class SnapshotCli {
 
         OTGWorldInfo worldInfo = preset.getConfig().getWorldInfo();
 
-        // Build IBiome array
         List<BiomeConfig> biomeConfigs = preset.getBiomeConfigList();
         int currentId = 1;
         for (BiomeConfig bc : biomeConfigs) {
@@ -642,7 +589,6 @@ public class SnapshotCli {
 
         TestBiomeProvider biomeProvider = new TestBiomeProvider(seed, availableBiomeIds);
 
-        // Create generator
         OTGChunkGenerator generator = new OTGChunkGenerator(preset, biomeProvider, biomes, worldInfo);
         generator.setSeed(seed);
 
@@ -654,7 +600,6 @@ public class SnapshotCli {
         System.out.println("Biomes: " + biomeConfigs.size());
         System.out.println();
 
-        // Warmup
         System.out.println("Warming up (" + warmupIterations + " iterations)...");
         for (int iter = 0; iter < warmupIterations; iter++) {
             runChunkGeneration(generator, worldInfo, emptyStructures, random, seed, chunksPerIteration, iter);
@@ -663,7 +608,6 @@ public class SnapshotCli {
         System.out.println(" done");
         System.out.println();
 
-        // Measurement
         System.out.println("Measuring (" + measureIterations + " iterations)...");
         long[] times = new long[measureIterations];
         for (int iter = 0; iter < measureIterations; iter++) {
@@ -678,7 +622,6 @@ public class SnapshotCli {
         }
         System.out.println();
 
-        // Calculate statistics
         long sum = 0;
         long min = Long.MAX_VALUE;
         long max = Long.MIN_VALUE;
@@ -704,7 +647,6 @@ public class SnapshotCli {
     private void runChunkGeneration(OTGChunkGenerator generator, OTGWorldInfo worldInfo,
                                      ObjectArrayList<JigsawStructureData> structures,
                                      Random random, long baseSeed, int numChunks, int iteration) {
-        // Generate chunks in a grid pattern
         int gridSize = (int) Math.ceil(Math.sqrt(numChunks));
         int chunkOffset = iteration * gridSize; // Different chunks each iteration
 
@@ -728,9 +670,7 @@ public class SnapshotCli {
         }
     }
 
-    /**
-     * Runs the stress-test command - tests thread-safety of parallel chunk generation.
-     */
+    /** Generates chunks in parallel on one shared generator to expose thread-safety bugs. */
     public int runStressTest(String[] args) {
         long seed = 12345;
         String presetName = DEFAULT_PRESET;
@@ -738,7 +678,6 @@ public class SnapshotCli {
         int threads = 4;
         int chunksPerThread = 100;
 
-        // Parse arguments
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--seed":
@@ -804,10 +743,8 @@ public class SnapshotCli {
                                    int threadCount, int chunksPerThread) throws Exception {
         Path otgRootPath = Paths.get(otgRoot);
 
-        // Initialize headless mode
         TestDimensionPresetLoader.initHeadless(otgRootPath);
 
-        // Load preset
         DimensionPreset preset = TestDimensionPresetLoader.loadPreset(otgRootPath, presetName);
         if (preset == null) {
             throw new IllegalArgumentException("Preset not found: " + presetName);
@@ -815,7 +752,6 @@ public class SnapshotCli {
 
         OTGWorldInfo worldInfo = preset.getConfig().getWorldInfo();
 
-        // Build IBiome array
         List<BiomeConfig> biomeConfigs = preset.getBiomeConfigList();
         int currentId = 1;
         for (BiomeConfig bc : biomeConfigs) {
@@ -835,7 +771,7 @@ public class SnapshotCli {
 
         TestBiomeProvider biomeProvider = new TestBiomeProvider(seed, availableBiomeIds);
 
-        // Create SHARED generator - this is the key: multiple threads hit the same instance
+        // One generator shared by all threads: that is what the test exercises.
         OTGChunkGenerator generator = new OTGChunkGenerator(preset, biomeProvider, biomes, worldInfo);
         generator.setSeed(seed);
 
@@ -850,7 +786,6 @@ public class SnapshotCli {
         ExecutorService executor = Executors.newFixedThreadPool(threadCount);
         long startTime = System.nanoTime();
 
-        // Submit tasks for each thread
         for (int t = 0; t < threadCount; t++) {
             final int threadId = t;
             final long threadSeed = seed ^ (threadId * 341873128712L);
@@ -860,7 +795,6 @@ public class SnapshotCli {
                     ObjectArrayList<JigsawStructureData> structures = new ObjectArrayList<>();
                     Random random = new Random(threadSeed);
 
-                    // Each thread generates different chunks (offset by threadId)
                     int gridSize = (int) Math.ceil(Math.sqrt(chunksPerThread));
                     int chunkOffset = threadId * gridSize * 2; // Non-overlapping regions
 
@@ -876,7 +810,6 @@ public class SnapshotCli {
                         ChunkCoordinate chunkCoord = ChunkCoordinate.fromChunkCoords(cx, cz);
                         random.setSeed(threadSeed ^ ((long) cx * 341873128712L + (long) cz * 132897987541L));
 
-                        // This is where thread-safety issues would manifest
                         generator.populateNoise(worldInfo, buffer, chunkCoord, structures, random);
                         chunksGenerated.incrementAndGet();
                     }
@@ -920,10 +853,7 @@ public class SnapshotCli {
         return EXIT_SUCCESS;
     }
 
-    /**
-     * Runs the shadow-stress-test command - simulates ShadowChunkGenerator architecture.
-     * Tests: BlockingQueue + worker threads + main thread waiting via CountDownLatch.
-     */
+    /** BlockingQueue worker threads plus a main thread waiting on CountDownLatch, all sharing one generator. */
     public int runShadowStressTest(String[] args) {
         long seed = 12345;
         String presetName = DEFAULT_PRESET;
@@ -931,7 +861,6 @@ public class SnapshotCli {
         int workers = 4;
         int totalChunks = 400;
 
-        // Parse arguments
         for (int i = 1; i < args.length; i++) {
             switch (args[i]) {
                 case "--seed":
@@ -997,10 +926,8 @@ public class SnapshotCli {
                                          int workerCount, int totalChunks) throws Exception {
         Path otgRootPath = Paths.get(otgRoot);
 
-        // Initialize headless mode
         TestDimensionPresetLoader.initHeadless(otgRootPath);
 
-        // Load preset
         DimensionPreset preset = TestDimensionPresetLoader.loadPreset(otgRootPath, presetName);
         if (preset == null) {
             throw new IllegalArgumentException("Preset not found: " + presetName);
@@ -1008,7 +935,6 @@ public class SnapshotCli {
 
         OTGWorldInfo worldInfo = preset.getConfig().getWorldInfo();
 
-        // Build IBiome array
         List<BiomeConfig> biomeConfigs = preset.getBiomeConfigList();
         int currentId = 1;
         for (BiomeConfig bc : biomeConfigs) {
@@ -1028,7 +954,6 @@ public class SnapshotCli {
 
         TestBiomeProvider biomeProvider = new TestBiomeProvider(seed, availableBiomeIds);
 
-        // Create SHARED generator
         OTGChunkGenerator generator = new OTGChunkGenerator(preset, biomeProvider, biomes, worldInfo);
         generator.setSeed(seed);
 
@@ -1036,14 +961,9 @@ public class SnapshotCli {
         System.out.println("Simulating ShadowChunkGenerator architecture...");
         System.out.println();
 
-        // === ShadowChunkGenerator-like architecture ===
-        // Queue for chunks to generate (like ShadowChunkGenerator.chunksToLoad)
         LinkedBlockingDeque<ChunkCoordinate> chunksToLoad = new LinkedBlockingDeque<>(512);
-        // Cache for generated chunks (like ShadowChunkGenerator.unloadedChunksCache)
         ConcurrentHashMap<ChunkCoordinate, TestChunkBuffer> chunkCache = new ConcurrentHashMap<>();
-        // Track chunks being processed (like ShadowChunkGenerator.chunksBeingLoaded)
         ConcurrentHashMap<ChunkCoordinate, Integer> chunksBeingLoaded = new ConcurrentHashMap<>();
-        // Latches for main thread to wait (like ShadowChunkGenerator.chunkLatches)
         ConcurrentHashMap<ChunkCoordinate, CountDownLatch> chunkLatches = new ConcurrentHashMap<>();
 
         AtomicInteger errors = new AtomicInteger(0);
@@ -1052,7 +972,6 @@ public class SnapshotCli {
         AtomicInteger cacheHits = new AtomicInteger(0);
         AtomicBoolean stopWorkers = new AtomicBoolean(false);
 
-        // Start worker threads
         Thread[] workers = new Thread[workerCount];
         for (int w = 0; w < workerCount; w++) {
             final int workerId = w;
@@ -1068,12 +987,10 @@ public class SnapshotCli {
                     }
 
                     if (coord != null) {
-                        // Mark as being processed
                         chunksBeingLoaded.put(coord, workerId);
                         CountDownLatch latch = chunkLatches.computeIfAbsent(coord, k -> new CountDownLatch(1));
 
                         try {
-                            // Generate chunk
                             TestChunkBuffer buffer = new TestChunkBuffer(
                                     coord.getChunkX(), coord.getChunkZ(),
                                     worldInfo.minY(), worldInfo.maxY()
@@ -1081,7 +998,6 @@ public class SnapshotCli {
                             Random random = new Random(seed ^ ((long) coord.getChunkX() * 341873128712L + (long) coord.getChunkZ() * 132897987541L));
                             generator.populateNoise(worldInfo, buffer, coord, structures, random);
 
-                            // Store in cache
                             chunkCache.put(coord, buffer);
                             workerChunksGenerated.incrementAndGet();
                         } catch (Exception e) {
@@ -1101,12 +1017,11 @@ public class SnapshotCli {
 
         long startTime = System.nanoTime();
 
-        // Main thread: queue chunks and wait for results (simulates server thread)
+        // The main thread plays the server thread.
         int gridSize = (int) Math.ceil(Math.sqrt(totalChunks));
         int chunksQueued = 0;
         int chunksReceived = 0;
 
-        // Queue first batch
         for (int i = 0; i < Math.min(totalChunks, 256); i++) {
             int cx = i % gridSize;
             int cz = i / gridSize;
@@ -1115,32 +1030,27 @@ public class SnapshotCli {
             chunksQueued++;
         }
 
-        // Process chunks as they complete, queue more
         ObjectArrayList<JigsawStructureData> mainStructures = new ObjectArrayList<>();
         while (chunksReceived < totalChunks) {
             int cx = chunksReceived % gridSize;
             int cz = chunksReceived / gridSize;
             ChunkCoordinate coord = ChunkCoordinate.fromChunkCoords(cx, cz);
 
-            // Try to get from cache first (like getChunkWithWait)
             TestChunkBuffer cached = chunkCache.get(coord);
             if (cached != null) {
                 cacheHits.incrementAndGet();
                 chunkCache.remove(coord);
                 chunksReceived++;
             } else if (chunksBeingLoaded.containsKey(coord)) {
-                // Worker is generating - wait via latch
                 CountDownLatch latch = chunkLatches.computeIfAbsent(coord, k -> new CountDownLatch(1));
                 try {
                     if (!latch.await(5000, TimeUnit.MILLISECONDS)) {
-                        // Timeout - generate ourselves
                         TestChunkBuffer buffer = new TestChunkBuffer(cx, cz, worldInfo.minY(), worldInfo.maxY());
                         Random random = new Random(seed ^ ((long) cx * 341873128712L + (long) cz * 132897987541L));
                         generator.populateNoise(worldInfo, buffer, coord, mainStructures, random);
                         mainThreadChunksGenerated.incrementAndGet();
                         chunksReceived++;
                     } else {
-                        // Worker finished - get from cache
                         cached = chunkCache.remove(coord);
                         if (cached != null) {
                             cacheHits.incrementAndGet();
@@ -1152,7 +1062,7 @@ public class SnapshotCli {
                     break;
                 }
             } else {
-                // Not in queue, not being generated - generate on main thread
+                // Not being generated by a worker: generate on the main thread.
                 TestChunkBuffer buffer = new TestChunkBuffer(cx, cz, worldInfo.minY(), worldInfo.maxY());
                 Random random = new Random(seed ^ ((long) cx * 341873128712L + (long) cz * 132897987541L));
                 generator.populateNoise(worldInfo, buffer, coord, mainStructures, random);
@@ -1160,7 +1070,6 @@ public class SnapshotCli {
                 chunksReceived++;
             }
 
-            // Queue more chunks if needed
             while (chunksQueued < totalChunks && chunksToLoad.size() < 256) {
                 int qx = chunksQueued % gridSize;
                 int qz = chunksQueued / gridSize;
@@ -1172,7 +1081,6 @@ public class SnapshotCli {
             }
         }
 
-        // Stop workers
         stopWorkers.set(true);
         for (Thread worker : workers) {
             worker.interrupt();

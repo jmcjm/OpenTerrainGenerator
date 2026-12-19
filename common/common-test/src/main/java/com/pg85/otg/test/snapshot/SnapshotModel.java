@@ -6,14 +6,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * POJO for terrain snapshots, serialized to/from JSON using Jackson.
- *
- * A snapshot captures the terrain state for a region of chunks, including:
- * - Metadata (seed, version, region bounds, timestamp)
- * - Heightmap data at configurable resolution
- * - Block slices at specific Y levels
- */
+/** Terrain snapshot of a chunk region (metadata, heightmap, Y slices), serialized to JSON with Jackson. */
 public class SnapshotModel {
 
     @JsonProperty("metadata")
@@ -22,11 +15,7 @@ public class SnapshotModel {
     @JsonProperty("heightmap")
     public Heightmap heightmap;
 
-    /**
-     * Block data slices at specific Y levels.
-     * Key format: "y64" for Y=64, "y-32" for Y=-32
-     * Value: Map of "x,z" -> block registry name
-     */
+    /** Keyed "y64" / "y-32" per Y level; each value maps "x,z" to a block registry name. */
     @JsonProperty("slices")
     public Map<String, Map<String, String>> slices;
 
@@ -34,9 +23,6 @@ public class SnapshotModel {
         this.slices = new LinkedHashMap<>();
     }
 
-    /**
-     * Snapshot metadata including world seed, version, and generation info.
-     */
     public static class Metadata {
 
         @JsonProperty("seed")
@@ -66,20 +52,12 @@ public class SnapshotModel {
         }
     }
 
-    /**
-     * Region bounds in chunk coordinates.
-     */
+    /** Bounds in chunk coordinates, both ends inclusive. */
     public static class Region {
 
-        /**
-         * Starting chunk coordinates [x, z] (inclusive).
-         */
         @JsonProperty("fromChunk")
         public int[] fromChunk;
 
-        /**
-         * Ending chunk coordinates [x, z] (inclusive).
-         */
         @JsonProperty("toChunk")
         public int[] toChunk;
 
@@ -108,20 +86,12 @@ public class SnapshotModel {
         }
     }
 
-    /**
-     * Heightmap data for the snapshot region.
-     */
     public static class Heightmap {
 
-        /**
-         * Resolution in blocks (e.g., 4 means sample every 4th block).
-         */
+        /** Sample spacing in blocks. */
         @JsonProperty("resolution")
         public int resolution;
 
-        /**
-         * Height data keyed by "x,z" coordinate string.
-         */
         @JsonProperty("data")
         public Map<String, Integer> data;
 
@@ -143,48 +113,19 @@ public class SnapshotModel {
         }
     }
 
-    /**
-     * Creates a coordinate key string from x and z values.
-     *
-     * @param x the X coordinate
-     * @param z the Z coordinate
-     * @return formatted key "x,z"
-     */
     public static String coordKey(int x, int z) {
         return x + "," + z;
     }
 
-    /**
-     * Gets or creates a slice map for the given Y level.
-     *
-     * @param y the Y level
-     * @return the slice map for this Y level
-     */
     public Map<String, String> getOrCreateSlice(int y) {
         String key = "y" + y;
         return slices.computeIfAbsent(key, k -> new LinkedHashMap<>());
     }
 
-    /**
-     * Sets a block at the given coordinates in the specified Y slice.
-     *
-     * @param y the Y level
-     * @param x the X coordinate
-     * @param z the Z coordinate
-     * @param blockName the block registry name
-     */
     public void setBlock(int y, int x, int z, String blockName) {
         getOrCreateSlice(y).put(coordKey(x, z), blockName);
     }
 
-    /**
-     * Gets a block at the given coordinates from the specified Y slice.
-     *
-     * @param y the Y level
-     * @param x the X coordinate
-     * @param z the Z coordinate
-     * @return the block registry name, or null if not present
-     */
     public String getBlock(int y, int x, int z) {
         Map<String, String> slice = slices.get("y" + y);
         if (slice == null) {

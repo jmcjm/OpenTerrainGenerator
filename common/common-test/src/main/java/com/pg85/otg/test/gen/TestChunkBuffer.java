@@ -8,10 +8,6 @@ import com.pg85.otg.util.materials.LocalMaterials;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * ChunkBuffer implementation for headless testing.
- * Stores blocks in memory using packed coordinates as keys.
- */
 public class TestChunkBuffer extends ChunkBuffer {
 
     private final ChunkCoordinate chunkCoordinate;
@@ -19,14 +15,6 @@ public class TestChunkBuffer extends ChunkBuffer {
     private final int maxY;
     private final Map<Long, LocalMaterialData> blocks;
 
-    /**
-     * Creates a new TestChunkBuffer.
-     *
-     * @param chunkX chunk X coordinate
-     * @param chunkZ chunk Z coordinate
-     * @param minY   minimum Y value (e.g., -64 for 1.18+)
-     * @param maxY   maximum Y value (e.g., 319 for 1.18+)
-     */
     public TestChunkBuffer(int chunkX, int chunkZ, int minY, int maxY) {
         this.chunkCoordinate = ChunkCoordinate.fromChunkCoords(chunkX, chunkZ);
         this.minY = minY;
@@ -45,7 +33,6 @@ public class TestChunkBuffer extends ChunkBuffer {
             return;
         }
 
-        // Convert block coords to local (0-15)
         int localX = blockX & 0xF;
         int localZ = blockZ & 0xF;
 
@@ -56,7 +43,6 @@ public class TestChunkBuffer extends ChunkBuffer {
             blocks.put(key, material);
         }
 
-        // Update highest block tracking in parent class
         if (material != null && !material.isEmptyOrAir()) {
             setHighestBlockForColumn(localX, localZ, blockY);
         }
@@ -76,13 +62,7 @@ public class TestChunkBuffer extends ChunkBuffer {
         return material != null ? material : LocalMaterials.AIR;
     }
 
-    /**
-     * Returns the highest Y coordinate with a solid block at the given local position.
-     *
-     * @param localX local X coordinate (0-15)
-     * @param localZ local Z coordinate (0-15)
-     * @return highest Y with solid block, or minY-1 if no solid blocks
-     */
+    /** Highest Y with a solid block in the column, or minY - 1 if there is none. */
     public int getHighestBlockY(int localX, int localZ) {
         int highest = minY - 1;
         for (Map.Entry<Long, LocalMaterialData> entry : blocks.entrySet()) {
@@ -98,14 +78,6 @@ public class TestChunkBuffer extends ChunkBuffer {
         return highest;
     }
 
-    /**
-     * Returns the registry name of the block at the given local position.
-     *
-     * @param localX local X coordinate (0-15)
-     * @param y      Y coordinate
-     * @param localZ local Z coordinate (0-15)
-     * @return registry name (e.g., "minecraft:stone") or "minecraft:air" if empty
-     */
     public String getBlockNameAt(int localX, int y, int localZ) {
         long key = packCoordinates(localX, localZ, y);
         LocalMaterialData material = blocks.get(key);
@@ -115,29 +87,16 @@ public class TestChunkBuffer extends ChunkBuffer {
         return LocalMaterials.AIR_NAME;
     }
 
-    /**
-     * Returns the number of non-air blocks in this buffer.
-     */
     public int getBlockCount() {
         return blocks.size();
     }
 
-    /**
-     * Packs local X (0-15), local Z (0-15), and Y into a long.
-     * Uses bit layout: [unused][Y 24 bits][Z 4 bits][X 4 bits]
-     */
     private static long packCoordinates(int localX, int localZ, int y) {
-        // Y can be negative (e.g., -64), shift to positive range for storage
-        // MC 1.18+ range is -64 to 319, shift by 2048 to handle all possible Y values
+        // Offset so negative Y packs as an unsigned field.
         long shiftedY = y + 2048;
         return ((shiftedY & 0xFFFFL) << 8) | ((localZ & 0xFL) << 4) | (localX & 0xFL);
     }
 
-    /**
-     * Unpacks coordinates from a long key.
-     *
-     * @return array of [localX, localZ, y]
-     */
     private static int[] unpackCoordinates(long key) {
         int localX = (int) (key & 0xF);
         int localZ = (int) ((key >> 4) & 0xF);

@@ -6,10 +6,6 @@ import com.pg85.otg.util.materials.MaterialProperty;
 
 import java.util.Objects;
 
-/**
- * Lightweight LocalMaterialData implementation for headless testing.
- * Stores only name and basic flags - no Minecraft dependencies required.
- */
 public class TestMaterialData extends LocalMaterialData {
 
     private final String registryName;
@@ -25,41 +21,24 @@ public class TestMaterialData extends LocalMaterialData {
         this.air = air;
     }
 
-    // Factory methods
-
-    /**
-     * Creates a solid block material.
-     */
     public static TestMaterialData solid(String name) {
         return new TestMaterialData(name, true, false, false);
     }
 
-    /**
-     * Creates a liquid material (water, lava).
-     */
     public static TestMaterialData liquid(String name) {
         return new TestMaterialData(name, false, true, false);
     }
 
-    /**
-     * Creates an air material.
-     */
     public static TestMaterialData air(String name) {
         return new TestMaterialData(name, false, false, true);
     }
 
-    /**
-     * Creates a non-solid, non-liquid, non-air material (e.g., plants, flowers).
-     */
     public static TestMaterialData nonSolid(String name) {
         return new TestMaterialData(name, false, false, false);
     }
 
-    // Abstract method implementations
-
     @Override
     public <T extends Comparable<T>> LocalMaterialData withProperty(MaterialProperty<T> state, T value) {
-        // Test implementation ignores block states - just return self
         return this;
     }
 
@@ -80,7 +59,7 @@ public class TestMaterialData extends LocalMaterialData {
 
     @Override
     public boolean canFall() {
-        // Only sand/gravel fall - for testing we return false
+        // Falling blocks are not simulated headless.
         return false;
     }
 
@@ -94,7 +73,6 @@ public class TestMaterialData extends LocalMaterialData {
 
     @Override
     public boolean isBlockTag(LocalMaterialTag tag) {
-        // Test implementation doesn't support block tags
         return false;
     }
 
@@ -115,7 +93,6 @@ public class TestMaterialData extends LocalMaterialData {
 
     @Override
     public boolean isNonCaveAir() {
-        // Cave air is "minecraft:cave_air", regular air is "minecraft:air"
         return air && !"minecraft:cave_air".equals(registryName);
     }
 
@@ -131,13 +108,11 @@ public class TestMaterialData extends LocalMaterialData {
 
     @Override
     public LocalMaterialData rotate(int rotateTimes) {
-        // Test implementation doesn't support rotation - return self
         return this;
     }
 
     @Override
     public LocalMaterialData legalOrPersistentLeaves(boolean leaveIllegalLeaves) {
-        // Test implementation returns self unchanged
         return this;
     }
 

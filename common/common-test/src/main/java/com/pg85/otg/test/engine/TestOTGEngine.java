@@ -15,38 +15,29 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Map;
 
-/**
- * Minimal OTGEngine implementation for headless testing.
- * Provides just enough functionality for terrain generation without Minecraft.
- */
+/** Minimal OTGEngine for headless terrain generation without Minecraft. */
 public class TestOTGEngine extends OTGEngine {
 
     public TestOTGEngine(Path otgRootFolder) {
         super(
                 new TestLogger(),
                 otgRootFolder,
-                mod -> false,  // No mods loaded in test mode
+                mod -> false,
                 new TestLocalPresetLoader(otgRootFolder)
         );
     }
 
     @Override
     public File getJarFileFromModLoader() {
-        // No jar file in headless mode
         return null;
     }
 
     @Override
     public void onStart() {
-        // Minimal startup - skip preset unpacking and file creation
+        // Skips preset unpacking; TestDimensionPresetLoader.loadPresets() loads presets from disk.
         getLogger().init(LogLevel.INFO, EnumSet.of(LogCategory.MAIN, LogCategory.CONFIGS), "");
-        // Note: We don't call dimensionPresetLoader.loadDimensionPresetsFromDisk() here
-        // because TestDimensionPresetLoader.loadPresets() does this separately
     }
 
-    /**
-     * Minimal LocalDimensionPresetLoader for test engine.
-     */
     private static class TestLocalPresetLoader extends LocalDimensionPresetLoader {
         public TestLocalPresetLoader(Path otgRootFolder) {
             super(otgRootFolder);

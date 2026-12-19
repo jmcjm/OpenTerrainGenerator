@@ -4,35 +4,23 @@ import com.pg85.otg.util.materials.LocalMaterials;
 
 import java.util.ArrayList;
 
-/**
- * Initializes all LocalMaterials static fields with TestMaterialData instances.
- * This allows the generator to run without Minecraft.
- *
- * Call init() once at test startup before any code accesses LocalMaterials.
- */
+/** Fills LocalMaterials with TestMaterialData; call init() before any code reads LocalMaterials. */
 public class TestMaterials {
 
     private static boolean initialized = false;
 
-    /**
-     * Initializes all LocalMaterials fields with TestMaterialData instances.
-     * Safe to call multiple times - subsequent calls are no-ops.
-     */
     public static void init() {
         if (initialized) {
             return;
         }
 
-        // Air types
         LocalMaterials.AIR = TestMaterialData.air("minecraft:air");
         LocalMaterials.CAVE_AIR = TestMaterialData.air("minecraft:cave_air");
         LocalMaterials.STRUCTURE_VOID = TestMaterialData.air("minecraft:structure_void");
 
-        // Special blocks
         LocalMaterials.COMMAND_BLOCK = TestMaterialData.solid("minecraft:command_block");
         LocalMaterials.STRUCTURE_BLOCK = TestMaterialData.solid("minecraft:structure_block");
 
-        // Terrain blocks
         LocalMaterials.GRASS = TestMaterialData.solid("minecraft:grass_block");
         LocalMaterials.DIRT = TestMaterialData.solid("minecraft:dirt");
         LocalMaterials.PODZOL = TestMaterialData.solid("minecraft:podzol");
@@ -67,11 +55,9 @@ public class TestMaterials {
         LocalMaterials.MYCELIUM = TestMaterialData.solid("minecraft:mycelium");
         LocalMaterials.STONE_SLAB = TestMaterialData.solid("minecraft:stone_slab");
 
-        // Liquids
         LocalMaterials.WATER = TestMaterialData.liquid("minecraft:water");
         LocalMaterials.LAVA = TestMaterialData.liquid("minecraft:lava");
 
-        // Tree logs
         LocalMaterials.ACACIA_LOG = TestMaterialData.solid("minecraft:acacia_log");
         LocalMaterials.BIRCH_LOG = TestMaterialData.solid("minecraft:birch_log");
         LocalMaterials.DARK_OAK_LOG = TestMaterialData.solid("minecraft:dark_oak_log");
@@ -85,7 +71,6 @@ public class TestMaterials {
         LocalMaterials.STRIPPED_OAK_LOG = TestMaterialData.solid("minecraft:stripped_oak_log");
         LocalMaterials.STRIPPED_SPRUCE_LOG = TestMaterialData.solid("minecraft:stripped_spruce_log");
 
-        // Tree wood (bark on all sides)
         LocalMaterials.ACACIA_WOOD = TestMaterialData.solid("minecraft:acacia_wood");
         LocalMaterials.BIRCH_WOOD = TestMaterialData.solid("minecraft:birch_wood");
         LocalMaterials.DARK_OAK_WOOD = TestMaterialData.solid("minecraft:dark_oak_wood");
@@ -93,7 +78,6 @@ public class TestMaterials {
         LocalMaterials.OAK_WOOD = TestMaterialData.solid("minecraft:oak_wood");
         LocalMaterials.SPRUCE_WOOD = TestMaterialData.solid("minecraft:spruce_wood");
 
-        // Tree leaves
         LocalMaterials.ACACIA_LEAVES = TestMaterialData.solid("minecraft:acacia_leaves");
         LocalMaterials.BIRCH_LEAVES = TestMaterialData.solid("minecraft:birch_leaves");
         LocalMaterials.DARK_OAK_LEAVES = TestMaterialData.solid("minecraft:dark_oak_leaves");
@@ -101,7 +85,6 @@ public class TestMaterials {
         LocalMaterials.OAK_LEAVES = TestMaterialData.solid("minecraft:oak_leaves");
         LocalMaterials.SPRUCE_LEAVES = TestMaterialData.solid("minecraft:spruce_leaves");
 
-        // Flowers
         LocalMaterials.POPPY = TestMaterialData.nonSolid("minecraft:poppy");
         LocalMaterials.BLUE_ORCHID = TestMaterialData.nonSolid("minecraft:blue_orchid");
         LocalMaterials.ALLIUM = TestMaterialData.nonSolid("minecraft:allium");
@@ -116,13 +99,11 @@ public class TestMaterials {
         LocalMaterials.FERN = TestMaterialData.nonSolid("minecraft:fern");
         LocalMaterials.LONG_GRASS = TestMaterialData.nonSolid("minecraft:grass");
 
-        // Mushrooms
         LocalMaterials.RED_MUSHROOM_BLOCK = TestMaterialData.solid("minecraft:red_mushroom_block");
         LocalMaterials.BROWN_MUSHROOM_BLOCK = TestMaterialData.solid("minecraft:brown_mushroom_block");
         LocalMaterials.RED_MUSHROOM = TestMaterialData.nonSolid("minecraft:red_mushroom");
         LocalMaterials.BROWN_MUSHROOM = TestMaterialData.nonSolid("minecraft:brown_mushroom");
 
-        // Misc plants
         LocalMaterials.PUMPKIN = TestMaterialData.solid("minecraft:pumpkin");
         LocalMaterials.CACTUS = TestMaterialData.solid("minecraft:cactus");
         LocalMaterials.MELON_BLOCK = TestMaterialData.solid("minecraft:melon");
@@ -144,7 +125,6 @@ public class TestMaterials {
         LocalMaterials.VINE_WEST = TestMaterialData.nonSolid("minecraft:vine");
         LocalMaterials.SEA_PICKLE = TestMaterialData.nonSolid("minecraft:sea_pickle");
 
-        // Saplings
         LocalMaterials.ACACIA_SAPLING = TestMaterialData.nonSolid("minecraft:acacia_sapling");
         LocalMaterials.BAMBOO_SAPLING = TestMaterialData.nonSolid("minecraft:bamboo_sapling");
         LocalMaterials.BIRCH_SAPLING = TestMaterialData.nonSolid("minecraft:birch_sapling");
@@ -153,12 +133,10 @@ public class TestMaterials {
         LocalMaterials.OAK_SAPLING = TestMaterialData.nonSolid("minecraft:oak_sapling");
         LocalMaterials.SPRUCE_SAPLING = TestMaterialData.nonSolid("minecraft:spruce_sapling");
 
-        // Coral lists (empty for headless testing)
         LocalMaterials.CORAL_BLOCKS = new ArrayList<>();
         LocalMaterials.WALL_CORALS = new ArrayList<>();
         LocalMaterials.CORALS = new ArrayList<>();
 
-        // Double tall plants
         LocalMaterials.DOUBLE_TALL_GRASS_LOWER = TestMaterialData.nonSolid("minecraft:tall_grass");
         LocalMaterials.DOUBLE_TALL_GRASS_UPPER = TestMaterialData.nonSolid("minecraft:tall_grass");
         LocalMaterials.LARGE_FERN_LOWER = TestMaterialData.nonSolid("minecraft:large_fern");
@@ -172,7 +150,6 @@ public class TestMaterials {
         LocalMaterials.SUNFLOWER_LOWER = TestMaterialData.nonSolid("minecraft:sunflower");
         LocalMaterials.SUNFLOWER_UPPER = TestMaterialData.nonSolid("minecraft:sunflower");
 
-        // Ores
         LocalMaterials.COAL_ORE = TestMaterialData.solid("minecraft:coal_ore");
         LocalMaterials.DIAMOND_ORE = TestMaterialData.solid("minecraft:diamond_ore");
         LocalMaterials.EMERALD_ORE = TestMaterialData.solid("minecraft:emerald_ore");
@@ -182,7 +159,6 @@ public class TestMaterials {
         LocalMaterials.QUARTZ_ORE = TestMaterialData.solid("minecraft:nether_quartz_ore");
         LocalMaterials.REDSTONE_ORE = TestMaterialData.solid("minecraft:redstone_ore");
 
-        // Ore blocks
         LocalMaterials.GOLD_BLOCK = TestMaterialData.solid("minecraft:gold_block");
         LocalMaterials.IRON_BLOCK = TestMaterialData.solid("minecraft:iron_block");
         LocalMaterials.REDSTONE_BLOCK = TestMaterialData.solid("minecraft:redstone_block");
@@ -192,7 +168,6 @@ public class TestMaterials {
         LocalMaterials.QUARTZ_BLOCK = TestMaterialData.solid("minecraft:quartz_block");
         LocalMaterials.EMERALD_BLOCK = TestMaterialData.solid("minecraft:emerald_block");
 
-        // Misc
         LocalMaterials.BERRY_BUSH = TestMaterialData.nonSolid("minecraft:sweet_berry_bush");
 
         initialized = true;
