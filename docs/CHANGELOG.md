@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — Vanilla cave shape**
+
+- Noise cave docs: `NoiseCaveCheeseOffset` describes the cheese term before pillars, bedrock and surface suppression and the final density scale and offset; `NoiseCavePillarCutoff` says that a cutoff of 0 or below carves like 0 (only a positive pillars value keeps rock) and that OTG's pillars, unlike vanilla's, also block noodle caves.
+
 **2026-12-19 — Smooth aquifer surface reference**
 
 - **New preset setting `NoiseCaveAquiferSurfaceDepth`** (`NoiseCaveAquifers: Vanilla` only, default 0 = the top of OTG's terrain on the noise grid, unchanged). Above 0 the aquifer compares its cells against a smooth reference like vanilla's preliminary surface: OTG's smooth column centre (biome height, continental extra height and jaggedness, no 3D noise) lowered until its smooth density reaches the value, on the 8-block grid and never above the terrain top. Vanilla's reference lies 16–18 blocks under its coasts, which floods coastal caves to sea level; OTG's terrain top lies about 6 blocks under. The smooth column is computed from the blended biome parameters only, so it costs no 3D noise; it is cached per quart column with the aquifer surface.

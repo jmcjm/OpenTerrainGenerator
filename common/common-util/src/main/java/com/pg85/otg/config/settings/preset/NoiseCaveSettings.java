@@ -145,16 +145,18 @@ public class NoiseCaveSettings extends ConfigSection {
     public static final Setting<Double> CHEESE_OFFSET = Settings.doubleSetting(
             "NoiseCaveCheeseOffset", 0.35, -1.0, 1.0,
             t -> ((NoiseCaveSettings) t).getCheeseOffset(),
-            "Added to the cave_cheese noise before it is clamped to -1..1; the cheese caverns open where the",
-            "result plus the cave layer term drops to 0 or below. Lower values give larger and more cheese caverns.",
+            "Added to the cave_cheese noise before it is clamped to -1..1; the cheese term is that result plus the",
+            "cave layer term, and caverns open where it is 0 or below before pillars, the bedrock and surface",
+            "suppression and NoiseCaveFinalDensityScale/Offset are applied. Lower values give larger and more caverns.",
             "Vanilla uses 0.27. Default 0.35 (slightly smaller caverns than vanilla)."
     );
 
     public static final Setting<Double> PILLAR_CUTOFF = Settings.doubleSetting(
             "NoiseCavePillarCutoff", 0.15, -1.0, 1.0,
             t -> ((NoiseCaveSettings) t).getPillarCutoff(),
-            "Pillars stand in cheese caverns where the pillars noise is at least this value. Lower values give",
-            "more and thicker pillars. Vanilla uses 0.03. Default 0.15 (only the strongest pillars)."
+            "Pillars stand where the pillars noise is at least this value and above 0, so values of 0 or below",
+            "carve like 0. Unlike vanilla's, OTG's pillars block every noise cave type, noodle caves included.",
+            "Lower values give more and thicker pillars. Vanilla uses 0.03. Default 0.15 (only the strongest pillars)."
     );
 
     public static final Setting<Boolean> VEINS_ENABLED = Settings.booleanSetting(

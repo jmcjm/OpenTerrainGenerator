@@ -1055,7 +1055,7 @@ Pillar thickness/quantity multiplier in cheese caves.
 
 ### NoiseCaveCheeseOffset
 
-Added to the `cave_cheese` noise before it is clamped to -1..1. Cheese caverns open where this term plus the cave layer term (4 × `cave_layer`²) is 0 or below, so a lower value gives larger and more cheese caverns. Vanilla 26.4 uses 0.27; the default 0.35 gives slightly smaller caverns. The value is applied as a 32-bit float, like vanilla's constant.
+Added to the `cave_cheese` noise before it is clamped to -1..1. Cheese caverns open where this term plus the cave layer term (4 × `cave_layer`²) is 0 or below, before pillars, the bedrock and surface suppression and `NoiseCaveFinalDensityScale`/`Offset` are applied, so a lower value gives larger and more cheese caverns. Vanilla 26.4 uses 0.27; the default 0.35 gives slightly smaller caverns. The value is applied as a 32-bit float, like vanilla's constant.
 
 | Property | Value |
 |----------|-------|
@@ -1065,7 +1065,7 @@ Added to the `cave_cheese` noise before it is clamped to -1..1. Cheese caverns o
 
 ### NoiseCavePillarCutoff
 
-Pillars stand in cheese caverns where the `pillars` noise is at least this value (vanilla's `range_choice` on `overworld/caves/pillars`). A lower value gives more and thicker pillars. Vanilla 26.4 uses 0.03; the default 0.15 keeps only the strongest pillars.
+Pillars stand where the `pillars` noise is at least this value (vanilla's `range_choice` on `overworld/caves/pillars`). A lower value gives more and thicker pillars. Only a positive pillars value keeps a block solid, so any cutoff of 0 or below carves the same blocks as 0 (the aquifer still sees the pillars value where it is above the cutoff). Unlike vanilla's, OTG's pillars block every noise cave type, noodle caves included: vanilla adds its noodles after the pillars, so noodle tunnels cut through pillars there. Vanilla 26.4 uses 0.03; the default 0.15 keeps only the strongest pillars.
 
 | Property | Value |
 |----------|-------|
