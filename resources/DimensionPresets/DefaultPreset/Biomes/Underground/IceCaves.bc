@@ -41,7 +41,7 @@ MaxSurfaceWetness: 1.0
 
 # Placement (UndergroundBiomePlacement: Climate in DimensionPresetConfig.ini): vanilla 26.4.1's box
 # for this biome, copied 1:1 from OverworldBiomeBuilder.addUndergroundBiomes. A parameter that vanilla
-# leaves at its full range (-1..1) is left open here. Depth is in blocks below the solid surface,
+# leaves at its full range is written as -1..1, as in vanilla. Depth is in blocks below the solid surface,
 # 128 blocks = vanilla depth 1. UndergroundBiomeRarity, UndergroundRegionSize and
 # UndergroundVerticalScale are not used in this placement.
 # Vanilla: temperature -1.0..-0.8, humidity -1.0..0.7, continentalness -1.05..-0.19 (deep ocean and
@@ -52,6 +52,8 @@ MinClimateHumidity: -1.0
 MaxClimateHumidity: 0.7
 MinClimateContinentalness: -1.05
 MaxClimateContinentalness: -0.19
+MinClimateErosion: -1.0
+MaxClimateErosion: 1.0
 MinClimateWeirdness: 0.5
 MaxClimateWeirdness: 1.1
 MinSurfaceDepth: 26

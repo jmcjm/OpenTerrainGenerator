@@ -4,6 +4,7 @@
 
 - The per-thread column cache of `UndergroundBiomePlacement: Climate` now tells solid-surface estimators apart by identity as well as by ceiling, and the precomputed win bound subtracts in 64-bit, so an estimator with an extreme ceiling cannot overflow it. Neither case is reachable with the estimators OTG installs; generation is unchanged.
 - **`UndergroundBiomePlacement: Climate`: "no underground biome" now pays its climate distance too**, the distance to the range vanilla's surface biomes tile (temperature, humidity, erosion and weirdness -1..1, continentalness -1.2..1). It was taken as 0, which let a cave box with an open side win where continentalness is below -1 (deep ocean, mushroom fields) when vanilla keeps the surface biome there. Presets in `Noise3D` placement are unchanged.
+- **DefaultPreset cave biomes write vanilla's full-range sides as -1..1** instead of leaving them open (-2..2), so they match vanilla's boxes beyond ±1. `MinorVersion` 14 → 15.
 
 **2026-12-19 — Noise cave density constants**
 
