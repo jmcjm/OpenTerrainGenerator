@@ -328,8 +328,8 @@ public class OTGNoiseRouterData {
                 noiseHolder(noise, null, "cave_cheese"),
                 0.6666666666666666 * settings.getSpaghetti3dScale()
         );
-        // Cheese constant 0.35 (vanilla=0.27): slightly smaller cheese caverns.
-        DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant(0.35F), caveCheeseNoise).clamp(-1.0F, 1.0F);
+        // NoiseCaveCheeseOffset: vanilla 0.27, OTG default 0.35 (slightly smaller cheese caverns).
+        DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant((float) settings.getCheeseOffset()), caveCheeseNoise).clamp(-1.0F, 1.0F);
         DensityFunction cheeseCaves = DensityFunctions.add(layer, cheese);
 
         // === Combine all cave types (min = most aggressive carving wins) ===
@@ -337,10 +337,10 @@ public class OTGNoiseRouterData {
         allCaves = DensityFunctions.min(allCaves, noodleFunc);
 
         // Pillars: positive values inside pillar areas prevent carving.
-        // Threshold 0.15 (vanilla=0.03): only strong pillar signals form columns,
-        // reducing pillar count while keeping the most prominent ones.
+        // NoiseCavePillarCutoff: vanilla 0.03, OTG default 0.15, where only strong pillar
+        // signals form columns, reducing pillar count while keeping the most prominent ones.
         DensityFunction pillarMask = DensityFunctions.rangeChoice(
-                pillarsFunc, -1000000.0F, 0.15F,
+                pillarsFunc, -1000000.0F, (float) settings.getPillarCutoff(),
                 DensityFunctions.constant(-1000000.0F), pillarsFunc
         );
         allCaves = DensityFunctions.max(allCaves, pillarMask);
@@ -401,7 +401,7 @@ public class OTGNoiseRouterData {
         DensityFunction cheeseAmplitude = regionScaling
                 ? DensityFunctions.mul(caveCheeseNoise, new RegionScaleFunction(IUndergroundBiomeMap.CAVE_CHEESE, 1.0))
                 : caveCheeseNoise;
-        DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant(0.35F), cheeseAmplitude).clamp(-1.0F, 1.0F);
+        DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant((float) settings.getCheeseOffset()), cheeseAmplitude).clamp(-1.0F, 1.0F);
         DensityFunction cheeseCaves = DensityFunctions.add(layer, cheese);
 
         // Combined (same as caveDensityForCarving)
@@ -409,7 +409,7 @@ public class OTGNoiseRouterData {
         allCaves = DensityFunctions.min(allCaves, noodleFunc);
 
         DensityFunction pillarMask = DensityFunctions.rangeChoice(
-                pillarsFunc, -1000000.0F, 0.15F,
+                pillarsFunc, -1000000.0F, (float) settings.getPillarCutoff(),
                 DensityFunctions.constant(-1000000.0F), pillarsFunc
         );
         allCaves = DensityFunctions.max(allCaves, pillarMask);

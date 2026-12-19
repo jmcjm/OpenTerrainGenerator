@@ -1053,6 +1053,26 @@ Pillar thickness/quantity multiplier in cheese caves.
 | Default | `1.0` |
 | Range | `0.0` – `5.0` |
 
+### NoiseCaveCheeseOffset
+
+Added to the `cave_cheese` noise before it is clamped to -1..1. Cheese caverns open where this term plus the cave layer term (4 × `cave_layer`²) is 0 or below, so a lower value gives larger and more cheese caverns. Vanilla 26.4 uses 0.27; the default 0.35 gives slightly smaller caverns. The value is applied as a 32-bit float, like vanilla's constant.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.35` |
+| Range | `-1.0` – `1.0` |
+
+### NoiseCavePillarCutoff
+
+Pillars stand in cheese caverns where the `pillars` noise is at least this value (vanilla's `range_choice` on `overworld/caves/pillars`). A lower value gives more and thicker pillars. Vanilla 26.4 uses 0.03; the default 0.15 keeps only the strongest pillars.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.15` |
+| Range | `-1.0` – `1.0` |
+
 ### NoiseCaveVeinsEnabled
 
 Enable ore veins in noise caves.

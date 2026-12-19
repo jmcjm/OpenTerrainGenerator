@@ -22,6 +22,8 @@ public class NoiseCaveSettings extends ConfigSection {
     private final double spaghetti3dScale;
     private final double noodleScale;
     private final double pillarScale;
+    private final double cheeseOffset;
+    private final double pillarCutoff;
     private final boolean veinsEnabled;
     private final boolean aquifersEnabled;
     private final NoiseCaveAquifers noiseCaveAquifers;
@@ -137,6 +139,21 @@ public class NoiseCaveSettings extends ConfigSection {
             "NoiseCavePillarScale", 1.0, 0.0, 5.0,
             t -> ((NoiseCaveSettings) t).getPillarScale(),
             "Mnożnik grubości/ilości filarów w cheese caves."
+    );
+
+    public static final Setting<Double> CHEESE_OFFSET = Settings.doubleSetting(
+            "NoiseCaveCheeseOffset", 0.35, -1.0, 1.0,
+            t -> ((NoiseCaveSettings) t).getCheeseOffset(),
+            "Added to the cave_cheese noise before it is clamped to -1..1; the cheese caverns open where the",
+            "result plus the cave layer term drops to 0 or below. Lower values give larger and more cheese caverns.",
+            "Vanilla uses 0.27. Default 0.35 (slightly smaller caverns than vanilla)."
+    );
+
+    public static final Setting<Double> PILLAR_CUTOFF = Settings.doubleSetting(
+            "NoiseCavePillarCutoff", 0.15, -1.0, 1.0,
+            t -> ((NoiseCaveSettings) t).getPillarCutoff(),
+            "Pillars stand in cheese caverns where the pillars noise is at least this value. Lower values give",
+            "more and thicker pillars. Vanilla uses 0.03. Default 0.15 (only the strongest pillars)."
     );
 
     public static final Setting<Boolean> VEINS_ENABLED = Settings.booleanSetting(
@@ -446,6 +463,8 @@ public class NoiseCaveSettings extends ConfigSection {
         builder.spaghetti3dScale(reader.getSetting(SPAGHETTI3D_SCALE));
         builder.noodleScale(reader.getSetting(NOODLE_SCALE));
         builder.pillarScale(reader.getSetting(PILLAR_SCALE));
+        builder.cheeseOffset(reader.getSetting(CHEESE_OFFSET));
+        builder.pillarCutoff(reader.getSetting(PILLAR_CUTOFF));
         builder.veinsEnabled(reader.getSetting(VEINS_ENABLED));
         builder.aquifersEnabled(reader.getSetting(AQUIFERS_ENABLED));
         builder.noiseCaveAquifers(reader.getSetting(NOISE_CAVE_AQUIFERS));

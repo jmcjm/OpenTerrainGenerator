@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — Noise cave density constants**
+
+- **New preset settings `NoiseCaveCheeseOffset` (default 0.35) and `NoiseCavePillarCutoff` (default 0.15).** They were fixed constants in the noise cave density: the offset added to the `cave_cheese` noise (a lower value opens larger cheese caverns) and the `pillars` noise level from which pillars stand in them (a lower value gives more pillars). Vanilla 26.4 uses 0.27 and 0.03 in `overworld/final_density`. The defaults are the old constants, so presets without the settings generate unchanged.
+
 **2026-12-19 — Aquifers in noise caves**
 
 - **New preset setting `NoiseCaveAquifers: None | Vanilla`** (default `None`: noise caves stay plain air, unchanged). `Vanilla` hands every block that noise caves carve to vanilla's aquifer, as vanilla's column fill does with its final density: the block becomes air, water at the level of its aquifer cell, lava below Y -54 (and in deep pockets whose level is below Y -10), or stays rock where the aquifer puts a barrier between two fluid levels. The cave density goes in on the scale of vanilla's final density (`squeeze(0.64 · density)`), which the aquifer's barriers are compared against; what is carved does not change. The aquifer follows OTG's terrain height as for ravines, so caves under the sea flood to sea level. Fluid that the aquifer wants to flow is marked for post-processing like vanilla's.

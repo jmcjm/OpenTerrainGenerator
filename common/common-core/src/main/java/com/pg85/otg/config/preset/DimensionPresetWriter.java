@@ -557,6 +557,8 @@ public class DimensionPresetWriter {
                 "Scale for noodle tunnels density.");
         writer.putSetting(NoiseCaveSettings.PILLAR_SCALE, presetConfig.getNoiseCaveSettings().getPillarScale(),
                 "Scale for cheese-cave pillars thickness/rarity.");
+        writer.putSetting(NoiseCaveSettings.CHEESE_OFFSET, presetConfig.getNoiseCaveSettings());
+        writer.putSetting(NoiseCaveSettings.PILLAR_CUTOFF, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.VEINS_ENABLED, presetConfig.getNoiseCaveSettings().isVeinsEnabled(),
                 "Enables large ore veins.");
         writer.putSetting(NoiseCaveSettings.AQUIFERS_ENABLED, presetConfig.getNoiseCaveSettings().isAquifersEnabled(),
