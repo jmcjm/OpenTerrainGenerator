@@ -1077,6 +1077,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         // terrain fluids next to it (oceans, lakes) can be made to flow in instead of floating.
         int[] carvedAir = aquifer != null ? new int[1024] : null;
         int carvedAirCount = 0;
+        // The aquifer covers the chunk's generation height only: a chunk upgraded from before 1.18 generates
+        // Y -64..-1, and its grid holds no cells above that. Blocks outside are carved as plain air.
+        NoiseSettings aquiferBounds = noiseSettings.clampToHeightAccessor(targetChunk.getHeightAccessorForGeneration());
+        int aquiferMinY = aquiferBounds.minY();
+        int aquiferMaxY = aquiferMinY + aquiferBounds.height();
         int lowestTerrainFluidY = Integer.MAX_VALUE;
 
         try {
@@ -1131,7 +1136,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
                         // The aquifer may keep a carved block as rock (a barrier between two fluid levels).
                         BlockState carvedState = air;
-                        if (density <= 0 && aquifer != null) {
+                        if (density <= 0 && aquifer != null && worldY >= aquiferMinY && worldY < aquiferMaxY) {
                             carvedState = aquifer.computeSubstance(worldX, worldY, worldZ, vanillaFinalDensity(density));
                         }
 
