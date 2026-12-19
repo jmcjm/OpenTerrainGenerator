@@ -1,6 +1,8 @@
 package com.pg85.otg.gen.noise;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Random;
 
@@ -52,6 +54,27 @@ class TerrainNoisePipelineTest {
         var valleyForced = new TerrainNoisePipeline(s.interpolation(), s.lower(), s.upper(), s.depth(),
                 48, 33.5, 0.2, -10.0, 0.46875, 0.125, 0.25, 6.0, 1.0);
         assertEquals(-1.5, valleyForced.computeExtraHeight(7, -3, 1.5, 9.9), 1e-9);
+    }
+
+    // Expected values come from TerrainNoiseComputer.getExtraHeightAt as it was before d943a86e2 (the 1.12
+    // curve), run on the depth sampler of seed 12345 with maxAverageDepth = vf - 1, maxAverageHeight = pf - 1.
+    // Rows cover the plain valley branch, the fold of negative noise, the unsaturated and the saturated peak.
+    @ParameterizedTest
+    @CsvSource({
+            "0,     0,     1.0, 1.0, -0.2379724410912446",
+            "7,     -3,    0.5, 3.0, 0.09829882183129128",
+            "100,   250,   2.0, 1.5, -0.5189784029071507",
+            "1234,  -987,  0.5, 3.0, -0.13306668475921657",
+            "3000,  3000,  2.0, 1.5, 0.1875",
+            "-3000, -950,  2.0, 1.5, 0.1386076569578364",
+            "-3000, -2180, 2.0, 1.5, 0.0636358584757648",
+    })
+    void legacyCurveMatchesThe112Function(int x, int z, double valleyFactor, double peakFactor, double expected) {
+        var s = TerrainNoisePipeline.createNoiseSamplers(new Random(12345L));
+        // Bias +10 would saturate the linear curve; the legacy curve must ignore it.
+        var p = new TerrainNoisePipeline(s.interpolation(), s.lower(), s.upper(), s.depth(),
+                48, 33.5, 0.2, 10.0, 0.46875, 0.125, 0.25, 6.0, 1.0, null, ContinentalCurve.LEGACY);
+        assertEquals(expected, p.computeExtraHeight(x, z, valleyFactor, peakFactor), 1e-12);
     }
 
     @Test

@@ -30,8 +30,28 @@ public record TerrainNoisePipeline(
         double continentalHeightWeight,
         double falloffSteepness,
         double noiseAmplitude,
-        JaggednessNoise jaggednessNoise
+        JaggednessNoise jaggednessNoise,
+        ContinentalCurve continentalCurve
 ) {
+    public TerrainNoisePipeline {
+        if (continentalCurve == null) {
+            continentalCurve = ContinentalCurve.LINEAR;
+        }
+    }
+
+    // Linear continental curve.
+    public TerrainNoisePipeline(
+            OctavePerlinNoiseSampler interpolationNoise, OctavePerlinNoiseSampler lowerNoise,
+            OctavePerlinNoiseSampler upperNoise, OctavePerlinNoiseSampler depthNoise,
+            int noiseSizeY, double surfaceSections, double continentalScale, double continentalBias,
+            double baseHeightFraction, double biomeHeightWeight, double continentalHeightWeight,
+            double falloffSteepness, double noiseAmplitude, JaggednessNoise jaggednessNoise
+    ) {
+        this(interpolationNoise, lowerNoise, upperNoise, depthNoise, noiseSizeY, surfaceSections,
+                continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
+                continentalHeightWeight, falloffSteepness, noiseAmplitude, jaggednessNoise, ContinentalCurve.LINEAR);
+    }
+
     // Without jaggedness noise the Jaggedness term is skipped.
     public TerrainNoisePipeline(
             OctavePerlinNoiseSampler interpolationNoise, OctavePerlinNoiseSampler lowerNoise,
@@ -42,7 +62,7 @@ public record TerrainNoisePipeline(
     ) {
         this(interpolationNoise, lowerNoise, upperNoise, depthNoise, noiseSizeY, surfaceSections,
                 continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
-                continentalHeightWeight, falloffSteepness, noiseAmplitude, null);
+                continentalHeightWeight, falloffSteepness, noiseAmplitude, null, ContinentalCurve.LINEAR);
     }
 
     // Vanilla Minecraft base frequency for terrain noise coordinate scaling.
@@ -137,18 +157,56 @@ public record TerrainNoisePipeline(
         return result * LEGACY_NOISE_SCALE * this.noiseAmplitude;
     }
 
-    // Continental height: large-scale vertical offset to terrain surface.
-    // Bias shifts the zero-crossing to control valley/peak distribution.
-    // Output range: [-valleyFactor, peakFactor], then * continentalScale in generateColumn.
+    // Continental height: large-scale vertical offset to terrain surface, then * continentalScale in centerHeight.
     public double computeExtraHeight(int x, int z, double valleyFactor, double peakFactor) {
+        double sample = this.depthNoise.sample(x * 200, 10.0D, z * 200, 1.0D, 0.0D, true);
+        if (this.continentalCurve == ContinentalCurve.LEGACY) {
+            return legacyExtraHeight(sample, valleyFactor, peakFactor);
+        }
+        return linearExtraHeight(sample, valleyFactor, peakFactor);
+    }
+
+    // Bias shifts the zero-crossing to control valley/peak distribution.
+    // Output range: [-valleyFactor, peakFactor].
+    private double linearExtraHeight(double sample, double valleyFactor, double peakFactor) {
         // Raw multi-octave sample is typically ±0.3; *3 spreads it over ~±1 so the clamps below engage.
-        double noise = this.depthNoise.sample(x * 200, 10.0D, z * 200, 1.0D, 0.0D, true) * 3.0D;
+        double noise = sample * 3.0D;
         noise += this.continentalBias;
         if (noise > 0) {
             return Math.min(noise, 1.0) * peakFactor;
         } else {
             return Math.max(noise, -1.0) * valleyFactor;
         }
+    }
+
+    /**
+     * The OTG 1.12 noiseHeight curve (ChunkProviderOTG, and TerrainNoiseComputer.getExtraHeightAt before the
+     * pipeline port). 1.12 offset the curve by MaxAverageHeight/MaxAverageDepth, which ConfigVersion 3 stores
+     * as PeakFactor/ValleyFactor plus one. Large parts of the noise range saturate, so the result is constant
+     * over wide areas. Output range: [-valleyFactor / 2.8, peakFactor / 8]. ContinentalBias is not used.
+     */
+    public static double legacyExtraHeight(double sample, double valleyFactor, double peakFactor) {
+        double noiseHeight = sample * 65535.0D / 8000.0D;
+        if (noiseHeight < 0.0D) {
+            noiseHeight = -noiseHeight * 0.3D;
+        }
+        noiseHeight = noiseHeight * 3.0D - 2.0D;
+        if (noiseHeight < 0.0D) {
+            noiseHeight /= 2.0D;
+            if (noiseHeight < -1.0D) {
+                noiseHeight = -1.0D;
+            }
+            noiseHeight -= valleyFactor - 1.0D;
+            noiseHeight /= 1.4D;
+            noiseHeight /= 2.0D;
+        } else {
+            if (noiseHeight > 1.0D) {
+                noiseHeight = 1.0D;
+            }
+            noiseHeight += peakFactor - 1.0D;
+            noiseHeight /= 8.0D;
+        }
+        return noiseHeight;
     }
 
     // Places terrain surface as a fraction of surfaceSections.

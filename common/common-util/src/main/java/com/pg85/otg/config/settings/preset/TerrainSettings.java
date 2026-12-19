@@ -5,6 +5,7 @@ import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.config.settingtype.Settings;
 import com.pg85.otg.config.settings.ConfigSection;
 import com.pg85.otg.constants.Constants;
+import com.pg85.otg.gen.noise.ContinentalCurve;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -19,6 +20,7 @@ public class TerrainSettings extends ConfigSection {
     private final int waterLevelMax;
     private final int waterLevelMin;
     private final int carverLavaBlockHeight;
+    private final ContinentalCurve continentalCurve;
     private final double continentalScale;
     private final double continentalBias;
     private final double baseHeightFraction;
@@ -82,6 +84,17 @@ public class TerrainSettings extends ConfigSection {
             "Can increase (values greater than 0) or decrease (values less than 0) how much the landscape is fractured vertically.",
             "Values above 0 will lead to large cliffs/overhangs, floating islands, and/or a cavern world depending on other settings.",
             "Values less than 0 will make terrain volatility more 'spiky' but lessen the likelihood of overhangs and floating terrain."
+    );
+    public static final Setting<ContinentalCurve> CONTINENTAL_CURVE = Settings.enumSetting(
+            "ContinentalCurve", ContinentalCurve.LINEAR,
+            t -> ((TerrainSettings) t).getContinentalCurve(),
+            "Shape of the continental height curve. Possible values: Linear, Legacy.",
+            "Linear (default): the depth noise is shifted by ContinentalBias, clamped and multiplied by the biome's",
+            "PeakFactor/ValleyFactor. The surface follows a gentle large-scale slope almost everywhere.",
+            "Legacy: the OTG 1.12 curve. It is flat over large areas (wide plateaus) and moves the surface mostly",
+            "downwards, which keeps flat biomes flat. Use it for presets ported from 1.12. ContinentalBias has no",
+            "effect with Legacy; ContinentalScale and ContinentalHeightWeight still apply (0.2 and 0.25 match 1.12).",
+            "Changing this on an existing world makes seams between old and new chunks."
     );
     public static final Setting<Double> CONTINENTAL_SCALE = Settings.doubleSetting(
             "ContinentalScale", 0.2, 0.0, 10.0,
@@ -189,6 +202,7 @@ public class TerrainSettings extends ConfigSection {
         builder.waterLevelMax(reader.getSetting(WATER_LEVEL_MAX));
         builder.waterLevelMin(reader.getSetting(WATER_LEVEL_MIN));
         builder.carverLavaBlockHeight(reader.getSetting(CARVER_LAVA_BLOCK_HEIGHT));
+        builder.continentalCurve(reader.getSetting(CONTINENTAL_CURVE));
         builder.continentalScale(reader.getSetting(CONTINENTAL_SCALE));
         builder.continentalBias(reader.getSetting(CONTINENTAL_BIAS));
         builder.baseHeightFraction(reader.getSetting(BASE_HEIGHT_FRACTION));

@@ -190,7 +190,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 terrainSettings.getContinentalHeightWeight(),
                 terrainSettings.getFalloffSteepness(),
                 terrainSettings.getNoiseAmplitude(),
-                new JaggednessNoise(seed)
+                new JaggednessNoise(seed),
+                terrainSettings.getContinentalCurve()
         );
         this.biomeBlocksNoiseGen = new NoiseGeneratorPerlinMesaBlocks(random, 4);
         // Separate seed so it doesn't perturb the terrain sampler sequence above.

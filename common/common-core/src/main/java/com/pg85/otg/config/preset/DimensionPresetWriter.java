@@ -355,6 +355,7 @@ public class DimensionPresetWriter {
                 "Values less than 0 will make terrain volatility more 'spiky' but lessen the likelihood of overhangs and floating terrain."
         );
 
+        writer.putSetting(TerrainSettings.CONTINENTAL_CURVE, presetConfig.getTerrainSettings());
         writer.putSetting(TerrainSettings.CONTINENTAL_SCALE, presetConfig.getTerrainSettings());
         writer.putSetting(TerrainSettings.CONTINENTAL_BIAS, presetConfig.getTerrainSettings());
         writer.putSetting(TerrainSettings.BASE_HEIGHT_FRACTION, presetConfig.getTerrainSettings());

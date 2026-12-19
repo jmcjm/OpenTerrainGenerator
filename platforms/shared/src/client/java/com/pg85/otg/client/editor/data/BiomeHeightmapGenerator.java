@@ -127,7 +127,8 @@ public class BiomeHeightmapGenerator {
             getFloat(presetProperties, "ContinentalHeightWeight", 0.25f),
             getFloat(presetProperties, "FalloffSteepness", 6.0f),
             getFloat(presetProperties, "NoiseAmplitude", 1.0f),
-            new JaggednessNoise(seed)
+            new JaggednessNoise(seed),
+            getSetting(presetProperties, TerrainSettings.CONTINENTAL_CURVE)
         );
         double jaggedness = getSetting(biomeProperties, BiomeTerrainSettings.JAGGEDNESS);
         BlendedBiomeParams.JaggednessSample[] jaggednessSamples = jaggedness != 0

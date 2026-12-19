@@ -534,6 +534,21 @@ Vertical terrain fracturing. Positive = more cliffs, overhangs, and floating isl
 | Default | `0.0` |
 | Range | `-500.0` – `500.0` |
 
+### ContinentalCurve
+
+Shape of the continental height curve that `ContinentalScale` scales.
+
+- `Linear` (default): the depth noise is shifted by `ContinentalBias`, clamped to ±1 and multiplied by the biome's `PeakFactor`/`ValleyFactor`. The curve is close to linear over the whole noise range, so the surface follows a gentle large-scale slope almost everywhere; in very flat biomes (`BiomeVolatility` at or below 0) that slope shows as 1-block contour steps every 8–12 blocks.
+- `Legacy`: the OTG 1.12 curve. It saturates over large areas (about a fifth of the world gets no continental slope at all) and moves the surface mostly downwards, so flat biomes stay flat. `PeakFactor` and `ValleyFactor` act as 1.12's `MaxAverageHeight + 1` and `MaxAverageDepth + 1`. `ContinentalBias` has no effect. With `ContinentalScale: 0.2` and `ContinentalHeightWeight: 0.25` (the defaults) the amplitude matches 1.12. Meant for presets ported from 1.12, such as Biome Bundle.
+
+Switching the curve on an existing world changes the base height of new chunks by up to about 15 blocks, so new chunks next to old ones show seams.
+
+| Property | Value |
+|----------|-------|
+| Type | `enum` |
+| Default | `Linear` |
+| Values | `Linear`, `Legacy` |
+
 ### ContinentalScale
 
 Overall amplitude of the continental height variation — the large-scale terrain undulation that biomes respond to via their `PeakFactor`/`ValleyFactor`. `0.2` is the default. Higher values make the continental highs and lows more dramatic. Setting `ContinentalScale: 0` fully disables continental undulation, giving a flat baseline (terrain shape then comes only from biome height and volatility noise).
@@ -546,7 +561,7 @@ Overall amplitude of the continental height variation — the large-scale terrai
 
 ### ContinentalBias
 
-Shifts the balance between valleys and peaks in the continental noise. Negative values produce more valleys than peaks; positive values produce more peaks than valleys. Measured splits: `-0.05` ≈ 55% valleys, `-0.15` ≈ 65% valleys, `-0.30` ≈ 77% valleys.
+Shifts the balance between valleys and peaks in the continental noise (`ContinentalCurve: Linear` only). Negative values produce more valleys than peaks; positive values produce more peaks than valleys. Measured splits: `-0.05` ≈ 55% valleys, `-0.15` ≈ 65% valleys, `-0.30` ≈ 77% valleys.
 
 | Property | Value |
 |----------|-------|
