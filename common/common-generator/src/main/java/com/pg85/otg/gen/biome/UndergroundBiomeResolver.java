@@ -165,7 +165,10 @@ public class UndergroundBiomeResolver {
             return value;
         }
 
-        /** Squared climate distance of every target, without depth; computed once per column. */
+        /**
+         * Squared climate distance of every target, without depth, followed by that of "no underground biome"
+         * (index {@code targets.length}, see {@link #noneClimateDistance}); computed once per column.
+         */
         long[] climateDistances(ClimateTarget[] targets) {
             if (this.climateDistances == null && this.cache != null) {
                 int slot = this.cache.slot(this.worldX, this.worldZ, this.solidSurfaceSource, this.solidSurfaceCeilingY);
@@ -179,7 +182,7 @@ public class UndergroundBiomeResolver {
         private long[] computeClimateDistances(ClimateTarget[] targets) {
             long[] point = new long[CLIMATE_PARAMETERS];
             for (int p = 0; p < CLIMATE_PARAMETERS; p++) point[p] = quantize(climate(p));
-            long[] distances = new long[targets.length];
+            long[] distances = new long[targets.length + 1];
             for (int i = 0; i < targets.length; i++) {
                 ClimateTarget target = targets[i];
                 long sum = 0L;
@@ -189,6 +192,7 @@ public class UndergroundBiomeResolver {
                 }
                 distances[i] = sum;
             }
+            distances[targets.length] = noneClimateDistance(point);
             return distances;
         }
 
@@ -760,15 +764,34 @@ public class UndergroundBiomeResolver {
     private static final long BOTTOM_DEPTH = quantize(1.0);
 
     /**
-     * Fitness of "no underground biome" at a quantized depth. Vanilla's overworld lists every surface biome
-     * twice, at depth 0 and at depth 1, tiling the whole climate range, so outside cave boxes the surface biome
-     * wins with fitness {@code min(d², (1 - d)²)}. Climate distances of those entries are taken as 0: only
-     * values outside [-1, 1] would add to them, and they add the same to a cave box that spans that range.
+     * Depth part of the fitness of "no underground biome". Vanilla's overworld lists every surface biome
+     * twice, at depth 0 and at depth 1, so outside cave boxes the nearest surface biome has depth fitness
+     * {@code min(d², (1 - d)²)}; its climate part is {@link #noneClimateDistance}.
      */
     private static long noneFitness(long depth) {
         long top = parameterDistance(SURFACE_DEPTH, SURFACE_DEPTH, depth);
         long bottom = parameterDistance(BOTTOM_DEPTH, BOTTOM_DEPTH, depth);
         return Math.min(top * top, bottom * bottom);
+    }
+
+    /**
+     * Quantized bounds of the climate range vanilla's overworld surface biomes tile: temperature, humidity,
+     * erosion and weirdness -1..1, continentalness -1.2..1 (mushroom fields start below -1).
+     */
+    private static final long[] SURFACE_HULL_MIN = { quantize(-1.0), quantize(-1.0), quantize(-1.2), quantize(-1.0), quantize(-1.0) };
+    private static final long[] SURFACE_HULL_MAX = { quantize(1.0), quantize(1.0), quantize(1.0), quantize(1.0), quantize(1.0) };
+
+    /**
+     * Climate part of the fitness of "no underground biome": the squared distance to that surface hull. The
+     * surface biome boxes tile the hull, so this is the distance to the nearest of them; it is 0 inside the hull.
+     */
+    private static long noneClimateDistance(long[] point) {
+        long sum = 0L;
+        for (int p = 0; p < CLIMATE_PARAMETERS; p++) {
+            long d = parameterDistance(SURFACE_HULL_MIN[p], SURFACE_HULL_MAX[p], point[p]);
+            sum += d * d;
+        }
+        return sum;
     }
 
     /**
@@ -803,9 +826,9 @@ public class UndergroundBiomeResolver {
     }
 
     /**
-     * Largest climate distance with which {@code target} can still win at {@code worldY} for some solid surface
-     * this column can have. Above the surface (negative depth) no biome can win: its depth box starts at 0 or
-     * deeper, so it is at least as far as "none" at depth 0.
+     * Largest climate distance, beyond that of "none", with which {@code target} can still win at {@code worldY}
+     * for some solid surface this column can have. Above the surface (negative depth) no biome can win: its depth
+     * box starts at 0 or deeper, so it is at least as far as "none" at depth 0.
      */
     private static long winBound(ClimateTarget target, int worldY, Column column) {
         long deepest = (long) column.solidSurfaceCeilingY - worldY;
@@ -818,7 +841,7 @@ public class UndergroundBiomeResolver {
      * Climate placement, as vanilla's {@code Climate.ParameterList} picks a biome: the fitness of a target is the
      * sum of squared parameter distances to its box (temperature, humidity, continentalness, erosion, weirdness,
      * depth; no offset term, vanilla's cave biomes use offset 0), and the smallest fitness wins. The competitor
-     * "none" ({@link #noneFitness}) wins ties; between targets, the lower {@code UndergroundPriority} wins ties
+     * "none" ({@link #noneFitness} plus {@link #noneClimateDistance}) wins ties; between targets, the lower {@code UndergroundPriority} wins ties
      * (vanilla's R-tree has no fixed tie order). A winner that fails the surface conditions of this column's
      * surface biome or its {@code UndergroundMinY/MaxY} band gives "none": it is not dropped from the
      * competition, so its neighbours do not grow into its place.
@@ -832,17 +855,18 @@ public class UndergroundBiomeResolver {
         if (admitted == null) return -1;
         ClimateTarget[] targets = this.climateTargets;
         long[] climate = column.climateDistances(targets);
+        long noneClimate = climate[targets.length];
         boolean possible = false;
         for (int i = 0; i < targets.length && !possible; i++) {
             // A target that is not admitted here or out of its Y band can only make the result "none".
             ClimateTarget target = targets[i];
             possible = admitted[i] && worldY >= target.minY() && worldY <= target.maxY()
-                    && climate[i] < winBound(target, worldY, column);
+                    && climate[i] - noneClimate < winBound(target, worldY, column);
         }
         if (!possible) return -1;
 
         long depth = depthTarget(column.solidSurfaceY() - worldY);
-        long best = noneFitness(depth);
+        long best = noneFitness(depth) + noneClimate;
         int winner = -1;
         for (int i = 0; i < targets.length; i++) {
             long fitness = climate[i];
@@ -871,7 +895,7 @@ public class UndergroundBiomeResolver {
             if (!admitted[i] || worldY < target.minY() || worldY > target.maxY()) continue;
             if (accepted.test(target.otgBiomeId())) continue;
             if (climate == null) climate = column.climateDistances(targets);
-            if (climate[i] < winBound(target, worldY, column)) return false;
+            if (climate[i] - climate[targets.length] < winBound(target, worldY, column)) return false;
         }
         return true;
     }
