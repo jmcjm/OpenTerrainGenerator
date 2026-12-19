@@ -340,6 +340,42 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
 
     private void generateNoiseColumn(double[] noiseColumn, int noiseX, int noiseZ) {
         BiomeSettings center = this.cachedBiomeProvider.getNoiseBiomeConfig(noiseX, noiseZ, true);
+        double[] chc = new double[this.noiseSizeY + 1];
+        BlendedBiomeParams params = blendBiomeParams(center, noiseX, noiseZ, chc);
+        this.noisePipeline.generateColumn(
+                noiseColumn, noiseX, noiseZ, params, chc,
+                center.getTerrainSettings().isDisableBiomeHeight()
+        );
+    }
+
+    /**
+     * The smooth part of a noise column's terrain: the blended column centre (biome height, continental
+     * extra height and jaggedness) and the steepness of the density falloff around it, without the 3D noise,
+     * CHC, the anti-floating penalty or the top fade. Cheap next to {@link #getNoiseColumn}: it blends the
+     * biome parameters but samples no 3D noise.
+     *
+     * @return null when the column's biome has DisableBiomeHeight, which has no falloff
+     */
+    public SmoothColumn getSmoothColumn(int noiseX, int noiseZ) {
+        BiomeSettings center = this.cachedBiomeProvider.getNoiseBiomeConfig(noiseX, noiseZ, true);
+        if (center.getTerrainSettings().isDisableBiomeHeight()) {
+            return null;
+        }
+        BlendedBiomeParams params = blendBiomeParams(center, noiseX, noiseZ, null);
+        double centerCells = this.noisePipeline.centerHeight(noiseX, noiseZ, params);
+        double cellsPerUnit = this.noisePipeline.cellsPerFalloffUnitBelowCenter(params);
+        return new SmoothColumn(this.otgWorldInfo.minY() + centerCells * 8.0, cellsPerUnit * 8.0);
+    }
+
+    /**
+     * @param centerY             the column centre in blocks: where OTG's smooth terrain density is 0
+     * @param blocksPerFalloffUnit blocks below {@code centerY} per unit of that density: the smooth density
+     *                            reaches {@code t} at {@code centerY - t * blocksPerFalloffUnit}
+     */
+    public record SmoothColumn(double centerY, double blocksPerFalloffUnit) {}
+
+    /** Biome terrain values of a column, blended over the smoothing radius; fills {@code chc} unless it is null. */
+    private BlendedBiomeParams blendBiomeParams(BiomeSettings center, int noiseX, int noiseZ, double[] chc) {
 
         float height = 0; // depth
         float volatility = 0; // scale
@@ -351,7 +387,6 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         double volatilityWeight2 = 0;
         double valleyFactor = 0;
         double peakFactor = 0;
-        double[] chc = new double[this.noiseSizeY + 1];
         float weight = 0;
         BiomeTerrainSettings centerTerrainSettings = center.getTerrainSettings();
         float centerHeight = centerTerrainSettings.getBiomeHeight();
@@ -452,7 +487,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
 
         // CHC Smoothing
         double chcWeight = 0;
-        for (int x1 = -chcSmoothRadius; x1 <= chcSmoothRadius; ++x1) {
+        for (int x1 = -chcSmoothRadius; chc != null && x1 <= chcSmoothRadius; ++x1) {
             cacheX = x1 + largestRadius;
             for (int z1 = -chcSmoothRadius; z1 <= chcSmoothRadius; ++z1) {
                 cacheZ = z1 + largestRadius;
@@ -487,7 +522,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         peakFactor /= weight;
 
         // Normalize CHC
-        for (int y = 0; y < this.noiseSizeY + 1; y++) {
+        for (int y = 0; chc != null && y < this.noiseSizeY + 1; y++) {
             chc[y] /= chcWeight;
         }
 
@@ -516,7 +551,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
             }
         }
 
-        BlendedBiomeParams params = new BlendedBiomeParams(
+        return new BlendedBiomeParams(
                 height, volatility,
                 volatility1, volatility2,
                 horizontalFracture, verticalFracture,
@@ -524,10 +559,6 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 valleyFactor, peakFactor,
                 fractureSamples, jaggednessSamples,
                 roughness(noiseX, noiseZ, roughnessMaskStrength / weight)
-        );
-        this.noisePipeline.generateColumn(
-                noiseColumn, noiseX, noiseZ, params, chc,
-                center.getTerrainSettings().isDisableBiomeHeight()
         );
     }
 

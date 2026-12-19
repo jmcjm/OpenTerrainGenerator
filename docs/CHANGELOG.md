@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — Smooth aquifer surface reference**
+
+- **New preset setting `NoiseCaveAquiferSurfaceDepth`** (`NoiseCaveAquifers: Vanilla` only, default 0 = the top of OTG's terrain on the noise grid, unchanged). Above 0 the aquifer compares its cells against a smooth reference like vanilla's preliminary surface: OTG's smooth column centre (biome height, continental extra height and jaggedness, no 3D noise) lowered until its smooth density reaches the value, on the 8-block grid and never above the terrain top. Vanilla's reference lies 16–18 blocks under its coasts, which floods coastal caves to sea level; OTG's terrain top lies about 6 blocks under. The smooth column is computed from the blended biome parameters only, so it costs no 3D noise; it is cached per quart column with the aquifer surface.
+
 **2026-12-19 — Underground review fixes**
 
 - Fluid is marked for post-processing at most once per position. With `NoiseCaveAquifers: Vanilla`, a fluid block next to several dry carved blocks was marked once per neighbour, and fluid the aquifer placed is now left to the aquifer's own marking, as in vanilla. Carving masks (the vanilla canyon, modded carvers) marked fluid again where they cross a noise cave whose aquifer had already marked it. The chunk's list keeps duplicates, so each one ticked the fluid again when the chunk was finished and was saved with the chunk.

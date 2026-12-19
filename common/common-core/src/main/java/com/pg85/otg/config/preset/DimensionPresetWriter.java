@@ -567,6 +567,7 @@ public class DimensionPresetWriter {
                 "below Y -54) instead of using aquifers, and NoiseCaveAquifers: Vanilla has no effect. Legacy carvers",
                 "(UseModernCaves: false) never use the aquifer.");
         writer.putSetting(NoiseCaveSettings.NOISE_CAVE_AQUIFERS, presetConfig.getNoiseCaveSettings());
+        writer.putSetting(NoiseCaveSettings.AQUIFER_SURFACE_DEPTH, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.VEIN_MIN_Y, presetConfig.getNoiseCaveSettings().getVeinMinY(),
                 "Minimum Y for ore veins.");
         writer.putSetting(NoiseCaveSettings.VEIN_MAX_Y, presetConfig.getNoiseCaveSettings().getVeinMaxY(),

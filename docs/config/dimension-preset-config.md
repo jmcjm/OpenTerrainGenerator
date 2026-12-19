@@ -1104,6 +1104,21 @@ What fills the space that noise caves carve out of the terrain.
 - **None** — plain air: noise caves stay dry.
 - **Vanilla** — vanilla's aquifer decides every carved block, as in vanilla's column fill: air, water in pockets with their own fluid levels, rock barriers between pockets with different levels, and lava below Y -54 (and in some deep pockets whose level is below Y -10). The aquifer follows OTG's terrain height, so caves under the sea are flooded to the water level: the aquifer's global fluid level is the preset's `WaterLevelMax`, the level OTG's terrain fills water to (biomes with their own `WaterLevelMax` do not change it). Where vanilla's deep dark exclusion applies (erosion below -0.225 and more than 115 blocks under the solid surface), no water or lava pockets form, only the lava below Y -54 remains; the exclusion reads the same erosion and depth as `UndergroundBiomePlacement: Climate`, so it suppresses pockets wherever vanilla's exclusion predicate holds, and with `Climate` placement that covers the deep dark the placement puts there. It does not follow a deep dark placed with `UndergroundBiomePlacement: Noise3D`, whose regions come from their own noise. Cave entrances (`NoiseCaveSurfaceEntranceGradient`) may then also open under water; ocean, river and lake water next to a dry carved block in the same chunk is made to flow into it when the chunk is finished. Needs `NoiseCaveAquifersEnabled: true`.
 
+### NoiseCaveAquiferSurfaceDepth
+
+`NoiseCaveAquifers: Vanilla` only. The terrain height the aquifer compares its cells against: where that height (plus 8) is below the water level, the cell floods to the water level, which is how caves under the sea and near the coast fill with water.
+
+- **0** — the top of OTG's terrain on the 8-block noise grid, about 6 blocks under the real surface.
+- **Above 0** — a smooth reference like vanilla's preliminary surface: OTG's smooth column centre (blended biome height, continental extra height and jaggedness, without the 3D noise) lowered until its smooth density reaches this value, put on the 8-block grid and never above the terrain top. The drop scales with the biome volatility the way vanilla's scales with its terrain factor, so it is largest on flat, volatile terrain. Vanilla's own reference sits 16 – 18 blocks under its coasts and sea floors, so it floods many coastal caves to sea level; on DefaultPreset, `40` puts the reference 16 blocks under the coast (`0`: 6 blocks).
+
+Ravines in such presets use the same reference.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.0` |
+| Range | `0.0` – `64.0` |
+
 ### NoiseCaveVeinMinY
 
 | Property | Value |

@@ -843,6 +843,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * terrain density: the highest solid noise grid point of the column, ignoring water.
      * The aquifer samples quart corners, where OTG's interpolated density is the noise column
      * value itself, so one cached noise column per quart is exact.
+     *
+     * <p>With {@code NoiseCaveAquifers: Vanilla} and {@code NoiseCaveAquiferSurfaceDepth} above 0, the level is
+     * lowered to the smooth reference: OTG's smooth column centre minus that many units of its smooth
+     * density, on the same grid, never above the terrain top. Vanilla's own preliminary surface is
+     * a smooth density threshold too, and it sits well under the real terrain where that is flat.</p>
      */
     private int getAquiferSurfaceLevel(int blockX, int blockZ) {
         int quartX = blockX >> 2;
@@ -861,6 +866,18 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             if (column[noiseY] > 0.0) {
                 level = minY + noiseY * 8;
                 break;
+            }
+        }
+        // NoiseCaveAquiferSurfaceDepth: vanilla's preliminary surface sits where its smooth terrain density
+        // passes a threshold, well under the real terrain where that is flat; the same on OTG's smooth column.
+        NoiseCaveSettings caveSettings = this.preset.getConfig().getNoiseCaveSettings();
+        double surfaceDepth = caveSettings.getAquiferSurfaceDepth();
+        if (surfaceDepth > 0.0 && caveSettings.getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla) {
+            OTGChunkGenerator.SmoothColumn smooth = this.internalGenerator.getSmoothColumn(quartX, quartZ);
+            if (smooth != null) {
+                double reference = smooth.centerY() - surfaceDepth * smooth.blocksPerFalloffUnit();
+                int gridLevel = minY + (int) Math.floor((reference - minY) / 8.0) * 8;
+                level = Math.min(level, Math.max(minY, gridLevel));
             }
         }
         this.aquiferSurfaceCache.put(key, level);

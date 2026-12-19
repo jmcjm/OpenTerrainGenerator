@@ -186,6 +186,26 @@ public record TerrainNoisePipeline(
         );
     }
 
+    /** Column centre in noise cells from the bottom: biome height, continental extra height and jaggedness. */
+    public double centerHeight(int noiseX, int noiseZ, BlendedBiomeParams params) {
+        float extraHeight = (float) (computeExtraHeight(noiseX, noiseZ, params.valleyFactor(), params.peakFactor()) * this.continentalScale);
+        double centerHeight = computeColumnHeight(params.height(), extraHeight);
+        if (params.jaggednessSamples() != null && this.jaggednessNoise != null) {
+            centerHeight += params.roughness() * computeJaggedness(noiseX, noiseZ, params.jaggednessSamples());
+        }
+        return centerHeight;
+    }
+
+    // *0.9+0.1 ensures biomeVolatility never reaches 0 (would divide by zero in falloff).
+    private static float falloffVolatility(BlendedBiomeParams params) {
+        return params.biomeVolatility() * 0.9f + 0.1f;
+    }
+
+    /** Noise cells below the column centre per unit of {@link #computeFalloff} (which is 4x steeper there). */
+    public double cellsPerFalloffUnitBelowCenter(BlendedBiomeParams params) {
+        return falloffVolatility(params) / (this.falloffSteepness * 4.0);
+    }
+
     public void generateColumn(
             double[] noiseColumn,
             int noiseX, int noiseZ,
@@ -193,14 +213,8 @@ public record TerrainNoisePipeline(
             double[] chc,
             boolean disableBiomeHeight
     ) {
-        float extraHeight = (float) (computeExtraHeight(noiseX, noiseZ, params.valleyFactor(), params.peakFactor()) * this.continentalScale);
-
-        // *0.9+0.1 ensures biomeVolatility never reaches 0 (would divide by zero in falloff).
-        float biomeVolatility = params.biomeVolatility() * 0.9f + 0.1f;
-        double centerHeight = computeColumnHeight(params.height(), extraHeight);
-        if (params.jaggednessSamples() != null && this.jaggednessNoise != null) {
-            centerHeight += params.roughness() * computeJaggedness(noiseX, noiseZ, params.jaggednessSamples());
-        }
+        float biomeVolatility = falloffVolatility(params);
+        double centerHeight = centerHeight(noiseX, noiseZ, params);
         // RoughnessMask: scales how far the 3D noise moves the surface from the height centre.
         // Exactly 1.0 when the mask is off.
         double roughness = params.roughness();

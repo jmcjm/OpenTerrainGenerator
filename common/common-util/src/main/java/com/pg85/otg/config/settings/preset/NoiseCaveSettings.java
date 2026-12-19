@@ -27,6 +27,7 @@ public class NoiseCaveSettings extends ConfigSection {
     private final boolean veinsEnabled;
     private final boolean aquifersEnabled;
     private final NoiseCaveAquifers noiseCaveAquifers;
+    private final double aquiferSurfaceDepth;
     private final int veinMinY;
     private final int veinMaxY;
     private final int surfaceSuppressionRange;
@@ -180,6 +181,17 @@ public class NoiseCaveSettings extends ConfigSection {
             "  Fluid level: the preset's WaterLevelMax.",
             "  Cave entrances may then open under water, which floods them. Needs NoiseCaveAquifersEnabled: true;",
             "  without the aquifer noises the caves stay dry."
+    );
+
+    public static final Setting<Double> AQUIFER_SURFACE_DEPTH = Settings.doubleSetting(
+            "NoiseCaveAquiferSurfaceDepth", 0.0, 0.0, 64.0,
+            t -> ((NoiseCaveSettings) t).getAquiferSurfaceDepth(),
+            "NoiseCaveAquifers: Vanilla only. The terrain height the aquifer floods caves against.",
+            "0 - the top of OTG's terrain, on the 8-block noise grid. Default.",
+            "Above 0 - like vanilla's preliminary surface: the smooth column centre of OTG's terrain (biome height,",
+            "  continental extra height, no 3D noise) lowered until its smooth density reaches this value, on the",
+            "  8-block grid and never above the terrain top. Higher values put it deeper, by more where the terrain",
+            "  is flat and volatile, so more caves near the coast flood to the water level, as in vanilla."
     );
 
     public static final Setting<Integer> VEIN_MIN_Y = Settings.intSetting(
@@ -470,6 +482,7 @@ public class NoiseCaveSettings extends ConfigSection {
         builder.veinsEnabled(reader.getSetting(VEINS_ENABLED));
         builder.aquifersEnabled(reader.getSetting(AQUIFERS_ENABLED));
         builder.noiseCaveAquifers(reader.getSetting(NOISE_CAVE_AQUIFERS));
+        builder.aquiferSurfaceDepth(reader.getSetting(AQUIFER_SURFACE_DEPTH));
         int minY = reader.getSetting(VEIN_MIN_Y);
         int maxY = reader.getSetting(VEIN_MAX_Y);
         if (maxY < minY) {
