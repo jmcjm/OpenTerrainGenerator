@@ -177,20 +177,19 @@ public class BiomeTerrainSettings extends ConfigSection {
         builder.biomeRoughnessMask(reader.getSetting(BIOME_ROUGHNESS_MASK));
         int configVersion = reader.getVersion();
         if (configVersion < 2) {
-            // In older configs, the values were stored as negative values and then converted.
-            // Only convert values actually present in the file — absent settings already
-            // hold the new-scale defaults.
+            // Version 1 stores the raw values OTG 1.12 converted on load (BiomeConfig, 1.12-OTG+).
+            // Absent settings already hold the new-scale defaults.
             if (reader.hasSetting(VOLATILITY_1)) {
-                builder.volatility1(builder.volatility1 < 0.00D ? 1.0D / Math.abs(builder.volatility1) : builder.volatility1 + 1.0D);
+                builder.volatility1(legacyVolatility(builder.volatility1));
             }
             if (reader.hasSetting(VOLATILITY_2)) {
-                builder.volatility2(builder.volatility2 < 0.00D ? 1.0D / Math.abs(builder.volatility2) : builder.volatility2 + 1.0D);
+                builder.volatility2(legacyVolatility(builder.volatility2));
             }
             if (reader.hasSetting(VOLATILITY_WEIGHT_1)) {
                 builder.volatilityWeight1((builder.volatilityWeight1 - 0.5D) * 24.0D);
             }
             if (reader.hasSetting(VOLATILITY_WEIGHT_2)) {
-                builder.volatilityWeight2((builder.volatilityWeight2 - 0.5D) * 24.0D);
+                builder.volatilityWeight2((0.5D - builder.volatilityWeight2) * 24.0D);
             }
         }
         if (configVersion < 3) {
@@ -209,6 +208,10 @@ public class BiomeTerrainSettings extends ConfigSection {
         builder.customHeightControl(builder.readHeightSettings(reader, worldHeight));
 
         return builder.fixSettings().build();
+    }
+
+    private static double legacyVolatility(double raw) {
+        return raw < 0.0D ? 1.0D / (Math.abs(raw) + 1.0D) : raw + 1.0D;
     }
 
     public static class BiomeTerrainSettingsBuilder {

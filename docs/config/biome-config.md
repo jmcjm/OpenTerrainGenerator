@@ -298,6 +298,8 @@ An independent noise layer that adds chaos to the landscape on top of the biome 
 
 > **Note:** Negative config values are transformed internally as `v = 1 / (|v| + 1)`. The raw negative value is never used directly.
 
+> **Migration:** A config without `ConfigVersion` (version 1, the OTG 1.12 format) is converted as OTG 1.12 read it: negative `v` becomes `1 / (|v| + 1)`, any other `v` becomes `v + 1`. `VolatilityWeight1` becomes `(w - 0.5) * 24` and `VolatilityWeight2` becomes `(0.5 - w) * 24`.
+
 ### Volatility2
 
 Second independent noise layer, identical behaviour to `Volatility1` — an additive second chaos octave.

@@ -1,5 +1,10 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Legacy terrain migration**
+
+- **Fixed: version-1 biome configs (OTG 1.12 format) got the wrong `Volatility1`/`Volatility2` and `VolatilityWeight2`.** The migration converted a negative volatility `v` to `1 / |v|` instead of OTG 1.12's `1 / (|v| + 1)`, three times the 1.12 amplitude for the common `-0.5`, and wrote `VolatilityWeight2` with the sign flipped (`(w - 0.5) * 24` instead of `(0.5 - w) * 24`). Both now follow 1.12's `BiomeConfig`. Biome Bundle for 1.20.1 went through the bad conversion: 432 of its 445 biomes carry the threefold or twofold volatility, which made its mountains steeper and up to 80 blocks taller than in 1.12. Files already converted (`ConfigVersion` 2 or 3) are not touched; they have to be corrected in the preset.
+
+
 **2026-12-19 — minecraft:grass in older presets**
 
 - **Fixed: `minecraft:grass` in a preset is short grass, not the grass block.** Presets written for 1.13–1.20.2 (Biome Bundle for 1.20.1, among others) spell short grass `minecraft:grass`, the id Mojang renamed to `minecraft:short_grass` in 1.20.3. OTG fell through to its 1.12 name table, where `GRASS` is the grass block, so `Grass(minecraft:grass,...)` scattered full `grass_block` cubes over flat ground, `SurfacePatch` decorations became cubes and tree stump objects got cubes in place of grass tufts. Re-saving the config then wrote `minecraft:grass_block` into the files, so presets already loaded by an earlier build keep the cubes until those lines are corrected. The bare legacy name `GRASS` and `GRASS:0` still mean the grass block. This matches OTG 1.16, which also read `minecraft:grass` as the plant; presets that wrote `minecraft:grass` for the grass block (for example `BlockCheck(0,-1,0,minecraft:grass,...)` under an object) must write `minecraft:grass_block`.

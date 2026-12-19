@@ -6,6 +6,8 @@ import com.pg85.otg.config.io.SimpleSettingsMap;
 import com.pg85.otg.config.settings.biome.BiomeTerrainSettings;
 import com.pg85.otg.config.settings.preset.TerrainSettings;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 
@@ -68,12 +70,22 @@ class PeakValleyMigrationTest {
         assertEquals(0.5, t.getVolatilityWeight2(), 1e-9);
     }
 
-    @Test
-    void v1FileWithExplicitVolatilityGetsMigrated() {
-        // v1 file (no ConfigVersion line) WITH volatility keys present:
-        // the < 2 migration must still fire for present values.
-        BiomeTerrainSettings t = read(mapOf("Volatility1: 5.0", "VolatilityWeight1: 0.5"));
-        assertEquals(6.0, t.getVolatility1(), 1e-9);          // 5.0 + 1
-        assertEquals(0.0, t.getVolatilityWeight1(), 1e-9);    // (0.5 - 0.5) * 24
+    // Expected values are OTG 1.12's BiomeConfig conversion of the raw version-1 values.
+    @ParameterizedTest
+    @CsvSource({
+            "5.0,  0.5,  0.5,  6.0,                0.0,  0.0",
+            "-0.5, 2.5,  2.45, 0.6666666666666666, 48.0, -46.8",
+            "-1.0, 0.45, 0.5,  0.5,                -1.2, 0.0",
+            "-2.0, 0.3,  0.4,  0.3333333333333333, -4.8, 2.4",
+            "0.1,  0.5,  0.45, 1.1,                0.0,  1.2",
+    })
+    void v1FileWithExplicitVolatilityGetsThe112Conversion(double volatility, double weight1, double weight2,
+            double expectedVolatility, double expectedWeight1, double expectedWeight2) {
+        BiomeTerrainSettings t = read(mapOf("Volatility1: " + volatility, "Volatility2: " + volatility,
+                "VolatilityWeight1: " + weight1, "VolatilityWeight2: " + weight2));
+        assertEquals(expectedVolatility, t.getVolatility1(), 1e-9);
+        assertEquals(expectedVolatility, t.getVolatility2(), 1e-9);
+        assertEquals(expectedWeight1, t.getVolatilityWeight1(), 1e-9);
+        assertEquals(expectedWeight2, t.getVolatilityWeight2(), 1e-9);
     }
 }
