@@ -262,6 +262,8 @@ Same blending logic as `SmoothRadius` but applies only to the `CustomHeightContr
 
 Multiplier for how strongly this biome responds to continental peaks — the large-scale upward undulation of the continental noise (see `ContinentalScale`/`ContinentalBias` in the DimensionPreset config). `1.0` = full response, values between `0` and `1` = weaker peaks, `0` = this biome ignores continental peaks entirely (flat baseline). Negative values invert the response, so continental peaks *lower* the terrain instead of raising it. Use high values (e.g. `2.0`) for mountain/peak biomes.
 
+With `ContinentalCurve: Legacy` in the DimensionPreset config the value is not a multiplier: `PeakFactor - 1` is added to the 1.12 curve where it rises, exactly as 1.12's `MaxAverageHeight` was. `1.0` is then 1.12's default `0`, and `0` lowers the peak side instead of flattening it.
+
 | Property | Value |
 |----------|-------|
 | Type | `double` |
@@ -273,6 +275,8 @@ Multiplier for how strongly this biome responds to continental peaks — the lar
 ### ValleyFactor
 
 Multiplier for how strongly this biome responds to continental valleys — the downward undulation of the continental noise, typically the ocean floor. `1.0` = full response, values between `0` and `1` = shallower valleys, `0` = none. Negative values invert the response, so continental valleys *raise* the terrain instead of lowering it. Use high values (e.g. `2.0`) for deep-ocean biomes.
+
+With `ContinentalCurve: Legacy` in the DimensionPreset config the value is not a multiplier: `ValleyFactor - 1` is subtracted from the 1.12 curve where it falls, exactly as 1.12's `MaxAverageDepth` was. `1.0` is then 1.12's default `0`, and values below `1` lift the valley side, up to above the baseline.
 
 | Property | Value |
 |----------|-------|

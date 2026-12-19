@@ -539,7 +539,7 @@ Vertical terrain fracturing. Positive = more cliffs, overhangs, and floating isl
 Shape of the continental height curve that `ContinentalScale` scales.
 
 - `Linear` (default): the depth noise is shifted by `ContinentalBias`, clamped to ±1 and multiplied by the biome's `PeakFactor`/`ValleyFactor`. The curve is close to linear over the whole noise range, so the surface follows a gentle large-scale slope almost everywhere; in very flat biomes (`BiomeVolatility` at or below 0) that slope shows as 1-block contour steps every 8–12 blocks.
-- `Legacy`: the OTG 1.12 curve. It saturates over large areas (about a fifth of the world gets no continental slope at all) and moves the surface mostly downwards, so flat biomes stay flat. `PeakFactor` and `ValleyFactor` act as 1.12's `MaxAverageHeight + 1` and `MaxAverageDepth + 1`. `ContinentalBias` has no effect. With `ContinentalScale: 0.2` and `ContinentalHeightWeight: 0.25` (the defaults) the amplitude matches 1.12. Meant for presets ported from 1.12, such as Biome Bundle.
+- `Legacy`: the OTG 1.12 curve. It saturates over large areas (about a fifth of the world gets no continental slope at all) and moves the surface mostly downwards, so flat biomes stay flat. `PeakFactor` and `ValleyFactor` become additive offsets instead of multipliers: `PeakFactor - 1` and `ValleyFactor - 1` are 1.12's `MaxAverageHeight` and `MaxAverageDepth`. `ContinentalBias` has no effect. With `ContinentalScale: 0.2` and `ContinentalHeightWeight: 0.25` (the defaults) the amplitude matches 1.12. Meant for presets ported from 1.12, such as Biome Bundle.
 
 Switching the curve on an existing world changes the base height of new chunks by up to about 15 blocks, so new chunks next to old ones show seams.
 

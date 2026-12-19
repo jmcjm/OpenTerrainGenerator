@@ -183,7 +183,9 @@ public record TerrainNoisePipeline(
      * The OTG 1.12 noiseHeight curve (ChunkProviderOTG, and TerrainNoiseComputer.getExtraHeightAt before the
      * pipeline port). 1.12 offset the curve by MaxAverageHeight/MaxAverageDepth, which ConfigVersion 3 stores
      * as PeakFactor/ValleyFactor plus one. Large parts of the noise range saturate, so the result is constant
-     * over wide areas. Output range: [-valleyFactor / 2.8, peakFactor / 8]. ContinentalBias is not used.
+     * over wide areas. The factors are additive offsets here, not multipliers: the lower branch gives
+     * [-valleyFactor / 2.8, (1 - valleyFactor) / 2.8), the upper branch [(peakFactor - 1) / 8, peakFactor / 8],
+     * so with ValleyFactor below 1 the lower branch can return positive values. ContinentalBias is not used.
      */
     public static double legacyExtraHeight(double sample, double valleyFactor, double peakFactor) {
         double noiseHeight = sample * 65535.0D / 8000.0D;

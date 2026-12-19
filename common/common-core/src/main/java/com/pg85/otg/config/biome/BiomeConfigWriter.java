@@ -118,10 +118,12 @@ public class BiomeConfigWriter {
                 "Does nothing if Custom Height Control smoothing is not enabled in the world config.");
 
         writer.putSetting(BiomeTerrainSettings.PEAK_FACTOR, biomeConfig.getTerrainSettings().getPeakFactor(),
-                "How strongly this biome responds to continental peaks (multiplier, 1.0 = full response).");
+                "How strongly this biome responds to continental peaks (multiplier, 1.0 = full response).",
+                "With the preset's ContinentalCurve: Legacy it is an offset instead: PeakFactor - 1 is added, as 1.12's MaxAverageHeight.");
 
         writer.putSetting(BiomeTerrainSettings.VALLEY_FACTOR, biomeConfig.getTerrainSettings().getValleyFactor(),
-                "How strongly this biome responds to continental valleys (multiplier, 1.0 = full response).");
+                "How strongly this biome responds to continental valleys (multiplier, 1.0 = full response).",
+                "With the preset's ContinentalCurve: Legacy it is an offset instead: ValleyFactor - 1 is subtracted, as 1.12's MaxAverageDepth.");
 
         writer.putSetting(BiomeTerrainSettings.VOLATILITY_1, biomeConfig.getTerrainSettings().getVolatility1(),
                 "Another type of noise. This noise is independent from biomes. The larger the values the more chaotic/volatile landscape generation becomes.",

@@ -115,7 +115,8 @@ public class BiomeTerrainSettings extends ConfigSection {
             "How strongly this biome responds to continental peaks. Multiplier: 1.0 = full",
             "response, between 0 and 1 = weaker peaks, 0 = no continental peaks in this biome.",
             "Negative values invert the response (continental peaks lower the terrain instead).",
-            "Legacy configs store this as MaxAverageHeight (0-centered); converted on load."
+            "Legacy configs store this as MaxAverageHeight (0-centered); converted on load.",
+            "With ContinentalCurve: Legacy it is an offset, as 1.12's MaxAverageHeight: PeakFactor - 1 is added."
     );
     public static final Setting<Double> VALLEY_FACTOR = Settings.doubleSetting(
             "ValleyFactor", 1.0, -1000, 1000,
@@ -123,7 +124,8 @@ public class BiomeTerrainSettings extends ConfigSection {
             "How strongly this biome responds to continental valleys (usually ocean depth).",
             "Multiplier: 1.0 = full response, between 0 and 1 = shallower valleys, 0 = none.",
             "Negative values invert the response (continental valleys raise the terrain instead).",
-            "Legacy configs store this as MaxAverageDepth (0-centered); converted on load."
+            "Legacy configs store this as MaxAverageDepth (0-centered); converted on load.",
+            "With ContinentalCurve: Legacy it is an offset, as 1.12's MaxAverageDepth: ValleyFactor - 1 is subtracted."
     );
     public static final Setting<Float> BIOME_HEIGHT = Settings.floatSetting(
             "BiomeHeight", 0.1f, -10, 10,
