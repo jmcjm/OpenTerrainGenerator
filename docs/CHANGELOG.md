@@ -2,6 +2,7 @@
 
 **2026-12-19 — Underground review fixes**
 
+- **`NoiseCaveAquifers: Vanilla` floods to the preset's `WaterLevelMax`** instead of the fixed sea level 63 of the noise settings, so a preset with water at Y 32 no longer gets caves flooded to Y 62 under dry land. Ravines in such presets use the same level. Presets with `None` keep 63 for ravines; DefaultPreset's water level is 63, so it is unchanged.
 - With `NoiseCaveAquifers: Vanilla`, the per-chunk aquifer no longer looks up the chunk's structures (beardifier) or builds blending buffers; neither feeds the aquifer. The missing-`NoiseCaveAquifersEnabled` warning is logged exactly once.
 - **Fixed: a profiling run with Tracy attached crashed with `NoiseCaveAquifers: Vanilla` or OTG ravines.** The density compiler's profiling rewrite asks every function for its debug name, which by default comes from its codec; OTG's runtime-only aquifer inputs have none. They now name themselves.
 - **Fixed: `NoiseCaveAquifers: Vanilla` crashed on chunks upgraded from worlds before 1.18.** Such a chunk generates only Y -64..-1 and its aquifer has no cells above, but noise carving asked it for every carved block of the column (`ArrayIndexOutOfBoundsException`). The aquifer now fills only blocks inside the chunk's generation height; above it, carved blocks are plain air as with `None`.

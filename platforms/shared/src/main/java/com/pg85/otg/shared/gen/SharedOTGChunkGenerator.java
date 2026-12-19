@@ -177,7 +177,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         this.preset = OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(otgBiomeProvider.getPresetFolderName());
         this.biomeRegistry = biomeRegistry;
         this.chunkDecorator = new OTGChunkDecorator();
-        this.globalFluidPicker = createFluidPicker(settings.value());
+        // NoiseCaveAquifers: Vanilla floods caves to the preset's water level, as OTG's terrain fills water to it;
+        // without it the aquifer (ravines only) keeps the noise settings' sea level, 63.
+        int fluidLevel = this.preset.getConfig().getNoiseCaveSettings().getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla
+                ? this.preset.getConfig().getTerrainSettings().getWaterLevelMax()
+                : settings.value().seaLevel();
+        this.globalFluidPicker = createFluidPicker(settings.value(), fluidLevel);
     }
 
     // --- Seed management ---
@@ -429,9 +434,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     // --- Fluid picker ---
 
-    private static Aquifer.FluidPicker createFluidPicker(NoiseGeneratorSettings noiseGeneratorSettings) {
+    /** Vanilla's overworld fluid picker: lava below Y -54, the default fluid up to {@code fluidLevel} above. */
+    private static Aquifer.FluidPicker createFluidPicker(NoiseGeneratorSettings noiseGeneratorSettings, int fluidLevel) {
         Aquifer.FluidStatus fluidStatus = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
-        int i = noiseGeneratorSettings.seaLevel();
+        int i = fluidLevel;
         Aquifer.FluidStatus fluidStatus2 = new Aquifer.FluidStatus(i, noiseGeneratorSettings.defaultFluid());
         return (j, k, l) -> {
             if (k < Math.min(-54, i)) {
