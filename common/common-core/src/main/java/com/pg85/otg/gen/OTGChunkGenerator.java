@@ -389,7 +389,6 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         double peakFactor = 0;
         float weight = 0;
         BiomeTerrainSettings centerTerrainSettings = center.getTerrainSettings();
-        float centerHeight = centerTerrainSettings.getBiomeHeight();
         int smoothRadius = centerTerrainSettings.getSmoothRadius();
         int chcSmoothRadius = centerTerrainSettings.getCHCSmoothRadius();
         int largestRadius = Math.max(smoothRadius, chcSmoothRadius);
@@ -438,11 +437,6 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 heightAt = biomeTerrainSettings.getBiomeHeight();
                 weightAt = BIOME_WEIGHT_TABLE[x1 + 32 + (z1 + 32) * 65] / (heightAt + 2.0F);
                 weightAt = Math.abs(weightAt); // This is required to prevent seams when height goes below -2
-                // Vanilla halves the weight of neighbors that are higher than the center biome,
-                // creating softer low-to-high transitions and preventing steep cliffs at biome borders
-                if (heightAt > centerHeight) {
-                    weightAt /= 2.0F;
-                }
 
                 weight += weightAt;
 

@@ -58,11 +58,11 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: -0.5
+BiomeHeight: -0.6
 
 BiomeVolatility: 0.0
 
-SmoothRadius: 8
+SmoothRadius: 4
 
 CustomHeightControlSmoothRadius: 2
 
