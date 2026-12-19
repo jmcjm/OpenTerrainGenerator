@@ -1,9 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
-**2026-12-20 — Legacy terrain migration**
+**2026-12-20 — Legacy terrain migration and height bits**
 
 - **Fixed: version-1 biome configs (OTG 1.12 format) got the wrong `Volatility1`/`Volatility2` and `VolatilityWeight2`.** The migration converted a negative volatility `v` to `1 / |v|` instead of OTG 1.12's `1 / (|v| + 1)`, three times the 1.12 amplitude for the common `-0.5`, and wrote `VolatilityWeight2` with the sign flipped (`(w - 0.5) * 24` instead of `(0.5 - w) * 24`). Both now follow 1.12's `BiomeConfig`. Biome Bundle for 1.20.1 went through the bad conversion: 432 of its 445 biomes carry the threefold or twofold volatility, which made its mountains steeper and up to 80 blocks taller than in 1.12. Files already converted (`ConfigVersion` 2 or 3) are not touched; they have to be corrected in the preset.
-
+- **Fixed: `WorldHeightScaleBits`/`WorldHeightCapBits` were written as `1 << bits`** (`512` under a key whose range is 5–9). The writer now writes the exponent, and a power of two above 9 in an existing file is read as its exponent (`512` → 9, `256` → 8) instead of being clamped to 9.
 
 **2026-12-19 — minecraft:grass in older presets**
 

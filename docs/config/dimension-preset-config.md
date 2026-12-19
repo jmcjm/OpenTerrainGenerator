@@ -508,6 +508,8 @@ Terrain height scale. Each +1 doubles terrain height. 8 = 256 blocks of usable t
 
 Maximum terrain height cap. No terrain generates above 2^value blocks. For 1.18+ (384-block world height), use 9.
 
+Both `...Bits` settings hold the exponent. Before 26.4 OTG wrote the power of two under these keys (`512`, `256`); such a value is read as its exponent (`9`, `8`) and written back as the exponent.
+
 | Property | Value |
 |----------|-------|
 | Type | `int` |

@@ -1,6 +1,7 @@
 package com.pg85.otg.config.settings.preset;
 
 import com.pg85.otg.config.io.SettingsMap;
+import com.pg85.otg.config.settingtype.BitCountSetting;
 import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.config.settingtype.Settings;
 import com.pg85.otg.config.settings.ConfigSection;
@@ -41,16 +42,16 @@ public class TerrainSettings extends ConfigSection {
             "Higher altitudes have lower temperatures, so snow becomes deeper higher up.",
             "Also causes snow to fall through leaves, leaves can carry 3 layers while the rest falls through."
     );
-    public static final Setting<Integer> WORLD_HEIGHT_SCALE_BITS = Settings.intSetting(
+    public static final Setting<Integer> WORLD_HEIGHT_SCALE_BITS = new BitCountSetting(
             "WorldHeightScaleBits", 8, 5, 9,
-            t -> ((TerrainSettings) t).getWorldHeightScale(),
+            t -> Integer.numberOfTrailingZeros(((TerrainSettings) t).getWorldHeightScale()),
             "The height scale of the world. Increasing this by one doubles the terrain height of the world,",
             "substracting one halves the terrain height. Values must be between 5 and 9, inclusive.",
             "For 1.18+ worlds with 384 height, use 8 (256) or 9 (512)."
     );
-    public static final Setting<Integer> WORLD_HEIGHT_CAP_BITS = Settings.intSetting(
+    public static final Setting<Integer> WORLD_HEIGHT_CAP_BITS = new BitCountSetting(
             "WorldHeightCapBits", 9, 5, 9,
-            t -> ((TerrainSettings) t).getWorldHeightCap(),
+            t -> Integer.numberOfTrailingZeros(((TerrainSettings) t).getWorldHeightCap()),
             "The height cap of the world. A cap of 7 will make sure that there is no terrain above 128 (y=2^7). Near this cap less and less terrain generates with no terrain above this cap.",
             "Values must be between 5 and 9 (inclusive), and may not be lower that WorldHeightScaleBits.",
             "For 1.18+ worlds with 384 height, use 9 (512)."

@@ -2,7 +2,10 @@ package com.pg85.otg.config;
 
 import com.pg85.otg.config.io.SimpleSettingsMap;
 import com.pg85.otg.config.settings.preset.TerrainSettings;
+import com.pg85.otg.config.io.RawSettingValue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 
@@ -21,5 +24,26 @@ class TerrainSettingsDefaultsTest {
         assertEquals(0.25, t.getContinentalHeightWeight(), 1e-9);
         assertEquals(6.0, t.getFalloffSteepness(), 1e-9);
         assertEquals(1.0, t.getNoiseAmplitude(), 1e-9);
+    }
+
+    // Before 26.4 the writer stored 1 << bits under the ...Bits keys.
+    @ParameterizedTest
+    @CsvSource({
+            "8,    8",
+            "9,    9",
+            "512,  9",
+            "256,  8",
+            "4,    5",
+            "1024, 9",
+            "300,  9",
+    })
+    void heightBitsReadBitCountsAndWrittenPowersOfTwo(String written, int expectedBits) {
+        SimpleSettingsMap map = new SimpleSettingsMap("test", Path.of("test.ini"));
+        map.addRawSetting(RawSettingValue.create(RawSettingValue.ValueType.PLAIN_SETTING, "WorldHeightScaleBits: " + written));
+        map.addRawSetting(RawSettingValue.create(RawSettingValue.ValueType.PLAIN_SETTING, "WorldHeightCapBits: " + written));
+        TerrainSettings t = TerrainSettings.getTerrainSettings(map);
+        assertEquals(1 << expectedBits, t.getWorldHeightScale());
+        assertEquals(1 << expectedBits, t.getWorldHeightCap());
+        assertEquals(String.valueOf(expectedBits), TerrainSettings.WORLD_HEIGHT_SCALE_BITS.fetch(t));
     }
 }
