@@ -466,12 +466,6 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
     }
 
     /**
-     * Since 26.1 a WorldGenRegion logs an ERROR ("Detected unsafe terrain read during worldgen")
-     * for every block read outside its write zone. A block on the edge of the zone has neighbours
-     * outside it, so connection shapes are only recomputed when all horizontal neighbours of
-     * {@code pos} are inside the zone.
-     */
-    /**
      * {@link Block#updateFromNeighbourShapes} that may change properties but never removes the block:
      * mid-placement, vanilla would delete a double plant half before its other half is written.
      */
@@ -504,7 +498,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             BlockPos abovePos = pos.above();
             BlockState above = this.worldGenLevel.getBlockState(abovePos);
             if (above.getBlock() instanceof DoublePlantBlock && above.getBlock() != state.getBlock()
-                    && above.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) {
+                    && above.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER
+                    && !maskedOut(abovePos.getX(), abovePos.getY(), abovePos.getZ())) {
                 this.worldGenLevel.setBlock(abovePos, state.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 18);
             }
         }
@@ -516,6 +511,12 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.DOWN, Direction.UP
     };
 
+    /**
+     * Since 26.1 a WorldGenRegion logs an ERROR ("Detected unsafe terrain read during worldgen")
+     * for every block read outside its write zone. A block on the edge of the zone has neighbours
+     * outside it, so connection shapes are only recomputed when all horizontal neighbours of
+     * {@code pos} are inside the zone.
+     */
     private boolean neighboursInWriteZone(BlockPos pos) {
         if (!(this.worldGenLevel instanceof WorldGenRegion region)) {
             return true;

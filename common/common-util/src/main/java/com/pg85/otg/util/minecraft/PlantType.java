@@ -177,20 +177,26 @@ public class PlantType
 	 */
 	public void spawn(IWorldGenRegion worldGenregion, int x, int y, int z)
 	{
-		if (topBlock != null)
+		if (topBlock == null)
 		{
-			// Whole or not at all; "free" means the base's own medium, so sea grass works under water.
-			LocalMaterialData base = worldGenregion.getMaterial(x, y, z);
-			LocalMaterialData above = worldGenregion.getMaterial(x, y + 1, z);
-			if (base == null || above == null || !(above.isAir() || above.isMaterial(base)))
-			{
-				return;
-			}
+			worldGenregion.setBlock(x, y, z, bottomBlock);
+			return;
+		}
+		// Whole or not at all: y + 1 must be the base's own medium (water above sea grass, air on land).
+		LocalMaterialData base = worldGenregion.getMaterial(x, y, z);
+		LocalMaterialData above = worldGenregion.getMaterial(x, y + 1, z);
+		if (base == null || above == null || !(base.isLiquid() ? above.isMaterial(base) : above.isAir()))
+		{
+			return;
 		}
 		worldGenregion.setBlock(x, y, z, bottomBlock);
-		if (topBlock != null)
+		worldGenregion.setBlock(x, y + 1, z, topBlock);
+		// setBlock may reject one half (underground-biome mask); undo the other.
+		boolean bottomPlaced = !base.isMaterial(worldGenregion.getMaterial(x, y, z));
+		boolean topPlaced = !above.isMaterial(worldGenregion.getMaterial(x, y + 1, z));
+		if (bottomPlaced != topPlaced)
 		{
-			worldGenregion.setBlock(x, y + 1, z, topBlock);
+			worldGenregion.setBlock(x, bottomPlaced ? y : y + 1, z, bottomPlaced ? base : above);
 		}
 	}
 
