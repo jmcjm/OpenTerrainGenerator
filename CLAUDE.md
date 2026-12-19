@@ -155,9 +155,6 @@ Although the code in `sampleNoise()` compares `delta` (0-1) with `volatilityWeig
 ### Carver Y-Coordinates
 Carvers handle negative Y by using `y - otgWorldInfo.minY()` as BitSet index.
 
-### Anti-Floating Terrain
-`TerrainNoisePipeline` (common-util, used by `OTGChunkGenerator`) applies a quadratic penalty to noise more than 4 sections above the column center height to prevent floating islands.
-
 ## Changelog
 
 **After every feature, bug fix, or version bump, update `docs/CHANGELOG.md`.**

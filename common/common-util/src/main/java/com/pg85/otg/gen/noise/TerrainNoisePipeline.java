@@ -11,9 +11,8 @@ import java.util.stream.IntStream;
  * (world gen) and the editor's BiomeHeightmapGenerator (terrain preview) so the
  * preview always matches the real generator.
  *
- * Deliberate divergences from upstream PG85/OTG: surfaceSections is a fixed 33.5 (256-block-world
- * scale) so base heights stay stable on taller worlds, and generateColumn keeps the quadratic
- * anti-floating-terrain penalty.
+ * Deliberate divergence from upstream PG85/OTG: surfaceSections is a fixed 33.5 (256-block-world
+ * scale) so base heights stay stable on taller worlds.
  */
 public record TerrainNoisePipeline(
         OctavePerlinNoiseSampler interpolationNoise,
@@ -290,12 +289,6 @@ public record TerrainNoisePipeline(
 
             if (!disableBiomeHeight) {
                 noise += falloff;
-
-                // Anti-floating-terrain: quadratic penalty above 4 sections over the column center.
-                double heightDiff = y - centerHeight;
-                if (heightDiff > 4) {
-                    noise -= (heightDiff - 4) * (heightDiff - 4) * 0.5;
-                }
 
                 // Top-of-world fade: forces air in the top 4 noise cells.
                 if (y > this.noiseSizeY - 4) {

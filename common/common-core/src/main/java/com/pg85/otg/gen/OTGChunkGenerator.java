@@ -351,7 +351,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     /**
      * The smooth part of a noise column's terrain: the blended column centre (biome height, continental
      * extra height and jaggedness) and the steepness of the density falloff around it, without the 3D noise,
-     * CHC, the anti-floating penalty or the top fade. Cheap next to {@link #getNoiseColumn}: it blends the
+     * CHC or the top fade. Cheap next to {@link #getNoiseColumn}: it blends the
      * biome parameters but samples no 3D noise.
      *
      * @return null when the column's biome has DisableBiomeHeight, which has no falloff

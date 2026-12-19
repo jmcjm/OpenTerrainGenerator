@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Terrain computed as in OTG**
+
+- **Removed: the quadratic anti-floating penalty** that subtracted `(d - 4)² / 2` from the terrain noise more than 4 noise cells above the column centre (added 2026-01-24). Neither OTG 1.12 nor upstream OTG had it. It flattened every peak that rose far above its biome height and hid preset errors such as too high `Volatility1`. Terrain is now shaped only by the preset's own settings (`BiomeHeight`, `BiomeVolatility`, `Volatility1`/`Volatility2`, `CustomHeightControl`, smoothing), as in OTG. The top-of-world fade over the last 4 noise cells stays: upstream has it in the same form and 1.12 over 3 cells. Existing worlds get seams where old and new chunks meet in high terrain.
+
 **2026-12-20 — Legacy terrain migration and height bits**
 
 - **Fixed: version-1 biome configs (OTG 1.12 format) got the wrong `Volatility1`/`Volatility2` and `VolatilityWeight2`.** The migration converted a negative volatility `v` to `1 / |v|` instead of OTG 1.12's `1 / (|v| + 1)`, three times the 1.12 amplitude for the common `-0.5`, and wrote `VolatilityWeight2` with the sign flipped (`(w - 0.5) * 24` instead of `(0.5 - w) * 24`). Both now follow 1.12's `BiomeConfig`. Biome Bundle for 1.20.1 went through the bad conversion: 432 of its 445 biomes carry the threefold or twofold volatility, which made its mountains steeper and up to 80 blocks taller than in 1.12. Files already converted (`ConfigVersion` 2 or 3) are not touched; they have to be corrected in the preset.
