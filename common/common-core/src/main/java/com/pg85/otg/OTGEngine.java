@@ -89,7 +89,6 @@ public abstract class OTGEngine
 		);
 		FileSettingsWriter.writeToFile(this.pluginConfig.getSettingsAsMap(), pluginConfigFile, this.pluginConfig.getSettingsMode());
 
-		// Detect old folder names and warn users
 		Path oldPresetsDir = Paths.get(getOTGRootFolder().toString(), "Presets");
 		if (oldPresetsDir.toFile().exists() && !Paths.get(getOTGRootFolder().toString(), Constants.DIMENSION_PRESETS_FOLDER).toFile().exists()) {
 			this.logger.error(LogCategory.MAIN, "==============================================");
@@ -152,10 +151,6 @@ public abstract class OTGEngine
 		this.dimensionPresetLoader.loadDimensionPresetsFromDisk();
 	}
 
-	/**
-	 * Gets the jar file that's running OTG
-	 * @return the jar file, or null if it couldn't be found
-	 */
 	private JarFile getJarFile() {
 		JarFile jarFile;
 
@@ -176,30 +171,8 @@ public abstract class OTGEngine
 	}
 
 	/**
-	 * Extracts the default preset and example dimension configuration files
-	 * from the provided OTG jar into the local OTG root directory.
-	 *
-	 * <p>The method iterates over all entries in the given {@link JarFile} and
-	 * copies only those located under:
-	 * <ul>
-	 *   <li>{@code resources/presets/<DEFAULT_PRESET_NAME>/}</li>
-	 *   <li>{@code resources/dimension_configs/}</li>
-	 * </ul>
-	 *
-	 * <p>Directory structure is recreated as needed. Existing files are silently
-	 * overwritten.
-	 *
-	 * <p><b>Important:</b>
-	 * <ul>
-	 *   <li>The {@link JarFile} is always closed by this method (including on failure).</li>
-	 *   <li>If {@code jarFile} is {@code null}, a {@link NullPointerException} will occur.</li>
-	 *   <li>All I/O errors are caught and logged; no exception is propagated to the caller.</li>
-	 *   <li>Path handling assumes a fixed {@code "resources/"} prefix length
-	 *       (via {@code substring(10)}), which is fragile and will break if the
-	 *       jar layout changes.</li>
-	 * </ul>
-	 *
-	 * @param jarFile the OTG jar file containing default presets and example configs
+	 * Copies the default preset and the WorldPresets folder from the OTG jar into the OTG root folder,
+	 * overwriting existing files. Always closes the jar.
 	 */
 	private void UnpackDefaultPresetAndExamples(JarFile jarFile)
 	{
@@ -256,10 +229,7 @@ public abstract class OTGEngine
 		}
 	}
 
-	/**
-	 * Checks if the default preset exists and is up-to-date.
-	 * @return true if unpacking should be skipped (preset exists and is current or newer), false otherwise
-	 */
+	/** True when the installed default preset is the same version as the bundled one or newer. */
 	private boolean shouldSkipDefaultPresetUnpack(File presetsDir, JarFile jarFile)
 	{
 		File presetDir = new File(presetsDir.getPath() + File.separator + Constants.DEFAULT_PRESET_NAME);
@@ -297,7 +267,6 @@ public abstract class OTGEngine
 				}
 			}
 
-			// Skip if existing version is same or newer
 			return (bundledMajorVer < existingMajorVer) ||
 				   (bundledMajorVer == existingMajorVer && bundledMinorVer <= existingMinorVer);
 		}

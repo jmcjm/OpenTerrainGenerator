@@ -49,7 +49,6 @@ public class CustomObjectCollection {
             String objectType = fileName.substring(index + 1);
             String objectName = fileName.substring(0, index);
 
-            // Try native loader for file extension
             CustomObjectLoader loader = customObjectManager.getObjectLoaders().get(objectType.toLowerCase());
             if (loader == null) return null;
 
@@ -299,7 +298,6 @@ public class CustomObjectCollection {
 
             String nameLower = name.toLowerCase();
 
-            // Check preset object cache
             boolean presetSearched = false;
             if (presetFolderName != null) {
                 HashMap<String, CustomObject> cached = this.objectsByNamePerPreset.get(presetFolderName);
@@ -312,19 +310,16 @@ public class CustomObjectCollection {
                 presetSearched = notFound != null && notFound.contains(name);
             }
 
-            // Check global object cache (only once preset search is exhausted)
             if (searchGlobalObjects && (presetFolderName == null || presetSearched)) {
                 CustomObject object = this.objectsByNameGlobalObjects.get(nameLower);
                 if (object != null) return object;
             }
 
-            // All relevant searches already done — give up
             boolean globalSearched = this.objectsNotFoundGlobalObjects.contains(name);
             if ((!searchGlobalObjects || globalSearched) && (presetFolderName == null || presetSearched)) {
                 return null;
             }
 
-            // Ensure directories are indexed
             indexGlobalObjectsFolder(otgRootFolder);
             indexPresetObjectsFolder(presetFolderName, otgRootFolder);
 

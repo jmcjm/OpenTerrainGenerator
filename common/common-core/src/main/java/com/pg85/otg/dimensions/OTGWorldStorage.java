@@ -94,7 +94,6 @@ public class OTGWorldStorage {
             }
 
             save();
-            // Keep legacy file as backup
             Files.move(legacyPath, legacyPath.resolveSibling(LEGACY_FILE + ".v1backup"));
             OTGLog.info("Migration complete: {} dimensions migrated", data.getDimensions().size());
         } catch (IOException e) {
@@ -112,8 +111,6 @@ public class OTGWorldStorage {
             OTGLog.error("Failed to save world storage: {}", e.getMessage());
         }
     }
-
-    // --- Dimension operations ---
 
     public void addDimension(DimensionInfo info) {
         data.getDimensions().put(info.getName(), info);
@@ -140,8 +137,6 @@ public class OTGWorldStorage {
         return data.getDimensions().containsKey(name);
     }
 
-    // --- GameRules operations ---
-
     public void putGameRules(String dimensionKey, Map<String, Object> rules) {
         data.getGameRules().put(dimensionKey, new LinkedHashMap<>(rules));
         save();
@@ -161,8 +156,6 @@ public class OTGWorldStorage {
         }
     }
 
-    // --- WorldPreset tracking ---
-
     public @javax.annotation.Nullable String getWorldPreset() {
         return data.getWorldPreset();
     }
@@ -171,8 +164,6 @@ public class OTGWorldStorage {
         data.setWorldPreset(name);
         save();
     }
-
-    // --- Portal registry ---
 
     public Map<String, List<String>> getPortals() {
         return data.getPortals();

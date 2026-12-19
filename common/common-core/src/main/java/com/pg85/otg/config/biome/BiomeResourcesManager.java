@@ -76,13 +76,11 @@ public class BiomeResourcesManager implements IConfigFunctionProvider
 		{
 			try
 			{
-				// Try 2-parameter constructor first (BiomeSettings, List) - this is what most resources use
 				Constructor<? extends ConfigFunction<?>> constructor = clazz.getConstructor(BiomeSettings.class, List.class);
 				return (ConfigFunction<T>) constructor.newInstance(holder, args);
 			}
 			catch (NoSuchMethodException e)
 			{
-				// Try 3-parameter constructor (BiomeSettings, List, OTGWorldInfo) for resources that need world info
 				try
 				{
 					Constructor<? extends ConfigFunction<?>> constructor = clazz.getConstructor(BiomeSettings.class, List.class, OTGWorldInfo.class);
@@ -115,7 +113,6 @@ public class BiomeResourcesManager implements IConfigFunctionProvider
 		}
 		else
 		{
-			// Unknown holder type
 			return null;
 		}
 	}

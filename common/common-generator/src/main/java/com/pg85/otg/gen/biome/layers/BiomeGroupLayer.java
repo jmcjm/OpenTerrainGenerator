@@ -69,7 +69,6 @@ class BiomeGroupLayer implements ParentedLayer
 		// Get a random rarity number from our max rarity
 		int chosenRarity = random.nextInt(maxRarity);
 
-		// Use TreeMap.higherEntry for O(log n) lookup instead of O(n) iteration
 		Map.Entry<Integer, BiomeGroup> entry = rarityMap.higherEntry(chosenRarity);
 		return entry != null ? entry.getValue() : null;
 	}

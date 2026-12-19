@@ -52,10 +52,9 @@ public class OTGChunkDecorator implements IChunkDecorator
 
 	// Per-region locks for BO4 - chunks in different regions can be processed in parallel
 	// Region size: 32x32 chunks (512x512 blocks)
-	private static final int REGION_SIZE_BITS = 5;  // 2^5 = 32 chunks
+	private static final int REGION_SIZE_BITS = 5;
 	private final ConcurrentHashMap<Long, Object> regionLocks = new ConcurrentHashMap<>();
 
-	// Performance tracking
 	private final AtomicLong totalBo4TimeMs = new AtomicLong(0);
 	private final AtomicLong totalResourceTimeMs = new AtomicLong(0);
 	private final AtomicLong totalCustomObjectTimeMs = new AtomicLong(0);
@@ -63,16 +62,12 @@ public class OTGChunkDecorator implements IChunkDecorator
 	private final AtomicLong totalBasicResourceTimeMs = new AtomicLong(0);
 	private final AtomicInteger chunksDecorated = new AtomicInteger(0);
 	private final ConcurrentHashMap<String, AtomicLong> resourceTypeTimings = new ConcurrentHashMap<>();
-	private static final int LOG_INTERVAL = 100;  // Log stats every N chunks
+	private static final int LOG_INTERVAL = 100;
 
 	public OTGChunkDecorator()
 	{
 	}
 
-	/**
-	 * Get lock object for the region containing this chunk.
-	 * Chunks in different regions can be decorated in parallel.
-	 */
 	private Object getRegionLock(ChunkCoordinate coord) {
 		long regionX = coord.getChunkX() >> REGION_SIZE_BITS;
 		long regionZ = coord.getChunkZ() >> REGION_SIZE_BITS;
@@ -80,17 +75,11 @@ public class OTGChunkDecorator implements IChunkDecorator
 		return regionLocks.computeIfAbsent(regionKey, k -> new Object());
 	}
 
-	/**
-	 * Track time spent on each resource type.
-	 */
 	private void trackResourceType(String resourceType, long timeMs) {
 		resourceTypeTimings.computeIfAbsent(resourceType, k -> new AtomicLong(0)).addAndGet(timeMs);
 	}
 
-	/**
-	 * Create a deterministic Random for this chunk.
-	 * Each chunk gets its own Random instance - no shared state.
-	 */
+	/** Deterministic per-chunk Random; each chunk gets its own instance, so no state is shared between threads. */
 	private Random createChunkRandom(long worldSeed, ChunkCoordinate chunkCoord) {
 		Random seedRandom = new Random(worldSeed);
 		long l1 = seedRandom.nextLong() / 2L * 2L + 1L;
@@ -132,7 +121,6 @@ public class OTGChunkDecorator implements IChunkDecorator
 
 	public void decorate(ChunkCoordinate chunkCoord, IWorldGenRegion worldGenRegion, BiomeSettings biomeConfig, CustomStructureCache structureCache, UndergroundBiomeMap undergroundMap)
 	{
-		// Wait for save to complete (lock-free spin)
 		boolean loggedWait = false;
 		while (this.saving) {
 			if (!loggedWait) {
@@ -152,14 +140,12 @@ public class OTGChunkDecorator implements IChunkDecorator
 			CustomObjectResourcesManager customObjectResourcesManager = OTG.getEngine().getCustomObjectResourcesManager();
 			IModLoadedChecker modLoadedChecker = OTG.getEngine().getModLoadedChecker();
 
-			// Create per-chunk Random - thread-safe, no shared state
 			Random rand = createChunkRandom(worldGenRegion.getSeed(), chunkCoord);
 
 			doDecorate(chunkCoord, worldGenRegion, biomeConfig, materialReader, otgRootFolder, structureCache, customObjectManager, customObjectResourcesManager, modLoadedChecker, rand, undergroundMap);
 		} finally {
 			this.decorating.decrementAndGet();
 
-			// Log performance stats periodically
 			int count = chunksDecorated.incrementAndGet();
 			if (count % LOG_INTERVAL == 0) {
 				long bo4Ms = totalBo4TimeMs.get();
@@ -176,7 +162,6 @@ public class OTGChunkDecorator implements IChunkDecorator
 							100.0 * resMs / totalMs, resMs,
 							(double) totalMs / count));
 
-					// Log resource breakdown
 					if (resMs > 0) {
 						OTGLog.info(LogCategory.PERFORMANCE,
 							String.format("  Resource breakdown: CustomObject=%.1f%% (%dms), CustomStruct=%.1f%% (%dms), Basic=%.1f%% (%dms)",
@@ -185,7 +170,6 @@ public class OTGChunkDecorator implements IChunkDecorator
 								100.0 * basicResMs / resMs, basicResMs));
 					}
 
-					// Log top 5 resource types by time
 					StringBuilder topResources = new StringBuilder("  Top resources: ");
 					resourceTypeTimings.entrySet().stream()
 						.sorted((a, b) -> Long.compare(b.getValue().get(), a.getValue().get()))
@@ -215,9 +199,7 @@ public class OTGChunkDecorator implements IChunkDecorator
 		if(worldGenRegion.getConfig().getResourceSettings().getCustomStructureType() == CustomStructureType.BO4)
 		{
 			long bo4Start = System.currentTimeMillis();
-			// Per-region lock - chunks in different regions can be processed in parallel
-			// This allows ~32x more parallelism than global lock while still preventing
-			// conflicts within a region where BO4 structures might overlap.
+			// Per-region lock: BO4 structures might overlap within a region, while different regions decorate in parallel.
 			synchronized(getRegionLock(chunkCoord))
 			{
 				plotAndSpawnBO4s(structureCache, worldGenRegion, ChunkCoordinate.fromChunkCoords(chunkCoord.getChunkX(), chunkCoord.getChunkZ()), chunkCoord, otgRootFolder, customObjectManager, materialReader, customObjectResourcesManager, modLoadedChecker, rand);
@@ -235,7 +217,6 @@ public class OTGChunkDecorator implements IChunkDecorator
 		}
 
 		long resourcesStart = System.currentTimeMillis();
-		// Resource sequence — surface biome
 		processResourceQueue(biomeConfig, worldGenRegion, structureCache, otgRootFolder, customObjectManager, materialReader, customObjectResourcesManager, modLoadedChecker, rand);
 
 		// Underground biome resource passes — each masked to its own 3D region

@@ -786,12 +786,8 @@ public class CustomStructureFileManager
 	// into their real structure starts as soon as their regions are loaded.
 	// TODO: Load on-demand, not all regions at once.
 	//
-	// The merge needs the key instance that is actually stored in output (it decides which
-	// side is the placeholder, and is the merge target). HashMap cannot hand a stored key
-	// back, so this used to copy all of output into a new HashSet and scan it linearly for
-	// every duplicate structure. On a 240k-structure world that is ~183 million entry copies
-	// per load, which is where the minute-long stalls came from. outputKeys maps each key in
-	// output to the instance stored there, making the lookup O(1).
+	// The merge needs the key instance actually stored in output (it decides which side is the
+	// placeholder, and is the merge target); HashMap cannot hand a stored key back, outputKeys does.
 	private static void mergeRegionData(HashMap<CustomStructure, ArrayList<ChunkCoordinate>> result, HashMap<CustomStructure, ArrayList<ChunkCoordinate>> output, HashMap<CustomStructure, CustomStructure> outputKeys)
 	{
 		for(Entry<CustomStructure, ArrayList<ChunkCoordinate>> entryResult : result.entrySet())

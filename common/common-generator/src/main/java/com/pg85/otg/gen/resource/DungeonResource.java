@@ -22,14 +22,12 @@ public class DungeonResource extends FrequencyResourceBase
         // Support legacy format with 4 args: Dungeon(Frequency, Rarity, MinAltitude, MaxAltitude)
         // New format has 3 args: Dungeon(Rarity, MinAltitude, MaxAltitude) with frequency=1
         if (args.size() >= 4) {
-            // Legacy format - first arg is frequency (ignored, we use 1)
             this.frequency = 1;
             this.rarity = readRarity(args.get(1));
             Pair<Integer, Integer> elevations = readElevations(args.get(2), args.get(3));
             this.minAltitude = elevations.getFirst();
             this.maxAltitude = elevations.getSecond();
         } else {
-            // New format
             this.frequency = 1;
             this.rarity = readRarity(args.get(0));
             Pair<Integer, Integer> elevations = readElevations(args.get(1), args.get(2));

@@ -7,14 +7,13 @@ import java.util.Random;
 /**
  * 3D presence-noise for a single underground biome. Seeded per biome (worldSeed ^ biomeId)
  * so different underground biome types form independent, non-overlapping patterns.
- * {@link #sample} returns a value in [0,1]. Immutable / thread-safe after construction.
+ * Immutable / thread-safe after construction.
  */
 public final class UndergroundRegionNoise {
 
     private final PerlinNoiseSampler sampler;
 
     public UndergroundRegionNoise(long worldSeed, int biomeId) {
-        // Distinct, well-mixed seed per biome so patterns don't coincide.
         // The additive constant keeps biomeId 0 from seeding straight from worldSeed.
         this.sampler = new PerlinNoiseSampler(
                 new Random(worldSeed ^ (biomeId * 0x9E3779B97F4A7C15L + 0xC4CEB9FE1A85EC53L)));

@@ -122,12 +122,10 @@ class TreeObject implements CustomObject {
         int y = world.getHighestBlockAboveYAt(x, z);
         Rotation rotation = Rotation.getRandomRotation(random);
 
-        // Check world bounds
         if (y < world.getWorldInfo().minY() || y > world.getWorldInfo().maxY()) {
             return false;
         }
 
-        // Check min/max height restrictions
         if (!(minY == -1 && maxY == -1)) {
             if (y < minY || y > maxY) {
                 return false;
@@ -140,25 +138,21 @@ class TreeObject implements CustomObject {
             return false;
         }
 
-        // Validate the block underneath - tree needs appropriate soil
         LocalMaterialData blockBelow = world.getMaterial(x, y - 1, z);
         if (blockBelow == null) {
             return false;
         }
 
-        // Don't spawn on water, ice, or other liquids
         if (blockBelow.isLiquid() || blockBelow.isMaterial(LocalMaterials.ICE) ||
             blockBelow.isMaterial(LocalMaterials.PACKED_ICE) || blockBelow.isMaterial(LocalMaterials.BLUE_ICE)) {
             return false;
         }
 
-        // Use provided sourceBlocks or fall back to default dirt-like blocks
         if (sourceBlocks != null) {
             if (!sourceBlocks.contains(blockBelow)) {
                 return false;
             }
         } else {
-            // Default: only spawn on grass, dirt, podzol, mycelium
             if (!isValidTreeSoil(blockBelow)) {
                 return false;
             }
@@ -176,10 +170,7 @@ class TreeObject implements CustomObject {
         );
     }
 
-    /**
-     * Checks if the given material is valid soil for tree growth.
-     * This matches vanilla Minecraft's tree placement rules.
-     */
+    /** Matches vanilla's tree placement soil rules. */
     private boolean isValidTreeSoil(LocalMaterialData material) {
         return material.isMaterial(LocalMaterials.GRASS) ||
                material.isMaterial(LocalMaterials.DIRT) ||

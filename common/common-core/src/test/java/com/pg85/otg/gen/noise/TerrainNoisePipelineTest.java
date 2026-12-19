@@ -56,8 +56,8 @@ class TerrainNoisePipelineTest {
         assertEquals(-1.5, valleyForced.computeExtraHeight(7, -3, 1.5, 9.9), 1e-9);
     }
 
-    // Expected values come from TerrainNoiseComputer.getExtraHeightAt as it was before d943a86e2 (the 1.12
-    // curve), run on the depth sampler of seed 12345 with maxAverageDepth = vf - 1, maxAverageHeight = pf - 1.
+    // Expected values come from the 1.12 curve (TerrainNoiseComputer.getExtraHeightAt), run on the depth
+    // sampler of seed 12345 with maxAverageDepth = vf - 1, maxAverageHeight = pf - 1.
     // Rows cover the plain valley branch, the fold of negative noise, the unsaturated and the saturated peak.
     @ParameterizedTest
     @CsvSource({

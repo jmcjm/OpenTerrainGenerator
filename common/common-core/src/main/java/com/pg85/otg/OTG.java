@@ -4,7 +4,6 @@ package com.pg85.otg;
  * Main entry-point. Used to access OTGEngine.
  * OTGEngine is implemented and provided by the platform-specific
  * layer and holds any objects and methods used during a session.
- * For logging, use {@link com.pg85.otg.util.OTGLog} directly.
  */
 public class OTG
 {

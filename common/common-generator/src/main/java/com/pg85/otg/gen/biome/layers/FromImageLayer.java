@@ -132,9 +132,6 @@ public class FromImageLayer implements ParentedLayer
 		boolean continueNormal = data.imageSettings.getImageMode() == ImageMode.ContinueNormal;
 		short fillBiome = (short) data.imageFillBiome;
 
-		// Process image row-by-row using bulk getRGB to keep behavior identical
-		// to original code while limiting peak memory to one row buffer (~40KB).
-		// Uses short[] (200MB for 10K×10K) instead of int[] (400MB).
 		// Rotation is handled at sample time, not here.
 		short[] biomeMap = new short[height * width];
 		int[] rowBuffer = new int[width];

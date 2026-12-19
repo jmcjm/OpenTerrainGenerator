@@ -122,9 +122,6 @@ public class BiomeLayerData
 			oldMaxRarities[i] *= 100;
 		}
 
-		// BiomeData name->ID resolution is now done in BiomePlanResolver.resolve()
-		// before BiomeLayerData is constructed.
-
 		this.biomeColorMap = biomeColorMap;
 		this.riverBiomes = new int[biomes.length];
 		for(int i = 0; i < biomes.length; i++)
@@ -145,10 +142,7 @@ public class BiomeLayerData
 		warnOnUnusedOceanTemperatureSettings();
 	}
 
-	/**
-	 * Logs a warning for ocean temperature settings that would otherwise be ignored without
-	 * any notice. Diagnostics only, generation does not change.
-	 */
+	/** Diagnostics only: generation does not change. */
 	private void warnOnUnusedOceanTemperatureSettings()
 	{
 		String preset = this.presetInfo == null ? "?" : this.presetInfo.getRegistryName();

@@ -146,7 +146,6 @@ public class BO4 implements StructuredCustomObject
 	public boolean spawnAsTree(CustomStructureCache structureCache, IWorldGenRegion world,
 							   Random random, int x, int z, int minY, int maxY, MaterialSet sourceBlocks)
 	{
-		// BO4 cannot spawn as tree
 		return false;
 	}
 

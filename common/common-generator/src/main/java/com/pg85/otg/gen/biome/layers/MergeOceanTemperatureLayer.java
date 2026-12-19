@@ -37,7 +37,6 @@ public class MergeOceanTemperatureLayer implements MergingLayer
 			return sample;
 		}
 
-		// Deep ocean takes the deep variant of the local ocean temperature
 		if (this.data.deepOceanBiome != -1 && (sample & BiomeLayers.BIOME_BITS) == this.data.deepOceanBiome)
 		{
 			int variant = this.data.getDeepOceanVariant(oceanSampler.sample(x, z));

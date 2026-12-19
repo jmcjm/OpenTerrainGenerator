@@ -59,8 +59,6 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 		this.useExtendedParams = useExtendedParams;
 		this.maxSpawn = maxSpawn;
 
-		// Parse tree names and chances (pairs: treeName, chance)
-		// Find where tree definitions end (first arg that looks like a material/block)
 		int treeDefEnd = findTreeDefinitionEnd(args);
 
 		for (int i = 1; i < treeDefEnd; i += 2)
@@ -69,7 +67,6 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 			this.treeChances.add(readInt(args.get(i + 1), 1, 100));
 		}
 
-		// Parse optional sourceBlocks from remaining arguments
 		if (treeDefEnd < args.size()) {
 			this.sourceBlocks = readMaterials(args, treeDefEnd);
 		} else {
@@ -77,15 +74,10 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 		}
 	}
 
-	/**
-	 * Find where tree definitions end and source blocks begin.
-	 * Tree definitions are pairs of (treeName, chance) where chance is 1-100.
-	 * Source blocks are material names like "minecraft:grass_block".
-	 */
+	/** Index of the first source block arg; the args before it are (treeName, chance) pairs with chance 1-100. */
 	private int findTreeDefinitionEnd(List<String> args) {
 		// Start from index 1 (index 0 is frequency)
 		for (int i = 1; i < args.size(); i += 2) {
-			// Check if this looks like a tree definition (name followed by number)
 			if (i + 1 >= args.size()) {
 				// Odd number of remaining args - must be source blocks
 				return i;
@@ -93,16 +85,13 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 			try {
 				int chance = Integer.parseInt(args.get(i + 1).trim());
 				if (chance < 1 || chance > 100) {
-					// Not a valid chance, must be source blocks starting here
 					return i;
 				}
-				// Valid tree definition, continue
 			} catch (NumberFormatException e) {
-				// Not a number, must be source blocks starting here
 				return i;
 			}
 		}
-		return args.size(); // All args are tree definitions
+		return args.size();
 	}
 
 	@Override

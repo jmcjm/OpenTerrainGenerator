@@ -20,8 +20,6 @@ import lombok.Setter;
  * A cache used throughout an entire session, so that base
  * terrain generation, carvers and decoration can fetch biomes
  * more efficiently.
- *
- * Thread-safe: Uses ThreadSafeLRUCache for all cache storage.
  */
 public class CachedBiomeProvider implements ICachedBiomeProvider
 {
@@ -47,8 +45,7 @@ public class CachedBiomeProvider implements ICachedBiomeProvider
 	@Override
 	public BiomeSettings[] getBiomeConfigsForChunk(ChunkCoordinate chunkCoord)
 	{
-		// Cross-cache put moved OUTSIDE computeIfAbsent to prevent AB-BA deadlock
-		// between biomesCache and biomeConfigsCache bin locks.
+		// Cross-cache put stays outside computeIfAbsent: inside it, the biomesCache and biomeConfigsCache bin locks deadlock (AB-BA).
 		IBiome[][] biomesHolder = new IBiome[1][];
 		BiomeSettings[] result = this.biomeConfigsCache.computeIfAbsent(chunkCoord, coord -> {
 			IBiome[] biomes = new IBiome[Constants.CHUNK_SIZE * Constants.CHUNK_SIZE];
@@ -79,8 +76,7 @@ public class CachedBiomeProvider implements ICachedBiomeProvider
 	@Override
 	public IBiome[] getBiomesForChunk(ChunkCoordinate chunkCoord)
 	{
-		// Cross-cache put moved OUTSIDE computeIfAbsent to prevent AB-BA deadlock
-		// between biomesCache and biomeConfigsCache bin locks.
+		// Cross-cache put stays outside computeIfAbsent: inside it, the biomesCache and biomeConfigsCache bin locks deadlock (AB-BA).
 		BiomeSettings[][] configsHolder = new BiomeSettings[1][];
 		IBiome[] result = this.biomesCache.computeIfAbsent(chunkCoord, coord -> {
 			IBiome[] biomes = new IBiome[Constants.CHUNK_SIZE * Constants.CHUNK_SIZE];

@@ -92,10 +92,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     private volatile com.pg85.otg.gen.biome.UndergroundBiomeResolver undergroundResolver;
 
     /**
-     * Set while generating a throwaway "shadow" chunk for surface-height estimation.
-     * Such chunks only need terrain shape, so populateNoise skips the underground biome
-     * map — otherwise building the map calls the height estimator, which generates another
-     * shadow chunk, which builds another map... recursing infinitely (StackOverflowError).
+     * Set while generating a throwaway "shadow" chunk for surface-height estimation. populateNoise then skips
+     * the underground biome map, whose height estimator would generate another shadow chunk and recurse forever.
      */
     public static final ThreadLocal<Boolean> GENERATING_SHADOW_CHUNK = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
@@ -120,7 +118,6 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     private final ThreadLocal<BiomeBlocksNoiseCache> biomeBlocksNoiseCache =
             ThreadLocal.withInitial(BiomeBlocksNoiseCache::new);
 
-    // Performance tracking
     private static final int PERF_LOG_INTERVAL = 100;
     private final AtomicInteger chunksGenerated = new AtomicInteger(0);
     private final AtomicLong totalBiomeTimeMs = new AtomicLong(0);
@@ -129,9 +126,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     private final AtomicLong totalSurfaceTimeMs = new AtomicLong(0);
     private final AtomicLong totalCarveTimeMs = new AtomicLong(0);
 
-    /**
-     * Holder for primitive values to avoid ThreadLocal boxing overhead.
-     */
+    /** Holder for primitive values to avoid ThreadLocal boxing overhead. */
     private static class BiomeBlocksNoiseCache {
         int lastX = Integer.MAX_VALUE;
         int lastZ = Integer.MAX_VALUE;
@@ -153,7 +148,6 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
 
         this.noiseSizeY = otgWorldInfo.getHeight() / Constants.PIECE_Y_SIZE;
         this.noiseCache = ThreadLocal.withInitial(() -> new NoiseCache(128, this.noiseSizeY + 1));
-        // Pre-allocate noise data buffer to avoid allocation per chunk (was ~4KB per chunk)
         this.noiseDataBuffer = ThreadLocal.withInitial(() -> {
             double[][][] buffer = new double[2][NOISE_SIZE_Z + 1][];
             for (int z = 0; z < NOISE_SIZE_Z + 1; z++) {
@@ -610,10 +604,9 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         CURRENT_CAVE_MAP.set(undergroundMap);
         SurfaceSettings[] ugSurfaceById = new SurfaceSettings[this.undergroundBiomesById.length];
 
-        // --- Phase 1: Biome lookup ---
         long biomeStart = System.currentTimeMillis();
         IBiome[] biomes = this.cachedBiomeProvider.getBiomesForChunk(chunkCoord);
-        // Cache biome settings to avoid 98k getBiomeSettings() calls per chunk (was called per-block, now per-column)
+        // Cached per column instead of looked up per block.
         BiomeSettings[] biomeConfigCache = new BiomeSettings[Constants.OTHER_256];
         for (int x = 0; x < Constants.CHUNK_SIZE; x++) {
             for (int z = 0; z < Constants.CHUNK_SIZE; z++) {
@@ -626,8 +619,6 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         }
         long biomeTime = System.currentTimeMillis() - biomeStart;
 
-        // --- Phase 2: Noise column init ---
-        // Reuse pre-allocated noise data buffer from ThreadLocal (avoids ~4KB allocation per chunk)
         double[][][] noiseData = this.noiseDataBuffer.get();
         long noiseStart = System.currentTimeMillis();
         // Initialize noise data on the x0 column.
@@ -788,12 +779,10 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
 
         long blockPlaceTime = System.currentTimeMillis() - blockPlaceStart;
 
-        // --- Phase 4: Surface & ground control ---
         long surfaceStart = System.currentTimeMillis();
         doSurfaceAndGroundControl(biomes, random, worldHeight, this.seed, buffer, waterLevel);
         long surfaceTime = System.currentTimeMillis() - surfaceStart;
 
-        // Track performance stats
         totalBiomeTimeMs.addAndGet(biomeTime);
         totalNoiseTimeMs.addAndGet(noiseTime);
         totalBlockPlaceTimeMs.addAndGet(blockPlaceTime);

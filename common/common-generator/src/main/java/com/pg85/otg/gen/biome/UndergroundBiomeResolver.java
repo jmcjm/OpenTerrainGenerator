@@ -23,9 +23,7 @@ import java.util.function.IntSupplier;
  * <p>Per position, a candidate's coverage is scaled down by the depth fade below the surface and by
  * its optional climate and solid-surface depth gates ({@link Gates}). Every such term is a weight in
  * [0, 1] that only lowers coverage, which is what keeps the lazy {@code resolve} overload and
- * {@link #canOnlyResolveTo} exact. The gate inputs of one column (climate values, solid surface height)
- * come from a {@link Column}, computed at most once per column and only for candidates whose gates
- * need them, after their region noise has passed.</p>
+ * {@link #canOnlyResolveTo} exact.</p>
  *
  * <p>With {@link UndergroundBiomePlacement#Climate} the noise regions are not used. Every underground biome is
  * then a target box over the five climate parameters and the depth below the solid surface, and the nearest
@@ -39,7 +37,6 @@ public class UndergroundBiomeResolver {
     /** Blocks over which the underground zone fades in below the surface threshold. */
     private static final int DEPTH_TRANSITION = 16;
 
-    /** Number of probe samples used to build the empirical noise-value distribution. */
     private static final int QUANTILE_SAMPLES = 4096;
 
     /** Width (in noise-value units) of the cross-fade band straddling each region's coverage threshold. */
@@ -220,11 +217,9 @@ public class UndergroundBiomeResolver {
 
     /**
      * Climate placement: per-thread, direct-mapped cache of the climate distances and solid surface of recent
-     * quart columns. The biome source answers every quart of a chunk separately (1536 lookups), so without it
-     * each lookup would sample the five climate noises again. Both values are pure functions of the column
-     * (the solid surface for a given estimator, told apart by its epoch and ceiling), so a hit is exact. The cache
-     * holds only primitives: a reference to the estimator would keep its generator, and the level behind it, alive
-     * through the worker thread after the world is closed.
+     * quart columns, since the biome source answers every quart of a chunk separately. It holds only primitives:
+     * a reference to the estimator would keep its generator, and the level behind it, alive through the worker
+     * thread after the world is closed.
      */
     static final class ColumnCache {
         private static final int SIZE = 256;
@@ -279,7 +274,6 @@ public class UndergroundBiomeResolver {
     /** Sorted empirical samples of the noise value distribution; maps coverage -> threshold. */
     private final float[] coverageQuantiles;
 
-    /** True if any underground biome defines a non-1.0 cave scale; when false, cave-scale resolution is skipped entirely. */
     private final boolean hasCaveScaling;
 
     /**
@@ -302,7 +296,6 @@ public class UndergroundBiomeResolver {
         this.startOffsetBySurfaceBiome = new Int2ObjectOpenHashMap<>();
         this.noiseByBiomeId = new Int2ObjectOpenHashMap<>();
 
-        // Collect underground biomes + build one noise field each.
         List<UndergroundBiomeInfo> undergroundBiomes = new ArrayList<>();
         for (int id = 0; id < biomesById.length; id++) {
             if (biomesById[id] == null) continue;
@@ -359,7 +352,7 @@ public class UndergroundBiomeResolver {
             int startOffset = (surfaceUbs != null) ? surfaceUbs.getUndergroundBiomeStartOffset() : 8;
             this.startOffsetBySurfaceBiome.put(surfaceId, Integer.valueOf(startOffset));
 
-            if (surfaceUbs != null && surfaceUbs.isUndergroundBiome()) continue; // ug biomes aren't surfaces
+            if (surfaceUbs != null && surfaceUbs.isUndergroundBiome()) continue;
 
             float surfaceTemp = surfaceSettings.getVisualSettings().getBiomeTemperature();
             float surfaceWet = surfaceSettings.getVisualSettings().getBiomeWetness();
@@ -373,7 +366,6 @@ public class UndergroundBiomeResolver {
 
             List<UndergroundCandidate> candidates = new ArrayList<>();
             for (UndergroundBiomeInfo ub : undergroundBiomes) {
-                // Optional soft coupling to the surface biome (defaults = no coupling).
                 if (surfaceTemp < ub.minTemp || surfaceTemp > ub.maxTemp) continue;
                 if (surfaceWet < ub.minWet || surfaceWet > ub.maxWet) continue;
                 if (ub.requireColdSurface && !coldSurface) continue;
@@ -440,16 +432,14 @@ public class UndergroundBiomeResolver {
     }
 
     /**
-     * Maps a desired coverage fraction [0,1] to the noise threshold that yields approximately
-     * that fraction of volume, using the empirical distribution. coverageFraction=1 fills all,
-     * 0 fills none.
+     * Maps a desired coverage fraction [0,1] to the noise threshold that yields approximately that fraction
+     * of volume, using the empirical distribution. Must stay non-increasing in coverageFraction: the lazy
+     * resolve overload and canOnlyResolveTo depend on it to stay exact.
      */
-    // Must stay non-increasing in coverageFraction: the lazy resolve overload and canOnlyResolveTo
-    // depend on it to stay exact.
     private float thresholdForCoverage(double coverageFraction) {
         double q = 1.0 - coverageFraction; // we want P(n >= threshold) == coverageFraction
-        if (q <= 0.0) return Float.NEGATIVE_INFINITY; // fill everything
-        if (q >= 1.0) return Float.POSITIVE_INFINITY; // fill nothing
+        if (q <= 0.0) return Float.NEGATIVE_INFINITY;
+        if (q >= 1.0) return Float.POSITIVE_INFINITY;
         int idx = (int) (q * (this.coverageQuantiles.length - 1));
         return this.coverageQuantiles[idx];
     }
@@ -471,14 +461,12 @@ public class UndergroundBiomeResolver {
         Integer startOffset = this.startOffsetBySurfaceBiome.get(surfaceBiomeId);
         if (startOffset == null) return -1;
 
-        // Cheap early exit before any arithmetic for surfaces with no candidates.
         List<UndergroundCandidate> candidates = this.candidatesBySurfaceBiome.get(surfaceBiomeId);
         if (candidates == null) return -1;
 
         int undergroundStart = estimatedSurfaceY - startOffset.intValue();
         if (worldY >= undergroundStart) return -1;
 
-        // Smooth fade-in: 0 at the threshold, ramping to 1 over DEPTH_TRANSITION blocks below.
         double depthWeight = (undergroundStart - worldY) / (double) DEPTH_TRANSITION;
         if (depthWeight > 1.0) depthWeight = 1.0;
 
@@ -562,7 +550,6 @@ public class UndergroundBiomeResolver {
         return weight <= 0.0 ? 0.0 : (weight >= 1.0 ? 1.0 : weight);
     }
 
-    /** Depth part of a candidate's gate weight; asks the column for its solid surface only when needed. */
     private static double depthGateWeight(Gates gates, Column column, int worldY) {
         if (!gates.depth()) return 1.0;
         int depth = column.solidSurfaceY() - worldY;
@@ -574,18 +561,11 @@ public class UndergroundBiomeResolver {
     }
 
     /**
-     * Same result as {@link #resolve(int, int, int, int, int)}, but asks for the surface height only when
-     * the outcome depends on it. The surface estimate is a full terrain noise column, while the region
-     * noise is cheap, so the region noise is tested first: the depth fade only scales coverage down, which
-     * can only raise a region's threshold, so a sample below the full-coverage threshold can never match.
-     * Biome lookups that sample many columns once each (structure placement, /locate) rarely pay for the
-     * surface estimate this way.
-     *
-     * <p>This is an exact rewrite of the eager overload, not an approximation. It stays exact only while
-     * {@link #thresholdForCoverage} is non-increasing in coverage and the depth weight stays within
-     * (0, 1], so that skipping a sample below the full-coverage threshold never skips a winner. Keep the
-     * two overloads in step when either changes. The climate weight needs no surface height, so a sample
-     * below the climate-weighted threshold is skipped before the estimate as well.</p>
+     * Same result as {@link #resolve(int, int, int, int, int)}, but asks for the surface height (a full
+     * terrain noise column) only when the outcome depends on it. The depth fade and the climate weight only
+     * lower coverage, so a sample below the full-coverage or climate-weighted threshold can never match and is
+     * skipped before the estimate. This stays exact only while {@link #thresholdForCoverage} is non-increasing
+     * in coverage and the depth weight stays within (0, 1]; keep the two overloads in step.
      *
      * @return OTG biome id of the underground biome at this position, or -1 for none.
      */
@@ -629,11 +609,9 @@ public class UndergroundBiomeResolver {
 
     /**
      * Tells whether every underground biome this position can resolve to, whatever the surface height, is
-     * accepted by {@code accepted}, without computing the surface height. Only a region whose noise reaches
-     * its full-coverage threshold can win (see {@link #resolve(int, int, int, int, IntSupplier)}); "no
-     * underground biome" is always possible and is left to the caller. Relies on the same invariant as the
-     * lazy {@code resolve} overload and has to change with it. The climate weight is applied (it needs no
-     * surface height); the depth gate is not, which only keeps more candidates possible.
+     * accepted by {@code accepted}, without computing the surface height; "no underground biome" is always
+     * possible and is left to the caller. Relies on the same invariant as the lazy {@code resolve} overload. The
+     * depth gate is not applied, which only keeps more candidates possible.
      */
     public boolean canOnlyResolveTo(int surfaceBiomeId, int worldX, int worldY, int worldZ, Column column,
                                     IntPredicate accepted) {
@@ -732,7 +710,6 @@ public class UndergroundBiomeResolver {
         return !this.candidatesBySurfaceBiome.isEmpty();
     }
 
-    /** @return true when underground biomes are placed by climate targets (UndergroundBiomePlacement: Climate) */
     public boolean isClimatePlacement() {
         return this.climateTargets != null;
     }
@@ -750,8 +727,6 @@ public class UndergroundBiomeResolver {
         }
         return ALL_ONES;
     }
-
-    // --- Climate placement ---
 
     /** Vanilla's {@code Climate.quantizeCoord}: parameters are compared as longs, 1 = 0.0001. */
     private static long quantize(double value) {
@@ -861,8 +836,7 @@ public class UndergroundBiomeResolver {
      * competition, so its neighbours do not grow into its place.
      *
      * <p>The solid-surface estimate is asked for only when some admitted target's climate distance is below its
-     * {@link #winBound}; otherwise no target can win at any depth this column can have. The lazy and eager
-     * overloads of {@code resolve} both come here, so the biome source and chunk generation agree.</p>
+     * {@link #winBound}; otherwise no target can win at any depth this column can have.</p>
      */
     private int resolveClimate(int surfaceBiomeId, int worldY, Column column) {
         boolean[] admitted = this.admittedBySurfaceBiome.get(surfaceBiomeId);

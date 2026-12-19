@@ -21,9 +21,7 @@ public class WorldPresetConfigLoader {
     private static final ObjectMapper YAML_MAPPER = new ObjectMapper(new YAMLFactory())
         .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    /**
-     * Loads all WorldPreset YAML files from the WorldPresets/ folder.
-     */
+    /** Loads all WorldPreset YAML files from the WorldPresets/ folder. */
     public static List<WorldPresetConfig> loadAll(Path otgRootFolder) {
         List<WorldPresetConfig> configs = new ArrayList<>();
         File worldPresetsDir = otgRootFolder.resolve(Constants.WORLD_PRESETS_FOLDER).toFile();
@@ -45,9 +43,6 @@ public class WorldPresetConfigLoader {
         return configs;
     }
 
-    /**
-     * Loads a single WorldPreset YAML file.
-     */
     public static @Nullable WorldPresetConfig fromFile(File yamlFile) {
         try {
             String content = Files.readString(yamlFile.toPath());
@@ -59,9 +54,7 @@ public class WorldPresetConfigLoader {
         }
     }
 
-    /**
-     * Parses a WorldPreset YAML string. Invalid dimension entries are pruned with a log.
-     */
+    /** Parses a WorldPreset YAML string. Invalid dimension entries are pruned with a log. */
     public static @Nullable WorldPresetConfig fromYamlString(String input) {
         try {
             WorldPresetConfig config = YAML_MAPPER.readValue(input, WorldPresetConfig.class);

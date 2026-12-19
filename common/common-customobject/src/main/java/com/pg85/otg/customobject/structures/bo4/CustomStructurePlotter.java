@@ -910,7 +910,7 @@ public class CustomStructurePlotter
 												structureCoordConfig.getConfig().timesSpawned += 1;
 												if(OTGLog.isEnabled(LogLevel.INFO, LogCategory.STRUCTURE_PLOTTING))
 												{
-													OTGLog.info(LogCategory.STRUCTURE_PLOTTING, "Plotted structure " + structureCoordConfig.getName() + " at chunk " + spawnCoordX + " " + spawnCoordZ + " ("+ (spawnCoordX * 16) + " 100 " + (spawnCoordZ * 16) + ")");// + " biome " + biome3.getName());
+													OTGLog.info(LogCategory.STRUCTURE_PLOTTING, "Plotted structure " + structureCoordConfig.getName() + " at chunk " + spawnCoordX + " " + spawnCoordZ + " ("+ (spawnCoordX * 16) + " 100 " + (spawnCoordZ * 16) + ")");
 												}
 
 												if(((BO4)currentStructureSpawning[0]).getConfig().frequency > 0 || !((BO4) currentStructureSpawning[0]).getConfig().bo4Groups.isEmpty())

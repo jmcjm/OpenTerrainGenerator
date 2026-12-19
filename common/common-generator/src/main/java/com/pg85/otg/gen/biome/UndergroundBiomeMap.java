@@ -41,7 +41,6 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
     private static final UndergroundBiomeMap EMPTY =
             new UndergroundBiomeMap(new IBiome[0], 0, 0, 0, 0, new int[0], null, true);
 
-    /** Shared empty map (no underground biomes) — used for shadow/height-probe chunks. */
     public static UndergroundBiomeMap empty() {
         return EMPTY;
     }
@@ -63,7 +62,7 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
         int minY = worldInfo.minY();
         int quartsY = (worldInfo.maxY() - minY + 1 + 3) / 4;
         int[] ids = new int[16 * quartsY];
-        float[] caveScales = null; // lazily allocated (filled with 1.0) on first non-default quart
+        float[] caveScales = null;
         boolean empty = true;
 
         for (int qx = 0; qx < 4; qx++) {
@@ -136,7 +135,6 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
         return this.empty;
     }
 
-    /** Distinct underground biome ids present in this chunk (for decoration). */
     public IntList getPresentBiomeIds() {
         IntList present = new IntArrayList();
         if (this.empty) return present;

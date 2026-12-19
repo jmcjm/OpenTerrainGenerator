@@ -10,8 +10,7 @@ public class CachingLayerContext implements LayerSampleContext<CachingLayerSampl
 	private final int cacheCapacity;
 	private final PerlinNoiseSampler noiseSampler;
 	private final long worldSeed;
-	// CRITICAL: localSeed must be ThreadLocal to prevent race conditions
-	// when multiple worker threads call initSeed/nextInt concurrently!
+	// ThreadLocal: worker threads call initSeed/nextInt concurrently.
 	private final ThreadLocal<Long> localSeed = ThreadLocal.withInitial(() -> 0L);
 
 	public CachingLayerContext(int cacheCapacity, long seed, long salt)

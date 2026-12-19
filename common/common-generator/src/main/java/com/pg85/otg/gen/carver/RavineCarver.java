@@ -60,7 +60,6 @@ public class RavineCarver extends Carver
 		Random random = new Random(seed);
 		float stretchFactor = 1.0F;
 
-		// Use world height for array size (1.18+ can have 384 height)
 		int worldHeight = otgWorldInfo.maxY() - otgWorldInfo.minY() + 1;
 		float[] heightToHorizontalStretchFactor = new float[worldHeight];
 		for (int y1 = 0; y1 < worldHeight; ++y1)
@@ -113,9 +112,7 @@ public class RavineCarver extends Carver
 	@Override
 	protected boolean isPositionExcluded(float[] cache, double scaledRelativeX, double scaledRelativeY, double scaledRelativeZ, int y, OTGWorldInfo otgWorldInfo)
 	{
-		// Offset Y by minY for 1.18+ worlds with negative Y coordinates
 		int cacheIndex = y - otgWorldInfo.minY();
-		// Bounds check to prevent ArrayIndexOutOfBoundsException
 		if (cacheIndex < 0 || cacheIndex >= cache.length) {
 			return true;
 		}

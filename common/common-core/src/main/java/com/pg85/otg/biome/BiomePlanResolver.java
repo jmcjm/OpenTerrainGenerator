@@ -11,24 +11,12 @@ import com.pg85.otg.util.logging.LogCategory;
 
 import java.util.*;
 
-/**
- * Pure-logic biome plan resolver. Takes parsed configs and produces a
- * fully resolved BiomePlan with IDs, groups, relationships.
- * NO Minecraft dependency. NO side effects (except logging). Fully testable.
- */
+/** Resolves parsed configs into a {@link BiomePlan}. No Minecraft dependency, no side effects besides logging. */
 public final class BiomePlanResolver {
 
     private BiomePlanResolver() {}
 
-    /**
-     * Resolves a biome plan from preset config and ordered biome settings.
-     *
-     * @param presetConfig the preset configuration
-     * @param biomeConfigsByResourceLocation ordered map of resource location -> biome settings
-     *        (template biomes must already be resolved and included)
-     * @param biomeConfigsByName biome name -> biome settings lookup
-     * @return a fully resolved BiomePlan
-     */
+    /** {@code biomeConfigsByResourceLocation} is ordered and must already include the resolved template biomes. */
     public static BiomePlan resolve(
             DimensionPresetSettings presetConfig,
             Map<IBiomeResourceLocation, BiomeSettings> biomeConfigsByResourceLocation,
@@ -75,34 +63,27 @@ public final class BiomePlanResolver {
             biomeSettings.setOTGBiomeId(otgBiomeId);
             biomeEntries.add(new BiomePlan.BiomeEntry(biomeSettings, otgBiomeId, isOceanBiome));
 
-            // Ocean temperature mappings
             resolveOceanTemperature(presetConfig, biomeSettings, otgBiomeId, oceanTemperatures);
 
-            // Track name -> ID
             biomeIdsByName.computeIfAbsent(biomeName, k -> new ArrayList<>()).add(otgBiomeId);
 
-            // Isle/border biome data (skip underground biomes)
             boolean isUnderground = biomeSettings.getUndergroundSettings() != null
                     && biomeSettings.getUndergroundSettings().isUndergroundBiome();
             if (!isUnderground) {
                 collectIsleBorderData(biomeSettings, otgBiomeId, isleBiomesAtDepth, borderBiomesAtDepth);
             }
 
-            // Color map
             biomeColorMap.put(biomeSettings.getGenerationSettings().getBiomeMapColor().getColor(), otgBiomeId);
 
             currentId += isOceanBiome ? 0 : 1;
         }
 
-        // Resolve biome groups
         Set<Integer> biomeDepths = new HashSet<>();
         Map<Integer, List<BiomeGroup>> groupDepths = new HashMap<>();
         Map<Integer, BiomeGroup> groupRegistry = processBiomeGroups(
                 presetConfig, biomeConfigsByName, biomeDepths, groupDepths);
 
-        // Resolve all BiomeData string name references to int IDs.
-        // Must happen here (after the full biomeIdsByName map is built), not
-        // scattered in BiomeLayerData constructor where it used to live.
+        // Must run after biomeIdsByName is complete.
         resolveAllBiomeData(isleBiomesAtDepth, biomeIdsByName);
         resolveAllBiomeData(borderBiomesAtDepth, biomeIdsByName);
         for (List<BiomeGroup> groups : groupDepths.values()) {
@@ -115,7 +96,7 @@ public final class BiomePlanResolver {
 
         // Bit packing validation: BiomeLayers uses GROUP_SHIFT=20, GROUP_BITS=7
         // Biome IDs must fit in 20 bits, group IDs must fit in 7 bits
-        int maxBiomeId = (1 << 20) - 1; // 1,048,575
+        int maxBiomeId = (1 << 20) - 1;
         if (totalSlots > maxBiomeId) {
             throw new IllegalStateException(
                     "Preset has " + totalSlots + " biomes, exceeding the 20-bit maximum of " + maxBiomeId);
@@ -146,7 +127,6 @@ public final class BiomePlanResolver {
         if (name.equals(presetConfig.getGenerationSettings().getDefaultWarmOceanBiome())) temps[0] = id;
         if (name.equals(presetConfig.getGenerationSettings().getDefaultLukewarmOceanBiome())) temps[1] = id;
         // Slot order matches OceanTemperatureLayer: [0]=warm, [1]=lukewarm, [2]=frozen, [3]=cold.
-        // The noise thresholds of each slot come from the *OceanThreshold preset settings.
         if (name.equals(presetConfig.getGenerationSettings().getDefaultFrozenOceanBiome())) temps[2] = id;
         if (name.equals(presetConfig.getGenerationSettings().getDefaultColdOceanBiome())) temps[3] = id;
     }
@@ -187,10 +167,6 @@ public final class BiomePlanResolver {
         }
     }
 
-    /**
-     * Process biome groups from preset config into resolved group data.
-     * Extracted from SharedLegacyBiomeLoader.processBiomeGroups() (lines 547-629).
-     */
     static Map<Integer, BiomeGroup> processBiomeGroups(
             DimensionPresetSettings presetConfig,
             Map<String, BiomeSettings> biomeConfigsByName,

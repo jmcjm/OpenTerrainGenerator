@@ -39,8 +39,6 @@ public class DimensionDatapack {
         // for all presets via RegistryLoaderMixin. Creating a datapack dimension_type would
         // cause a "duplicate ID" conflict.
 
-        // Create dimension JSON only - this defines the actual world/level using the
-        // dimension type that OTG already registered
         Path dimPath = datapackPath.resolve("data")
                 .resolve(Constants.MOD_ID_SHORT)
                 .resolve("dimension")
@@ -121,8 +119,6 @@ public class DimensionDatapack {
 
     private String generateDimensionJson(DimensionInfo info) {
         // Format must match OTGFabricChunkGenerator.CODEC:
-        // - biome_source: OTGFabricBiomeProvider with preset_name and seed
-        // - settings: reference to noise settings (use overworld as default)
         return String.format("""
                 {
                   "type": "%s:%s",

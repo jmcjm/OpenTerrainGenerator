@@ -138,7 +138,6 @@ public class WorldPresetConfig
 			return this.NonOTGWorldType != null && !this.NonOTGWorldType.isBlank();
 		}
 
-		/** True when this entry references an OTG DimensionPreset. */
 		public boolean hasPreset()
 		{
 			return this.PresetFolderName != null && !this.PresetFolderName.isBlank();
@@ -177,7 +176,6 @@ public class WorldPresetConfig
 	}
 	
 	// Nullable wrappers — null means "not specified in YAML, don't override".
-	// Jackson deserializes missing YAML fields as null for boxed types.
 	public static class GameRules
 	{
 		public Boolean DoFireTick;
