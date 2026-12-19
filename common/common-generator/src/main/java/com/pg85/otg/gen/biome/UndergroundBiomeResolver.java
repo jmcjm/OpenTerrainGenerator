@@ -840,9 +840,9 @@ public class UndergroundBiomeResolver {
 
     /**
      * Largest climate distance, beyond that of "none", with which {@code target} can still win at {@code worldY}
-     * for some solid surface this column can have. Above the surface (negative depth) {@link #resolveClimate} places
-     * no biome, so only depths 0 and below count: above the ceiling none can win, and the table entry for the
-     * deepest possible depth bounds the rest.
+     * for some solid surface this column can have. At and above the surface (depth 0 or negative) {@link #resolveClimate}
+     * places no biome, so only positive depths count: above the ceiling none can win, and the table entry for the
+     * deepest possible depth, which also covers depth 0, bounds the rest.
      */
     private static long winBound(ClimateTarget target, int worldY, Column column) {
         long deepest = (long) column.solidSurfaceCeilingY - worldY;
@@ -879,11 +879,12 @@ public class UndergroundBiomeResolver {
         }
         if (!possible) return -1;
 
-        // Above the solid surface no underground biome is placed, whatever the climate: at negative depth a
-        // target whose depth box starts at 0 costs as much depth as "none", and "none" pays its own climate
-        // distance, so a target with an open climate side could otherwise win through the whole air column.
+        // At and above the solid surface (one above the top solid block, so depth 0 is already air) no
+        // underground biome is placed, whatever the climate: there a target whose depth box starts at 0 costs
+        // as much depth as "none", and "none" pays its own climate distance, so a target with an open climate
+        // side could otherwise win through the whole air column.
         int solidSurfaceY = column.solidSurfaceY();
-        if (solidSurfaceY < worldY) return -1;
+        if (solidSurfaceY <= worldY) return -1;
         long depth = depthTarget(solidSurfaceY - worldY);
         long best = noneFitness(depth) + noneClimate;
         int winner = -1;
