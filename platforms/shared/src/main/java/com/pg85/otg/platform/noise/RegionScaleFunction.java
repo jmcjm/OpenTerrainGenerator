@@ -57,6 +57,15 @@ public final class RegionScaleFunction implements DensityFunction {
     }
 
     /**
+     * The default debug name comes from {@link #codec()}, which this runtime-only function does not have;
+     * the density compiler asks for it when profiling (Tracy) rewrites the graph.
+     */
+    @Override
+    public String getDebugName() {
+        return "otg:region_scale";
+    }
+
+    /**
      * Reads the cave map on the sampling thread, which is the thread that bound it in
      * {@code populateNoise}. Never cached across chunks: callers build a fresh
      * {@link SamplerContext} per chunk.
