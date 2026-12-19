@@ -157,8 +157,9 @@ public class NoiseCaveSettings extends ConfigSection {
     public static final Setting<Double> PILLAR_CUTOFF = Settings.doubleSetting(
             "NoiseCavePillarCutoff", 0.15, -1.0, 1.0,
             t -> ((NoiseCaveSettings) t).getPillarCutoff(),
-            "Pillars stand where the pillars noise is at least this value and above 0, so values of 0 or below",
-            "carve like 0. Unlike vanilla's, OTG's pillars block every noise cave type, noodle caves included.",
+            "Pillars stand where the pillars noise is at least this value. A pillars value of 0 or below never keeps",
+            "rock on its own, but a cutoff of 0 or below still changes the cave density there, so it is not the same as 0.",
+            "Unlike vanilla's, OTG's pillars block every noise cave type, noodle caves included.",
             "Lower values give more and thicker pillars. Vanilla uses 0.03. Default 0.15 (only the strongest pillars)."
     );
 
@@ -185,7 +186,8 @@ public class NoiseCaveSettings extends ConfigSection {
             t -> ((NoiseCaveSettings) t).isVanillaCarvers(),
             "Also runs vanilla's minecraft:cave and minecraft:cave_extra_underground carvers on top of noise caves, as",
             "vanilla does: OTG-built biomes get both with vanilla's carver seeds, template biomes keep their own.",
-            "They add narrow winding tunnels. Default false (noise caves replace vanilla's cave carvers)."
+            "They add narrow winding tunnels. Default false: OTG-built biomes run no vanilla cave carvers (template biomes",
+            "still run their minecraft:cave_extra_underground)."
     );
 
     public static final Setting<Boolean> VEINS_ENABLED = Settings.booleanSetting(

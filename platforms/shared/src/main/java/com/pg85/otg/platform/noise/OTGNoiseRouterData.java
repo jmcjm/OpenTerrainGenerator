@@ -439,9 +439,10 @@ public class OTGNoiseRouterData {
      * Vanilla's bottom slide ({@code slideOverworld}): over the lowest 24 blocks the density is blended
      * towards 0.1171875, which is solid. Vanilla applies it to the cave term before its 0.64 factor,
      * the same space as OTG's cave density, and leaves the noodle caves outside it. The range is relative
-     * to the world's minimum Y, as vanilla's slide is relative to its dimension's. Pillars stay outside:
-     * the blend is monotonic, so with a pillar cutoff above 0 blending before or after their max carves
-     * the same blocks.
+     * to the world's minimum Y, as vanilla's slide is relative to its dimension's. Unlike vanilla, the pillars
+     * stay outside the blend: at the lattice corners that keeps the sign with a pillar cutoff above 0, but the
+     * interpolation between corners does not, so in the lowest 24 blocks pillars come out slightly thinner than
+     * vanilla's.
      */
     private static DensityFunction bottomSlide(NoiseCaveSettings settings, int minY, DensityFunction caves) {
         if (!settings.isBottomSlide()) {

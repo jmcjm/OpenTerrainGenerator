@@ -1334,7 +1334,7 @@ Vertical aspect ratio of the region noise. Below `1.0` stretches regions vertica
 
 ### CaveCheeseScale
 
-Density multiplier for cheese caves (large open caverns) inside this biome's region. `1.0` = unchanged; `>1` = bigger / more frequent caverns; `<1` = smaller; `0` = none. With `UndergroundBiomePlacement: Noise3D` it cross-fades smoothly at region edges; with `Climate` it takes the biome of each corner of the cave density's 4×8×4 sampling lattice and blends between corners, so it changes over one lattice cell (4 blocks wide, 8 high) where the biome changes.
+Density multiplier for cheese caves (large open caverns) inside this biome's region. `1.0` = unchanged; `>1` = bigger / more frequent caverns; `<1` = smaller; `0` = none. With `UndergroundBiomePlacement: Noise3D` it cross-fades smoothly at region edges; with `Climate` it takes the biome of each corner of the cave density's 4×8×4 sampling lattice and blends between corners, so it changes over one lattice cell (4 blocks wide, 8 high) where the biome changes. The corners on a chunk's east and south edges use 1.0 instead of the biome's value, so a biome with a cave scale shows a faint seam along chunk borders.
 
 | Property | Value |
 |----------|-------|

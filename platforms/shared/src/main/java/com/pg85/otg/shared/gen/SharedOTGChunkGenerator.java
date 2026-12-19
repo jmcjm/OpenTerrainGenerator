@@ -464,7 +464,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /**
      * The fluid picker for {@code NoiseCaveAquifers: Vanilla}: vanilla's lava below Y -54, above that the
      * {@code WaterLevelMax} and water block ({@code WaterBlock} with {@code ReplacedBlocks} at that Y) of the
-     * OTG biome at the quart column, the level and block OTG's terrain fills its water with. The aquifer's
+     * OTG biome at the quart column, the level and block OTG's terrain fills that biome's water with (the terrain
+     * fill resolves biomes per block, so at a border between two water levels the cave level can follow the
+     * neighbouring biome for up to 3 blocks). The aquifer's
      * pockets take their fluid type from this too, so {@code WaterLevelMin} is not applied: below it the
      * aquifer would have no fluid for its pockets, while vanilla has them at any depth.
      */
