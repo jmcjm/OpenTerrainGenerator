@@ -198,6 +198,8 @@ public class OreResource extends BiomeResourceBase implements IBasicResource
                         {
                             // Optimisation, don't look for highestblock if we're already looking below 63, default worlds have base terrain height at 63.
                             // TODO: Add sea level info to otgworldinfo, for optimisation like here
+                            // The surface only caps this column: the blob's own top applies to the next one.
+                            int columnEndWorldY = endWorldY;
                             if (endWorldY > 63) {
                                 highestSolidBlock =
                                     highestBlocksCache[(worldX - startX) * height + (worldZ - startZ)];
@@ -205,18 +207,18 @@ public class OreResource extends BiomeResourceBase implements IBasicResource
                                 {
                                     highestSolidBlock = worldGenRegion.getHeightMapHeight(worldX, worldZ);
                                     // TODO: This causes getHeightMapHeight to be called every time on a 0 height column,
-                                    // can't use -1 tho since we're using byte arrays. At least we're aborting the column
+                                    // 0 doubles as unset in the cache. At least we're aborting the column
                                     // immediately, since OreGen shouldn't be used to spawn things in empty columns. If
                                     // that's what you want, make a cloud generator or something, optimised for spawning in
                                     // air/void.
                                     highestBlocksCache[(worldX - startX) * height + (worldZ - startZ)] =
-                                        (byte) highestSolidBlock;
+                                        (short) highestSolidBlock;
                                 }
-                                if (endWorldY > highestSolidBlock) {
-                                    endWorldY = highestSolidBlock;
+                                if (columnEndWorldY > highestSolidBlock) {
+                                    columnEndWorldY = highestSolidBlock;
                                 }
                             }
-                            for (int worldY = startWorldY; worldY <= endWorldY; worldY++) {
+                            for (int worldY = startWorldY; worldY <= columnEndWorldY; worldY++) {
                                 yDistanceToCenterFraction = ((double) worldY + 0.5D - yCenter) / yRadius;
                                 // Get the distance to the center as a fraction for each axis, then square it to get rid of negative values.
                                 // Add up all squared results, the result must be < 1.0D, otherwise it exceeded xzRadius/yRadius so exclude.

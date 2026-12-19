@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — Ore() in tall columns**
+
+- **Fixed: `Ore()` skipped columns whose surface is above Y 127.** The per-decoration cache of surface heights stored them as a byte, so a surface at Y 128..255 read back negative on the next lookup and capped the blob below itself; ore with an altitude window above Y 63 was suppressed in mountains. The cap also stayed lowered for the following columns of the blob. Heights are now stored in full and each column caps only itself.
+
 **2026-12-19 — Vanilla cave shape**
 
 - **New preset setting `NoiseCaveBottomSlide`** (default `false`, unchanged). `true` applies vanilla's bottom slide to the noise cave density: over the lowest 24 blocks of the world (relative to `MinY`, Y -64..-40 in the overworld) the density without noodle caves is blended towards vanilla's `0.1171875` (solid), so caves thin out towards bedrock. Vanilla's caves do this; OTG's reached down to the 5-block bedrock ramp, which gave about a third more air and nearly twice the lava floor of vanilla at Y -64..-40.
