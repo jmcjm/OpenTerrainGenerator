@@ -22,6 +22,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.material.VanillaMaterialRules;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.attribute.BedRule;
@@ -243,7 +244,7 @@ public final class OTGRegistryHelper {
                 settings.getMinY(),
                 settings.getHeight(),
                 settings.getLogicalHeight(),
-                blocks.getOrThrow(TagKey.create(Registries.BLOCK, Identifier.parse(settings.getInfiniburn()))),
+                infiniburnTag(blocks, settings.getInfiniburn()),
                 (float) settings.getAmbientLight(),
                 new DimensionType.MonsterSettings(
                         UniformInt.of(
@@ -258,6 +259,17 @@ public final class OTGRegistryHelper {
                 timelines,
                 template.defaultClock()
         );
+    }
+
+    /** The block tag named by Infiniburn; an unknown or malformed tag is reported and replaced by vanilla's overworld tag. */
+    private static HolderSet<Block> infiniburnTag(HolderGetter<Block> blocks, String infiniburn) {
+        Identifier id = Identifier.tryParse(infiniburn.startsWith("#") ? infiniburn.substring(1) : infiniburn);
+        Optional<HolderSet.Named<Block>> tag = id == null ? Optional.empty() : blocks.get(TagKey.create(Registries.BLOCK, id));
+        if (tag.isPresent()) {
+            return tag.get();
+        }
+        OTGLog.warn("Infiniburn {} is not a known block tag, using {}", infiniburn, BlockTags.INFINIBURN_OVERWORLD.location());
+        return blocks.getOrThrow(BlockTags.INFINIBURN_OVERWORLD);
     }
 
     private static DimensionType getTemplateDimensionType(DimensionSettings settings, Registry<DimensionType> dimensionTypes) {
@@ -401,19 +413,7 @@ public final class OTGRegistryHelper {
             OTG.getEngine().getDimensionPresetLoader().loadDimensionPresetsFromDisk();
         }
 
-        // Override bootstrap HolderGetters with real registry lookups.
-        // The bootstrap context (BiomeDataMixin) creates unbound holder references
-        // that never get bound because they belong to a transient builder, not the
-        // materialized registry. Using the actual loaded registries here gives us
-        // holders that ARE (or will be) properly bound when the registry freezes.
-        WritableRegistry<PlacedFeature> pfRegistry = getRegistry(context, Registries.PLACED_FEATURE);
-        if (pfRegistry != null) {
-            SharedDimensionPresetBiomeLoader.PLACED_FEATURE_HOLDER = pfRegistry.createRegistrationLookup();
-        }
-        WritableRegistry<WorldCarver> carverRegistry = getRegistry(context, Registries.CARVER);
-        if (carverRegistry != null) {
-            SharedDimensionPresetBiomeLoader.CONFIGURED_CARVER_HOLDER = carverRegistry.createRegistrationLookup();
-        }
+        useRegisteredFeatureLookups(getRegistry(context, Registries.PLACED_FEATURE), getRegistry(context, Registries.CARVER));
 
         SharedDimensionPresetBiomeLoader loader = (SharedDimensionPresetBiomeLoader) OTG.getEngine().getDimensionPresetLoader();
         WritableRegistry<Biome> biomeWritableRegistry = getRegistry(context, Registries.BIOME);
@@ -422,6 +422,23 @@ public final class OTGRegistryHelper {
             return;
         }
         loader.registerBiomes(biomeWritableRegistry);
+    }
+
+    /**
+     * Overrides the bootstrap HolderGetters with lookups on the loaded registries. The bootstrap context
+     * (BiomeDataMixin) creates holder references that never get bound because they belong to a transient
+     * builder, not the materialized registry. Every registry of the batch has finished loading at this point,
+     * so a lookup that only finds registered entries is complete: a Registry() id that names no placed
+     * feature is then reported and skipped by BiomeFactory instead of leaving an unbound reference that
+     * fails the registry freeze and aborts world loading.
+     */
+    static void useRegisteredFeatureLookups(@Nullable WritableRegistry<PlacedFeature> placedFeatures, @Nullable WritableRegistry<WorldCarver> carvers) {
+        if (placedFeatures != null) {
+            SharedDimensionPresetBiomeLoader.PLACED_FEATURE_HOLDER = registeredLookup(placedFeatures);
+        }
+        if (carvers != null) {
+            SharedDimensionPresetBiomeLoader.CONFIGURED_CARVER_HOLDER = registeredLookup(carvers);
+        }
     }
 
     // --- Noise generator settings ---

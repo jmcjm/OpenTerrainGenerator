@@ -33,9 +33,20 @@ dependencies {
 
     compileOnly ("org.projectlombok:lombok:1.18.48")
     annotationProcessor ("org.projectlombok:lombok:1.18.48")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }
 
 tasks {
+    test {
+        useJUnitPlatform()
+        // Minecraft classes write logs/ into the working directory
+        val runDir = layout.buildDirectory.dir("test-run").get().asFile
+        workingDir = runDir
+        doFirst { runDir.mkdirs() }
+    }
+
     shadowJar {
         dependencies {
             include(project(":common:common-annotation"))

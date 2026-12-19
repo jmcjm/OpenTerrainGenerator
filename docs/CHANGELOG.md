@@ -1,5 +1,10 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — Unknown Registry() ids**
+
+- **Fixed: a `Registry()` id that names no placed feature aborted world loading** (`Unbound values in registry ... placed_feature`, then `Failed to load datapacks`). Since the 26.3 registry port, biomes looked placed features up through a plain registration lookup, which creates a forward reference for any key; the warning-and-skip path in `BiomeFactory` ran, but the dangling reference failed the registry freeze. The lookup now only finds registered entries, so an unknown id is a logged warning and is skipped again, as on 1.21.1. The carver lookup goes through the same guard. Biome Bundle's `LushCaves.bc` hit this with `cave_vine`, `dripleaf` and `moss_patch` (configured features, not placed features).
+- **An unknown `InfiniBurn` block tag is a warning** and falls back to `minecraft:infiniburn_overworld`; it threw while the dimension type was built. Material rules (`UndergroundMaterialRule`) and other dimension lookups from preset text were already checked.
+
 **2026-12-19 — Legacy continental curve**
 
 - **New preset setting `ContinentalCurve: Linear | Legacy`** (default `Linear`, unchanged). `Legacy` restores the OTG 1.12 continental height curve that the terrain pipeline port (d943a86e2) replaced, with `PeakFactor`/`ValleyFactor` mapped back to 1.12's `MaxAverageHeight + 1`/`MaxAverageDepth + 1`. The linear curve moves the surface by up to ±13 blocks and has a slope almost everywhere, which in flat 1.12 biomes (`BiomeVolatility` -0.1) shows as 1-block contour terraces across the whole biome; the 1.12 curve saturates over about a fifth of the world and moves the surface between -4.8 and +1.7 blocks. Every consumer of the column centre (terrain fill, surface height estimators, the smooth aquifer reference, the editor's terrain preview) goes through the same curve. `ContinentalBias` has no effect with `Legacy`.
