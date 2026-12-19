@@ -125,6 +125,11 @@ public class SharedMaterialReader implements IMaterialReader {
                 {
                     blockNameCorrected = fromLegacyIdName;
                     blockState = SharedLegacyMaterials.fromLegacyBlockName(blockNameCorrected);
+                    if(blockState == null)
+                    {
+                        // Some 1.12 names (double slabs, repeaters) exist only in the data table; a bare id is data 0.
+                        blockState = SharedLegacyMaterials.fromLegacyBlockNameOrIdWithData(blockNameCorrected, 0);
+                    }
                     if(blockState != null)
                     {
                         return SharedMaterialData.ofBlockState(blockState, input);

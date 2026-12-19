@@ -18,7 +18,7 @@ import java.util.function.IntPredicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// Every legacy id:data through the numeric path must give the block vanilla's flattening (plus later renames) gives.
+// Every legacy id:data, and every bare id, through the numeric path must give the block vanilla's flattening (plus later renames) gives.
 class LegacyIdFlatteningTest {
 
     // 1.13 snapshot the flattening table produces states for.
@@ -26,7 +26,7 @@ class LegacyIdFlatteningTest {
 
     // Deliberate deviations, by legacy id.
     private static final Map<Integer, IntPredicate> ACCEPTED = Map.of(
-        26, data -> true,                   // bed colour lives in the block entity; OTG maps data to colour
+        26, data -> true,                   // OTG reads bed data as colour; in 1.12 it is facing and head/foot (older bug)
         36, data -> true,                   // moving_piston is technical; OTG places a piston head
         50, data -> data == 0 || data > 5,  // invalid torch data
         75, data -> data == 0 || data > 5,
@@ -62,10 +62,13 @@ class LegacyIdFlatteningTest {
                 if (expected.contains("FILTER_ME")) {
                     continue;
                 }
-                LocalMaterialData material = reader.readMaterial(id + ":" + data);
-                String actual = BuiltInRegistries.BLOCK.getKey(((SharedMaterialData) material).getState().getBlock()).toString();
-                if (!expected.equals(actual)) {
-                    mismatches.add(id + ":" + data + " expected " + expected + " but was " + actual);
+                // A bare id is read as data 0.
+                for (String input : data == 0 ? List.of(id + ":0", String.valueOf(id)) : List.of(id + ":" + data)) {
+                    LocalMaterialData material = reader.readMaterial(input);
+                    String actual = BuiltInRegistries.BLOCK.getKey(((SharedMaterialData) material).getState().getBlock()).toString();
+                    if (!expected.equals(actual)) {
+                        mismatches.add(input + " expected " + expected + " but was " + actual);
+                    }
                 }
             }
         }
