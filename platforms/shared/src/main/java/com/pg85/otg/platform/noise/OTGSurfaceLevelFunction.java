@@ -52,6 +52,15 @@ public final class OTGSurfaceLevelFunction implements DensityFunction {
         return ALL_AXES;
     }
 
+    /**
+     * The default name comes from {@link #codec()}, which this runtime-only function does not have; the
+     * profiling rewrite of the density compiler (with Tracy attached) asks for it.
+     */
+    @Override
+    public String getDebugName() {
+        return "otg:surface_level";
+    }
+
     @Override
     public MapCodec<? extends DensityFunction> codec() {
         throw new UnsupportedOperationException("OTGSurfaceLevelFunction is runtime-only and not serializable");
