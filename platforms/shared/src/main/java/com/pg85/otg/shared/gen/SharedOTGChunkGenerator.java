@@ -28,6 +28,7 @@ import com.pg85.otg.util.helpers.MathHelper;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.shorts.ShortList;
 import lombok.Getter;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
@@ -543,6 +544,20 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
     }
 
+    /**
+     * Marks a position for post-processing unless it already is: the chunk's list keeps duplicates, and
+     * carving masks often cross noise caves whose aquifer already marked the same fluid.
+     */
+    private static void markForPostProcessingOnce(ChunkAccess chunk, BlockPos pos) {
+        int section = chunk.getSectionIndex(pos.getY());
+        ShortList[] lists = chunk.getPostProcessing();
+        if (section >= 0 && section < lists.length && lists[section] != null
+                && lists[section].contains(ProtoChunk.packOffsetCoordinates(pos))) {
+            return;
+        }
+        chunk.markPosForPostProcessing(pos);
+    }
+
     /** Vanilla carver seeding: one large-feature seed per carver index and start chunk. */
     private static CarvingMask carveFrom(WorldCarver worldCarver, long seed, ChunkAccess chunkAccess, ChunkPos startChunkPos,
                                          VerticalAnchor.Context context, WorldgenRandom worldgenRandom, @Nullable CarvingMask carvingMask) {
@@ -627,7 +642,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     if (state == NoiseColumn.SOLID) continue;
                     chunk.setBlockState(blockPos, state);
                     if (aquifer.shouldScheduleFluidUpdate() && !state.getFluidState().isEmpty()) {
-                        chunk.markPosForPostProcessing(blockPos);
+                        markForPostProcessingOnce(chunk, blockPos);
                     }
                     if (hasGrass) {
                         helperPos.setWithOffset(blockPos, Direction.DOWN);
@@ -637,7 +652,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                             if (topMaterial != null) {
                                 chunk.setBlockState(helperPos, topMaterial);
                                 if (!topMaterial.getFluidState().isEmpty()) {
-                                    chunk.markPosForPostProcessing(helperPos);
+                                    markForPostProcessingOnce(chunk, helperPos);
                                 }
                             }
                         }
@@ -1095,6 +1110,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         // terrain fluids next to it (oceans, lakes) can be made to flow in instead of floating.
         int[] carvedAir = aquifer != null ? new int[1024] : null;
         int carvedAirCount = 0;
+        // Positions marked for post-processing, packed the same way: a fluid block is marked at most once
+        // (the chunk's list does not deduplicate), and fluid the aquifer placed is never marked again by the
+        // terrain-fluid pass, which vanilla does not do either.
+        BitSet postProcessed = aquifer != null ? new BitSet() : null;
+        BitSet aquiferFluid = aquifer != null ? new BitSet() : null;
         // The aquifer covers the chunk's generation height only: a chunk upgraded from before 1.18 generates
         // Y -64..-1, and its grid holds no cells above that. Blocks outside are carved as plain air.
         NoiseSettings aquiferBounds = noiseSettings.clampToHeightAccessor(targetChunk.getHeightAccessorForGeneration());
@@ -1166,8 +1186,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                                         carvedAir = Arrays.copyOf(carvedAir, carvedAirCount * 2);
                                     }
                                     carvedAir[carvedAirCount++] = (worldY - minY) << 8 | z << 4 | x;
-                                } else if (aquifer.shouldScheduleFluidUpdate()) {
-                                    targetChunk.markPosForPostProcessing(blockPos);
+                                } else {
+                                    int packed = (worldY - minY) << 8 | z << 4 | x;
+                                    aquiferFluid.set(packed);
+                                    if (aquifer.shouldScheduleFluidUpdate()) {
+                                        postProcessed.set(packed);
+                                        targetChunk.markPosForPostProcessing(blockPos);
+                                    }
                                 }
                             } else if (debugComponents) {
                                 double spaghettiD = trilerp(cornersSpaghetti, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
@@ -1207,7 +1232,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
 
         if (aquifer != null && lowestTerrainFluidY != Integer.MAX_VALUE) {
-            letTerrainFluidsFlow(targetChunk, carvedAir, carvedAirCount, minX, minY, minZ, lowestTerrainFluidY);
+            letTerrainFluidsFlow(targetChunk, carvedAir, carvedAirCount, minX, minY, minZ, lowestTerrainFluidY,
+                    postProcessed, aquiferFluid);
         }
 
         if (firstChunk) {
@@ -1231,10 +1257,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * fluid is marked for post-processing, which makes it flow into the cave when the chunk is promoted
      * (vanilla's own aquifer marks its fluid in the same way where two fluid levels meet). Only
      * neighbours inside this chunk are visible here.
+     *
+     * @param marked       positions already marked, updated here; each is marked at most once
+     * @param aquiferFluid fluid the aquifer placed, left to the aquifer's own marking
      */
     private static void letTerrainFluidsFlow(ChunkAccess chunk, int[] carvedAir, int count, int minX, int minY, int minZ,
-                                             int lowestTerrainFluidY) {
+                                             int lowestTerrainFluidY, BitSet marked, BitSet aquiferFluid) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        FluidMarker marker = new FluidMarker(chunk, pos, marked, aquiferFluid, minX, minY, minZ);
         for (int i = 0; i < count; i++) {
             int packed = carvedAir[i];
             int x = packed & 15;
@@ -1243,17 +1273,27 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             if (y + 1 < lowestTerrainFluidY) {
                 continue;
             }
-            markFluidForFlow(chunk, pos.set(minX + x, y + 1, minZ + z));
-            if (x > 0) markFluidForFlow(chunk, pos.set(minX + x - 1, y, minZ + z));
-            if (x < 15) markFluidForFlow(chunk, pos.set(minX + x + 1, y, minZ + z));
-            if (z > 0) markFluidForFlow(chunk, pos.set(minX + x, y, minZ + z - 1));
-            if (z < 15) markFluidForFlow(chunk, pos.set(minX + x, y, minZ + z + 1));
+            marker.mark(x, y + 1, z);
+            if (x > 0) marker.mark(x - 1, y, z);
+            if (x < 15) marker.mark(x + 1, y, z);
+            if (z > 0) marker.mark(x, y, z - 1);
+            if (z < 15) marker.mark(x, y, z + 1);
         }
     }
 
-    private static void markFluidForFlow(ChunkAccess chunk, BlockPos pos) {
-        if (!chunk.getBlockState(pos).getFluidState().isEmpty()) {
-            chunk.markPosForPostProcessing(pos);
+    private record FluidMarker(ChunkAccess chunk, BlockPos.MutableBlockPos pos, BitSet marked, BitSet aquiferFluid,
+                               int minX, int minY, int minZ) {
+        /** Marks the fluid at local x, z and world y for post-processing, once, unless the aquifer placed it. */
+        void mark(int x, int y, int z) {
+            int packed = (y - this.minY) << 8 | z << 4 | x;
+            if (this.marked.get(packed) || this.aquiferFluid.get(packed)) {
+                return;
+            }
+            this.pos.set(this.minX + x, y, this.minZ + z);
+            if (!this.chunk.getBlockState(this.pos).getFluidState().isEmpty()) {
+                this.marked.set(packed);
+                this.chunk.markPosForPostProcessing(this.pos);
+            }
         }
     }
 

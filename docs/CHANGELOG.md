@@ -2,6 +2,7 @@
 
 **2026-12-19 — Underground review fixes**
 
+- Fluid is marked for post-processing at most once per position. With `NoiseCaveAquifers: Vanilla`, a fluid block next to several dry carved blocks was marked once per neighbour, and fluid the aquifer placed is now left to the aquifer's own marking, as in vanilla. Carving masks (the vanilla canyon, modded carvers) marked fluid again where they cross a noise cave whose aquifer had already marked it. The chunk's list keeps duplicates, so each one ticked the fluid again when the chunk was finished and was saved with the chunk.
 - **`NoiseCaveAquifers: Vanilla` floods to the preset's `WaterLevelMax`** instead of the fixed sea level 63 of the noise settings, so a preset with water at Y 32 no longer gets caves flooded to Y 62 under dry land. Ravines in such presets use the same level. Presets with `None` keep 63 for ravines; DefaultPreset's water level is 63, so it is unchanged.
 - With `NoiseCaveAquifers: Vanilla`, the per-chunk aquifer no longer looks up the chunk's structures (beardifier) or builds blending buffers; neither feeds the aquifer. The missing-`NoiseCaveAquifersEnabled` warning is logged exactly once.
 - **Fixed: a profiling run with Tracy attached crashed with `NoiseCaveAquifers: Vanilla` or OTG ravines.** The density compiler's profiling rewrite asks every function for its debug name, which by default comes from its codec; OTG's runtime-only aquifer inputs have none. They now name themselves.
