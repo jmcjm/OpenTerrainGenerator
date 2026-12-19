@@ -190,10 +190,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         this.biomeRegistry = biomeRegistry;
         this.chunkDecorator = new OTGChunkDecorator();
         // NoiseCaveAquifers: Vanilla floods caves to the water level of the biome above, as OTG's terrain fills
-        // water to it; without it, or without the aquifer (NoiseCaveAquifersEnabled: false, where Vanilla has no
-        // effect), ravines keep the noise settings' sea level, 63.
-        NoiseCaveSettings caveSettings = this.preset.getConfig().getNoiseCaveSettings();
-        this.globalFluidPicker = caveSettings.getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla && caveSettings.isAquifersEnabled()
+        // water to it; without it, or without an aquifer in the noise settings (NoiseCaveAquifersEnabled: false,
+        // or legacy caves, where Vanilla has no effect), carvers keep the noise settings' sea level, 63.
+        // The disabled aquifer still reads this picker, so the gate is the aquifer itself, not the preset flag.
+        this.globalFluidPicker = this.preset.getConfig().getNoiseCaveSettings().getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla
+                && settings.value().aquifers().isPresent()
                 ? createBiomeFluidPicker(this.internalGenerator, settings.value())
                 : createFluidPicker(settings.value(), settings.value().seaLevel());
     }
