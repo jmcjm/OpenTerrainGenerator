@@ -1093,6 +1093,15 @@ With `false`, all of them go through the terrain fill's kernel, and ancient citi
 | Type | `boolean` |
 | Default | `false` |
 
+### NoiseCaveVanillaCarvers
+
+Also runs vanilla's `minecraft:cave` and `minecraft:cave_extra_underground` carvers on top of noise caves, as vanilla does. OTG-built biomes carry no carvers, so they get both, with the carver seeds vanilla gives them (carver indices 0 and 1, the way `RavinesEnabled` runs the vanilla canyon at index 2); a biome with its own cave-type carver (a template biome, or a modded carver) keeps only its own. The carvers add the narrow winding tunnels vanilla has besides its noise caves, and with them much of the cave surface that sculk, moss and dripstone grow on, so presets that turn this on may want a higher `NoiseCaveCheeseOffset` to keep the total amount of cave air. With `NoiseCaveAquifers: Vanilla` or not, carved blocks go through the aquifer like the canyon's (`NoiseCaveAquifersEnabled`). Chunks the carvers reach then build an aquifer for the carving mask, which costs generation time. With `false`, noise caves replace vanilla's cave carvers. Only used with `UseModernCaves`.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `false` |
+
 ### NoiseCaveVeinsEnabled
 
 Enable ore veins in noise caves.

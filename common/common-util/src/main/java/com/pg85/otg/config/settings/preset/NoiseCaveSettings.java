@@ -26,6 +26,7 @@ public class NoiseCaveSettings extends ConfigSection {
     private final double pillarCutoff;
     private final boolean bottomSlide;
     private final boolean beardifier;
+    private final boolean vanillaCarvers;
     private final boolean veinsEnabled;
     private final boolean aquifersEnabled;
     private final NoiseCaveAquifers noiseCaveAquifers;
@@ -177,6 +178,14 @@ public class NoiseCaveSettings extends ConfigSection {
             "cities get their open space, trial chambers are kept in rock that caves do not cut through. OTG's",
             "terrain fill then leaves those structures out of its own structure kernel. Other adaptations (villages)",
             "stay with the terrain fill. Default false (all of them go through the terrain fill's kernel)."
+    );
+
+    public static final Setting<Boolean> VANILLA_CARVERS = Settings.booleanSetting(
+            "NoiseCaveVanillaCarvers", false,
+            t -> ((NoiseCaveSettings) t).isVanillaCarvers(),
+            "Also runs vanilla's minecraft:cave and minecraft:cave_extra_underground carvers on top of noise caves, as",
+            "vanilla does: OTG-built biomes get both with vanilla's carver seeds, template biomes keep their own.",
+            "They add narrow winding tunnels. Default false (noise caves replace vanilla's cave carvers)."
     );
 
     public static final Setting<Boolean> VEINS_ENABLED = Settings.booleanSetting(
@@ -503,6 +512,7 @@ public class NoiseCaveSettings extends ConfigSection {
         builder.pillarCutoff(reader.getSetting(PILLAR_CUTOFF));
         builder.bottomSlide(reader.getSetting(BOTTOM_SLIDE));
         builder.beardifier(reader.getSetting(BEARDIFIER));
+        builder.vanillaCarvers(reader.getSetting(VANILLA_CARVERS));
         builder.veinsEnabled(reader.getSetting(VEINS_ENABLED));
         builder.aquifersEnabled(reader.getSetting(AQUIFERS_ENABLED));
         builder.noiseCaveAquifers(reader.getSetting(NOISE_CAVE_AQUIFERS));
