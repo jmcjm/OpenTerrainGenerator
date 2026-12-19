@@ -2,22 +2,13 @@ package com.pg85.otg.util;
 
 import java.util.Locale;
 
-/**
- * Utility for normalizing dimension and preset names across platforms.
- */
 public final class DimensionNameUtils {
 
-    private DimensionNameUtils() {} // utility class
+    private DimensionNameUtils() {}
 
     /**
-     * Normalize dimension/preset name: lowercase, spaces to underscores, then sanitize
-     * any remaining characters outside {@code [a-z0-9_.-]} to underscores. The result is
-     * always a valid Minecraft ResourceLocation path, safe to pass to
-     * {@code ResourceLocation.fromNamespaceAndPath} without it throwing.
-     * Used for creating consistent dimension identifiers across platforms.
-     *
-     * @param name The raw name (e.g., "My Preset!")
-     * @return Normalized name (e.g., "my_preset_")
+     * Lowercase, spaces and any other character outside {@code [a-z0-9_.-]} to underscores, so the result
+     * is always a valid ResourceLocation path ("My Preset!" becomes "my_preset_").
      */
     public static String normalizeName(String name) {
         if (name == null) {
@@ -26,12 +17,6 @@ public final class DimensionNameUtils {
         return name.toLowerCase(Locale.ROOT).replace(" ", "_").replaceAll("[^a-z0-9_.-]", "_");
     }
 
-    /**
-     * Normalize portal color string for comparison.
-     *
-     * @param color The raw color string
-     * @return Normalized color (lowercase, trimmed), or "default" if null
-     */
     public static String normalizeColor(String color) {
         return color == null ? "default" : color.toLowerCase().trim();
     }

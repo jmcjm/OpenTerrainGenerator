@@ -17,8 +17,6 @@ public final class OTGLog {
 		return OTGLog.logger;
 	}
 
-	// --- Core ---
-
 	public static void log(LogLevel level, LogCategory category, String message) {
 		logger.log(level, category, message);
 	}
@@ -30,8 +28,6 @@ public final class OTGLog {
 	public static boolean canLogForPreset(String presetFolderName) {
 		return logger.canLogForPreset(presetFolderName);
 	}
-
-	// --- Convenience: with category ---
 
 	public static void info(LogCategory category, String message, Object... args) {
 		logger.info(category, message, args);
@@ -49,8 +45,6 @@ public final class OTGLog {
 		logger.fatal(category, message, args);
 	}
 
-	// --- Convenience: implicit MAIN ---
-
 	public static void info(String message, Object... args) {
 		logger.info(message, args);
 	}
@@ -67,8 +61,6 @@ public final class OTGLog {
 		logger.fatal(message, args);
 	}
 
-	// --- Exception logging ---
-
 	public static void error(LogCategory category, String message, Exception e) {
 		logger.error(category, message, e);
 	}
@@ -76,8 +68,6 @@ public final class OTGLog {
 	public static void error(String message, Exception e) {
 		logger.error(message, e);
 	}
-
-	// --- Fallback logger (pre-engine startup) ---
 
 	private static class FallbackLogger implements ILogger {
 		private LogLevel minLevel = LogLevel.INFO;

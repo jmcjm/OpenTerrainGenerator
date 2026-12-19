@@ -42,7 +42,6 @@ public class GameRuleSettings extends ConfigSection {
     private final boolean doTraderSpawning;
     private final boolean forgiveDeadPlayers;
     private final boolean universalAnger;
-    // New 1.21.1 rules
     private final boolean projectilesCanBreakBlocks;
     private final boolean reducedDebugInfo;
     private final boolean doImmediateRespawn;
@@ -192,7 +191,6 @@ public class GameRuleSettings extends ConfigSection {
             "MaxCommandChainLength", 65536, 0, Integer.MAX_VALUE,
             t -> ((GameRuleSettings) t).getMaxCommandChainLength()
     );
-    // New 1.21.1 rules
     public static final Setting<Boolean> PROJECTILES_CAN_BREAK_BLOCKS = Settings.booleanSetting(
             "ProjectilesCanBreakBlocks", true,
             t -> ((GameRuleSettings) t).isProjectilesCanBreakBlocks()

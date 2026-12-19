@@ -47,7 +47,6 @@ public class UndergroundBiomeSettings extends ConfigSection {
     private final int minSurfaceDepth;
     private final int maxSurfaceDepth;
 
-    // Surface biome settings for underground biome control
     private final int undergroundBiomeStartOffset;
     private final List<String> allowedUndergroundBiomes;
     private final List<String> disallowedUndergroundBiomes;
@@ -68,8 +67,6 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "to control which underground biomes can appear below this surface biome."
         };
     }
-
-    // === Underground biome identity ===
 
     public static final Setting<Boolean> IS_UNDERGROUND_BIOME = Settings.booleanSetting(
             "IsUndergroundBiome", false,
@@ -124,8 +121,6 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "Not used with UndergroundBiomePlacement: Climate."
     );
 
-    // === Per-region cave shaping (Phase 2) ===
-
     public static final Setting<Float> CAVE_CHEESE_SCALE = Settings.floatSetting(
             "CaveCheeseScale", 1.0f, 0.0f, 8.0f,
             t -> ((UndergroundBiomeSettings) t).getCaveCheeseScale(),
@@ -156,8 +151,6 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "Density multiplier for pillars (solid columns that block carving) inside this biome's region.",
             "1.0 = unchanged, >1 = more/thicker pillars, 0 = none. Default 1.0.");
 
-    // === Rock ===
-
     public static final Setting<String> UNDERGROUND_MATERIAL_RULE = Settings.stringSetting(
             "UndergroundMaterialRule", "",
             t -> ((UndergroundBiomeSettings) t).getUndergroundMaterialRule(),
@@ -172,8 +165,6 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "for material rules, so it treats nearly every Y above about -5 as above the surface.",
             "Leave empty for no rule (default)."
     );
-
-    // === Conditions based on surface biome ===
 
     public static final Setting<Float> MIN_SURFACE_TEMPERATURE = Settings.floatSetting(
             "MinSurfaceTemperature", 0.0f, -2.0f, 2.0f,
@@ -210,8 +201,6 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "The second part lets frozen oceans whose BiomeTemperature is not cold (Deep Frozen Ocean)",
             "count as cold. Applies on top of MinSurfaceTemperature/MaxSurfaceTemperature. Default false."
     );
-
-    // === Conditions based on the climate noise ===
 
     /** Climate bounds at these values leave that side of the range open: the climate noise is never sampled for it. */
     public static final float CLIMATE_UNBOUNDED_MIN = -2.0f;
@@ -345,8 +334,6 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "4096 = no limit (default)."
     );
 
-    // === Surface biome control over underground ===
-
     public static final Setting<Integer> UNDERGROUND_BIOME_START_OFFSET = Settings.intSetting(
             "UndergroundBiomeStartOffset", 8, 0, 256,
             t -> ((UndergroundBiomeSettings) t).getUndergroundBiomeStartOffset(),
@@ -375,8 +362,6 @@ public class UndergroundBiomeSettings extends ConfigSection {
     public float[] getCaveScales() {
         return new float[] { caveCheeseScale, caveSpaghetti3dScale, caveSpaghetti2dScale, caveNoodleScale, cavePillarScale };
     }
-
-    // === Factory method ===
 
     public static UndergroundBiomeSettings getUndergroundBiomeSettings(SettingsMap reader) {
         UndergroundBiomeSettingsBuilder builder = UndergroundBiomeSettings.builder();

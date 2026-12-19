@@ -139,14 +139,7 @@ public abstract class ConfigFunction<T>
 		return StringHelper.readInt(string, Constants.WORLD_START_MIN_Y, Constants.WORLD_END_MAX_Y);
 	}
 
-	/**
-	 * Parses a min/max elevation pair, swapping the two if they were supplied
-	 * in reverse order.
-	 * @param minString The minimum elevation string.
-	 * @param maxString The maximum elevation string.
-	 * @return A pair of (min, max), guaranteed min &lt;= max.
-	 * @throws InvalidConfigException If either number is invalid.
-	 */
+	/** Parses a min/max elevation pair, swapping the two if they were supplied in reverse order. */
 	protected final Pair<Integer, Integer> readElevations(String minString, String maxString) throws InvalidConfigException
 	{
 		int min = readElevation(minString);

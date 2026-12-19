@@ -18,8 +18,6 @@ public interface ILogger {
 
 	boolean canLogForPreset(String presetFolderName);
 
-	// --- Convenience: with category ---
-
 	default void info(LogCategory category, String message, Object... args) {
 		if (isEnabled(LogLevel.INFO, category)) {
 			log(LogLevel.INFO, category, LogFormatter.format(message, args));
@@ -44,8 +42,6 @@ public interface ILogger {
 		}
 	}
 
-	// --- Convenience: implicit MAIN category ---
-
 	default void info(String message, Object... args) {
 		info(LogCategory.MAIN, message, args);
 	}
@@ -61,8 +57,6 @@ public interface ILogger {
 	default void fatal(String message, Object... args) {
 		fatal(LogCategory.MAIN, message, args);
 	}
-
-	// --- Exception logging ---
 
 	default void error(LogCategory category, String message, Exception e) {
 		if (isEnabled(LogLevel.ERROR, category)) {

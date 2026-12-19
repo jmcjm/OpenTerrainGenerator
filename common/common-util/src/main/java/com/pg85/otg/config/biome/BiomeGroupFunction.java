@@ -144,8 +144,6 @@ public final class BiomeGroupFunction extends ConfigFunction<DimensionPresetSett
 			String biomeName = it.next();
 			if(biomeName != null && !biomeName.trim().isEmpty())
 			{
-				// Previously also checked BiomeRegistryNames.Contain() — removed,
-				// was a 430-line switch frozen at 1.16.5 (missing 1.17+ biomes).
 				if (
 					customBiomeNames.contains(biomeName) ||
 					biomeName.contains(":") || // Non-otg biome registry name

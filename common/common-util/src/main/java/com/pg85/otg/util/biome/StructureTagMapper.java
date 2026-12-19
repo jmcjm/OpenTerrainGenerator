@@ -14,10 +14,6 @@ public final class StructureTagMapper {
 
     private StructureTagMapper() {}
 
-    /**
-     * Returns Minecraft biome tag paths (e.g. "minecraft:has_structure/ancient_city")
-     * that the given biome should belong to, based on its structure tag config.
-     */
     public static List<String> getStructureTags(BiomeStructureTagConfig config) {
         List<String> tags = new ArrayList<>();
 

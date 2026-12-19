@@ -11,11 +11,8 @@ import lombok.Getter;
 @Builder
 @Getter
 public class CarverSettings extends ConfigSection {
-    // Toggle between legacy OTG carvers and modern 1.18+ style pipeline
     private final boolean useModernCaves;
-    // Whether to allow vanilla-style aquifers when modern caves are enabled
     private final boolean aquifersEnabled;
-    // Whether large ore veins (1.18+) should be generated
     private final boolean oreVeinsEnabled;
     // Keep legacy OTG carvers available even if modern caves are on
     private final boolean legacyCarversEnabled;

@@ -54,8 +54,7 @@ public interface IWorldGenRegion extends ISurfaceGeneratorNoiseProvider
 	void setBlock(int x, int y, int z, LocalMaterialData material, NamedBinaryTag metaDataTag, ReplaceBlockMatrix replaceBlocksMatrix);
 
 	// Underground biome region mask: while active, block placement is committed only
-	// inside the active underground biome's 3D region. Default no-op for implementations
-	// that don't support masking; SharedWorldGenRegion overrides these.
+	// inside the active underground biome's 3D region.
 	// CONTRACT: endUndergroundBiomeMask() MUST be called in a finally block paired with
 	// begin(); the same region instance is reused after decoration (e.g. snow/ice), so a
 	// leaked mask would silently suppress later block placement.

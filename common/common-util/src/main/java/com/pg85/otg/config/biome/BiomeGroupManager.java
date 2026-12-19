@@ -152,7 +152,6 @@ public final class BiomeGroupManager
 		{
 			return treeMap.lastKey();
 		}
-		// Fallback for non-TreeMap (shouldn't happen in practice)
 		return map.keySet().stream().max(Integer::compareTo).orElse(0);
 	}
 

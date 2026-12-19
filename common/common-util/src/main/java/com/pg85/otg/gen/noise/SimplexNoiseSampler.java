@@ -7,8 +7,7 @@ import com.pg85.otg.util.helpers.MathHelper;
 // Derived from net.minecraft.world.gen.SimplexNoiseGenerator
 class SimplexNoiseSampler
 {
-	// Flattened gradient array for better cache locality (was int[][])
-	// Access: GRAD[index*3 + 0/1/2] for x/y/z components
+	// Flattened: GRAD[index*3 + 0/1/2] holds the x/y/z components.
 	protected static final int[] GRAD = {
 		1, 1, 0,   -1, 1, 0,   1, -1, 0,   -1, -1, 0,
 		1, 0, 1,   -1, 0, 1,   1, 0, -1,   -1, 0, -1,

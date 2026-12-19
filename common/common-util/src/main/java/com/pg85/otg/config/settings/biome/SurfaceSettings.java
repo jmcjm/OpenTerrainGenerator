@@ -282,10 +282,8 @@ public class SurfaceSettings extends ConfigSection {
         return cooledLavaBlock;
     }
     public LocalMaterialData getStoneBlockReplaced(int y) {
-        // Custom StoneBlock (anything but vanilla stone) is used everywhere, even below Y=0,
-        // overriding the deepslate substitution. Default stone falls back to deepslate below
-        // Y=0. (Terrain generation uses a noisy boundary instead of this flat cut; this flat
-        // version remains for non-terrain callers such as BO4 block replacement.)
+        // Custom StoneBlock is used everywhere, overriding the deepslate substitution below Y=0. Terrain
+        // generation uses a noisy boundary instead; this flat cut is for callers such as BO4 block replacement.
         LocalMaterialData baseBlock;
         if (hasCustomStoneBlock()) {
             baseBlock = stoneBlock;
@@ -303,7 +301,6 @@ public class SurfaceSettings extends ConfigSection {
         return !stoneBlock.isMaterial(LocalMaterials.STONE);
     }
 
-    /** Applies the ReplaceBlocks matrix (when it replaces stone) to a caller-chosen base block. */
     public LocalMaterialData applyStoneReplacement(LocalMaterialData baseBlock, int y) {
         if (replacedBlocks.replacesStone) {
             return replacedBlocks.replaceBlock(y, baseBlock);

@@ -18,9 +18,8 @@ public class BiomeStructureSettings extends ConfigSection {
     private final boolean woodlandMansionsEnabled;
     private final boolean netherFortressesEnabled;
     private final VillageType villageType;
-    // TODO: Dead on Fabric/NeoForge - parsed and stored but never passed to MC.
-    // The tag system (BiomeStructureTagConfig) is binary on/off, sizes are ignored.
-    // Wiring these would require custom ConfiguredStructure per biome.
+    // TODO: Dead on Fabric/NeoForge - parsed but never passed to MC: the structure tags
+    // (BiomeStructureTagConfig) are on/off only, so sizes are ignored.
     private final int villageSize;
     private final MineshaftType mineshaftType;
     private final RareBuildingType rareBuildingType;

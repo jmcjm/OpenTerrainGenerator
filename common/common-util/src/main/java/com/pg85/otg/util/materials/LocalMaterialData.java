@@ -164,14 +164,9 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 		return this.isLog;
 	}
 
-	/**
-	 * Platform-specific check for whether this material is leaves.
-	 * Should use block tags where available for best compatibility.
-	 * @return true if this is a leaves block
-	 */
+	/** Fallback for platforms without block tags; platforms should override it with a tag check. */
 	protected boolean checkIsLeaves()
 	{
-		// Fallback implementation for platforms without tag support
 		return
 			isMaterial(LocalMaterials.ACACIA_LEAVES) ||
 			isMaterial(LocalMaterials.BIRCH_LEAVES) ||
@@ -182,14 +177,9 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 		;
 	}
 
-	/**
-	 * Platform-specific check for whether this material is a log.
-	 * Should use block tags where available for best compatibility.
-	 * @return true if this is a log block
-	 */
+	/** Fallback for platforms without block tags; platforms should override it with a tag check. */
 	protected boolean checkIsLog()
 	{
-		// Fallback implementation for platforms without tag support
 		return
 			isMaterial(LocalMaterials.ACACIA_LOG) ||
 			isMaterial(LocalMaterials.BIRCH_LOG) ||

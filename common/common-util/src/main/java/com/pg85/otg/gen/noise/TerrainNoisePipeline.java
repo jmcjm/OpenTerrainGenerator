@@ -11,10 +11,9 @@ import java.util.stream.IntStream;
  * (world gen) and the editor's BiomeHeightmapGenerator (terrain preview) so the
  * preview always matches the real generator.
  *
- * Ported from upstream PG85/OTG d789142e2 with deliberate divergences:
- * - surfaceSections is our fixed 33.5 reference (256-block-world scale), not
- *   WorldHeightScale-derived — keeps base heights stable on 384-height worlds.
- * - generateColumn keeps our quadratic anti-floating-terrain penalty.
+ * Deliberate divergences from upstream PG85/OTG: surfaceSections is a fixed 33.5 (256-block-world
+ * scale) so base heights stay stable on taller worlds, and generateColumn keeps the quadratic
+ * anti-floating-terrain penalty.
  */
 public record TerrainNoisePipeline(
         OctavePerlinNoiseSampler interpolationNoise,
@@ -66,7 +65,6 @@ public record TerrainNoisePipeline(
     }
 
     // Vanilla Minecraft base frequency for terrain noise coordinate scaling.
-    // Not normalization — controls feature size in world space.
     public static final double WORLD_GEN_CONSTANT = 684.412;
     // Column-height reference frozen at old 256-block-world scale (33.5 sections)
     // so BiomeHeight means the same thing regardless of actual world height.
@@ -95,10 +93,8 @@ public record TerrainNoisePipeline(
         return new NoiseSamplers(interpolation, lower, upper, depth);
     }
 
-    // --- Raw accumulation ---
     // Inverted amplitude pattern: later octaves contribute exponentially more.
     // Normalized by theoretical max (2^octaveCount - 1) and clamped to [-1, 1].
-    // Output is always bounded regardless of octave count or world height.
     public double accumulateOctaves(
             OctavePerlinNoiseSampler sampler,
             int x, int y, int z,
@@ -133,7 +129,6 @@ public record TerrainNoisePipeline(
         return MathHelper.clamp((raw * 25.5 + 1.0) / 2.0, 0.0, 1.0); // 25.5 = 255/10, restores old range
     }
 
-    // Selects/blends between two noise layers based on interpolation delta.
     // Noise is [-1,1], volatility controls per-biome amplitude, noiseAmplitude scales globally.
     public double selectVolatility(
             double delta,
@@ -180,12 +175,9 @@ public record TerrainNoisePipeline(
     }
 
     /**
-     * The OTG 1.12 noiseHeight curve (ChunkProviderOTG, and TerrainNoiseComputer.getExtraHeightAt before the
-     * pipeline port). 1.12 offset the curve by MaxAverageHeight/MaxAverageDepth, which ConfigVersion 3 stores
-     * as PeakFactor/ValleyFactor plus one. Large parts of the noise range saturate, so the result is constant
-     * over wide areas. The factors are additive offsets here, not multipliers: the lower branch gives
-     * [-valleyFactor / 2.8, (1 - valleyFactor) / 2.8), the upper branch [(peakFactor - 1) / 8, peakFactor / 8],
-     * so with ValleyFactor below 1 the lower branch can return positive values. ContinentalBias is not used.
+     * The OTG 1.12 noiseHeight curve. 1.12 offset it by MaxAverageHeight/MaxAverageDepth, which ConfigVersion 3
+     * stores as PeakFactor/ValleyFactor plus one, so the factors are additive offsets here, not multipliers: with
+     * ValleyFactor below 1 the lower branch can return positive values. ContinentalBias is not used.
      */
     public static double legacyExtraHeight(double sample, double valleyFactor, double peakFactor) {
         double noiseHeight = sample * 65535.0D / 8000.0D;
@@ -211,7 +203,6 @@ public record TerrainNoisePipeline(
         return noiseHeight;
     }
 
-    // Places terrain surface as a fraction of surfaceSections.
     public double computeColumnHeight(float height, float extraHeight) {
         return this.surfaceSections * (this.baseHeightFraction + height * this.biomeHeightWeight + extraHeight * this.continentalHeightWeight);
     }
@@ -225,7 +216,6 @@ public record TerrainNoisePipeline(
         return lift;
     }
 
-    // Density gradient: the primary signal determining solid vs air.
     // *4 when positive (below center): asymmetric — solid side steeper than air side.
     public double computeFalloff(double centerHeight, int y, double biomeVolatility) {
         double falloff = (centerHeight - y) * this.falloffSteepness / biomeVolatility;
@@ -276,7 +266,6 @@ public record TerrainNoisePipeline(
         float biomeVolatility = falloffVolatility(params);
         double centerHeight = centerHeight(noiseX, noiseZ, params);
         // RoughnessMask: scales how far the 3D noise moves the surface from the height centre.
-        // Exactly 1.0 when the mask is off.
         double roughness = params.roughness();
 
         double horizontalScale = WORLD_GEN_CONSTANT * params.horizontalFracture();

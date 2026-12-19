@@ -6,10 +6,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * High-performance thread-safe LRU cache backed by Caffeine.
- * Lock-free reads, minimal contention on writes.
- */
+/** Thread-safe LRU cache backed by Caffeine. */
 public class ThreadSafeLRUCache<K, V> {
     private final Cache<K, V> cache;
 
@@ -27,9 +24,6 @@ public class ThreadSafeLRUCache<K, V> {
         cache.put(key, value);
     }
 
-    /**
-     * Atomically get or compute value. Lock-free for cache hits.
-     */
     public V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
         return cache.get(key, mappingFunction);
     }
