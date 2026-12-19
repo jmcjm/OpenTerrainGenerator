@@ -2,6 +2,7 @@
 
 **2026-12-19 — Underground review fixes**
 
+- With `NoiseCaveAquifers: Vanilla`, the per-chunk aquifer no longer looks up the chunk's structures (beardifier) or builds blending buffers; neither feeds the aquifer. The missing-`NoiseCaveAquifersEnabled` warning is logged exactly once.
 - **Fixed: a profiling run with Tracy attached crashed with `NoiseCaveAquifers: Vanilla` or OTG ravines.** The density compiler's profiling rewrite asks every function for its debug name, which by default comes from its codec; OTG's runtime-only aquifer inputs have none. They now name themselves.
 - **Fixed: `NoiseCaveAquifers: Vanilla` crashed on chunks upgraded from worlds before 1.18.** Such a chunk generates only Y -64..-1 and its aquifer has no cells above, but noise carving asked it for every carved block of the column (`ArrayIndexOutOfBoundsException`). The aquifer now fills only blocks inside the chunk's generation height; above it, carved blocks are plain air as with `None`.
 - The per-thread column cache of `UndergroundBiomePlacement: Climate` now tells solid-surface estimators apart by identity as well as by ceiling, and the precomputed win bound subtracts in 64-bit, so an estimator with an extreme ceiling cannot overflow it. Neither case is reachable with the estimators OTG installs; generation is unchanged.

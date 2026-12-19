@@ -76,6 +76,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
@@ -131,7 +132,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private volatile @Nullable Holder<WorldCarver> vanillaCanyonCarver;
     /** Noise settings for the carver NoiseChunk: the aquifer reads OTG's terrain height. Built on first use. */
     private volatile @Nullable NoiseGeneratorSettings carverNoiseSettings;
-    private volatile boolean noiseCaveAquiferWarned;
+    private final AtomicBoolean noiseCaveAquiferWarned = new AtomicBoolean();
     /** UndergroundMaterialRule of the preset's biomes. Built on first use, once a registry is reachable. */
     private volatile @Nullable BiomeMaterialRules biomeMaterialRules;
     /** Ore vein rules of the preset's material rule. Built on first use. */
@@ -729,6 +730,18 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 this.getCarverNoiseSettings().aquifers().orElse(null), this.globalFluidPicker);
     }
 
+    /**
+     * A NoiseChunk for its aquifer only, for noise caves. The aquifer reads neither the structures
+     * (beardifier) nor the blender: those enter the final density, which is constant here.
+     */
+    private NoiseChunk createAquiferNoiseChunk(ChunkAccess chunkAccess, RandomState randomState) {
+        NoiseSettings noiseSettings = this.settings.value().noiseSettings().clampToHeightAccessor(chunkAccess.getHeightAccessorForGeneration());
+        ChunkPos pos = chunkAccess.getPos();
+        DensityVolume volume = new DensityVolume(16, noiseSettings.height(), 16, pos.getMinBlockX(), noiseSettings.minY(), pos.getMinBlockZ());
+        return new NoiseChunk(randomState, volume, ContextMap.EMPTY, DensityFunctions.constant(1.0F),
+                this.getCarverNoiseSettings().aquifers().orElse(null), this.globalFluidPicker);
+    }
+
     private NoiseGeneratorSettings getCarverNoiseSettings() {
         NoiseGeneratorSettings carverSettings = this.carverNoiseSettings;
         if (carverSettings == null) {
@@ -930,7 +943,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
             if (modernCaves) {
                 long tCarve = System.nanoTime();
-                carveWithNoise(blender, randomState, structureManager, chunkAccess, buffer, veinPlacer, oreVeins);
+                carveWithNoise(randomState, chunkAccess, buffer, veinPlacer, oreVeins);
                 long carveElapsed = System.nanoTime() - tCarve;
                 carveWithNoiseTotalNs.addAndGet(carveElapsed);
             }
@@ -982,7 +995,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     // --- Noise carving ---
 
-    private void carveWithNoise(Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess targetChunk,
+    private void carveWithNoise(RandomState randomState, ChunkAccess targetChunk,
                                 ChunkBuffer terrainBuffer, OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
         initCaveComponents(randomState);
 
@@ -1065,10 +1078,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         Aquifer aquifer = null;
         if (caveCfg.getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla && !debugComponents) {
             if (this.getCarverNoiseSettings().aquifers().isPresent()) {
-                aquiferChunk = this.createNoiseChunk(targetChunk, structureManager, blender, randomState);
+                aquiferChunk = this.createAquiferNoiseChunk(targetChunk, randomState);
                 aquifer = aquiferChunk.aquifer();
-            } else if (!this.noiseCaveAquiferWarned) {
-                this.noiseCaveAquiferWarned = true;
+            } else if (this.noiseCaveAquiferWarned.compareAndSet(false, true)) {
                 OTGLog.warn(LogCategory.MAIN, "NoiseCaveAquifers: Vanilla needs NoiseCaveAquifersEnabled: true in preset {}; noise caves stay dry.",
                         this.preset.getFolderName());
             }
