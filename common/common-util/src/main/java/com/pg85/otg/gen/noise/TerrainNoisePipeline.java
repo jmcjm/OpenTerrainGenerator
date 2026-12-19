@@ -35,7 +35,7 @@ public record TerrainNoisePipeline(
 ) {
     public TerrainNoisePipeline {
         if (continentalCurve == null) {
-            continentalCurve = ContinentalCurve.LINEAR;
+            continentalCurve = ContinentalCurve.Linear;
         }
     }
 
@@ -49,7 +49,7 @@ public record TerrainNoisePipeline(
     ) {
         this(interpolationNoise, lowerNoise, upperNoise, depthNoise, noiseSizeY, surfaceSections,
                 continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
-                continentalHeightWeight, falloffSteepness, noiseAmplitude, jaggednessNoise, ContinentalCurve.LINEAR);
+                continentalHeightWeight, falloffSteepness, noiseAmplitude, jaggednessNoise, ContinentalCurve.Linear);
     }
 
     // Without jaggedness noise the Jaggedness term is skipped.
@@ -62,7 +62,7 @@ public record TerrainNoisePipeline(
     ) {
         this(interpolationNoise, lowerNoise, upperNoise, depthNoise, noiseSizeY, surfaceSections,
                 continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
-                continentalHeightWeight, falloffSteepness, noiseAmplitude, null, ContinentalCurve.LINEAR);
+                continentalHeightWeight, falloffSteepness, noiseAmplitude, null, ContinentalCurve.Linear);
     }
 
     // Vanilla Minecraft base frequency for terrain noise coordinate scaling.
@@ -160,7 +160,7 @@ public record TerrainNoisePipeline(
     // Continental height: large-scale vertical offset to terrain surface, then * continentalScale in centerHeight.
     public double computeExtraHeight(int x, int z, double valleyFactor, double peakFactor) {
         double sample = this.depthNoise.sample(x * 200, 10.0D, z * 200, 1.0D, 0.0D, true);
-        if (this.continentalCurve == ContinentalCurve.LEGACY) {
+        if (this.continentalCurve == ContinentalCurve.Legacy) {
             return legacyExtraHeight(sample, valleyFactor, peakFactor);
         }
         return linearExtraHeight(sample, valleyFactor, peakFactor);

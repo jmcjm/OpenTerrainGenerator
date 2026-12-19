@@ -86,7 +86,7 @@ public class TerrainSettings extends ConfigSection {
             "Values less than 0 will make terrain volatility more 'spiky' but lessen the likelihood of overhangs and floating terrain."
     );
     public static final Setting<ContinentalCurve> CONTINENTAL_CURVE = Settings.enumSetting(
-            "ContinentalCurve", ContinentalCurve.LINEAR,
+            "ContinentalCurve", ContinentalCurve.Linear,
             t -> ((TerrainSettings) t).getContinentalCurve(),
             "Shape of the continental height curve. Possible values: Linear, Legacy.",
             "Linear (default): the depth noise is shifted by ContinentalBias, clamped and multiplied by the biome's",

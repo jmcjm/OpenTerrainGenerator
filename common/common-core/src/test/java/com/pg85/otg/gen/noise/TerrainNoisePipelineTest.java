@@ -73,7 +73,7 @@ class TerrainNoisePipelineTest {
         var s = TerrainNoisePipeline.createNoiseSamplers(new Random(12345L));
         // Bias +10 would saturate the linear curve; the legacy curve must ignore it.
         var p = new TerrainNoisePipeline(s.interpolation(), s.lower(), s.upper(), s.depth(),
-                48, 33.5, 0.2, 10.0, 0.46875, 0.125, 0.25, 6.0, 1.0, null, ContinentalCurve.LEGACY);
+                48, 33.5, 0.2, 10.0, 0.46875, 0.125, 0.25, 6.0, 1.0, null, ContinentalCurve.Legacy);
         assertEquals(expected, p.computeExtraHeight(x, z, valleyFactor, peakFactor), 1e-12);
     }
 
