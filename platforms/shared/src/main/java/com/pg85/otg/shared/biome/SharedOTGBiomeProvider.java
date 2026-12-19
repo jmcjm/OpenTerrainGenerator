@@ -41,6 +41,8 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
     private volatile UndergroundBiomeResolver undergroundResolver;
     private volatile ToIntBiFunction<Integer, Integer> surfaceHeightEstimator;
     private volatile ToIntBiFunction<Integer, Integer> solidSurfaceHeightEstimator;
+    /** Cache token of {@link #solidSurfaceHeightEstimator}, see {@link UndergroundBiomeResolver#nextSolidSurfaceEpoch}. */
+    private volatile int solidSurfaceEpoch;
     private volatile int solidSurfaceCeilingY = 64;
     private volatile IClimateSampler climateSampler;
 
@@ -144,8 +146,9 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
             int worldY = noiseY << 2;
             int worldX = noiseX << 2;
             int worldZ = noiseZ << 2;
+            int solidEpoch = solidSurfaceEpoch;
             ToIntBiFunction<Integer, Integer> solidEstimator = solidSurfaceHeightEstimator;
-            UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ, solidEstimator,
+            UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ, solidEstimator != null ? solidEpoch : 0,
                     () -> solidEstimator != null ? solidEstimator.applyAsInt(worldX, worldZ) : 64,
                     solidEstimator != null ? this.solidSurfaceCeilingY : 64);
 
@@ -192,6 +195,8 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
     public void setSolidSurfaceHeightEstimator(ToIntBiFunction<Integer, Integer> estimator, int ceilingY) {
         this.solidSurfaceCeilingY = ceilingY;
         this.solidSurfaceHeightEstimator = estimator;
+        // Published after the estimator: a reader that sees the new epoch also sees the new estimator.
+        this.solidSurfaceEpoch = UndergroundBiomeResolver.nextSolidSurfaceEpoch();
     }
 
     @Override

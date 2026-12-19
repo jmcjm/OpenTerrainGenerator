@@ -50,11 +50,12 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
      * @param heightEstimator      surface height (top block, water included) for the depth fade
      * @param solidSurfaceEstimator solid-surface height (water excluded) for the depth gates and Climate
      *                              placement; asked only for columns where a biome can still be placed
+     * @param solidSurfaceEpoch     {@link UndergroundBiomeResolver#nextSolidSurfaceEpoch} of that estimator, 0 without one
      * @param solidSurfaceCeilingY  the highest value {@code solidSurfaceEstimator} returns (64 without one)
      */
     public static UndergroundBiomeMap build(UndergroundBiomeResolver resolver, ILayerSampler sampler,
                                             ToIntBiFunction<Integer, Integer> heightEstimator,
-                                            ToIntBiFunction<Integer, Integer> solidSurfaceEstimator,
+                                            ToIntBiFunction<Integer, Integer> solidSurfaceEstimator, int solidSurfaceEpoch,
                                             int solidSurfaceCeilingY, ChunkCoordinate chunkCoord, OTGWorldInfo worldInfo,
                                             IBiome[] biomesById) {
         int originBlockX = chunkCoord.getBlockX();
@@ -74,7 +75,7 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
                 int estSurfaceY = heightEstimator != null && !resolver.isClimatePlacement()
                         ? heightEstimator.applyAsInt(Integer.valueOf(worldX), Integer.valueOf(worldZ))
                         : 64;
-                UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ, solidSurfaceEstimator,
+                UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ, solidSurfaceEstimator != null ? solidSurfaceEpoch : 0,
                         () -> solidSurfaceEstimator != null
                                 ? solidSurfaceEstimator.applyAsInt(Integer.valueOf(worldX), Integer.valueOf(worldZ))
                                 : 64,

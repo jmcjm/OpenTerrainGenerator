@@ -85,6 +85,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     private final IBiome[] undergroundBiomesById;
     private volatile java.util.function.ToIntBiFunction<Integer, Integer> surfaceHeightEstimator;
     private volatile java.util.function.ToIntBiFunction<Integer, Integer> solidSurfaceHeightEstimator;
+    /** Cache token of {@link #solidSurfaceHeightEstimator}, see {@code UndergroundBiomeResolver.nextSolidSurfaceEpoch}. */
+    private volatile int solidSurfaceEpoch;
     private volatile int solidSurfaceCeilingY = 64;
     private volatile com.pg85.otg.interfaces.IClimateSampler climateSampler;
     private volatile com.pg85.otg.gen.biome.UndergroundBiomeResolver undergroundResolver;
@@ -237,6 +239,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     public void setSolidSurfaceHeightEstimator(java.util.function.ToIntBiFunction<Integer, Integer> estimator, int ceilingY) {
         this.solidSurfaceCeilingY = ceilingY;
         this.solidSurfaceHeightEstimator = estimator;
+        // Published after the estimator: a reader that sees the new epoch also sees the new estimator.
+        this.solidSurfaceEpoch = com.pg85.otg.gen.biome.UndergroundBiomeResolver.nextSolidSurfaceEpoch();
     }
 
     /**
@@ -267,9 +271,10 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     public com.pg85.otg.gen.biome.UndergroundBiomeMap buildUndergroundBiomeMap(
             com.pg85.otg.util.ChunkCoordinate chunkCoord,
             com.pg85.otg.util.gen.OTGWorldInfo worldInfo) {
+        int solidEpoch = this.solidSurfaceEpoch;
         return com.pg85.otg.gen.biome.UndergroundBiomeMap.build(
                 undergroundResolver(), this.undergroundLayerSource.getSampler(),
-                this.surfaceHeightEstimator, this.solidSurfaceHeightEstimator, this.solidSurfaceCeilingY, chunkCoord, worldInfo,
+                this.surfaceHeightEstimator, this.solidSurfaceHeightEstimator, solidEpoch, this.solidSurfaceCeilingY, chunkCoord, worldInfo,
                 this.undergroundBiomesById);
     }
 
