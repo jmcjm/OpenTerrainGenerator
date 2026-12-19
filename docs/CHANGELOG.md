@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — minecraft:grass in older presets**
+
+- **Fixed: `minecraft:grass` in a preset is short grass, not the grass block.** Presets written for 1.13–1.20.2 (Biome Bundle for 1.20.1, among others) spell short grass `minecraft:grass`, the id Mojang renamed to `minecraft:short_grass` in 1.20.3. OTG fell through to its 1.12 name table, where `GRASS` is the grass block, so `Grass(minecraft:grass,...)` scattered full `grass_block` cubes over flat ground, `SurfacePatch` decorations became cubes and tree stump objects got cubes in place of grass tufts. Re-saving the config then wrote `minecraft:grass_block` into the files, so presets already loaded by an earlier build keep the cubes until those lines are corrected. The bare legacy name `GRASS` and `GRASS:0` still mean the grass block.
+
 **2026-12-19 — Unknown Registry() ids**
 
 - **Fixed: a `Registry()` id that names no placed feature aborted world loading** (`Unbound values in registry ... placed_feature`, then `Failed to load datapacks`). Since the 26.3 registry port, biomes looked placed features up through a plain registration lookup, which creates a forward reference for any key; the warning-and-skip path in `BiomeFactory` ran, but the dangling reference failed the registry freeze. The lookup now only finds registered entries (on NeoForge also registry aliases of renamed entries), so an unknown id is skipped again, as on 1.21.1; the warning that names it is in the Decoration log category, so it is printed only with `LogDecoration: true` in OTG.ini. The carver lookup goes through the same guard. Biome Bundle's `LushCaves.bc` hit this with `cave_vine`, `dripleaf` and `moss_patch` (configured features, not placed features).

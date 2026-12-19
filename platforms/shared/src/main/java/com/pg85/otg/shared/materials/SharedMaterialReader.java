@@ -204,6 +204,13 @@ public class SharedMaterialReader implements IMaterialReader {
             }
         } catch(IdentifierException ignored) { /* Invalid resource location, trying legacy fallback */ }
 
+        // minecraft:grass is the short grass plant in presets written for 1.13-1.20.2; Mojang renamed it to
+        // minecraft:short_grass in 1.20.3. Only the bare legacy name GRASS (and GRASS:0) means the grass block.
+        if(blockNameCorrected.equals("minecraft:grass"))
+        {
+            return SharedMaterialData.ofBlockState(Blocks.SHORT_GRASS.defaultBlockState(), input);
+        }
+
         // Try legacy name again, without data.
         blockState = SharedLegacyMaterials.fromLegacyBlockName(blockNameCorrected.replace("minecraft:", ""));
         if(blockState != null)
