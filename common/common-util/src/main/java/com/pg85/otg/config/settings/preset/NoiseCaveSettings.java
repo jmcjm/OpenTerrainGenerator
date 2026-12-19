@@ -25,6 +25,7 @@ public class NoiseCaveSettings extends ConfigSection {
     private final double cheeseOffset;
     private final double pillarCutoff;
     private final boolean bottomSlide;
+    private final boolean beardifier;
     private final boolean veinsEnabled;
     private final boolean aquifersEnabled;
     private final NoiseCaveAquifers noiseCaveAquifers;
@@ -166,6 +167,16 @@ public class NoiseCaveSettings extends ConfigSection {
             "Vanilla's bottom slide: over the lowest 24 blocks of the world (Y -64 to -40 in the overworld) the noise",
             "cave density, without noodle caves, is blended towards solid rock (vanilla's 0.1171875), so caves thin out",
             "towards bedrock, as in vanilla. Default false (caves reach down to the 5-block bedrock ramp)."
+    );
+
+    public static final Setting<Boolean> BEARDIFIER = Settings.booleanSetting(
+            "NoiseCaveBeardifier", false,
+            t -> ((NoiseCaveSettings) t).isBeardifier(),
+            "Structures with terrain adaptation beard_box or encapsulate (ancient cities, trial chambers) shape the",
+            "rock around them as vanilla's beardifier does, applied per block where noise caves are carved: ancient",
+            "cities get their open space, trial chambers are kept in rock that caves do not cut through. OTG's",
+            "terrain fill then leaves those structures out of its own structure kernel. Other adaptations (villages)",
+            "stay with the terrain fill. Default false (all of them go through the terrain fill's kernel)."
     );
 
     public static final Setting<Boolean> VEINS_ENABLED = Settings.booleanSetting(
@@ -491,6 +502,7 @@ public class NoiseCaveSettings extends ConfigSection {
         builder.cheeseOffset(reader.getSetting(CHEESE_OFFSET));
         builder.pillarCutoff(reader.getSetting(PILLAR_CUTOFF));
         builder.bottomSlide(reader.getSetting(BOTTOM_SLIDE));
+        builder.beardifier(reader.getSetting(BEARDIFIER));
         builder.veinsEnabled(reader.getSetting(VEINS_ENABLED));
         builder.aquifersEnabled(reader.getSetting(AQUIFERS_ENABLED));
         builder.noiseCaveAquifers(reader.getSetting(NOISE_CAVE_AQUIFERS));

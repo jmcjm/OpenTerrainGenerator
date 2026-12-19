@@ -1082,6 +1082,17 @@ Vanilla's bottom slide. Over the lowest 24 blocks of the world (Y -64 to -40 in 
 | Type | `boolean` |
 | Default | `false` |
 
+### NoiseCaveBeardifier
+
+Structures whose terrain adaptation is `beard_box` or `encapsulate` (ancient cities, trial chambers) shape the rock around them as vanilla's beardifier does. The beardifier is added per block to the cave density where noise caves are carved, on the scale of vanilla's final density, exactly as vanilla adds it to its own: inside and above the floor of an ancient city's pieces the rock is cleared, so the city stands in open space as in vanilla; around a trial chamber the rock is kept, so noise caves do not cut through it. The same density goes to the aquifer. OTG's terrain fill then leaves these structures out of its own structure kernel (the 1.16 kernel it applies to every jigsaw structure), so they are not adapted twice. Structures with other adaptations, such as villages (`beard_thin`), stay with the terrain fill. The term can only clear or keep rock that the terrain fill placed; it cannot add rock where the fill left air.
+
+With `false`, all of them go through the terrain fill's kernel, and ancient cities sit mostly in solid rock apart from their own template air. Only used with `UseModernCaves`.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `false` |
+
 ### NoiseCaveVeinsEnabled
 
 Enable ore veins in noise caves.

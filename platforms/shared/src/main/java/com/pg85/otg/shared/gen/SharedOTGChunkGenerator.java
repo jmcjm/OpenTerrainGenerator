@@ -65,6 +65,7 @@ import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.*;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
@@ -940,9 +941,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
         ObjectList<JigsawStructureData> structures = new ObjectArrayList<>(10);
         ChunkPos pos = chunkAccess.getPos();
+        // NoiseCaveBeardifier: structures that noise carving adapts the rock to stay out of the fill's kernel,
+        // so the two do not both apply around them.
+        boolean carveSideStructures = this.preset.getConfig().getCarverSettings().isUseModernCaves()
+                && this.preset.getConfig().getNoiseCaveSettings().isBeardifier();
         for (StructureStart start : structureManager.startsForStructure(pos.x(), pos.z(),
                 s -> s.terrainAdaptation() != TerrainAdjustment.NONE
-                        && s.terrainAdaptation() != TerrainAdjustment.BURY)) {
+                        && s.terrainAdaptation() != TerrainAdjustment.BURY
+                        && !(carveSideStructures && isCarveSideAdaptation(s.terrainAdaptation())))) {
             // Since 26.4 only valid starts are stored, so there is no isValid() check any more.
             for (StructurePiece piece : start.getPieces()) {
                 if (piece instanceof PoolElementStructurePiece poolPiece
@@ -981,7 +987,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
             if (modernCaves) {
                 long tCarve = System.nanoTime();
-                carveWithNoise(randomState, chunkAccess, buffer, veinPlacer, oreVeins);
+                Beardifier beardifier = carveSideStructures ? carveSideBeardifier(structureManager, pos) : null;
+                carveWithNoise(randomState, chunkAccess, buffer, veinPlacer, oreVeins, beardifier);
                 long carveElapsed = System.nanoTime() - tCarve;
                 carveWithNoiseTotalNs.addAndGet(carveElapsed);
             }
@@ -1033,8 +1040,66 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     // --- Noise carving ---
 
+    /** Terrain adaptations that {@code NoiseCaveBeardifier} applies in noise carving instead of the terrain fill. */
+    private static boolean isCarveSideAdaptation(TerrainAdjustment adjustment) {
+        return adjustment == TerrainAdjustment.BEARD_BOX || adjustment == TerrainAdjustment.ENCAPSULATE;
+    }
+
+    /**
+     * Vanilla's {@code Beardifier.forStructuresInChunk}, limited to the structures whose adaptation noise
+     * carving applies ({@link #isCarveSideAdaptation}), or null when none is near the chunk.
+     */
+    private static @Nullable Beardifier carveSideBeardifier(StructureManager structureManager, ChunkPos chunkPos) {
+        List<StructureStart> starts = structureManager.startsForStructure(chunkPos.x(), chunkPos.z(),
+                s -> isCarveSideAdaptation(s.terrainAdaptation()));
+        if (starts.isEmpty()) {
+            return null;
+        }
+        int chunkMinX = chunkPos.getMinBlockX();
+        int chunkMinZ = chunkPos.getMinBlockZ();
+        List<Beardifier.Rigid> rigids = new ArrayList<>();
+        List<JigsawJunction> junctions = new ArrayList<>();
+        BoundingBox affected = null;
+        for (StructureStart start : starts) {
+            TerrainAdjustment adjustment = start.getStructure().terrainAdaptation();
+            for (StructurePiece piece : start.getPieces()) {
+                if (!piece.isCloseToChunk(chunkPos, Beardifier.BEARD_KERNEL_RADIUS)) {
+                    continue;
+                }
+                if (piece instanceof PoolElementStructurePiece poolPiece) {
+                    if (poolPiece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID) {
+                        rigids.add(new Beardifier.Rigid(poolPiece.getBoundingBox(), adjustment, poolPiece.getGroundLevelDelta()));
+                        affected = encapsulate(affected, piece.getBoundingBox());
+                    }
+                    for (JigsawJunction junction : poolPiece.getJunctions()) {
+                        int junctionX = junction.getSourceX();
+                        int junctionZ = junction.getSourceZ();
+                        if (junctionX > chunkMinX - 12 && junctionZ > chunkMinZ - 12
+                                && junctionX < chunkMinX + 15 + 12 && junctionZ < chunkMinZ + 15 + 12) {
+                            junctions.add(junction);
+                            affected = encapsulate(affected, new BoundingBox(new BlockPos(junctionX, junction.getSourceGroundY(), junctionZ)));
+                        }
+                    }
+                } else {
+                    rigids.add(new Beardifier.Rigid(piece.getBoundingBox(), adjustment, 0));
+                    affected = encapsulate(affected, piece.getBoundingBox());
+                }
+            }
+        }
+        return affected == null ? null : new Beardifier(List.copyOf(rigids), List.copyOf(junctions), affected.inflatedBy(24));
+    }
+
+    private static BoundingBox encapsulate(@Nullable BoundingBox box, BoundingBox other) {
+        return box == null ? other : BoundingBox.encapsulating(box, other);
+    }
+
+    /**
+     * @param beardifier with {@code NoiseCaveBeardifier}, the structures noise carving adapts the rock to, added
+     *                   per block to the final density as in vanilla; null when there are none
+     */
     private void carveWithNoise(RandomState randomState, ChunkAccess targetChunk,
-                                ChunkBuffer terrainBuffer, OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
+                                ChunkBuffer terrainBuffer, OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins,
+                                @Nullable Beardifier beardifier) {
         initCaveComponents(randomState);
 
         NoiseSettings noiseSettings = this.settings.value().noiseSettings();
@@ -1189,13 +1254,17 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                             }
                         }
 
+                        // Vanilla adds the beardifier to its final density per block, outside the interpolation.
+                        double beard = beardifier != null ? beardifier.sampleValue(null, worldX, worldY, worldZ) : 0.0;
+                        boolean carve = beard == 0.0 ? density <= 0 : vanillaFinalDensity(density) + beard <= 0;
+
                         // The aquifer may keep a carved block as rock (a barrier between two fluid levels).
                         BlockState carvedState = air;
-                        if (density <= 0 && aquifer != null && worldY >= aquiferMinY && worldY < aquiferMaxY) {
-                            carvedState = aquifer.computeSubstance(worldX, worldY, worldZ, vanillaFinalDensity(density));
+                        if (carve && aquifer != null && worldY >= aquiferMinY && worldY < aquiferMaxY) {
+                            carvedState = aquifer.computeSubstance(worldX, worldY, worldZ, vanillaFinalDensity(density) + beard);
                         }
 
-                        if (density <= 0 && carvedState != NoiseColumn.SOLID) {
+                        if (carve && carvedState != NoiseColumn.SOLID) {
                             if (aquifer != null) {
                                 targetChunk.setBlockState(blockPos, carvedState);
                                 if (carvedState.isAir()) {
