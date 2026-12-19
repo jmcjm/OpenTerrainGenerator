@@ -8,21 +8,15 @@ import java.util.Map;
  * (for example {@code Registry(minecraft:trees_birch_and_oak,VEGETAL_DECORATION)})
  * keep spawning their feature.
  *
- * Only renames are listed: ids whose feature was removed or split into a
- * different feature/placement pair have no successor and resolve to themselves,
- * so the caller's "not found" handling applies to them.
- *
- * Source: data/minecraft/worldgen/{configured_feature,placed_feature} of the
- * 1.21.1 client jar diffed against data/minecraft/worldgen/{feature,placed_feature}
- * of the 26.3 client jar. The same id strings are used for configured and placed
- * features here, so one map serves both registries.
+ * Only renames are listed: removed or split features resolve to themselves, so the
+ * caller's "not found" handling applies. The renamed ids are the same for configured
+ * and placed features, so one map serves both registries.
  */
 public final class LegacyFeatureIds {
     private static final String MINECRAFT_NAMESPACE = "minecraft:";
 
     private static final Map<String, String> RENAMED = Map.of(
-        // 1.21.5: oak trees in forests gained a leaf litter decorator and the
-        // plain variants were replaced by these ids.
+        // 1.21.5: the plain variants were replaced by leaf litter ones.
         "oak_bees_0002", "oak_bees_0002_leaf_litter",
         "fancy_oak_bees_0002", "fancy_oak_bees_0002_leaf_litter",
         "trees_birch_and_oak", "trees_birch_and_oak_leaf_litter",

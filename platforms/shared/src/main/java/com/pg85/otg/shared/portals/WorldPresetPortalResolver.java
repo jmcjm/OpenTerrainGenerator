@@ -111,10 +111,6 @@ public final class WorldPresetPortalResolver {
         return blocks.isEmpty() ? null : blocks;
     }
 
-    /**
-     * Returns true if the given string is non-null and non-blank (i.e. the YAML
-     * entry has an actual override value).
-     */
     public static boolean hasOverride(@Nullable String value) {
         return value != null && !value.isBlank();
     }

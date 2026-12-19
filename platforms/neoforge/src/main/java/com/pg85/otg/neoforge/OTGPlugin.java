@@ -22,14 +22,11 @@ public class OTGPlugin {
         OTGMaterialReader.set(new SharedMaterialReader());
         OTG.startEngine(new NeoForgeEngine());
 
-        // Register Data Attachments
         OTGAttachments.ATTACHMENT_TYPES.register(modBus);
 
-        // Register portal blocks via DeferredRegister
         NeoForgePortalBlocks.register(modBus);
         NeoForgePortalBlocks.initSharedCallbacks();
 
-        // Register game event handlers
         NeoForge.EVENT_BUS.register(NeoForgeEventHandler.class);
         NeoForge.EVENT_BUS.register(PortalIgnitionHandler.class);
 

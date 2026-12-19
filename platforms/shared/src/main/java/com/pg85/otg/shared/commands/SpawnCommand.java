@@ -51,13 +51,11 @@ public class SpawnCommand {
         CustomObjectCollection objects = OTG.getEngine().getCustomObjectManager().getGlobalObjects();
         List<String> objectNames = new ArrayList<>();
 
-        // Add preset-specific objects
         ArrayList<String> presetObjects = objects.getAllBONamesForPreset(presetName, OTG.getEngine().getOTGRootFolder());
         if (presetObjects != null) {
             objectNames.addAll(presetObjects);
         }
 
-        // Add global objects
         ArrayList<String> globalObjects = objects.getGlobalObjectNames(OTG.getEngine().getOTGRootFolder());
         if (globalObjects != null) {
             objectNames.addAll(globalObjects);
@@ -95,7 +93,6 @@ public class SpawnCommand {
         String presetName = StringArgument.getString(ctx, "preset");
         String objectName = StringArgument.getString(ctx, "object");
 
-        // Validate rotation
         Rotation rotation;
         try {
             rotation = Rotation.valueOf(rotationStr.trim().toUpperCase());
@@ -104,7 +101,6 @@ public class SpawnCommand {
             return 0;
         }
 
-        // Find the custom object
         CustomObject objectToSpawn = OTG.getEngine().getCustomObjectManager().getGlobalObjects().getObjectByName(
             objectName,
             presetName,
@@ -120,7 +116,6 @@ public class SpawnCommand {
             return 0;
         }
 
-        // Require a player for raycast / position
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.literal("This command must be run by a player."));
             return 0;
@@ -159,7 +154,6 @@ public class SpawnCommand {
             return 0;
         }
 
-        // BO4 structures require CustomStructureType.BO4 in the preset config
         if (region.getConfig().getResourceSettings().getCustomStructureType() != CustomStructureType.BO4) {
             source.sendFailure(Component.literal(
                 "Cannot spawn a BO4 structure in a CustomStructureType:BO3 world. " +
@@ -177,8 +171,7 @@ public class SpawnCommand {
         ChunkCoordinate playerChunk = ChunkCoordinate.fromBlockCoords(playerX, playerZ);
 
         try {
-            // Branch BO4s (filename matches C[0-9]R[0-9]) are individual pieces, not structure starts.
-            // Spawn them directly at the player's chunk like a BO3.
+            // Branch BO4s are individual pieces, not structure starts: spawn them at the player's chunk like a BO3.
             if (bo4.getName().matches(".*C[0-9]([0-9]*)R[0-9]([0-9]*)$")) {
                 int x = playerChunk.getBlockX() + bo4.getConfig().getminX();
                 int z = playerChunk.getBlockZ() + bo4.getConfig().getminZ();
@@ -216,7 +209,6 @@ public class SpawnCommand {
                 return 1;
             }
 
-            // Full BO4 structure: search outward from the player for unpopulated chunks to plot into
             int maxRadius = 1000;
             source.sendSuccess(
                 () -> Component.literal("Plotting BO4 structure " + bo4.getName() + " within " + maxRadius + " chunks of player. This may take a while."),
@@ -235,13 +227,11 @@ public class SpawnCommand {
                                 playerChunk.getChunkZ() + (z1 - playerZ)
                             );
 
-                            // Find chunks that haven't been decorated yet so the plotter can claim them.
-                            // The plotter also checks internally, but no point spamming it with populated chunks.
+                            // Skip decorated chunks; the plotter would reject them anyway.
                             if (!level.hasChunk(chunkCoord.getChunkX(), chunkCoord.getChunkZ()) ||
                                 !level.getChunk(chunkCoord.getChunkX(), chunkCoord.getChunkZ())
                                     .getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) {
 
-                                // Create a region centered on the candidate chunk for the plotter
                                 LocalWorldGenRegion plotRegion = accessor.createCommandRegion(
                                     level, chunkCoord.getChunkX(), chunkCoord.getChunkZ()
                                 );
@@ -297,7 +287,6 @@ public class SpawnCommand {
      */
     private static int executeBo3(CommandSourceStack source, ServerPlayer player, ServerLevel level,
                                   CommandWorldAccessor accessor, CustomObject objectToSpawn, Rotation rotation) {
-        // Raycast from player's eye position (200 block range)
         Vec3 eyePos = player.getEyePosition(1.0F);
         Vec3 lookVec = player.getViewVector(1.0F);
         Vec3 endPos = eyePos.add(lookVec.x * 200.0, lookVec.y * 200.0, lookVec.z * 200.0);
@@ -312,7 +301,7 @@ public class SpawnCommand {
         }
 
         int x = hitResult.getBlockPos().getX();
-        int y = hitResult.getBlockPos().getY() + 1; // On top of hit block
+        int y = hitResult.getBlockPos().getY() + 1;
         int z = hitResult.getBlockPos().getZ();
 
         int chunkX = x >> 4;

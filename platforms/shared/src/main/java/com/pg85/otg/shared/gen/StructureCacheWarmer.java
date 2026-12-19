@@ -14,10 +14,9 @@ import java.util.List;
 /**
  * Loads every OTG dimension's structure data in the background right after the server starts.
  * <p>
- * The cache is otherwise built lazily by the first chunk decoration in a dimension, which on a
- * large world takes ~30 seconds. When that first decoration happens to be one the server thread
- * is waiting on - a portal or teleport forcing a chunk load - the whole server freezes for the
- * duration and players fall through terrain that never arrives.
+ * The cache is otherwise built lazily by the first chunk decoration in a dimension, which is slow on
+ * a large world. When the server thread waits on that decoration (a portal or teleport forcing a chunk
+ * load), the whole server freezes and players fall through terrain that never arrives.
  */
 public final class StructureCacheWarmer {
     private StructureCacheWarmer() {
@@ -44,8 +43,7 @@ public final class StructureCacheWarmer {
     }
 
     private static void warm(List<SharedOTGChunkGenerator> generators, Path worldSaveFolder) {
-        // Sequential on purpose: concurrent loads thrash the disk and finished slower than one
-        // load at a time when six of them raced each other in production.
+        // Sequential on purpose: concurrent loads thrash the disk and finish slower than one at a time.
         for (SharedOTGChunkGenerator generator : generators) {
             String presetName = generator.getPreset() != null
                     ? generator.getPreset().getFolderName()

@@ -13,16 +13,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Lists DimensionPreset templates for the wizard.
- *
- * Templates are sourced from {@code {otgRoot}/DimensionPresets/} — every existing
- * preset directory shows up as a usable template. The first entry is always
- * "Blank Minimal" which points at {@code DefaultPreset} (the only preset
- * guaranteed to exist after {@code OTGEngine.UnpackDefaultPresetAndExamples()}).
- *
- * We don't synthesize a config from scratch because a working preset requires
- * a full 600+ line .ini plus at least one biome — easier to copy a known-good
- * baseline and let the user edit it afterwards.
+ * Wizard templates: every folder under DimensionPresets/, with "Blank Minimal" (DefaultPreset, the
+ * only preset guaranteed to be unpacked) first. A config is never synthesized from scratch.
  */
 public final class DimensionPresetTemplates {
 

@@ -33,26 +33,18 @@ import java.util.Set;
 
 /**
  * The material pass for biomes with an {@code UndergroundMaterialRule}, e.g. vanilla's
- * {@code minecraft:overworld/ice_cave_bands}.
+ * {@code minecraft:overworld/ice_cave_bands}. OTG fills terrain itself, so vanilla's dimension
+ * material rule never runs; this pass runs after the noise fill and before noise caves are carved,
+ * as in vanilla. Only stone and deepslate are offered to the rule; a block it returns nothing for stays.
  * <p>
- * Vanilla runs its dimension material rule over the whole column fill; OTG fills terrain itself and
- * never does. This pass runs on a chunk after OTG's noise fill and before noise caves are carved, so
- * the rule shares the column fill with carving as in vanilla. Only stone and deepslate, the blocks
- * vanilla's rule decides for underground, are offered to the rule; a block for which the rule returns
- * nothing stays as it is. The biome of each block is the chunk's stored per-block biome, which is
- * what F3, {@code BiomeFilter} and the rule's own {@code biome} conditions read.
- * <p>
- * The rule is referenced directly by its registry key, so a {@code biome_is minecraft:*} condition in
- * vanilla's {@code overworld/underground} sequence, which never matches an OTG biome key, is not in
- * the way. The context is built for underground use: noise thresholds, Y and biome conditions behave
- * as in vanilla, while every block counts as deep inside dry rock: stone-depth floor/ceiling and steep
- * conditions never hold, {@code water} conditions always hold (vanilla's "no water above" sentinel), and
- * {@code above_preliminary_surface} is meaningless because the world RandomState of a non-noise-based
- * generator has a zero preliminary surface.
+ * The rule is referenced by its registry key because vanilla's {@code overworld/underground} sequence
+ * gates it on {@code biome_is minecraft:*}, which never matches an OTG biome. Every block counts as deep
+ * inside dry rock: stone-depth floor/ceiling and steep conditions never hold, {@code water} conditions
+ * always hold, and {@code above_preliminary_surface} is meaningless (zero preliminary surface outside
+ * noise-based generators).
  */
 final class BiomeMaterialRules {
     private static final BiomeMaterialRules NONE = new BiomeMaterialRules(Map.of());
-    /** Stone depth handed to the rule: deep enough that floor/ceiling stone-depth conditions never hold. */
     private static final int DEEP_IN_ROCK = 1024;
 
     private final Map<ResourceKey<Biome>, MaterialRule> rules;
@@ -61,10 +53,6 @@ final class BiomeMaterialRules {
         this.rules = rules;
     }
 
-    /**
-     * Resolves the {@code UndergroundMaterialRule} of each preset biome in the material rule registry.
-     * A key that is not registered is reported once and ignored.
-     */
     static BiomeMaterialRules create(IBiome @Nullable [] biomes, RegistryAccess registryAccess) {
         if (biomes == null) {
             return NONE;
@@ -95,15 +83,10 @@ final class BiomeMaterialRules {
     }
 
     /**
-     * Applies the rules to the stone and deepslate of a chunk whose terrain is filled.
-     *
      * Vanilla's material rule tries the ore veins before the underground rule, so a block that a vein
      * will take when the chunk is carved is left alone.
      *
-     * @param possibleBiomes the biomes stored in the chunk (vanilla passes them to the terrain fill)
-     * @param oreVeins the preset's ore veins, or null when they are not placed
-     * @param veins    the veins sampled for this chunk (the same instance carving uses), or null when none
-     *                 reaches into it
+     * @param veins the veins sampled for this chunk (the same instance carving uses)
      */
     void apply(ChunkAccess chunk, RandomState randomState, Set<Holder<Biome>> possibleBiomes, @Nullable OreVeinPlacer oreVeins, OreVeinPlacer.@Nullable Chunk veins) {
         if (this.rules.isEmpty()) return;

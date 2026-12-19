@@ -17,11 +17,9 @@ import java.util.Optional;
  */
 public class BiomeTagMapper {
 
-    // OTG modtag.* -> c:* or minecraft:is_* mapping
     private static final Map<String, String[]> TAG_MAPPING = new HashMap<>();
 
     static {
-        // Each OTG tag maps to one or more Fabric/vanilla tags (checked with OR logic)
         TAG_MAPPING.put("water", new String[]{"c:aquatic", "minecraft:is_ocean", "minecraft:is_river"});
         TAG_MAPPING.put("mountain", new String[]{"c:mountain", "minecraft:is_mountain"});
         TAG_MAPPING.put("hills", new String[]{"c:extreme_hills", "minecraft:is_hill"});
@@ -39,14 +37,7 @@ public class BiomeTagMapper {
         TAG_MAPPING.put("snowy", new String[]{"c:snowy", "c:climate_cold"});
     }
 
-    /**
-     * Check if a biome has the specified OTG tag.
-     *
-     * @param biomeRegistry The biome registry
-     * @param biomeKey The biome's resource key
-     * @param otgTag The OTG tag name (without modtag. prefix), e.g., "water", "mountain"
-     * @return true if biome matches any of the mapped tags
-     */
+    /** True if the biome has any of the tags mapped to {@code otgTag} (given without the modtag. prefix). */
     public static boolean biomeHasTag(Registry<Biome> biomeRegistry, ResourceKey<Biome> biomeKey, String otgTag) {
         String[] fabricTags = TAG_MAPPING.get(otgTag.toLowerCase());
         if (fabricTags == null) {
@@ -68,9 +59,6 @@ public class BiomeTagMapper {
         return false;
     }
 
-    /**
-     * Get tag keys for an OTG tag.
-     */
     @SuppressWarnings("unchecked")
     public static TagKey<Biome>[] getTagKeys(String otgTag) {
         String[] fabricTags = TAG_MAPPING.get(otgTag.toLowerCase());

@@ -11,14 +11,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Edits a single dimension slot (Overworld, Nether, End, or custom).
- *
- * Modes:
- *  - Overworld: allowNonOTG=true (OTG preset OR vanilla/modded world type)
- *  - Nether/End: allowVanilla=true (OTG preset OR null = vanilla)
- *  - Custom: neither (OTG preset only, always required)
- *
- * Uses cycle buttons (click to advance) for preset/type selection — no overlay dropdowns.
+ * Edits one dimension slot. Overworld: allowNonOTG (OTG preset or another world type);
+ * Nether/End: allowVanilla (OTG preset or null = vanilla); custom: OTG preset only.
  */
 public class DimensionSlotWidget {
 
@@ -33,7 +27,6 @@ public class DimensionSlotWidget {
     private final Runnable onChanged;
     private final Runnable onStructureChanged;
 
-    // State
     private int x, y;
     private boolean usingNonOTG;
     private boolean usingVanilla;
@@ -56,7 +49,6 @@ public class DimensionSlotWidget {
         this.usingVanilla = !usingNonOTG && (dim.PresetFolderName == null || dim.PresetFolderName.isBlank());
     }
 
-    /** Builds widgets at given position, registering them via the given adders. */
     public void init(int x, int y, int width, Consumer<Button> addButton, Consumer<EditBox> addEditBox) {
         this.x = x;
         this.y = y;
@@ -72,10 +64,9 @@ public class DimensionSlotWidget {
             ).bounds(x, row, width, 18).build();
             label.active = false;
             addButton.accept(label);
-            return; // read-only: editing non-OTG entries is a follow-up feature
+            return;
         }
 
-        // Mode selector (radios as buttons)
         if (allowNonOTG) {
             Button otgBtn = Button.builder(
                 Component.literal((usingNonOTG ? "( ) " : "(●) ") + "OTG Preset"),
@@ -97,7 +88,6 @@ public class DimensionSlotWidget {
             row += 24;
         }
 
-        // Preset selector
         if (usingNonOTG) {
             String label = "Type: " + currentNonOTGType();
             Button typeBtn = Button.builder(
@@ -131,7 +121,6 @@ public class DimensionSlotWidget {
             row += 24;
         }
 
-        // Seed
         EditBox seedBox = new EditBox(font, x + 60, row, 180, 16, Component.empty());
         seedBox.setMaxLength(32);
         seedBox.setValue(String.valueOf(dim.Seed));
@@ -141,13 +130,11 @@ public class DimensionSlotWidget {
         addEditBox.accept(seedBox);
         row += 24;
 
-        // Portal config
         row = portalField(font, x, row, dim.PortalBlocks,          v -> { dim.PortalBlocks = blankToNull(v); onChanged.run(); }, addEditBox);
         row = portalField(font, x, row, dim.PortalColor,           v -> { dim.PortalColor = blankToNull(v); onChanged.run(); }, addEditBox);
         row = portalField(font, x, row, dim.PortalMob,             v -> { dim.PortalMob = blankToNull(v); onChanged.run(); }, addEditBox);
         row = portalField(font, x, row, dim.PortalIgnitionSource,  v -> { dim.PortalIgnitionSource = blankToNull(v); onChanged.run(); }, addEditBox);
 
-        // Respawn checkbox
         boolean respawn = Boolean.TRUE.equals(dim.RespawnInDimension);
         Button respawnBtn = Button.builder(
             Component.literal((respawn ? "[✓] " : "[ ] ") + "RespawnInDimension"),
@@ -240,7 +227,6 @@ public class DimensionSlotWidget {
             }
         }
 
-        // Seed
         g.text(font, "Seed:", x, row + 4, 0xFFAAAAAA);
         row += 24;
 

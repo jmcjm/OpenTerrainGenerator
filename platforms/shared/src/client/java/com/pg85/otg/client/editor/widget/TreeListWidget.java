@@ -7,15 +7,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.util.*;
 import java.util.function.Consumer;
 
-/**
- * Collapsible tree list widget. Folders can be expanded/collapsed.
- * Files are leaf nodes. Indentation shows hierarchy depth.
- */
 public class TreeListWidget extends ScrollablePanel {
 
     private static final int INDENT = 10;
-    private static final String EXPANDED = "\u25BC "; // down triangle
-    private static final String COLLAPSED = "\u25B6 "; // right triangle
+    private static final String EXPANDED = "\u25BC ";
+    private static final String COLLAPSED = "\u25B6 ";
 
     private final List<TreeNode> allNodes = new ArrayList<>();
     private List<TreeNode> visibleNodes = new ArrayList<>();
@@ -34,7 +30,6 @@ public class TreeListWidget extends ScrollablePanel {
         }
     }
 
-    // Track expanded folders by path
     private final Set<String> expandedPaths = new HashSet<>();
 
     public TreeListWidget(int x, int y, int width, int height, int itemHeight) {
@@ -54,15 +49,11 @@ public class TreeListWidget extends ScrollablePanel {
         return visibleNodes.size();
     }
 
-    /**
-     * Build tree from a list of relative paths (e.g. "Trees/Oak/BigOak1.bo3").
-     * Automatically creates folder nodes for intermediate directories.
-     */
+    /** Builds the tree from relative paths like "Trees/Oak/BigOak1.bo3", creating intermediate folders. */
     public void buildFromPaths(List<String> relativePaths) {
         allNodes.clear();
         expandedPaths.clear();
 
-        // Build a tree structure from paths
         Map<String, TreeNode> folderMap = new LinkedHashMap<>();
         TreeNode root = TreeNode.folder("", "", -1);
         folderMap.put("", root);
@@ -86,7 +77,6 @@ public class TreeListWidget extends ScrollablePanel {
                 parent = folder;
             }
 
-            // Add the file as leaf
             String fileName = parts[parts.length - 1];
             parent.children().add(TreeNode.file(fileName, path, parts.length - 1));
         }
@@ -179,8 +169,6 @@ public class TreeListWidget extends ScrollablePanel {
         return count;
     }
 
-    // --- Rendering ---
-
     public void render(GuiGraphicsExtractor graphics) {
         if (visibleNodes.isEmpty()) return;
         Font font = Minecraft.getInstance().font;
@@ -196,7 +184,6 @@ public class TreeListWidget extends ScrollablePanel {
             TreeNode node = visibleNodes.get(idx);
             int iy = y + i * itemHeight;
 
-            // Selection highlight
             if (idx == selectedIndex) {
                 graphics.fill(x, iy, x + width, iy + itemHeight, 0xFF2A3A4A);
                 graphics.fill(x, iy, x + 3, iy + itemHeight, 0xFF4A8AFF);

@@ -72,7 +72,6 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
     protected final ChunkGenerator chunkGenerator;
     private final int EMPTY;
 
-    // Underground biome region mask
     private IUndergroundBiomeMap undergroundMask;
     private int activeUndergroundBiomeId = -1;
 
@@ -101,8 +100,6 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         this.EMPTY = otgWorldInfo.getEmptyChunkIndex();
     }
 
-    // --- Abstract methods: platform-specific ---
-
     protected LocalMaterialData fromBlockState(BlockState blockState) {
         return SharedMaterialData.ofBlockState(blockState);
     }
@@ -120,8 +117,6 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
     protected abstract LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z);
 
     protected abstract int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow);
-
-    // --- Shared implementation ---
 
     @Override
     public OTGWorldInfo getWorldInfo() {
@@ -513,9 +508,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     /**
      * Since 26.1 a WorldGenRegion logs an ERROR ("Detected unsafe terrain read during worldgen")
-     * for every block read outside its write zone. A block on the edge of the zone has neighbours
-     * outside it, so connection shapes are only recomputed when all horizontal neighbours of
-     * {@code pos} are inside the zone.
+     * for every read outside its write zone, so shapes are only recomputed when all horizontal
+     * neighbours of {@code pos} are inside it.
      */
     private boolean neighboursInWriteZone(BlockPos pos) {
         if (!(this.worldGenLevel instanceof WorldGenRegion region)) {
@@ -561,15 +555,12 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         // Notify world: (2 | 16) == update client, don't update observers
         this.worldGenLevel.setBlock(pos, placedState, 18);
 
-        // Update connection states for blocks like panes, bars, fences, walls.
-        // These blocks have directional properties (north/south/east/west) that
-        // depend on adjacent blocks, but flag 18 skips neighbor updates.
+        // Flag 18 skips neighbour updates, so connecting blocks (panes, bars, fences, walls) get their shape here.
         BlockState updatedState = neighboursInWriteZone(pos)
             ? updateShapeKeepingBlock(placedState, this.worldGenLevel, pos)
             : placedState;
         if (updatedState != placedState) {
             this.worldGenLevel.setBlock(pos, updatedState, 18);
-            // Also update horizontal neighbors that may need to connect to this block
             for (Direction dir : Direction.Plane.HORIZONTAL) {
                 BlockPos neighborPos = pos.relative(dir);
                 if (!neighboursInWriteZone(neighborPos)) {
@@ -648,7 +639,6 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             nbtTagCompound = new CompoundTag();
             if (entityData.getNameTagOrNBTFileName().toLowerCase().trim().endsWith(".txt")) {
                 try {
-                    // Parse SNBT (text-based NBT format like {PersistenceRequired:1})
                     nbtTagCompound = TagParser.parseCompoundFully(entityData.getMetaData());
                 } catch (Exception e) {
                     OTGLog.error(LogCategory.CUSTOM_OBJECTS,

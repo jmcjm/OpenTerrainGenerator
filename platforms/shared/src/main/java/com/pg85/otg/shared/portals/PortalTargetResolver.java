@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * Builds the list of portal destinations for the active world: every OTG DimensionPreset
- * (with YAML overrides + gating, as before) plus non-OTG dimensions defined in the active
+ * (with YAML overrides and gating) plus non-OTG dimensions defined in the active
  * WorldPreset YAML (portal config comes solely from the YAML entry).
  *
  * Color collisions are resolved deterministically (sorted iteration + getNextColor), so
@@ -46,7 +46,6 @@ public final class PortalTargetResolver {
         WorldPresetConfig activeWorldPreset = WorldPresetPortalResolver.getActiveWorldPreset();
         Set<String> allowedPresets = WorldPresetPortalResolver.getAllowedPresetFolders(activeWorldPreset);
 
-        // OTG DimensionPresets (existing semantics: gating R2, YAML overrides R1)
         List<DimensionPreset> presets = new ArrayList<>(OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresets());
         presets.sort(Comparator.comparing(DimensionPreset::getFolderName));
 

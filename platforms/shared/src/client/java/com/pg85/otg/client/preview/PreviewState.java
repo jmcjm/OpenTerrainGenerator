@@ -11,13 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Static state machine for the preview generation flow.
- *
- * States:
- * IDLE -> WAITING_FOR_SERVER -> GENERATING_CHUNKS -> COMPILING -> DONE
- *
- * The server stays alive after generation completes — it is reused for BO preview.
- * Server only stops on reset() or screen close.
+ * Static state machine for the preview flow: IDLE -> WAITING_FOR_SERVER -> GENERATING_CHUNKS -> COMPILING -> DONE.
+ * The server outlives generation and is reused for BO preview; it stops only on reset() or screen close.
  */
 public class PreviewState {
 
@@ -47,9 +42,7 @@ public class PreviewState {
     public static TempServerManager getServerManager() { return serverManager; }
     public static float getProgress() { return chunkManager.getProgress(); }
 
-    /**
-     * Start terrain preview generation. Called from PreviewScreen on render thread.
-     */
+    /** Called from PreviewScreen on the render thread. */
     public static void startGeneration(String presetId, long seed, int radius, ChunkStatus status) {
         if (phase != Phase.IDLE && phase != Phase.DONE) return;
 
@@ -64,10 +57,7 @@ public class PreviewState {
         serverManager.startServer(presetId, seed, s -> statusText = s);
     }
 
-    /**
-     * Load a BO3/BO4 custom object into the preview. No server needed.
-     * Called from PreviewScreen on render thread.
-     */
+    /** No server needed. Called from PreviewScreen on the render thread. */
     public static void loadBO(String objectName, String presetName) {
         if (phase != Phase.IDLE && phase != Phase.DONE) return;
 
@@ -91,7 +81,6 @@ public class PreviewState {
         statusText = "BO: " + objectName;
     }
 
-    // Server start timeout — 60 seconds
     private static long waitStartTime;
     private static final long SERVER_TIMEOUT_MS = 60_000;
 
@@ -102,12 +91,6 @@ public class PreviewState {
     // Screen to return to after disconnect (null = title screen)
     private static Screen returnScreen;
 
-    /**
-     * Called every client tick from ClientTickMixin.
-     *
-     * After createFreshLevel(), the player is briefly in a live world (spectator mode).
-     * We show progress via the action bar, then disconnect when generation completes.
-     */
     public static void requestClose() {
         pendingClose = true;
     }
@@ -137,7 +120,6 @@ public class PreviewState {
                 closeTickCounter = 0;
                 LOG.info("Disconnecting (non-blocking — nulling server ref to skip while loop)...");
                 serverManager.stopServer();
-                // Return to parent screen after disconnect (if set)
                 if (returnScreen != null) {
                     Minecraft.getInstance().gui.setScreen(returnScreen);
                     returnScreen = null;
@@ -166,7 +148,6 @@ public class PreviewState {
             }
         }
 
-        // Show progress in action bar while in the temp world
         if (phase == Phase.GENERATING_CHUNKS) {
             int done = chunkManager.getCompletedChunks();
             int total = chunkManager.getTotalChunks();

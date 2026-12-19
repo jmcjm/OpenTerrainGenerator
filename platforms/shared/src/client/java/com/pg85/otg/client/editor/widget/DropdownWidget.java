@@ -42,11 +42,8 @@ public class DropdownWidget {
         // Start a new stratum so the dropdown renders on top of everything drawn so far (like MC popups)
         graphics.nextStratum();
 
-        // Shadow
         graphics.fill(x + 2, y + 2, x + width + 2, y + totalH + 2, 0x88000000);
-        // Background
         graphics.fill(x, y, x + width, y + totalH, 0xFF1A1A1A);
-        // Border
         graphics.outline(x, y, width, totalH, 0xFF4A7A4A);
 
         hoveredIndex = -1;
@@ -76,7 +73,6 @@ public class DropdownWidget {
             }
         }
 
-        // Scroll indicators
         if (scrollOffset > 0) {
             graphics.centeredText(font, "\u25B2", x + width / 2, y + 1, 0xFF888888);
         }
@@ -85,9 +81,7 @@ public class DropdownWidget {
         }
     }
 
-    /**
-     * @return selected value, or null if click was outside/not on an item
-     */
+    /** @return selected value, or null if click was outside/not on an item */
     public String mouseClicked(double mouseX, double mouseY) {
         int visibleCount = Math.min(values.size(), MAX_VISIBLE);
         int totalH = visibleCount * ITEM_HEIGHT + PADDING * 2;

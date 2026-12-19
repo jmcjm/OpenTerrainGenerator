@@ -10,10 +10,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.Consumer;
 
 /**
- * Tri-state editor for a single GameRule field.
- * Booleans: 3 radios (default / true / false).
- * Integers: 2 radios (default / custom) + numeric input when custom selected.
- *
+ * Tri-state editor for one GameRule: booleans default/true/false, integers default/custom + input.
  * "default" = null value in YAML (don't override vanilla).
  */
 public class GameRuleTriStateWidget {
@@ -65,7 +62,6 @@ public class GameRuleTriStateWidget {
                     }
                 });
             } else {
-                // Existing EditBox — reposition only.
                 intEditBox.setX(ebX);
                 intEditBox.setY(y);
             }
@@ -101,7 +97,6 @@ public class GameRuleTriStateWidget {
         int cx = rx + 5;
         int cy = ry + 7;
         int r = 4;
-        // Outer
         g.fill(cx - r, cy - r, cx + r, cy + r, 0xFF333333);
         g.outline(cx - r, cy - r, 2 * r, 2 * r, 0xFF666666);
         if (selected) {

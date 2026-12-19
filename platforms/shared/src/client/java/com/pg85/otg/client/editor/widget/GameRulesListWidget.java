@@ -15,10 +15,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Reusable scrollable list of GameRule tri-state rows with search.
- * Mutates the bound WorldPresetConfig.GameRules instance in place via reflection.
- */
+/** Searchable GameRule list; mutates the bound WorldPresetConfig.GameRules in place via reflection. */
 public class GameRulesListWidget extends ScrollablePanel {
 
     private static final Logger LOG = LoggerFactory.getLogger(GameRulesListWidget.class);

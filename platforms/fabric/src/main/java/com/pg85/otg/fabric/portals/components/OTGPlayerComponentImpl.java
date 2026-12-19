@@ -11,7 +11,6 @@ public class OTGPlayerComponentImpl implements OTGPlayerComponent {
     private String portalColor = "default";
     private int portalTime = 0;
 
-    // Return position for portal linking
     private String returnDimension = "";
     private int returnX = 0;
     private int returnY = 0;
@@ -75,7 +74,7 @@ public class OTGPlayerComponentImpl implements OTGPlayerComponent {
         } else {
             portalTime = 0;
         }
-        // Reset inPortal flag - will be set again if still in portal
+        // Set again next tick while the player is still in the portal
         inPortal = false;
     }
 

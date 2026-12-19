@@ -115,7 +115,6 @@ public class ExportCommand {
         String objectName = StringArgument.getString(ctx, "name");
         String presetName = StringArgument.getString(ctx, "preset");
 
-        // Parse flags — split on whitespace, check each token individually
         Set<String> flags = new HashSet<>();
         String excludeBlocksStr = null;
         if (flagsStr != null && !flagsStr.isEmpty()) {
@@ -140,20 +139,17 @@ public class ExportCommand {
         boolean includeTiles = flags.contains("-t");
         ObjectType type = isBo4 ? ObjectType.BO4 : ObjectType.BO3;
 
-        // Determine if global
         boolean isGlobal = presetName.equalsIgnoreCase("global");
         if (isGlobal) {
             presetName = OTG.getEngine().getDimensionPresetLoader().getDefaultDimensionPresetFolderName();
         }
 
-        // Resolve the preset
         DimensionPreset preset = OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByShortNameOrFolderName(presetName);
         if (preset == null) {
             source.sendFailure(Component.literal("Could not find preset '" + presetName + "'."));
             return 0;
         }
 
-        // Get WorldEdit selection
         CommandWorldAccessor accessor = OTGCommandRegistrar.getWorldAccessor();
         if (accessor == null) {
             source.sendFailure(Component.literal("Command world accessor not available."));
@@ -186,7 +182,6 @@ public class ExportCommand {
             isStructure = true;
         }
 
-        // Determine object path
         Path objectPath;
         if (isGlobal) {
             objectPath = OTG.getEngine().getGlobalObjectsFolder();
@@ -199,12 +194,10 @@ public class ExportCommand {
             if (worldObjects.toFile().exists()) {
                 objectPath = worldObjects;
             } else {
-                // Create the Objects folder
                 objectPath.toFile().mkdirs();
             }
         }
 
-        // Check for existing file (unless overwrite flag)
         if (!overwrite) {
             File existingFile = type.getObjectFilePathFromName(objectName, objectPath).toFile();
             if (existingFile.exists()) {
@@ -213,7 +206,6 @@ public class ExportCommand {
             }
         }
 
-        // Create world gen region for reading blocks
         ServerLevel level = source.getLevel();
         int centerChunkX = (lowCorner.x() + highCorner.x()) / 2 >> 4;
         int centerChunkZ = (lowCorner.z() + highCorner.z()) / 2 >> 4;
@@ -233,7 +225,6 @@ public class ExportCommand {
             (highCorner.z() - lowCorner.z()) / 2 + lowCorner.z()
         );
 
-        // Resolve template and services
         CustomObjectManager customObjectManager = OTG.getEngine().getCustomObjectManager();
         IMaterialReader materialReader = OTG.getEngine().getDimensionPresetLoader().getMaterialReader();
         CustomObjectResourcesManager resourcesManager = OTG.getEngine().getCustomObjectResourcesManager();
@@ -243,11 +234,9 @@ public class ExportCommand {
         StructuredCustomObject templateObject;
         try {
             if (templateName != null && !templateName.isEmpty() && !templateName.equalsIgnoreCase("default")) {
-                // Load a named template file
                 templateObject = loadNamedTemplate(type, templateName, presetName, isGlobal,
                     otgRootFolder, customObjectManager, materialReader, resourcesManager, modLoadedChecker);
             } else {
-                // Create a default template with default settings
                 templateObject = createDefaultTemplate(type, objectName, objectPath, preset.getFolderName(),
                     otgRootFolder, customObjectManager, materialReader, resourcesManager, modLoadedChecker);
             }
@@ -264,7 +253,6 @@ public class ExportCommand {
             return 0;
         }
 
-        // Parse exclude blocks
         List<LocalMaterialData> excludes = new ArrayList<>();
         if (excludeBlocksStr != null && !excludeBlocksStr.isEmpty()) {
             String[] blockNames = excludeBlocksStr.split(",");
@@ -286,7 +274,6 @@ public class ExportCommand {
             }
         }
 
-        // Do the export
         try {
             StructuredCustomObject exportedObject = ObjectCreator.create(
                 type,
@@ -313,7 +300,6 @@ public class ExportCommand {
             );
 
             if (exportedObject != null) {
-                // Register the object for immediate use
                 if (isGlobal) {
                     customObjectManager.registerGlobalObject(exportedObject, exportedObject.getConfig().getFile());
                 } else {
@@ -349,16 +335,12 @@ public class ExportCommand {
         }
     }
 
-    /**
-     * Loads a named template (.BO3Template / .BO4Template) from preset or global templates.
-     * Mirrors the old Forge ExportCommand behavior.
-     */
+    /** Loads a named template (.BO3Template / .BO4Template) from the preset or global templates. */
     private static StructuredCustomObject loadNamedTemplate(
         ObjectType type, String templateName, String presetFolderName, boolean isGlobal,
         Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader,
         CustomObjectResourcesManager resourcesManager, IModLoadedChecker modLoadedChecker
     ) throws InvalidConfigException {
-        // Try to find the template file in the preset's objects folder, or globally
         File templateFile = customObjectManager.getGlobalObjects().getTemplateFileForPreset(
             presetFolderName, templateName, otgRootFolder);
 
@@ -395,7 +377,6 @@ public class ExportCommand {
         Path dummyPath = objectPath.resolve(dummyName + "." + type.getType());
         File dummyFile = dummyPath.toFile();
 
-        // Load a BO3/BO4 from the dummy file (which doesn't exist, so all settings are defaults)
         StructuredCustomObject template = (StructuredCustomObject) customObjectManager.getObjectLoaders()
             .get(type.getType().toLowerCase())
             .loadFromFile(dummyName, dummyFile);
@@ -404,7 +385,6 @@ public class ExportCommand {
             return null;
         }
 
-        // Initialize the template with default settings
         template.onEnable(presetFolderName, otgRootFolder, customObjectManager, materialReader, resourcesManager, modLoadedChecker);
         return template;
     }

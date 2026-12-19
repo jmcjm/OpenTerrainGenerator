@@ -99,10 +99,6 @@ public final class GameRuleApplier {
 
     private GameRuleApplier() {}
 
-    /**
-     * Creates a new GameRules instance populated from DimensionPresetConfig settings
-     * with optional WorldPresetConfig overrides (single layer).
-     */
     public static GameRules createGameRules(
             @Nullable GameRuleSettings presetRules,
             WorldPresetConfig.@Nullable GameRules overrides,
@@ -112,12 +108,10 @@ public final class GameRuleApplier {
     }
 
     /**
-     * Creates GameRules with 3-layer override hierarchy:
+     * Creates GameRules from three layers, each overriding only non-null fields:
      * 1. DimensionPresetConfig.ini GameRules (base; vanilla defaults for non-OTG dimensions)
-     * 2. WorldPreset YAML world-level GameRules (override)
-     * 3. WorldPreset YAML per-dimension GameRules (override)
-     *
-     * Each layer only overrides non-null fields.
+     * 2. WorldPreset YAML world-level GameRules
+     * 3. WorldPreset YAML per-dimension GameRules
      */
     public static GameRules createGameRules(
             @Nullable GameRuleSettings presetRules,
@@ -127,18 +121,15 @@ public final class GameRuleApplier {
     ) {
         GameRules rules = newDefaultRules();
 
-        // Layer 1: base from DimensionPresetConfig.ini (only if preset opts in).
         // Null presetRules (non-OTG dimension) leaves vanilla defaults as the base.
         if (presetRules != null && presetRules.isOverrideGameRules()) {
             applyFromPreset(rules, presetRules, server);
         }
 
-        // Layer 2: world-level overrides from WorldPreset YAML
         if (worldLevelOverrides != null) {
             applyFromWorldPresetConfig(rules, worldLevelOverrides, server);
         }
 
-        // Layer 3: per-dimension overrides from WorldPreset YAML
         if (dimensionOverrides != null) {
             applyFromWorldPresetConfig(rules, dimensionOverrides, server);
         }
@@ -153,7 +144,6 @@ public final class GameRuleApplier {
     }
 
     private static void applyFromPreset(GameRules rules, GameRuleSettings s, MinecraftServer server) {
-        // Boolean rules
         setFireTick(rules, s.isDoFireTick(), server);
         rules.set(GameRules.MOB_GRIEFING, s.isMobGriefing(), server);
         rules.set(GameRules.KEEP_INVENTORY, s.isKeepInventory(), server);
@@ -195,7 +185,6 @@ public final class GameRuleApplier {
         rules.set(GameRules.SPREAD_VINES, s.isDoVinesSpread(), server);
         rules.set(GameRules.ENDER_PEARLS_VANISH_ON_DEATH, s.isEnderPearlsVanishOnDeath(), server);
 
-        // Integer rules
         setInt(rules, GameRules.RANDOM_TICK_SPEED, s.getRandomTickSpeed(), server);
         setInt(rules, GameRules.RESPAWN_RADIUS, s.getSpawnRadius(), server);
         setInt(rules, GameRules.MAX_ENTITY_CRAMMING, s.getMaxEntityCramming(), server);
@@ -213,7 +202,6 @@ public final class GameRuleApplier {
 
     // Only applies fields explicitly set in YAML (non-null). Unset fields keep preset values.
     private static void applyFromWorldPresetConfig(GameRules rules, WorldPresetConfig.GameRules dc, MinecraftServer server) {
-        // Boolean overrides — null means "not specified, keep preset value"
         if (dc.DoFireTick != null) setFireTick(rules, dc.DoFireTick, server);
         if (dc.MobGriefing != null) rules.set(GameRules.MOB_GRIEFING, dc.MobGriefing, server);
         if (dc.KeepInventory != null) rules.set(GameRules.KEEP_INVENTORY, dc.KeepInventory, server);
@@ -254,7 +242,6 @@ public final class GameRuleApplier {
         if (dc.GlobalSoundEvents != null) rules.set(GameRules.GLOBAL_SOUND_EVENTS, dc.GlobalSoundEvents, server);
         if (dc.DoVinesSpread != null) rules.set(GameRules.SPREAD_VINES, dc.DoVinesSpread, server);
         if (dc.EnderPearlsVanishOnDeath != null) rules.set(GameRules.ENDER_PEARLS_VANISH_ON_DEATH, dc.EnderPearlsVanishOnDeath, server);
-        // Integer overrides
         if (dc.RandomTickSpeed != null) setInt(rules, GameRules.RANDOM_TICK_SPEED, dc.RandomTickSpeed, server);
         if (dc.SpawnRadius != null) setInt(rules, GameRules.RESPAWN_RADIUS, dc.SpawnRadius, server);
         if (dc.MaxEntityCramming != null) setInt(rules, GameRules.MAX_ENTITY_CRAMMING, dc.MaxEntityCramming, server);
@@ -293,9 +280,7 @@ public final class GameRuleApplier {
         OTGLog.warn("GameRule SpawnChunkRadius no longer exists in this Minecraft version and is ignored");
     }
 
-    /**
-     * Serializes a GameRules instance to a map for persistence, keyed by rule id (e.g. "minecraft:keep_inventory").
-     */
+    /** Serializes rules for persistence, keyed by rule id (e.g. "minecraft:keep_inventory"). */
     public static Map<String, Object> toMap(GameRules rules) {
         Map<String, Object> map = new LinkedHashMap<>();
         rules.availableRules()
@@ -310,9 +295,8 @@ public final class GameRuleApplier {
     }
 
     /**
-     * Deserializes a GameRules instance from a persisted map.
-     * Accepts both 26.x rule ids and the pre-26.1 rule names older OTG versions persisted.
-     * Unknown or invalid entries keep their vanilla default. Returns vanilla defaults if data is corrupt.
+     * Accepts both 26.x rule ids and the pre-26.1 rule names older OTG versions persisted. Unknown or
+     * invalid entries keep their vanilla default; corrupt data gives vanilla defaults.
      */
     public static GameRules fromMap(Map<String, Object> map) {
         try {

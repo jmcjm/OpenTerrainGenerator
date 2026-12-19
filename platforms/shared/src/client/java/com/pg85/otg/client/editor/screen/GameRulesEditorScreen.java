@@ -13,11 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Editor for a single WorldPresetConfig.GameRules instance.
- * Mutates the passed-in rules object in place via GameRulesListWidget.
- * Calls back onSave when user clicks Save; does nothing on Cancel.
- */
+/** Edits the passed-in GameRules in place; onSave runs on Save, Cancel does nothing. */
 public class GameRulesEditorScreen extends Screen {
 
     private final WorldPresetConfig.GameRules rules;

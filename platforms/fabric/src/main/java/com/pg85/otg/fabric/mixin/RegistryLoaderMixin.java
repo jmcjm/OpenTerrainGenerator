@@ -18,11 +18,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Registers OTG presets into the world registries while they load. 26.3 loads every
- * registry of a batch asynchronously and then freezes them all in the completion lambda of
- * the private {@code RegistryDataLoader.load}; OTG runs at the head of that lambda, after
- * vanilla data and tags are in and before the freeze. The lambda is matched by descriptor
- * because javac numbers lambdas by position.
+ * Registers OTG presets at the head of the completion lambda of the private
+ * {@code RegistryDataLoader.load}: after vanilla data and tags are in, before the freeze.
+ * The lambda is matched by descriptor because javac numbers lambdas by position.
  */
 @Mixin(RegistryDataLoader.class)
 @SuppressWarnings("unused")

@@ -36,15 +36,8 @@ listOf(
     }
 }
 
-// ---------------------------------------------------------------------------
-// Single dual-loader jar: Forgix merges the Fabric and NeoForge production jars
-// (shadowJar) into build/distributions/otg-<version>.jar, which runs as-is on
-// either loader. Files that differ between the inputs are renamed per loader
-// (<Name>_fabric / <Name>_neoforge) with every reference rewritten; identical
-// files are stored once. Both platforms take platforms/shared through the
-// Architectury production transform, so almost all shared code is byte-identical
-// in both inputs and is stored only once.
-// ---------------------------------------------------------------------------
+// Forgix merges the Fabric and NeoForge production jars into one jar that runs on either loader;
+// files that differ between the inputs are renamed per loader (<Name>_fabric / <Name>_neoforge).
 val otgBuild = project.property("otg_build").toString()
 
 forgix {
@@ -74,12 +67,9 @@ val mergeJars = tasks.named("mergeJars") {
     dependsOn(":platforms:fabric:shadowJar", ":platforms:neoforge:shadowJar")
 }
 
-// Guards the merge result. Forgix renames shared classes whose bytes differ between the
-// inputs to <Name>_<loader>, splits the shared mixin configs per loader and rewrites their
-// class lists and the loader metadata; a mixin config entry that resolves to no class would
-// fail at boot. Shared mixins must also compile to a single top-level class (no enum switches,
-// anonymous or local classes): Forgix appends the loader suffix after the '$' separator of a
-// nested class, which breaks Mixin's handling of mixin inner classes at runtime.
+// A mixin config entry that resolves to no class would fail at boot. Shared mixins must compile to a
+// single top-level class (no enum switches, anonymous or local classes): Forgix appends the loader
+// suffix after the '$' of a nested class, which breaks Mixin's handling of mixin inner classes.
 val verifyMergedJar = tasks.register("verifyMergedJar") {
     val merged = mergeJars.map { (it as org.gradle.jvm.tasks.Jar).archiveFile.get().asFile }
     inputs.file(merged)

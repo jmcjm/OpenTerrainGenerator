@@ -59,9 +59,6 @@ public class PreviewWorld implements BlockAndTintGetter {
         maxY = Math.max(maxY, chunkMinY + chunkHeight);
     }
 
-    /**
-     * Set a block directly (for BO preview). Creates chunk on demand.
-     */
     public void setBlockState(BlockPos pos, BlockState state) {
         int cx = pos.getX() >> 4;
         int cz = pos.getZ() >> 4;
@@ -114,8 +111,6 @@ public class PreviewWorld implements BlockAndTintGetter {
     private static long chunkKey(int cx, int cz) {
         return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
     }
-
-    // --- BlockAndTintGetter / BlockGetter / LevelHeightAccessor ---
 
     @Override
     public BlockState getBlockState(BlockPos pos) {

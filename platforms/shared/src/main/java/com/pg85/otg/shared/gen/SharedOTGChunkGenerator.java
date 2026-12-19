@@ -88,9 +88,6 @@ import java.util.function.BiConsumer;
 
 @Getter
 public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
-
-    // --- Abstract methods for platform-specific operations ---
-
     protected abstract SharedWorldGenRegion createWorldGenRegion(
             String presetFolderName, WorldGenLevel worldGenLevel, ChunkAccess chunkAccess);
 
@@ -103,8 +100,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     public abstract int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow);
 
     public abstract LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z);
-
-    // --- Fields ---
 
     protected final Holder<NoiseGeneratorSettings> settings;
     protected final IOTGBiomeProvider otgBiomeProvider;
@@ -124,8 +119,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private record CaveState(RandomState randomState, OTGNoiseRouterData.CaveDensityComponents components,
                              SimplexNoise breakthroughNoise) {}
     private volatile @Nullable CaveState caveState = null;
-    // Biome features are fixed once the world is loaded, so whether OTG's snow/ice pass is skipped for a
-    // chunk whose origin is in a biome is resolved once per biome instead of once per decorated chunk.
+    // Biome features are fixed once the world is loaded, so the snow/ice skip is resolved once per biome.
     private final Map<Holder<Biome>, Boolean> skipOTGFreezing = new ConcurrentHashMap<>();
     private static final ResourceKey<PlacedFeature> FREEZE_TOP_LAYER =
             ResourceKey.create(Registries.PLACED_FEATURE, Identifier.withDefaultNamespace("freeze_top_layer"));
@@ -140,20 +134,17 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private static final long VANILLA_CAVE_CARVER_INDEX = 0;
     private static final long VANILLA_CAVE_EXTRA_UNDERGROUND_CARVER_INDEX = 1;
     private static final long VANILLA_CANYON_CARVER_INDEX = 2;
-    /** Vanilla carvers by key, looked up once a registry is reachable. */
     private final Map<ResourceKey<WorldCarver>, Holder<WorldCarver>> vanillaCarvers = new ConcurrentHashMap<>();
     /** Noise settings for the carver NoiseChunk: the aquifer reads OTG's terrain height. Built on first use. */
     private volatile @Nullable NoiseGeneratorSettings carverNoiseSettings;
     private final AtomicBoolean noiseCaveAquiferWarned = new AtomicBoolean();
     /** UndergroundMaterialRule of the preset's biomes. Built on first use, once a registry is reachable. */
     private volatile @Nullable BiomeMaterialRules biomeMaterialRules;
-    /** Ore vein rules of the preset's material rule. Built on first use. */
     private volatile @Nullable OreVeinPlacer oreVeinPlacer;
     /** Top of OTG's terrain at quart resolution, as the aquifer samples it. */
     private final com.pg85.otg.util.ThreadSafeLRUCache<Long, Integer> aquiferSurfaceCache =
             new com.pg85.otg.util.ThreadSafeLRUCache<>(16384);
 
-    // --- Timing counters (thread-safe) ---
     private static final int TIMING_LOG_INTERVAL = 50;
     private final AtomicInteger fillNoiseCount = new AtomicInteger();
     private final AtomicLong fillNoiseTotalNs = new AtomicLong();
@@ -166,8 +157,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     private final AtomicInteger decorationCount = new AtomicInteger();
     private final AtomicLong decorationTotalNs = new AtomicLong();
     private final AtomicLong superDecorationTotalNs = new AtomicLong();
-
-    // --- Constructor ---
 
     protected SharedOTGChunkGenerator(
             IOTGBiomeProvider otgBiomeProvider,
@@ -199,8 +188,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 : createFluidPicker(settings.value(), settings.value().seaLevel());
     }
 
-    // --- Seed management ---
-
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSetLookup, RandomState randomState, long seed) {
         if (this.seed == 0L) {
@@ -211,13 +198,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Sets the OTG seed once. The climate sampler for underground placement is built from the same seed
-     * and handed to both underground resolvers (the biome source's and the generator's) before either
-     * is built with this seed, so they place the same biomes. The surface height estimators are installed
-     * here too, right after the seed: they need only the terrain noise, and vanilla asks for biomes
-     * (structure starts) before the level is handed to {@link #setServerLevel}.
-     *
-     * @param randomState the world's RandomState, for the noise registry and vertical anchors
+     * Sets the OTG seed once. Both underground resolvers (the biome source's and the generator's) get the
+     * same climate sampler before either is built, so they place the same biomes. The surface height
+     * estimators are installed here, not in {@link #setServerLevel}, because vanilla asks for biomes
+     * (structure starts) before the level is handed over.
      */
     public void setSeed(long seed, RandomState randomState) {
         synchronized (this) {
@@ -234,8 +218,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
     }
 
-    // --- Cave initialization ---
-
     protected void initCaveComponents(RandomState randomState) {
         if (this.caveState != null) return;
         if (!this.preset.getConfig().getCarverSettings().isUseModernCaves()) return;
@@ -250,9 +232,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     this.preset.getFolderName(), ns.minY(), ns.height() + ns.minY(), regionScaling
             );
 
-            // A RandomState of its own seeds the cave noises from the OTG seed, as before. Since
-            // 26.1 a RandomState compiles any density function on demand, so the components no
-            // longer have to be smuggled through router slots to get bound to the seed.
+            // A RandomState of its own seeds the cave noises from the OTG seed.
             DensityFunction zero = DensityFunctions.zero();
             NoiseRouter caveRouter = new NoiseRouter(zero, zero, zero, zero, zero, zero, zero, components.combined());
             NoiseGeneratorSettings original = this.settings.value();
@@ -263,8 +243,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             OTGLog.info(LogCategory.MAIN, "Created cave-only RandomState (terrain-independent density, debug components resolved)");
         }
     }
-
-    // --- Server level ---
 
     public void setServerLevel(ServerLevel serverLevel) {
         synchronized (this) {
@@ -279,11 +257,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     /**
      * Underground biome resolution needs the surface height (the depth fade) and the solid-surface height
-     * (depth gates). The shadow-chunk estimator generated a FULL chunk (plus ThreadSafeLRUCache lock
-     * contention) per uncached column — profiled at ~16 ms/chunk of pure lock-wait inside applyCarvers'
-     * carverBiome lookups and effectively double-generated every chunk. Pure noise-column math is
-     * lock-free and ~50x cheaper; shadow generation stays in use where exact block columns matter (BO4s,
-     * spawn logic, getHighestBlockYInUnloadedChunk callers).
+     * (depth gates). These come from noise-column math, not shadow chunks: a shadow chunk per uncached
+     * column would generate every chunk twice. Shadow generation stays where exact block columns matter.
      */
     private void installSurfaceHeightEstimators() {
         otgBiomeProvider.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
@@ -292,8 +267,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         otgBiomeProvider.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached, solidCeilingY);
         this.internalGenerator.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached, solidCeilingY);
     }
-
-    // --- Biome decoration ---
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel worldGenLevel, ChunkAccess chunkAccess, StructureManager structureManager) {
@@ -319,13 +292,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         // OTG's resources above ran before vanilla placed the structures; drop plants their paths stranded.
         StructurePathPlantCleaner.clearChunk(worldGenLevel, chunkAccess.getPos(), structureManager);
 
-        // OTG's own snow/ice pass is skipped where vanilla's minecraft:freeze_top_layer runs: that feature
-        // runs in the decoration step above and places the same snow layer and ice on the same surface
-        // blocks, so running both would duplicate the work and let OTG's temperature-based snow height
-        // fight vanilla's one-layer rule. Vanilla decides once per chunk: every feature is placed once at
-        // the chunk origin (minimum x and z, bottom of the world) and its BiomeFilter checks the biome
-        // there, after which freeze_top_layer covers the whole chunk. The same biome decides here, for
-        // the whole pass.
+        // OTG's own snow/ice pass is skipped where vanilla's minecraft:freeze_top_layer ran above, or OTG's
+        // temperature-based snow height would fight vanilla's one-layer rule. Vanilla decides once per chunk
+        // by the biome at the chunk origin (minimum x and z, bottom of the world), so the same biome decides here.
         BlockPos decorationOrigin = SectionPos.of(chunkAccess.getPos(), worldGenLevel.getMinSectionY()).origin();
         if (!skipOTGFreezing(worldGenLevel, worldGenLevel.getBiome(decorationOrigin))) {
             this.chunkDecorator.doSnowAndIce(worldGenRegion, chunkBeingDecorated);
@@ -371,8 +340,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         return false;
     }
 
-    // --- Structure cache ---
-
     public void saveStructureCache() {
         if (this.chunkDecorator.getIsSaveRequired() && this.structureCache != null) {
             this.structureCache.saveToDisk(chunkDecorator);
@@ -381,8 +348,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     public CustomStructureCache getStructureCache(Path worldSaveFolder) {
         // Decoration runs on many chunk gen threads at once. Without this lock they all see a
-        // null cache and each build their own, loading and parsing every structure data region
-        // file in parallel - six concurrent loads have been observed in production.
+        // null cache and each build their own, loading every structure data region file in parallel.
         CustomStructureCache cache = this.structureCache;
         if (cache == null) {
             synchronized (this.structureCacheLock) {
@@ -399,8 +365,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
         return cache;
     }
-
-    // --- Structure generation ---
 
     private static ChunkCoordinate getChunkCoordinate(WorldGenLevel worldGenLevel, ChunkAccess chunkAccess) {
         int worldX = chunkAccess.getPos().x() * Constants.CHUNK_SIZE;
@@ -421,8 +385,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             StructureTemplateManager structureTemplateManager,
             ResourceKey<Level> level
     ) {
-        // Since 26.4 structure starts are generated on the background executor; the time is
-        // measured from the call to the completion of that work.
+        // Structure starts run on the background executor; the time covers the call until that work completes.
         long t0 = System.nanoTime();
         return super.createStructures(registryAccess, chunkGeneratorStructureState, structureManager, chunkAccess, structureTemplateManager, level)
                 .whenComplete((chunk, error) -> {
@@ -448,8 +411,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         super.createReferences(worldGenRegion, structureManager, chunkAccess);
     }
 
-    // --- Fluid picker ---
-
     /** Vanilla's overworld fluid picker: lava below Y -54, the default fluid up to {@code fluidLevel} above. */
     private static Aquifer.FluidPicker createFluidPicker(NoiseGeneratorSettings noiseGeneratorSettings, int fluidLevel) {
         Aquifer.FluidStatus fluidStatus = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
@@ -466,11 +427,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /**
      * The fluid picker for {@code NoiseCaveAquifers: Vanilla}: vanilla's lava below Y -54, above that the
      * {@code WaterLevelMax} and water block ({@code WaterBlock} with {@code ReplacedBlocks} at that Y) of the
-     * OTG biome at the quart column, the level and block OTG's terrain fills that biome's water with (the terrain
-     * fill resolves biomes per block, so at a border between two water levels the cave level can follow the
-     * neighbouring biome for up to 3 blocks). The aquifer's
-     * pockets take their fluid type from this too, so {@code WaterLevelMin} is not applied: below it the
-     * aquifer would have no fluid for its pockets, while vanilla has them at any depth.
+     * OTG biome at the quart column, so at a border the cave level can follow the neighbouring biome for up
+     * to 3 blocks. {@code WaterLevelMin} is not applied: the aquifer's pockets take their fluid from this
+     * too, and vanilla has them at any depth.
      */
     private static Aquifer.FluidPicker createBiomeFluidPicker(OTGChunkGenerator internalGenerator, NoiseGeneratorSettings noiseGeneratorSettings) {
         Aquifer.FluidStatus lava = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
@@ -511,8 +470,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         private Aquifer.FluidStatus status;
     }
 
-    // --- Carvers ---
-
     /**
      * The pre-26.1 CARVERS step: OTG legacy carvers plus the vanilla carvers of template biomes,
      * or, with modern caves, only the vanilla carvers that noise caves do not replace: modded
@@ -538,20 +495,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Vanilla {@code NoiseBasedChunkGenerator.generateCarvers} semantics with a lazy NoiseChunk.
-     * OTG-built biomes carry no carvers (BiomeFactory attaches none), so for most chunks the
-     * 17x17 scan carves nothing and NoiseChunk + aquifer + Beardifier are never built
-     * (~27-38 ms/chunk measured on 1.21.1). Since 26.1 carvers only fill a carving mask; blocks
-     * change when the mask is applied, which is the only step that needs the NoiseChunk.
-     * Template biomes (vanilla holders) keep their non-default (modded) carvers, with vanilla carver seeds.
+     * Vanilla {@code NoiseBasedChunkGenerator.generateCarvers} semantics with a lazy NoiseChunk: OTG-built
+     * biomes carry no carvers, so for most chunks nothing is carved and the NoiseChunk, needed only to
+     * apply the carving mask, is never built.
      *
-     * @param modernCaves noise caves replace the vanilla default carvers, and the carver index
-     *                    stays positional so surviving (modded) carvers keep their vanilla seeds.
-     *                    With RavinesEnabled, the vanilla canyon runs in every biome (OTG-built
-     *                    ones included) unless the biome has its own canyon-type carver; with
-     *                    NoiseCaveVanillaCarvers, the vanilla cave carvers do the same unless the
-     *                    biome has its own cave-type carver.
-     *                    The legacy path skips the same carvers and counts carved carvers only.
+     * @param modernCaves noise caves replace the vanilla default carvers; the carver index stays
+     *                    positional so surviving (modded) carvers keep their vanilla seeds.
+     *                    The legacy path counts carved carvers only.
      */
     private void applyVanillaCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState,
                                      @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager, boolean modernCaves) {
@@ -578,12 +528,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 boolean hasCanyon = false;
                 boolean hasCave = false;
                 for (Holder<WorldCarver> carver : biomeGenerationSettings.getCarvers()) {
-                    // Noise caves (modern) or OTG's legacy carvers REPLACE the vanilla default
-                    // carvers. Template biomes (real vanilla biome holders) carry
-                    // minecraft:cave/canyon — running them on top of noise caves double-carved
-                    // those chunks and cost ~24 ms/chunk. Noise caves do not replace the
-                    // vanilla canyon, so modern mode keeps it when ravines are enabled, and
-                    // NoiseCaveVanillaCarvers keeps minecraft:cave as vanilla runs it.
+                    // Noise caves or OTG's legacy carvers replace the vanilla default carvers that
+                    // template biomes carry. Noise caves do not replace the vanilla canyon, so it is kept
+                    // when ravines are enabled, and NoiseCaveVanillaCarvers keeps minecraft:cave.
                     boolean keep = (vanillaCanyon != null && carver.is(VANILLA_CANYON))
                             || (vanillaCave != null && carver.is(VANILLA_CAVE));
                     if (!carver.isBound() || (isDefaultCaveOrRavine(carver) && !keep)) {
@@ -801,9 +748,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         boolean ravinesEnabled = this.preset.getConfig().getCarverSettings().isRavinesEnabled()
                 && !hasCustomCarverReplacing(iterable, true);
 
-        // The legacy carvers only use the mask to skip blocks they already carved in this pass.
-        // 1.21.1 handed them a copy of the chunk's still-empty vanilla mask; 26.1 removed the
-        // per-chunk mask, so an empty one is created here.
+        // The legacy carvers only use the mask to skip blocks they already carved in this pass,
+        // so an empty one is created here.
         ChunkBuffer chunkBuffer = createChunkBuffer(chunkAccess);
         internalGenerator.carve(
                 chunkBuffer,
@@ -825,7 +771,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     .set(Blender.ALPHA_KEY, blendBuffer.createAlphaSampler())
                     .set(Blender.OFFSET_KEY, blendBuffer.createOffsetSampler());
         }
-        // Since 26.4 a NoiseChunk samples its final density over the whole volume when it is
+        // A NoiseChunk samples its final density over the whole volume when it is
         // built. OTG only needs the aquifer and the cached samplers here (the terrain is OTG's),
         // so a constant density keeps that pass trivial.
         return new NoiseChunk(randomState, volume, samplerFields.build(), DensityFunctions.constant(1.0F),
@@ -899,12 +845,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Vanilla's {@code OverworldBiomeBuilder.deepDarkRegion} (positive where erosion is below -0.225
-     * and depth above 0.9; there the aquifer forms no water or lava pockets) on the inputs of the
-     * {@code Climate} underground placement: erosion from the OTG-seeded climate sampler and depth below
-     * the solid surface, both at the quart-aligned column, as the placement samples them. Vanilla's deep
-     * dark box (erosion below -0.375, depth 1.1) lies inside that region, so the deep dark the placement
-     * puts there stays dry, as in vanilla. The world's own erosion router is seeded differently and would
+     * Vanilla's {@code OverworldBiomeBuilder.deepDarkRegion} (where the aquifer forms no pockets) on the
+     * inputs of the {@code Climate} underground placement, at the quart-aligned column, so the deep dark
+     * it places stays dry as in vanilla. The world's own erosion router is seeded differently and would
      * not line up with the biome.
      */
     private double deepDarkExclusion(int blockX, int blockY, int blockZ) {
@@ -927,8 +870,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      *
      * <p>With {@code NoiseCaveAquifers: Vanilla} and {@code NoiseCaveAquiferSurfaceDepth} above 0, the level is
      * lowered to the smooth reference: OTG's smooth column centre minus that many units of its smooth
-     * density, on the same grid, never above the terrain top. Vanilla's own preliminary surface is
-     * a smooth density threshold too, and it sits well under the real terrain where that is flat.</p>
+     * density, on the same grid, never above the terrain top.</p>
      */
     private int getAquiferSurfaceLevel(int blockX, int blockZ) {
         int quartX = blockX >> 2;
@@ -968,15 +910,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /**
      * Cache key for a quart column. The packed coordinates are multiplied by an odd constant, which is a
      * bijection on 64-bit values, so keys stay unique while {@link Long#hashCode()} no longer collapses to
-     * {@code quartX ^ quartZ} (a whole generation area would otherwise share a few hundred hash bins).
-     * The cached functions are pure, so callers compute outside the cache and store the result; two threads
-     * racing on one key compute the same value twice instead of blocking each other on a bin lock.
+     * {@code quartX ^ quartZ}. The cached functions are pure, so callers compute outside the cache and
+     * store the result instead of blocking each other on a bin lock.
      */
     private static long quartCacheKey(int quartX, int quartZ) {
         return (((long) quartX << 32) | (quartZ & 0xFFFFFFFFL)) * 0x9E3779B97F4A7C15L;
     }
-
-    // --- Surface / spawning ---
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion) {
@@ -987,19 +926,15 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         NaturalSpawner.spawnMobsForChunkGeneration(worldGenRegion, sourcePos, chunkPos, random);
     }
 
-    // --- Noise generation ---
-
     @Override
     public int getGenDepth() {
         return this.settings.value().noiseSettings().height();
     }
 
     /**
-     * 26.1 merged the NOISE, SURFACE and CARVERS chunk steps into TERRAIN. This runs the three
-     * former steps in their old order: OTG noise fill (surface included, then noise caves),
-     * then carvers. Like vanilla's NoiseBasedChunkGenerator, the work runs on the background
-     * executor: the calling thread is the chunk map's consecutive worldgen executor, which runs
-     * one task at a time, so doing it inline serialised terrain generation of all chunks.
+     * Runs the former NOISE, SURFACE and CARVERS steps in order: OTG noise fill (surface included, then
+     * noise caves), then carvers. The work runs on the background executor, as in vanilla: the calling
+     * thread runs one task at a time, so working inline would serialise terrain generation.
      */
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(
@@ -1029,7 +964,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 s -> s.terrainAdaptation() != TerrainAdjustment.NONE
                         && s.terrainAdaptation() != TerrainAdjustment.BURY
                         && !(carveSideStructures && isCarveSideAdaptation(s.terrainAdaptation())))) {
-            // Since 26.4 only valid starts are stored, so there is no isValid() check any more.
+            // Only valid starts are stored, so no isValid() check.
             for (StructurePiece piece : start.getPieces()) {
                 if (piece instanceof PoolElementStructurePiece poolPiece
                         && poolPiece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID
@@ -1094,10 +1029,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /**
      * Runs the biomes' UndergroundMaterialRule over the filled terrain, before noise caves are
      * carved. Ore veins are only placed with modern caves, so only then do they take precedence.
-     *
-     * @param possibleBiomes the biomes of the chunk, as vanilla collects them for the terrain fill
-     * @param veinPlacer the preset's ore veins, or null when they are not placed (legacy caves)
-     * @param oreVeins   the veins sampled for this chunk, or null when none reaches into it
      */
     private void applyBiomeMaterialRules(ChunkAccess chunkAccess, RandomState randomState, @Nullable WorldGenRegion carverBiomeRegion,
                                          Set<Holder<Biome>> possibleBiomes, @Nullable OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
@@ -1117,8 +1048,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
         rules.apply(chunkAccess, randomState, possibleBiomes, veinPlacer, oreVeins);
     }
-
-    // --- Noise carving ---
 
     /** Terrain adaptations that {@code NoiseCaveBeardifier} applies in noise carving instead of the terrain fill. */
     private static boolean isCarveSideAdaptation(TerrainAdjustment adjustment) {
@@ -1213,12 +1142,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         double entranceGradient = caveCfg.getSurfaceEntranceGradient();
         boolean surfaceEntrances = entranceGradient > 0.0;
 
-        // Cave density is evaluated on a 4x8x4 cell-corner lattice and trilinearly
-        // interpolated per block — same strategy vanilla NoiseChunk uses. Evaluating the
-        // full density tree per block (~90k evals/chunk) measured at 79 ms/chunk; cell
-        // corners bring that down to ~1.2k evals (~1-3 ms/chunk). The lattice is one stepped
-        // volume, so the compiled samplers fill it in bulk and the cache markers in the
-        // functions share work between the components.
+        // Cave density is evaluated on a 4x8x4 cell-corner lattice and trilinearly interpolated
+        // per block, as vanilla's NoiseChunk does. The lattice is one stepped volume, so the compiled
+        // samplers fill it in bulk and the cache markers share work between the components.
         final int cellXZ = 4;
         final int cellY = 8;
         final int cornersXZ = Constants.CHUNK_SIZE / cellXZ + 1;
@@ -1530,8 +1456,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz + 1)]));
     }
 
-    // --- Utility ---
-
     public @NotNull Random getRandomFromChunkCoord(ChunkCoordinate chunkCoord) {
         return new Random(this.seed + chunkCoord.getChunkX() * 341873128712L + chunkCoord.getChunkZ() * 132897987541L);
     }
@@ -1547,7 +1471,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Since 26.4 the base height ({@code getFirstFreeHeight}) is derived from this column: the
+     * Vanilla derives the base height ({@code getFirstFreeHeight}) from this column: the
      * top block for the WORLD_SURFACE heightmaps, the top solid block for the others.
      */
     @Override
@@ -1580,13 +1504,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         addFact.accept("OTG Debug", "{ " + otgWorldInfo.toString() + " }");
     }
 
-    /**
-     * Underground placement facts for the debug screen: the biome resolved in 3D at the player's
-     * noise cell (the biome source's answer, so underground biomes show), the solid-surface height
-     * of the player's column, and the depth below it in blocks and on vanilla's depth scale
-     * ({@code (surface - y) / 128}), and the five climate values underground placement reads at the
-     * player's quart column (temperature, humidity, continentalness, erosion, weirdness).
-     */
+    /** Underground placement facts for the debug screen; depth is also shown on vanilla's scale, {@code (surface - y) / 128}. */
     private void addUndergroundDebugFacts(BiConsumer<String, String> addFact, RandomState randomState, BlockPos blockPos,
                                           int quartX, int quartY, int quartZ) {
         Holder<Biome> biome = this.getBiomeSource().createUncachedResolver(randomState).getNoiseBiome(quartX, quartY, quartZ);
@@ -1606,17 +1524,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
     }
 
-    // --- Heightmap sampling ---
-
     /** Quart-resolution surface height estimates for underground biome resolution. */
     private final com.pg85.otg.util.ThreadSafeLRUCache<Long, Integer> surfaceEstimateCache =
             new com.pg85.otg.util.ThreadSafeLRUCache<>(16384);
 
     /**
-     * Approximate surface height (highest non-air, so ocean surface over water) from pure
-     * noise-column math — no chunk generation, no locks beyond the Caffeine cache. Cached at
-     * quart resolution: underground biome placement samples quart-aligned coords, so aligned
-     * callers always see identical values and chunk borders stay seam-consistent.
+     * Approximate surface height (highest non-air, so ocean surface over water) from noise-column math.
+     * Cached at quart resolution: underground biome placement samples quart-aligned coords, so chunk
+     * borders stay seam-consistent.
      */
     private int estimateSurfaceHeightCached(int worldX, int worldZ) {
         int quartX = worldX >> 2;
@@ -1636,9 +1551,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             new com.pg85.otg.util.ThreadSafeLRUCache<>(16384);
 
     /**
-     * {@link #estimateSolidSurfaceHeight} of the quart-aligned column containing this block column,
-     * cached per quart column. Underground placement samples quart-aligned columns only, so the biome
-     * source and chunk generation always see the same value.
+     * {@link #estimateSolidSurfaceHeight} of the quart-aligned column containing this block column, so
+     * the biome source and chunk generation always see the same value.
      */
     private int estimateSolidSurfaceHeightCached(int worldX, int worldZ) {
         int quartX = worldX >> 2;
@@ -1694,17 +1608,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     /**
      * Solid-surface height of one block column from the terrain noise: one above the highest block
-     * whose terrain density is solid. Water and other fluids are not surface, so over an ocean this
-     * is the sea floor. Unlike {@link #estimateSurfaceHeightCached}, the density is interpolated
-     * correctly in all three axes at the exact block column, not snapped to quart columns.
-     *
-     * <p>Like any noise-based estimate it does not see what later passes change: noise caves and
-     * carvers that open the surface, jigsaw structure terrain adaptation, surface blocks or features.</p>
-     *
-     * <p>Not used by the {@code Noise3D} underground placement, which keeps
-     * {@link #estimateSurfaceHeightCached} so existing worlds generate unchanged.</p>
-     *
-     * @return the Y one above the top solid block, or the world's minimum Y if the column has none
+     * whose terrain density is solid, or the world's minimum Y; over an ocean this is the sea floor.
+     * It does not see later passes (caves, carvers, structure terrain adaptation, features).
+     * {@code Noise3D} underground placement keeps {@link #estimateSurfaceHeightCached} so existing
+     * worlds generate unchanged.
      */
     public int estimateSolidSurfaceHeight(int x, int z) {
         int minY = this.settings.value().noiseSettings().minY();
@@ -1775,8 +1682,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
         return minY;
     }
-
-    // --- Portal settings ---
 
     public String getPortalColor() {
         if (preset != null && preset.getConfig() != null) {

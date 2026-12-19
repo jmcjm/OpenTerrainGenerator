@@ -38,8 +38,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
- * Shared 3D viewport rendering utility (PreviewScreen, BOBrowserScreen, BiomeTerrainPreviewScreen).
- *
  * MC 26.3 GUI rendering is deferred, so instead of drawing into the main framebuffer with a
  * scissor/glViewport, the preview is rendered immediately (during extractRenderState, render
  * thread, same frame) into an offscreen colour+depth texture sized to the viewport, then blitted
@@ -58,17 +56,7 @@ public final class Viewport3DRenderer {
 
     private Viewport3DRenderer() {}
 
-    /**
-     * Renders a 3D viewport within the given GUI bounds.
-     *
-     * @param graphics   GuiGraphicsExtractor of the current screen (pose for the blit)
-     * @param vpX        viewport X in GUI coords
-     * @param vpY        viewport Y in GUI coords
-     * @param vpW        viewport width in GUI coords
-     * @param vpH        viewport height in GUI coords
-     * @param camera     OrbitCamera for view/projection matrices
-     * @param renderer   PreviewRenderer with compiled mesh data
-     */
+    /** Renders the 3D viewport into the given bounds (GUI coordinates). */
     public static void render(GuiGraphicsExtractor graphics, int vpX, int vpY, int vpW, int vpH,
                               OrbitCamera camera, PreviewRenderer renderer) {
         if (vpW <= 0 || vpH <= 0) return;

@@ -24,11 +24,7 @@ public final class OTGPositionFunction implements DensityFunction {
     private final PositionSampler sampler;
     private final Interval range;
 
-    /**
-     * @param sampler the value at a block
-     * @param min     lowest value the sampler returns
-     * @param max     highest value the sampler returns
-     */
+    /** {@code min} and {@code max} must bound every value the sampler returns. */
     public OTGPositionFunction(PositionSampler sampler, float min, float max) {
         this.sampler = sampler;
         this.range = Interval.encapsulating(min, max);

@@ -24,10 +24,6 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 
-/**
- * Tabs-based editor for a single WorldPreset YAML.
- * Tabs: Metadata | Overworld | Nether | End | Dimensions | Settings | GameRules
- */
 public class WorldPresetEditorScreen extends Screen {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorldPresetEditorScreen.class);
@@ -91,7 +87,6 @@ public class WorldPresetEditorScreen extends Screen {
             }
         }
 
-        // Tabs
         tabs = new CategoryTabsWidget(10, 24, width - 20, 18);
         tabs.setCategories(TAB_NAMES);
         tabs.setSelectedIndex(activeTab);
@@ -100,7 +95,6 @@ public class WorldPresetEditorScreen extends Screen {
             rebuildWidgets();
         });
 
-        // Bottom bar
         addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
             .bounds(10, height - 30, 80, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Revert"), b -> revert())
@@ -128,8 +122,6 @@ public class WorldPresetEditorScreen extends Screen {
         }
     }
 
-    // --- Metadata ---
-
     private void buildMetadataTab() {
         int x = 20;
         int y = 56;
@@ -154,8 +146,6 @@ public class WorldPresetEditorScreen extends Screen {
         modpackName.setResponder(v -> { working.ModpackName = v; markDirty(); });
         addRenderableWidget(modpackName);
     }
-
-    // --- Settings ---
 
     private void buildSettingsTab() {
         if (working.Settings == null) working.Settings = new WorldPresetConfig.Settings();
@@ -185,8 +175,6 @@ public class WorldPresetEditorScreen extends Screen {
         addRenderableWidget(bonusChestBtn);
     }
 
-    // --- Overworld/Nether/End ---
-
     private void buildOverworldTab() {
         if (working.Overworld == null) {
             working.Overworld = new WorldPresetConfig.OTGOverWorld(null, 0, null, null);
@@ -213,8 +201,6 @@ public class WorldPresetEditorScreen extends Screen {
             working.End, false, true, otgPresetFolders, this::markDirty, this::rebuildWidgets);
         slotWidget.init(20, 56, width - 40, this::addRenderableWidget, this::addRenderableWidget);
     }
-
-    // --- Dimensions ---
 
     private void buildDimensionsTab() {
         if (working.Dimensions == null) working.Dimensions = new ArrayList<>();
@@ -277,8 +263,6 @@ public class WorldPresetEditorScreen extends Screen {
         addRenderableWidget(addBtn);
     }
 
-    // --- GameRules ---
-
     private void buildGameRulesTab() {
         if (working.GameRules == null) working.GameRules = new WorldPresetConfig.GameRules();
         // Scroll and filter changes only swap the numeric EditBoxes: a full rebuildWidgets()
@@ -296,8 +280,6 @@ public class WorldPresetEditorScreen extends Screen {
             registeredRuleEditBoxes.add(eb);
         }
     }
-
-    // --- Save / Revert ---
 
     private void save() {
         if (working == null) return;
@@ -323,7 +305,6 @@ public class WorldPresetEditorScreen extends Screen {
         dirty = true;
     }
 
-    /** Returns true if at least one GameRules field is non-null. */
     private static boolean isAnyRuleSet(WorldPresetConfig.GameRules rules) {
         if (rules == null) return false;
         try {
@@ -335,8 +316,6 @@ public class WorldPresetEditorScreen extends Screen {
         } catch (IllegalAccessException ignored) {}
         return false;
     }
-
-    // --- Rendering ---
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
@@ -363,7 +342,6 @@ public class WorldPresetEditorScreen extends Screen {
 
         if (tabs != null) tabs.render(g);
 
-        // Tab-specific text labels + delegated render
         switch (activeTab) {
             case TAB_METADATA -> {
                 int x = 20; int y = 56;
@@ -387,8 +365,6 @@ public class WorldPresetEditorScreen extends Screen {
             g.text(font, statusMessage, 10, height - 46, 0xFFAAAA44);
         }
     }
-
-    // --- Input ---
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

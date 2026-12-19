@@ -57,22 +57,15 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.function.LongFunction;
 
-/**
- * Shared utility methods extracted from platform-specific RegistryLoaderMixin classes.
- * All methods are static and platform-agnostic.
- */
+/** Registry loading logic shared by the platform RegistryLoaderMixin classes. */
 public final class OTGRegistryHelper {
 
     private OTGRegistryHelper() {}
-
-    // --- Functional interfaces for platform-specific operations ---
 
     @FunctionalInterface
     public interface ChunkGeneratorFactory {
         ChunkGenerator create(String presetFolder, Holder<NoiseGeneratorSettings> noiseRef, Registry<Biome> biomeReg);
     }
-
-    // --- Registry lookup ---
 
     /**
      * The registries of one {@code RegistryDataLoader.load} batch, plus the lookups their
@@ -168,8 +161,6 @@ public final class OTGRegistryHelper {
         return null;
     }
 
-    // --- Noise ---
-
     public static @NotNull NoiseRouter getZeroNoiseRouter() {
         return new NoiseRouter(
                 DensityFunctions.zero(),
@@ -182,8 +173,6 @@ public final class OTGRegistryHelper {
                 DensityFunctions.zero()
         );
     }
-
-    // --- Dimension types ---
 
     private static ResourceKey<Timeline> fixedTimeTimelineKey(long fixedTime) {
         return ResourceKey.create(Registries.TIMELINE, Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "fixed_time/" + fixedTime));
@@ -204,10 +193,9 @@ public final class OTGRegistryHelper {
     }
 
     /**
-     * 26.3 moved most dimension type flags into environment attributes, a skybox, a cardinal
-     * light type and timelines. Those parts come from the vanilla dimension type named by
-     * EffectsLocation (the same id selected the client-side dimension effects on 1.21.1);
-     * OTG's own flags are then written over the copied attributes.
+     * Environment attributes, skybox, cardinal light type and timelines come from the vanilla
+     * dimension type named by EffectsLocation (the same id selected the client-side dimension
+     * effects on 1.21.1); OTG's own flags are then written over the copied attributes.
      */
     private static @NotNull DimensionType getDimensionType(
             DimensionSettings settings,
@@ -378,8 +366,6 @@ public final class OTGRegistryHelper {
         return map;
     }
 
-    // --- World presets ---
-
     public static void registerWorldPresets(
             DimensionPreset preset,
             WritableRegistry<WorldPreset> worldPresets,
@@ -387,9 +373,8 @@ public final class OTGRegistryHelper {
             Set<String> yamlClaimedIds
     ) {
         String presetId = preset.getRegistryName().toLowerCase(Locale.ROOT);
-        // An explicit WorldPreset YAML with the same normalized id is the source of truth and
-        // gets registered later in loadOTGPresets. Defer to it instead of racing for the same
-        // otg:<id> key (both paths registering it is the duplicate-key crash on world load).
+        // A WorldPreset YAML with the same normalized id wins and is registered later in
+        // loadOTGPresets; registering the same otg:<id> twice crashes world load.
         if (yamlClaimedIds.contains(presetId)) {
             OTGLog.info("World preset otg:{} is defined by a WorldPreset YAML; skipping auto-registration from DimensionPreset '{}'", presetId, preset.getRegistryName());
             return;
@@ -406,8 +391,6 @@ public final class OTGRegistryHelper {
             preset.getConfig().getPresetInfo().getDisplayName());
         OTGLog.info("Registered world preset: {}", key.identifier());
     }
-
-    // --- Biome registration ---
 
     public static void registerBiomes(LoadContext context) {
         if (OTG.getEngine().getPluginConfig().getDeveloperModeEnabled()) {
@@ -427,12 +410,10 @@ public final class OTGRegistryHelper {
     }
 
     /**
-     * Overrides the bootstrap HolderGetters with lookups on the loaded registries. The bootstrap context
-     * (BiomeDataMixin) creates holder references that never get bound because they belong to a transient
-     * builder, not the materialized registry. Every registry of the batch has finished loading at this point,
-     * so a lookup that only finds registered entries is complete: a Registry() id that names no placed
-     * feature is then reported and skipped by BiomeFactory instead of leaving an unbound reference that
-     * fails the registry freeze and aborts world loading.
+     * Overrides the bootstrap HolderGetters with lookups on the loaded registries: the bootstrap context
+     * (BiomeDataMixin) creates holder references that never get bound. With a lookup that only finds
+     * registered entries, an unknown Registry() id is skipped by BiomeFactory instead of leaving an
+     * unbound reference that fails the registry freeze.
      */
     static void useRegisteredFeatureLookups(@Nullable WritableRegistry<PlacedFeature> placedFeatures, @Nullable WritableRegistry<WorldCarver> carvers) {
         if (placedFeatures != null) {
@@ -443,8 +424,6 @@ public final class OTGRegistryHelper {
         }
     }
 
-    // --- Noise generator settings ---
-
     private static final ResourceKey<MaterialRule> OVERWORLD_SURFACE_RULE =
             ResourceKey.create(Registries.MATERIAL_RULE, Identifier.withDefaultNamespace("overworld/surface"));
     private static final ResourceKey<MaterialRule> OVERWORLD_UNDERGROUND_RULE =
@@ -453,12 +432,8 @@ public final class OTGRegistryHelper {
     /**
      * The vanilla minecraft:overworld material rule (bedrock floor, surface above the
      * preliminary surface, deepslate underground) with OTG's ore veins in place of the
-     * vanilla ones. This is the 26.3 counterpart of the 1.21.1 SurfaceRuleData.overworld()
-     * plus the ore vein flag; OTG only uses it for the vanilla carvers' top material fix.
-     */
-    /**
-     * Since 26.4 noise settings have no default block: like vanilla's overworld rule, the
-     * sequence ends with a plain block rule, here the preset's DefaultStoneBlock.
+     * vanilla ones; OTG only uses it for the vanilla carvers' top material fix. Noise settings
+     * have no default block, so the sequence ends with the preset's DefaultStoneBlock.
      */
     private static Holder<MaterialRule> createMaterialRule(LoadContext context, List<MaterialRule> oreVeins, BlockState defaultStone) {
         HolderGetter<MaterialRule> rules = getRegistryOrThrow(context, Registries.MATERIAL_RULE).createRegistrationLookup();
@@ -529,8 +504,6 @@ public final class OTGRegistryHelper {
         }
         registry.register(key, ngs, RegistrationInfo.BUILT_IN);
     }
-
-    // --- Level stems ---
 
     public static Map<ResourceKey<LevelStem>, LevelStem> createLevelStems(
             DimensionPreset preset,
@@ -643,8 +616,6 @@ public final class OTGRegistryHelper {
         return levelStems;
     }
 
-    // --- Main entry point (called from platform Mixin) ---
-
     /**
      * Registers OTG's biomes, dimension types, noise settings and world presets into the
      * registries of one {@code RegistryDataLoader.load} batch. Runs after every registry of
@@ -695,9 +666,8 @@ public final class OTGRegistryHelper {
             return;
         }
 
-        // Load WorldPreset YAMLs up-front and collect the otg:<id> keys they will claim, so the
-        // per-DimensionPreset auto-registration below can defer to an explicit YAML of the same id
-        // rather than both paths registering it (that collision is the duplicate-key crash).
+        // Collect the otg:<id> keys the WorldPreset YAMLs claim, so the per-DimensionPreset
+        // auto-registration below defers to them.
         List<WorldPresetConfig> worldPresetConfigs = WorldPresetConfigLoader.loadAll(
             OTG.getEngine().getOTGRootFolder());
         Set<String> yamlClaimedIds = new HashSet<>();
@@ -719,7 +689,6 @@ public final class OTGRegistryHelper {
             registerWorldPresets(preset, worldPresets, levelStems, yamlClaimedIds);
         }
 
-        // Register WorldPreset YAMLs as MC WorldPresets
         if (!worldPresetConfigs.isEmpty()) {
             Map<String, DimensionPreset> presetMap = new HashMap<>();
             for (DimensionPreset p : OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresets()) {

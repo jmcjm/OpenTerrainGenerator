@@ -36,9 +36,6 @@ public abstract class ScrollablePanel {
         scrollOffset = Math.min(scrollOffset, getMaxScroll());
     }
 
-    /**
-     * Renders the scrollbar track and thumb.
-     */
     protected void renderScrollbar(GuiGraphicsExtractor graphics) {
         int totalItems = getTotalItemCount();
         int maxVisible = getMaxVisible();
@@ -46,9 +43,7 @@ public abstract class ScrollablePanel {
 
         int sbX = x + width - 4;
         int sbW = 3;
-        // Track
         graphics.fill(sbX, y, sbX + sbW, y + height, 0xFF111111);
-        // Thumb
         float ratio = (float) maxVisible / totalItems;
         int thumbH = Math.max(8, (int) (height * ratio));
         int maxScroll = getMaxScroll();
@@ -57,18 +52,12 @@ public abstract class ScrollablePanel {
         graphics.fill(sbX, thumbY, sbX + sbW, thumbY + thumbH, 0xFF555555);
     }
 
-    /**
-     * Scrolls to the position indicated by the mouse Y coordinate.
-     */
     protected void scrollToY(double mouseY) {
         int maxScroll = getMaxScroll();
         float ratio = (float) Math.clamp((mouseY - y) / height, 0, 1);
         scrollOffset = Math.round(ratio * maxScroll);
     }
 
-    /**
-     * Handles mouse wheel scroll. Returns true if the event was consumed.
-     */
     protected boolean handleMouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX < x || mouseX > x + width || mouseY < y || mouseY > y + height) return false;
         int maxScroll = getMaxScroll();
@@ -76,10 +65,7 @@ public abstract class ScrollablePanel {
         return true;
     }
 
-    /**
-     * Checks if a click is on the scrollbar area and starts dragging.
-     * Returns true if the scrollbar captured the click.
-     */
+    /** Starts a drag when the click is on the scrollbar; returns true if it captured the click. */
     protected boolean handleScrollbarClick(double mouseX, double mouseY) {
         if (mouseX >= x + width - 6 && getTotalItemCount() > getMaxVisible()) {
             draggingScrollbar = true;
@@ -89,9 +75,6 @@ public abstract class ScrollablePanel {
         return false;
     }
 
-    /**
-     * Handles mouse drag for scrollbar. Returns true if dragging.
-     */
     protected boolean handleScrollbarDrag(double mouseX, double mouseY) {
         if (draggingScrollbar) {
             scrollToY(mouseY);
@@ -100,9 +83,6 @@ public abstract class ScrollablePanel {
         return false;
     }
 
-    /**
-     * Handles mouse release for scrollbar. Returns true if was dragging.
-     */
     protected boolean handleScrollbarRelease() {
         if (draggingScrollbar) {
             draggingScrollbar = false;

@@ -18,9 +18,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Lists all WorldPreset YAMLs with summary and CRUD buttons.
- */
 public class ManageWorldPresetsScreen extends Screen {
 
     private final Screen parent;

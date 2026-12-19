@@ -109,15 +109,13 @@ public class OTGNoiseRouterData {
                 erosion,
                 depth,
                 ridges,
-                // Pre-26.1 OTG fed its own copy of vanilla's initial density into this slot;
-                // 26.1 replaced the slot with a surface height, which vanilla registers ready-made.
+                // 26.1 replaced this slot with a surface height, which vanilla registers ready-made.
                 get(df, rl(terrainFunction("chunk_surface_level", large, amplified))),
                 // Until 26.1 NoiseChunk added the beardifier to final_density implicitly.
                 DensityFunctions.add(finalDensity, DensityFunctions.beardifier())
         );
     }
 
-    /** Vanilla overworld router, from the density functions vanilla registers. */
     public static NoiseRouter vanillaOverworld(HolderGetter<DensityFunction> df, boolean large, boolean amplified) {
         return new NoiseRouter(
                 get(df, rl(large ? "overworld_large_biomes/temperature" : "overworld/temperature")),
@@ -132,10 +130,8 @@ public class OTGNoiseRouterData {
     }
 
     /**
-     * Aquifer functions, which left the router in 26.1. A null presetName selects the vanilla
-     * noises; otherwise the preset's own aquifer noises are used. The deep dark exclusion and
-     * the preliminary surface level are the vanilla ones, as on 1.21.1, where the aquifer
-     * derived both from vanilla erosion/depth and the vanilla surface estimate.
+     * Aquifer functions, which left the router in 26.1. A null presetName selects the vanilla noises;
+     * the deep dark exclusion and preliminary surface level are always vanilla's, as on 1.21.1.
      */
     public static Aquifer.Config aquifers(
             HolderGetter<DensityFunction> df,
@@ -288,10 +284,8 @@ public class OTGNoiseRouterData {
     }
 
     /**
-     * Standalone cave density for carving into OTG terrain.
-     * Completely independent of vanilla terrain shape — no slopedCheese, no rangeChoice.
-     * Each cave type is built directly from noise functions and combined.
-     * Result: negative = cave, positive = solid.
+     * Standalone cave density for carving into OTG terrain, independent of vanilla terrain shape.
+     * Negative = cave, positive = solid.
      */
     public static DensityFunction caveDensityForCarving(
             HolderGetter<NormalNoise> noise,
@@ -306,7 +300,6 @@ public class OTGNoiseRouterData {
 
         DensityFunction y = DensityFunctions.yClampedGradient(minY, maxY, (float) minY, (float) maxY);
 
-        // === Individual cave components (all terrain-independent) ===
         // Pass null as presetName to use vanilla minecraft: noise keys from randomState.noises
         DensityFunction spaghettiRough = scaleDF(spaghettiRoughnessFunction(noise, null), settings.getSpaghetti3dScale());
         DensityFunction spaghetti2d = scaleDF(spaghetti2D(noise, null), settings.getSpaghetti2dScale());
@@ -314,14 +307,12 @@ public class OTGNoiseRouterData {
         DensityFunction noodleFunc = scaleDF(noodle(y, noise, null), settings.getNoodleScale());
         DensityFunction pillarsFunc = scaleDF(pillars(noise, null), settings.getPillarScale());
 
-        // === Spaghetti + entrance tunnels (all depths) ===
         DensityFunction spaghettiCaves = DensityFunctions.min(
                 DensityFunctions.add(spaghetti2d, spaghettiRough),
                 entranceFunc
         );
 
-        // === Cheese caves (large caverns) ===
-        // Cheese suppression moved to carveWithNoise() for surface-relative behavior.
+        // Cheese suppression near the surface happens in carveWithNoise().
         DensityFunction caveLayer = DensityFunctions.noise(noiseHolder(noise, null, "cave_layer"), 8.0);
         DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0F), caveLayer.square());
         DensityFunction caveCheeseNoise = DensityFunctions.noise(
@@ -332,26 +323,20 @@ public class OTGNoiseRouterData {
         DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant((float) settings.getCheeseOffset()), caveCheeseNoise).clamp(-1.0F, 1.0F);
         DensityFunction cheeseCaves = DensityFunctions.add(layer, cheese);
 
-        // === Combine all cave types (min = most aggressive carving wins) ===
         // NoiseCaveBottomSlide: vanilla's bottom slide, on everything but the noodle caves.
         DensityFunction allCaves = bottomSlide(settings, minY, DensityFunctions.min(spaghettiCaves, cheeseCaves));
         allCaves = DensityFunctions.min(allCaves, noodleFunc);
 
         // Pillars: positive values inside pillar areas prevent carving.
-        // NoiseCavePillarCutoff: vanilla 0.03, OTG default 0.15, where only strong pillar
-        // signals form columns, reducing pillar count while keeping the most prominent ones.
+        // NoiseCavePillarCutoff: vanilla 0.03, OTG default 0.15, so only strong pillar signals form columns.
         DensityFunction pillarMask = DensityFunctions.rangeChoice(
                 pillarsFunc, -1000000.0F, (float) settings.getPillarCutoff(),
                 DensityFunctions.constant(-1000000.0F), pillarsFunc
         );
         allCaves = DensityFunctions.max(allCaves, pillarMask);
 
-        // Suppress caves near bedrock
         DensityFunction bedrockProtection = DensityFunctions.yClampedGradient(minY, minY + 5, 0.2F, 0.0F);
         allCaves = DensityFunctions.add(allCaves, bedrockProtection);
-
-        // Surface suppression moved to carveWithNoise() for surface-relative behavior.
-        // See OTGFabricChunkGenerator.carveWithNoise() for breakthrough logic.
 
         DensityFunction scaled = DensityFunctions.add(
                 DensityFunctions.mul(allCaves, DensityFunctions.constant((float) settings.getFinalDensityScale())),
@@ -386,13 +371,11 @@ public class OTGNoiseRouterData {
         DensityFunction noodleFunc = caveScale(regionScaling, noodle(y, noise, null), IUndergroundBiomeMap.CAVE_NOODLE, settings.getNoodleScale());
         DensityFunction pillarsFunc = caveScale(regionScaling, pillars(noise, null), IUndergroundBiomeMap.CAVE_PILLAR, settings.getPillarScale());
 
-        // Spaghetti (includes entrances)
         DensityFunction spaghettiCaves = DensityFunctions.min(
                 DensityFunctions.add(spaghetti2d, spaghettiRough),
                 entranceFunc
         );
 
-        // Cheese
         DensityFunction caveLayer = DensityFunctions.noise(noiseHolder(noise, null, "cave_layer"), 8.0);
         DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0F), caveLayer.square());
         DensityFunction caveCheeseNoise = DensityFunctions.noise(
@@ -422,7 +405,6 @@ public class OTGNoiseRouterData {
 
         DensityFunction bedrockProtection = DensityFunctions.yClampedGradient(minY, minY + 5, 0.2F, 0.0F);
 
-        // Apply bedrock protection + scaling to each component individually
         double scale = settings.getFinalDensityScale();
         double offset = settings.getFinalDensityOffset();
 
@@ -436,13 +418,10 @@ public class OTGNoiseRouterData {
     }
 
     /**
-     * Vanilla's bottom slide ({@code slideOverworld}): over the lowest 24 blocks the density is blended
-     * towards 0.1171875, which is solid. Vanilla applies it to the cave term before its 0.64 factor,
-     * the same space as OTG's cave density, and leaves the noodle caves outside it. The range is relative
-     * to the world's minimum Y, as vanilla's slide is relative to its dimension's. Unlike vanilla, the pillars
-     * stay outside the blend: at the lattice corners that keeps the sign with a pillar cutoff above 0, but the
-     * interpolation between corners does not, so in the lowest 24 blocks pillars come out slightly thinner than
-     * vanilla's.
+     * Vanilla's bottom slide ({@code slideOverworld}): over the lowest 24 blocks above the world's minimum Y
+     * the density blends towards 0.1171875 (solid). Like vanilla it applies to the cave term before the 0.64
+     * factor, which is OTG's cave density space, and leaves the noodle caves out. Unlike vanilla, the pillars
+     * stay outside the blend too, so in the lowest 24 blocks they come out slightly thinner than vanilla's.
      */
     private static DensityFunction bottomSlide(NoiseCaveSettings settings, int minY, DensityFunction caves) {
         if (!settings.isBottomSlide()) {

@@ -14,7 +14,7 @@ import java.util.Set;
 
 /**
  * Abstract base for platform NBT helpers. Contains all the NMS<->OTG NBT
- * conversion logic (~270 lines) so platform subclasses only need to
+ * conversion logic so platform subclasses only need to
  * implement {@link #getNBTFromLocation}.
  */
 public class SharedNBTHelper extends LocalNBTHelper {

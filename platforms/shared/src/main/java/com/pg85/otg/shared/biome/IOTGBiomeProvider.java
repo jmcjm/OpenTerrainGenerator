@@ -4,10 +4,7 @@ import com.pg85.otg.interfaces.IClimateSampler;
 
 import java.util.function.ToIntBiFunction;
 
-/**
- * Interface for OTG-specific biome provider methods shared across platforms.
- * Both OTGFabricBiomeProvider and OTGNeoForgeBiomeProvider implement this.
- */
+/** OTG-specific biome provider methods, implemented by OTGFabricBiomeProvider and OTGNeoForgeBiomeProvider. */
 public interface IOTGBiomeProvider {
     String getPresetFolderName();
     void setSeed(long seed);

@@ -31,17 +31,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Manages a temporary IntegratedServer for preview chunk generation.
- *
- * Uses MC's native createFreshLevel flow — this briefly shows a loading screen,
- * then the caller grabs chunks from the ServerLevel and disconnects.
- *
- * Flow:
- * 1. startServer() calls createFreshLevel with temp world name + OTG preset
- * 2. MC shows loading screen, starts IntegratedServer, connects client
- * 3. Caller polls isReady() until server is up
- * 4. Caller generates chunks via ChunkGenerationManager
- * 5. stopServer() disconnects and cleans up temp save
+ * Temporary IntegratedServer for preview chunk generation, started through MC's own createFreshLevel
+ * flow (briefly shows a loading screen); stopServer() disconnects and deletes the temp save.
  */
 public class TempServerManager {
 
@@ -77,13 +68,8 @@ public class TempServerManager {
     }
 
     /**
-     * Start a temporary IntegratedServer with the given OTG preset.
      * MUST be called on the render thread (it drives MC's createFreshLevel).
-     *
-     * @param presetId  Identifier of the OTG WorldPreset (e.g. "otg:default")
-     *                  or null for vanilla normal
-     * @param seed      world seed
-     * @param statusCallback  status updates for UI
+     * {@code presetId} is e.g. "otg:default", or null for vanilla normal.
      */
     public void startServer(String presetId, long seed, Consumer<String> statusCallback) {
         Minecraft mc = Minecraft.getInstance();
@@ -98,7 +84,7 @@ public class TempServerManager {
 
         WorldOptions worldOptions = new WorldOptions(seed, false, false);
 
-        // Game rules are no longer part of LevelSettings; applyPreviewGameRules() sets them once the server is up.
+        // Game rules are not part of LevelSettings; applyPreviewGameRules() sets them once the server is up.
         LevelSettings levelSettings = new LevelSettings(
             tempWorldName,
             GameType.SPECTATOR,
@@ -107,7 +93,6 @@ public class TempServerManager {
             WorldDataConfiguration.DEFAULT
         );
 
-        // Resolve which WorldPreset to use
         ResourceKey<WorldPreset> presetKey;
         if (presetId != null && !presetId.isEmpty()) {
             Identifier loc = Identifier.tryParse(presetId);
@@ -122,10 +107,6 @@ public class TempServerManager {
 
         statusCallback.accept("Starting server...");
 
-        // createFreshLevel drives MC's full world creation flow:
-        // - Shows loading screen
-        // - Starts IntegratedServer on a new thread
-        // - Connects client when ready
         mc.createWorldOpenFlows().createFreshLevel(
             tempWorldName,
             levelSettings,
@@ -172,26 +153,18 @@ public class TempServerManager {
 
         LOG.info("stopServer: nulling server ref and halting");
 
-        // 1. Grab server ref and null it BEFORE halting.
-        //    When the server dies and triggers mc.disconnect() via onDisconnect
-        //    callback, disconnect() grabs this.singleplayerServer which is now
-        //    null → skips the while(!isShutdown) busy-wait loop entirely.
         IntegratedServer server = mc.getSingleplayerServer();
         accessor.otg$setSingleplayerServer(null);
 
-        // 2. Halt server (non-blocking — sets running=false, server thread exits)
         if (server != null) {
             server.halt(false);
         }
 
-        // 3. Now call mc.disconnect() ourselves — the while loop is skipped
-        //    because singleplayerServer is already null. This cleanly handles
-        //    connection close, level teardown, screen transition, etc.
         LOG.info("stopServer: calling disconnect (loop-safe)");
         mc.disconnect(new TitleScreen(), false);
         LOG.info("stopServer: disconnect returned");
 
-        // 4. Clean up temp save directory in background (server may still be writing)
+        // Clean up temp save directory in background (server may still be writing)
         if (worldName != null) {
             scheduleDelete(worldName);
         }

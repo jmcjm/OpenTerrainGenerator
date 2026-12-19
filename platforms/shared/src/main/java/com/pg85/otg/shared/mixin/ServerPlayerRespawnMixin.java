@@ -32,13 +32,12 @@ public abstract class ServerPlayerRespawnMixin {
 
         // Only override if YAML explicitly enables RespawnInDimension for this dimension
         WorldPresetConfig activeWorldPreset = WorldPresetPortalResolver.getActiveWorldPreset();
-        if (activeWorldPreset == null) return; // no YAML = vanilla behavior
+        if (activeWorldPreset == null) return;
 
         String presetFolder = gen.getPreset() != null ? gen.getPreset().getFolderName() : null;
         WorldPresetConfig.OTGDimension dimEntry = WorldPresetPortalResolver.findDimensionEntry(activeWorldPreset, presetFolder);
-        if (dimEntry == null || !Boolean.TRUE.equals(dimEntry.RespawnInDimension)) return; // must be explicitly true
+        if (dimEntry == null || !Boolean.TRUE.equals(dimEntry.RespawnInDimension)) return;
 
-        // Respawn in the same OTG dimension at its spawn point
         // 26.3 TeleportTransition.missingRespawnBlock() always targets the server's respawn
         // dimension, so build the same transition for the current level by hand.
         LevelData.RespawnData respawnData = currentLevel.getRespawnData();

@@ -200,7 +200,6 @@ public class DimensionCommands {
             return 0;
         }
 
-        // Check for vanilla dimensions first
         ResourceKey<Level> vanillaKey = getVanillaDimensionKey(dimensionName);
         if (vanillaKey != null) {
             ServerLevel targetLevel = player.level().getServer().getLevel(vanillaKey);
@@ -217,7 +216,6 @@ public class DimensionCommands {
             }
         }
 
-        // Check for OTG dimensions
         DimensionManager manager = getManager(ctx);
         if (manager == null) return 0;
 

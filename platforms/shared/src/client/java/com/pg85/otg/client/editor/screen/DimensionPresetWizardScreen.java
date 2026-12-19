@@ -19,13 +19,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 4-step wizard to create a new DimensionPreset folder.
- *  Step 1: Template (Blank Minimal or copy of an existing preset)
- *  Step 2: Metadata (DisplayName / FolderName / RegistryName / Author / Description)
- *  Step 3: Info — biomes copied from template, editable afterwards
- *  Step 4: Confirm + Finish
- */
 public class DimensionPresetWizardScreen extends Screen {
 
     private static final Logger LOG = LoggerFactory.getLogger(DimensionPresetWizardScreen.class);
@@ -201,12 +194,7 @@ public class DimensionPresetWizardScreen extends Screen {
         return false;
     }
 
-    /**
-     * The RegistryName value that finishWizard() will actually write to disk:
-     * the user's input (or the folder name when empty), normalized to a valid MC
-     * resource id. If the input normalizes to nothing (e.g. all-symbols), fall
-     * back to the normalized folder name.
-     */
+    /** The RegistryName finishWizard() will write: the normalized input, else the normalized folder name. */
     private String effectiveRegistryName() {
         String raw = (registryName != null && !registryName.isBlank()) ? registryName : folderName;
         String normalized = (raw == null || raw.isBlank()) ? "" : WorldPresetRegistrar.normalizeId(raw);
@@ -307,8 +295,6 @@ public class DimensionPresetWizardScreen extends Screen {
                 g.text(font, "RegistryName already used by another preset", x, errY, 0xFFFF6666);
             }
 
-            // Show what the RegistryName will be normalized to, if the user typed
-            // something that isn't already a valid resource id.
             String effRn = effectiveRegistryName();
             if (registryName != null && !registryName.isBlank() && !registryName.equals(effRn)) {
                 g.text(font, "RegistryName saved as: " + effRn, x, errY + 14, 0xFF888888);

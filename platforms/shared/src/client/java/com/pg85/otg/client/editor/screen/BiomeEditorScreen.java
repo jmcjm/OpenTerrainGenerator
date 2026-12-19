@@ -42,12 +42,11 @@ public class BiomeEditorScreen extends Screen {
     private List<ResourceEntry> resourceEntries = List.of();
     private Path currentBiomePath;
     private Map<String, PropertyDefinition> biomeDefinitions;
-    private List<PropertyValue> presetProperties; // loaded once for terrain preview
+    private List<PropertyValue> presetProperties;
 
     private String errorMessage;
     private String statusMessage;
 
-    // Track registered property EditBoxes for lightweight refresh
     private final List<EditBox> registeredPropertyEditBoxes = new ArrayList<>();
 
     public BiomeEditorScreen(DimensionPreset preset, int hubPresetIndex) {
@@ -68,7 +67,6 @@ public class BiomeEditorScreen extends Screen {
             biomeDefinitions = PropertyExtractor.extractBiomeDefinitions();
         }
 
-        // Load preset properties once (for terrain preview — WaterLevelMax, Fracture*, HeightScale)
         if (presetProperties == null) {
             Path configPath = WorldSettingsScreen.resolveConfigPath(preset.getFolder());
             Map<String, PropertyDefinition> presetDefs = PropertyExtractor.extractPresetDefinitions();
@@ -207,7 +205,6 @@ public class BiomeEditorScreen extends Screen {
         confirmingDelete = false;
         if (currentBiomePath == null || properties.isEmpty()) return;
 
-        // Resolve group overrides before writing
         var overrides = GroupOverrideStore.load(preset.getFolder());
         Path iniPath = WorldSettingsScreen.resolveConfigPath(preset.getFolder());
         List<String> iniLines;

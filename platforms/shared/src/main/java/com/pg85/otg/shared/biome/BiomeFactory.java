@@ -46,11 +46,7 @@ import java.util.*;
 
 import static com.pg85.otg.util.logging.LogCategory.CONFIGS;
 
-/**
- * Constructs MC Biome objects from OTG BiomeConfig.
- * MC-dependent but pure functions (input -> output, no side effects beyond logging).
- * Feature/carver holders are constructor parameters, not global statics.
- */
+/** Constructs MC Biome objects from OTG BiomeConfig. */
 public final class BiomeFactory {
 
     private static final int MAX_LOGGED_BIOMES = 10;
@@ -95,24 +91,13 @@ public final class BiomeFactory {
     /**
      * Decides, once per preset load, whether the .bc order of Registry() features can be kept.
      * <p>
-     * MC's FeatureSorter builds a graph over (generation step, feature) nodes from every biome the
-     * dimension's biome source can return, chaining consecutive features of the same step within every
-     * biome, and throws "Feature order cycle found" when the chains of two biomes contradict each other.
-     * Cross-step edges always point forward and cannot take part in a cycle, so only the intra-step order
-     * matters here. The graph built here models exactly that: the OTG-built biomes with their Registry()
-     * order and the {@code fixedBiomes} (template biomes, which keep the vanilla Biome) with their real
-     * generation settings.
-     * <p>
-     * Without a cycle every biome keeps its configured order. If there is one, only the OTG biomes owning
-     * an edge of the cycle that no fixed biome also requires are changed, and only in the step of the
-     * cycle: that (biome, step) switches to the step's reference order — alphabetical, except where the
-     * fixed biomes require another order. A WARN names every biome and step whose order actually changed.
-     * The graph is checked again after each fallback. If that does not help, every OTG biome of the step
-     * switches to the reference order as a last resort. A cycle that only the fixed biomes could resolve is
-     * reported as an ERROR naming the biomes and features, since OTG cannot change their order.
+     * MC's FeatureSorter throws "Feature order cycle found" when the intra-step feature chains of two
+     * biomes of a dimension contradict each other. On a cycle, only the OTG biomes owning an edge that no
+     * fixed biome requires switch that step to the reference order (alphabetical, except where the fixed
+     * biomes require another order); if that does not help, every OTG biome of the step does. A cycle only
+     * the fixed biomes could resolve is logged as an ERROR.
      *
-     * @param biomeConfigs the OTG-built biomes of the preset
-     * @param fixedBiomes the other biomes of the dimension, whose feature order OTG cannot change, by id
+     * @param fixedBiomes the other biomes of the dimension (template biomes), whose feature order OTG cannot change, by id
      */
     public void prepareFeatureOrder(Collection<BiomeConfig> biomeConfigs, Map<String, Biome> fixedBiomes) {
         for (BiomeConfig biomeConfig : biomeConfigs) {
@@ -198,11 +183,7 @@ public final class BiomeFactory {
         }
     }
 
-    /**
-     * Switches one step of one biome to the reference order and warns when that changes its order.
-     *
-     * @return whether the order of the step changed
-     */
+    /** Switches one step of one biome to the reference order; returns whether that changed its order. */
     private boolean useReferenceOrder(BiomeConfig biomeConfig, GenerationStep.Decoration step, String conflictingBiomes) {
         List<ResourceKey<PlacedFeature>> before = orderedFeatures(biomeConfig, step);
         fallbackFeatureOrder.add(new BiomeStep(biomeConfig, step));
@@ -350,7 +331,7 @@ public final class BiomeFactory {
         }
     }
 
-    /** Registered features alphabetically by id (as the previous unconditional sort did), inline ones after them. */
+    /** Registered features alphabetically by id, inline ones after them. */
     private static int compareFeatureIds(Object a, Object b) {
         if (a instanceof ResourceKey<?> keyA && b instanceof ResourceKey<?> keyB) {
             return keyA.identifier().compareTo(keyB.identifier());
@@ -533,10 +514,8 @@ public final class BiomeFactory {
 
         MobSpawnSettings.Builder mobSpawnSettings = createMobSpawnSettings(biomeConfig);
 
-        // Registry() features keep the order of the .bc file. Vanilla requires one order per generation
-        // step across all biomes of a dimension (FeatureSorter chains consecutive features of a step and
-        // throws "Feature order cycle found" on contradictions); prepareFeatureOrder() checks that
-        // over all biomes of the dimension and only re-sorts the steps that take part in such a cycle.
+        // Registry() features keep the .bc order; prepareFeatureOrder() re-sorts only the steps that
+        // would form a vanilla feature order cycle.
         Map<GenerationStep.Decoration, List<ResourceKey<PlacedFeature>>> featuresByStep = resolveFeatures(biomeConfig);
         for (Map.Entry<GenerationStep.Decoration, List<ResourceKey<PlacedFeature>>> entry : featuresByStep.entrySet()) {
             for (ResourceKey<PlacedFeature> featureKey : orderedFeatures(biomeConfig, entry.getKey())) {
@@ -560,10 +539,7 @@ public final class BiomeFactory {
             VanillaBiomeInheritance.copyAttributes(biomeBuilder, vanillaBiome);
             VanillaBiomeInheritance.applyClimate(biomeBuilder, vanillaBiome);
         } else {
-            // 1.21.1 MobSpawnSettings carried this probability with a fixed default of 0.1; 26.3 moved it
-            // to an environment attribute. Set it per biome so a dimension-level value cannot override it.
-            // With a vanilla counterpart the value is inherited from vanilla (badlands 0.03, snowy 0.07,
-            // 0.1 elsewhere) instead of being forced to OTG's old constant.
+            // Set per biome so a dimension-level value cannot override 1.21.1's fixed default of 0.1.
             biomeBuilder.setAttribute(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, MobSpawnSettings.DEFAULT_CREATURE_WORLD_GEN_SPAWN_PROBABILITY);
         }
 
@@ -694,18 +670,10 @@ public final class BiomeFactory {
     }
 
     /**
-     * Sets the biome's ambient sounds (loop, mood, additions). Every value OTG writes back into
-     * the .bc is stable across loads (SettingsMode WriteAll rewrites every setting), so the
-     * meaning of a value never depends on whether the line was in the file:
-     * <ul>
-     *     <li>Without a counterpart, an empty value and {@code none} disable the part, and the
-     *     attribute is always set, so the biome's sounds replace the dimension's as in 1.21.1.</li>
-     *     <li>With a counterpart, a configured sound wins, {@code none} disables the part and an
-     *     empty value inherits the counterpart's part. If every part is empty nothing is set: the
-     *     counterpart's attribute (copied earlier) applies, or, when it has none (every overworld
-     *     and end biome, the overworld dimension supplies the cave mood), the dimension's, exactly
-     *     what the vanilla biome gets.</li>
-     * </ul>
+     * Sets the biome's ambient sounds (loop, mood, additions). Without a counterpart, an empty value and
+     * {@code none} disable the part and the attribute is always set, as in 1.21.1. With a counterpart, a
+     * configured sound wins, {@code none} disables the part and an empty value inherits the counterpart's
+     * part; if every part is empty nothing is set, so the biome gets exactly what the vanilla biome gets.
      */
     private static void setAmbientSounds(Biome.BiomeBuilder biomeBuilder, BiomeVisualSettings settings, @Nullable Biome vanillaBiome) {
         Optional<Holder<SoundEvent>> loop = soundEvent(settings.getAmbientSound()).map(sound -> sound);
@@ -740,15 +708,10 @@ public final class BiomeFactory {
     }
 
     /**
-     * Sets the biome's background music. A configured Music replaces only the default track; the
-     * creative and underwater tracks stay the counterpart's (ocean and river play the underwater
-     * track), and without a counterpart music attribute the creative track is kept as in 1.21.1,
-     * which played it in creative mode even when the biome had music.
-     *
-     * <p>An empty Music sets nothing, so the counterpart's music (copied earlier) or, without one,
-     * the dimension's music applies, as an empty biome music fell back to the game music in
-     * 1.21.1. {@code none} silences the biome when it has a counterpart; without one it is the
-     * same as an empty value.</p>
+     * Sets the biome's background music. A configured Music replaces only the default track; the creative
+     * and underwater tracks stay the counterpart's, and without one the creative track is kept as in 1.21.1.
+     * An empty Music sets nothing, so the counterpart's or the dimension's music applies; {@code none}
+     * silences the biome only when it has a counterpart.
      */
     private static void setBackgroundMusic(Biome.BiomeBuilder biomeBuilder, BiomeVisualSettings settings, @Nullable Biome vanillaBiome) {
         if (vanillaBiome != null && isDisabledAudio(settings.getMusic())) {

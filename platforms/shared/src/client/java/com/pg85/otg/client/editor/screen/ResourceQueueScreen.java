@@ -39,7 +39,6 @@ public class ResourceQueueScreen extends Screen {
         int maxVisible = listH / ROW_HEIGHT;
         int editW = width - 100;
 
-        // Filter out deleted for display count
         List<ResourceEntry> visible = entries.stream().filter(e -> !e.isDeleted()).collect(java.util.stream.Collectors.toList());
 
         int maxScroll = Math.max(0, visible.size() - maxVisible);
@@ -48,7 +47,6 @@ public class ResourceQueueScreen extends Screen {
         for (int i = 0; i < maxVisible && (i + scrollOffset) < visible.size(); i++) {
             int visIdx = i + scrollOffset;
             ResourceEntry entry = visible.get(visIdx);
-            // Find actual index in entries list
             int actualIdx = entries.indexOf(entry);
 
             int ey = listY + i * ROW_HEIGHT;
@@ -61,14 +59,12 @@ public class ResourceQueueScreen extends Screen {
             addRenderableWidget(eb);
             entryEditBoxes.add(eb);
 
-            // Delete button
             final int delIdx = actualIdx;
             addRenderableWidget(Button.builder(Component.literal("X"), btn -> {
                 entries.get(delIdx).setDeleted(true);
                 rebuildWidgets();
             }).bounds(width - 85, ey, 18, ROW_HEIGHT - 3).build());
 
-            // Move up
             if (actualIdx > 0) {
                 final int upIdx = actualIdx;
                 addRenderableWidget(Button.builder(Component.literal("\u25B2"), btn -> {
@@ -77,7 +73,6 @@ public class ResourceQueueScreen extends Screen {
                 }).bounds(width - 63, ey, 18, ROW_HEIGHT - 3).build());
             }
 
-            // Move down
             if (actualIdx < entries.size() - 1) {
                 final int downIdx = actualIdx;
                 addRenderableWidget(Button.builder(Component.literal("\u25BC"), btn -> {
@@ -87,7 +82,6 @@ public class ResourceQueueScreen extends Screen {
             }
         }
 
-        // Bottom buttons
         int btnY = height - 30;
         addRenderableWidget(Button.builder(Component.literal("Add Entry"), btn -> {
             entries.add(new ResourceEntry("CustomObject()"));

@@ -32,8 +32,6 @@ public interface PlatformDimensionHelper {
 
     void purgeWorldData(MinecraftServer server, String name) throws Exception;
 
-    // --- Static spawn utility methods (shared across all platforms) ---
-
     static BlockPos findSafeSpawn(ServerLevel level) {
         BlockPos worldSpawn = level.getRespawnData().pos();
         BlockPos safe = findSafeY(level, worldSpawn.getX(), worldSpawn.getZ());

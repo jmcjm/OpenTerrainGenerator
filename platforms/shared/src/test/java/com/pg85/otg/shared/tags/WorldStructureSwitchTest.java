@@ -51,10 +51,9 @@ class WorldStructureSwitchTest {
     }
 
     // Biome Bundle sets NetherFortressesEnabled: false in WorldConfig.ini, but Extreme Hills Edge.bc
-    // (and seven other biomes) set it true. The world switch was never consulted, so fortresses
-    // generated in the overworld. As in OTG 1.12, a world switch set to false keeps every biome of
-    // that dimension out of the structure tag, both the biome's own tags and the ones it inherits
-    // from its VanillaBiome counterpart.
+    // (and seven other biomes) set it true. As in OTG 1.12, a world switch set to false keeps every
+    // biome of that dimension out of the structure tag, both the biome's own tags and the ones it
+    // inherits from its VanillaBiome counterpart.
     @Test
     void worldSwitchOffKeepsBiomesOutOfTheStructureTag() {
         MappedRegistry<Biome> biomes = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());

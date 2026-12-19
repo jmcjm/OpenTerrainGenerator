@@ -24,9 +24,7 @@ import java.util.List;
  * <p>
  * Vanilla places them through the {@link OreVeinRule}s of the dimension's material rule while it
  * builds the surface. OTG fills terrain itself and never runs that pass, so the vein rules of the
- * preset's material rule are evaluated here with the same logic: the vein density and richness
- * are sampled over the chunk (restricted to the vein's Y range), the filler gap per block, and the
- * same positional random decides between filler, ore and raw ore block.
+ * preset's material rule are evaluated here with vanilla's logic and positional random.
  */
 final class OreVeinPlacer {
     private static final Identifier ORE_RANDOM = Identifier.withDefaultNamespace("ore");
@@ -49,10 +47,7 @@ final class OreVeinPlacer {
         this.maxY = max;
     }
 
-    /**
-     * Collects the ore vein rules of a material rule sequence, in sequence order. Presets with ore
-     * veins disabled have none, which yields an empty placer.
-     */
+    /** Collects the ore vein rules in sequence order; presets with ore veins disabled yield an empty placer. */
     static OreVeinPlacer fromMaterialRule(MaterialRule materialRule) {
         List<Vein> veins = new ArrayList<>();
         collect(materialRule, veins);
@@ -95,10 +90,7 @@ final class OreVeinPlacer {
         return this.maxY;
     }
 
-    /**
-     * Samples the vein densities of one chunk column. Returns null when no vein reaches into the
-     * chunk, which is the common case.
-     */
+    /** Samples the vein densities of one chunk column; null when no vein reaches into the chunk. */
     @Nullable Chunk forChunk(RandomState randomState, int minBlockX, int minBlockZ, int worldMinY, int worldMaxY) {
         List<ChunkVein> active = new ArrayList<>(this.veins.size());
         DensityBufferPool bufferPool = randomState.acquireDensityBufferPool();

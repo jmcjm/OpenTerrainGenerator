@@ -44,7 +44,6 @@ class RegisteredFeatureLookupTest {
 
         OTGRegistryHelper.useRegisteredFeatureLookups(placedFeatures, carvers);
 
-        // A registered feature is still found, as the registry's own holder.
         assertSame(registered, SharedDimensionPresetBiomeLoader.PLACED_FEATURE_HOLDER.get(caveVines).orElseThrow());
 
         ResourceKey<PlacedFeature> caveVine = ResourceKey.create(Registries.PLACED_FEATURE, Identifier.withDefaultNamespace("cave_vine"));

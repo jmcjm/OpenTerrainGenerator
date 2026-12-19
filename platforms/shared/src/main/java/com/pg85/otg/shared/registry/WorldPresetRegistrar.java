@@ -26,21 +26,10 @@ import com.pg85.otg.shared.i18n.OTGTranslations;
 
 import java.util.*;
 
-/**
- * Registers WorldPreset YAML configs as MC WorldPresets in the registry.
- * Called from OTGRegistryHelper.loadOTGPresets() after individual DimensionPresets
- * are registered.
- */
+/** Registers WorldPreset YAML configs as MC WorldPresets, after the individual DimensionPresets are registered. */
 public class WorldPresetRegistrar {
 
-    /**
-     * Registers WorldPreset YAML configs as MC WorldPresets.
-     *
-     * @param configs        loaded WorldPresetConfig objects from YAML files
-     * @param loadedPresets  map of presetFolderName → DimensionPreset (already loaded)
-     * @param context        registries of the world-registry load (dimension types, noise, biomes, etc.)
-     * @param factory        platform-specific chunk generator factory
-     */
+    /** @param loadedPresets presetFolderName → DimensionPreset */
     public static void register(
             List<WorldPresetConfig> configs,
             Map<String, DimensionPreset> loadedPresets,
@@ -111,7 +100,6 @@ public class WorldPresetRegistrar {
     ) {
         Map<ResourceKey<LevelStem>, LevelStem> stems = new LinkedHashMap<>();
 
-        // Overworld
         if (config.Overworld != null) {
             if (config.Overworld.NonOTGWorldType != null && !config.Overworld.NonOTGWorldType.isBlank()) {
                 LevelStem vanillaOverworld = createVanillaLevelStem(
@@ -130,7 +118,6 @@ public class WorldPresetRegistrar {
             }
         }
 
-        // Nether
         if (config.Nether != null && config.Nether.isNonOTG()) {
             LevelStem stem = createVanillaLevelStem(
                 LevelStem.NETHER, config.Nether.NonOTGWorldType, context, dimensionTypes, noiseSettings, biomeRegistry);
@@ -152,7 +139,6 @@ public class WorldPresetRegistrar {
             }
         }
 
-        // End
         if (config.End != null && config.End.isNonOTG()) {
             LevelStem stem = createVanillaLevelStem(
                 LevelStem.END, config.End.NonOTGWorldType, context, dimensionTypes, noiseSettings, biomeRegistry);
@@ -174,7 +160,6 @@ public class WorldPresetRegistrar {
             }
         }
 
-        // Custom dimensions
         if (config.Dimensions != null) {
             Set<String> seenDimKeys = new HashSet<>();
             for (WorldPresetConfig.OTGDimension dim : config.Dimensions) {
@@ -256,16 +241,7 @@ public class WorldPresetRegistrar {
         return new LevelStem(dimType.get(), generator);
     }
 
-    /**
-     * Creates a vanilla LevelStem for overworld/nether/end.
-     *
-     * With a worldType set: looks up the WorldPreset by name in MC's registry
-     * (supports "flat", "amplified", "large_biomes", modded types like
-     * "biomesoplenty:biomesoplenty", etc.) and extracts the matching LevelStem
-     * (overworld/nether/end) from it.
-     *
-     * Without a worldType (or on lookup miss): creates standard vanilla generation.
-     */
+    /** Without a worldType, or when it is not found, creates standard vanilla generation. */
     private static LevelStem createVanillaLevelStem(
             ResourceKey<LevelStem> stemKey,
             String worldType,
@@ -274,10 +250,8 @@ public class WorldPresetRegistrar {
             HolderGetter<NoiseGeneratorSettings> noiseSettings,
             Registry<Biome> biomeRegistry
     ) {
-        // For a slot with a specific world type: look up the MC WorldPreset by name and
-        // mount its MAIN (overworld) generator in this slot — "flat" as the nether means
-        // a flat nether, same semantics as an OTG preset in the slot. Delegates 100% to
-        // vanilla/mods.
+        // A world type mounts the MAIN (overworld) generator of that MC WorldPreset in this
+        // slot: "flat" as the nether means a flat nether, like an OTG preset in the slot.
         if (worldType != null && !worldType.isBlank()) {
             LevelStem fromPreset = lookupWorldPresetStem(worldType, context);
             if (fromPreset != null) {
@@ -286,16 +260,12 @@ public class WorldPresetRegistrar {
             OTGLog.warn("WorldPreset '{}' not found in registry, falling back to vanilla", worldType);
         }
 
-        // Standard vanilla fallback (normal overworld, nether, end)
         return createStandardVanillaLevelStem(stemKey, context, dimensionTypes, noiseSettings, biomeRegistry);
     }
 
     /**
-     * Looks up a WorldPreset by name in MC's registry and extracts its main (overworld)
-     * LevelStem. Supports vanilla types ("flat", "amplified", "large_biomes") and modded
-     * types (any mod that registers a WorldPreset). The overworld stem is what the
-     * preset IS — mounting it in a Nether/End slot or as a custom dimension gives that
-     * generation there, consistent with how OTG presets behave in any slot.
+     * The main (overworld) LevelStem of a vanilla or modded WorldPreset; the overworld stem is
+     * what the preset is, whichever slot or custom dimension it is mounted in.
      */
     private static LevelStem lookupWorldPresetStem(
             String worldType,
@@ -331,9 +301,6 @@ public class WorldPresetRegistrar {
         return stem.get();
     }
 
-    /**
-     * Creates a standard vanilla LevelStem (normal overworld, nether, or end).
-     */
     private static LevelStem createStandardVanillaLevelStem(
             ResourceKey<LevelStem> stemKey,
             OTGRegistryHelper.LoadContext context,

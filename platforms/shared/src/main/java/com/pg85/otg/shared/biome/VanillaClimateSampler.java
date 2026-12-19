@@ -17,14 +17,10 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 /**
  * Vanilla's overworld climate parameters, seeded from the OTG seed, for underground biome placement.
  *
- * <p>Each parameter is built the way vanilla's {@code minecraft:overworld/temperature},
- * {@code overworld/vegetation}, {@code overworld/continents}, {@code overworld/erosion} and
- * {@code overworld/ridges} density functions are: the noise parameters come from the noise registry
- * (so data packs and version changes apply), shifted by {@code shift_a}/{@code shift_b} of the
- * {@code minecraft:offset} noise, at an XZ scale of 0.25 and no Y dependence. The noises are instantiated
- * by a {@link RandomState} of its own, from the OTG seed with vanilla's positional scheme (a random
- * forked per noise key), so the values exist before and independently of the world's RandomState, and
- * do not depend on whether the preset uses modern caves.</p>
+ * <p>Each parameter is built like vanilla's {@code overworld/temperature}, {@code vegetation},
+ * {@code continents}, {@code erosion} and {@code ridges} density functions, with the noise parameters
+ * from the noise registry so data packs apply. The noises come from a {@link RandomState} of its own, so
+ * the values exist independently of the world's RandomState and of modern caves.</p>
  *
  * <p>Vanilla caches the shift per quart column; OTG samples quart-aligned columns only, where the
  * uncached value is the same.</p>

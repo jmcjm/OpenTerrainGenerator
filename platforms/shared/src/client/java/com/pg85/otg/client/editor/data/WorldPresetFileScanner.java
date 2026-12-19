@@ -14,10 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-/**
- * Scans {otgRoot}/WorldPresets/ for *.yaml / *.yml files and loads each one.
- * Corrupted YAMLs are surfaced as entries with valid=false and config=null.
- */
+/** Corrupted YAMLs come back as entries with valid=false and config=null. */
 public final class WorldPresetFileScanner {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorldPresetFileScanner.class);
@@ -31,10 +28,7 @@ public final class WorldPresetFileScanner {
         boolean valid
     ) {}
 
-    /**
-     * Scan otgRoot/WorldPresets/ and load every YAML file.
-     * @return entries sorted by displayName (case-insensitive)
-     */
+    /** @return entries sorted by displayName (case-insensitive) */
     public static List<WorldPresetEntry> scan(Path otgRoot) {
         List<WorldPresetEntry> entries = new ArrayList<>();
         Path worldPresetsDir = otgRoot.resolve(Constants.WORLD_PRESETS_FOLDER);

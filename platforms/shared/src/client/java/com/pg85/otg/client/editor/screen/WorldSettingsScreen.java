@@ -82,7 +82,6 @@ public class WorldSettingsScreen extends Screen {
             rawLines = result.rawLines();
         }
 
-        // Property grid (full width, no side panels)
         int gridX = 10;
         int gridY = 25;
         int gridW = width - 20;
@@ -90,11 +89,9 @@ public class WorldSettingsScreen extends Screen {
         propertyGrid = new PropertyGridWidget(gridX, gridY, gridW, gridH, PropertyGridMode.PRESET_EDITOR);
         propertyGrid.init(font, properties);
 
-        // Register search EditBox
         addRenderableWidget(propertyGrid.getSearchEditBox());
         refreshPropertyEditBoxes();
 
-        // Bottom buttons
         int btnY = height - 30;
         addRenderableWidget(Button.builder(Component.literal("Save"), btn -> save())
             .bounds(10, btnY, 60, 20).build());
@@ -143,12 +140,10 @@ public class WorldSettingsScreen extends Screen {
             propertyGrid.render(graphics, mouseX, mouseY);
         }
 
-        // Widgets (buttons, EditBoxes)
         super.extractRenderState(graphics);
 
         graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
 
-        // Error message
         if (errorMessage != null) {
             graphics.centeredText(font, errorMessage, width / 2, height / 2, 0xFFFF4444);
         }
@@ -157,7 +152,6 @@ public class WorldSettingsScreen extends Screen {
             propertyGrid.renderOverlay(graphics, mouseX, mouseY);
         }
 
-        // Dirty indicator
         if (hasDirtyProperties()) {
             graphics.text(font, "\u25CF Unsaved changes", width - 130, height - 25, 0xFFAA8844);
         }

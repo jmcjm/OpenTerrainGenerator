@@ -19,13 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/**
- * 4-step wizard to create a new WorldPreset YAML.
- *  Step 0: Template (Blank or shipped YAML)
- *  Step 1: Metadata (DisplayName, Description, ModpackName)
- *  Step 2: Dimensions placeholder (edit in editor after Finish)
- *  Step 3: Confirm + Finish
- */
 public class WorldPresetWizardScreen extends Screen {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorldPresetWizardScreen.class);

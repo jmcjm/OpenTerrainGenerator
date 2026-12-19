@@ -14,14 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-/**
- * Baked-in WorldPreset YAML templates for the wizard Step 0.
- *
- * Templates are sourced from the OTG root folder's WorldPresets/ directory,
- * which is populated on first startup by {@code OTGEngine.UnpackDefaultPresetAndExamples()}
- * from the jar's {@code resources/WorldPresets/} entries. This means the
- * wizard sees the same files users see on disk — no classpath resource lookup needed.
- */
+/** Wizard templates, read from the WorldPresets/ folder that OTGEngine unpacks from the jar on first start. */
 public final class WorldPresetTemplates {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorldPresetTemplates.class);

@@ -64,17 +64,14 @@ public class PropertyRowWidget {
     public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         Font font = Minecraft.getInstance().font;
 
-        // Background
         graphics.fill(x, y, x + width, y + ROW_HEIGHT, 0xFF1A1A1A);
         graphics.fill(x, y + ROW_HEIGHT - 1, x + width, y + ROW_HEIGHT, 0xFF2A2A2A);
 
-        // Property name
         String name = property.getDefinition().name();
         graphics.text(font, name, x + 4, y + (ROW_HEIGHT - 8) / 2, 0xFFAAAAAA);
 
         PropertyType type = property.getDefinition().type();
 
-        // Type-specific rendering
         if (type == PropertyType.BOOLEAN) {
             renderBoolean(graphics, font, mouseX, mouseY);
         } else if (type == PropertyType.ENUM) {
@@ -82,7 +79,6 @@ public class PropertyRowWidget {
         }
         // EditBox types are rendered by MC's widget system
 
-        // Flags
         int flagX = x + width;
         if (showOpv) {
             flagX -= FLAG_WIDTH;
@@ -137,7 +133,6 @@ public class PropertyRowWidget {
 
         PropertyType type = property.getDefinition().type();
 
-        // Boolean toggle
         if (type == PropertyType.BOOLEAN) {
             int bx = x + NAME_WIDTH + 4;
             if (mouseX >= bx && mouseX < bx + 60) {
@@ -148,7 +143,6 @@ public class PropertyRowWidget {
             }
         }
 
-        // Enum dropdown
         if (type == PropertyType.ENUM) {
             int bx = x + NAME_WIDTH + 4;
             int bw = calcEditWidth();
@@ -160,7 +154,6 @@ public class PropertyRowWidget {
             }
         }
 
-        // Flag toggles
         int flagX = x + width;
         if (showOpv) {
             flagX -= FLAG_WIDTH;

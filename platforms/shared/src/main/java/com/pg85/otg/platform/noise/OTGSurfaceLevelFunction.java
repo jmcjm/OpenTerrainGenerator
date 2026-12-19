@@ -11,22 +11,16 @@ import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /**
- * Runtime-only density function: the surface height of OTG's terrain at a block column,
- * as given by the chunk generator. It stands in for vanilla's
- * {@code overworld/preliminary_surface_level} wherever vanilla logic (the aquifer) needs
- * the terrain height, so that logic follows OTG's terrain instead of vanilla's.
- * Never serialized.
+ * Runtime-only density function: OTG's terrain surface height at a block column. It stands in for
+ * vanilla's {@code overworld/preliminary_surface_level} so vanilla logic (the aquifer) follows OTG's
+ * terrain instead of vanilla's. Never serialized.
  */
 public final class OTGSurfaceLevelFunction implements DensityFunction {
 
     private final IntBinaryOperator surfaceLevel;
     private final Interval range;
 
-    /**
-     * @param surfaceLevel block x, block z to surface height; must be thread-safe
-     * @param minY         lowest value the operator returns
-     * @param maxY         highest value the operator returns
-     */
+    /** {@code surfaceLevel} maps block x, z to surface height and must be thread-safe; minY/maxY bound it. */
     public OTGSurfaceLevelFunction(IntBinaryOperator surfaceLevel, int minY, int maxY) {
         this.surfaceLevel = surfaceLevel;
         this.range = Interval.encapsulating((float) minY, (float) maxY);

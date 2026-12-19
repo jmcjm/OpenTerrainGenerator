@@ -10,20 +10,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * CRUD for WorldPreset YAML files.
- * File names derived from DisplayName via WorldPresetRegistrar.normalizeId().
- */
+/** File names are derived from DisplayName via WorldPresetRegistrar.normalizeId(). */
 public final class WorldPresetOperations {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorldPresetOperations.class);
 
     private WorldPresetOperations() {}
 
-    /**
-     * Create a blank WorldPreset YAML with only DisplayName set.
-     * @return path to the new file, or null on failure
-     */
+    /** Only DisplayName is set; returns null on failure. */
     public static Path newBlank(Path otgRoot, String displayName) {
         Path target = resolveUniquePath(otgRoot, displayName);
         WorldPresetConfig config = new WorldPresetConfig();
@@ -35,10 +29,7 @@ public final class WorldPresetOperations {
         return null;
     }
 
-    /**
-     * Clone an existing YAML file, patching the DisplayName.
-     * @return path to the cloned file, or null on failure
-     */
+    /** Copies the YAML with a new DisplayName; returns null on failure. */
     public static Path cloneFrom(Path sourceYaml, Path otgRoot, String newDisplayName) {
         WorldPresetConfig sourceConfig = WorldPresetYamlIO.load(sourceYaml);
         if (sourceConfig == null) {
@@ -54,10 +45,6 @@ public final class WorldPresetOperations {
         return null;
     }
 
-    /**
-     * Delete a WorldPreset YAML file.
-     * @return true on success
-     */
     public static boolean delete(Path yamlFile) {
         try {
             Files.deleteIfExists(yamlFile);
@@ -69,10 +56,6 @@ public final class WorldPresetOperations {
         }
     }
 
-    /**
-     * Resolve a unique path for a new YAML based on the display name.
-     * If {normalized}.yaml exists, appends _1, _2, ... until a free name.
-     */
     private static Path resolveUniquePath(Path otgRoot, String displayName) {
         String base = WorldPresetRegistrar.normalizeId(displayName);
         if (base == null || base.isEmpty()) base = "worldpreset";

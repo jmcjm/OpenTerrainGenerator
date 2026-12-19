@@ -19,12 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Lists all DimensionPresets with summary + CRUD buttons.
- *
- * Differs from {@link ManageWorldPresetsScreen} in two ways:
- *  - "Edit" opens {@link WorldSettingsScreen} (preset edit happens there, not in a dedicated screen)
- *  - DefaultPreset is delete-disabled (it's the baseline shipped with the jar)
- *  - Delete warns if any WorldPreset YAML references the preset by PresetFolderName
+ * Lists DimensionPresets. Unlike {@link ManageWorldPresetsScreen}: Edit opens {@link WorldSettingsScreen},
+ * DefaultPreset cannot be deleted, and Delete warns about WorldPreset YAMLs referencing the preset.
  */
 public class ManageDimensionPresetsScreen extends Screen {
 
@@ -87,7 +83,6 @@ public class ManageDimensionPresetsScreen extends Screen {
             .bounds(width - 80, height - 30, 70, 20).build());
     }
 
-    /** Request that the preset with this folder name be selected after the next reload. */
     public void selectByFolder(String folderName) {
         this.pendingSelectFolder = folderName;
     }

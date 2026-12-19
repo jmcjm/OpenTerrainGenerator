@@ -27,32 +27,26 @@ public class GroupSettingsScreen extends Screen {
     private final DimensionPreset preset;
     private final int hubPresetIndex;
 
-    // Groups
     private List<BiomeGroupData> groups;
     private ScrollableListWidget groupList;
     private int selectedGroupIndex = -1;
 
-    // Group params (center)
     private EditBox depthInput, rarityInput, minTempInput, maxTempInput;
 
-    // Biome assignment (center)
     private ScrollableListWidget availableBiomesList;
     private ScrollableListWidget inGroupBiomesList;
     private List<String> allBiomeNames;
 
-    // Property overrides (right)
     private PropertyGridWidget propertyGrid;
     private List<PropertyValue> overrideProperties = List.of();
     private Map<String, Map<String, GroupOverrideStore.GroupPropertyOverride>> allOverrides;
     private Map<String, PropertyDefinition> biomeDefinitions;
 
-    // Raw lines for saving
     private List<String> rawLines;
     private Path iniPath;
     private String statusMessage;
     private String errorMessage;
 
-    // Track registered property EditBoxes for lightweight refresh
     private final List<EditBox> registeredPropertyEditBoxes = new ArrayList<>();
 
     public GroupSettingsScreen(DimensionPreset preset, int hubPresetIndex) {
@@ -137,7 +131,6 @@ public class GroupSettingsScreen extends Screen {
         int labelW = 60;
         int inputW = CENTER_PANEL_WIDTH - labelW - 12;
 
-        // Depth
         depthInput = new EditBox(font, centerX + labelW, py, inputW, 14, Component.literal("Depth"));
         depthInput.setValue(String.valueOf(group.getGenerationDepth()));
         depthInput.setResponder(val -> {
@@ -146,7 +139,6 @@ public class GroupSettingsScreen extends Screen {
         addRenderableWidget(depthInput);
         py += 18;
 
-        // Rarity
         rarityInput = new EditBox(font, centerX + labelW, py, inputW, 14, Component.literal("Rarity"));
         rarityInput.setValue(String.valueOf(group.getRarity()));
         rarityInput.setResponder(val -> {
@@ -155,7 +147,6 @@ public class GroupSettingsScreen extends Screen {
         addRenderableWidget(rarityInput);
         py += 18;
 
-        // Min Temp
         minTempInput = new EditBox(font, centerX + labelW, py, inputW, 14, Component.literal("MinTemp"));
         minTempInput.setValue(String.valueOf(group.getMinTemp()));
         minTempInput.setResponder(val -> {
@@ -164,7 +155,6 @@ public class GroupSettingsScreen extends Screen {
         addRenderableWidget(minTempInput);
         py += 18;
 
-        // Max Temp
         maxTempInput = new EditBox(font, centerX + labelW, py, inputW, 14, Component.literal("MaxTemp"));
         maxTempInput.setValue(String.valueOf(group.getMaxTemp()));
         maxTempInput.setResponder(val -> {
@@ -173,11 +163,9 @@ public class GroupSettingsScreen extends Screen {
         addRenderableWidget(maxTempInput);
         py += 24;
 
-        // Biome assignment lists
         int biomeListW = (CENTER_PANEL_WIDTH - 30) / 2;
         int biomeListH = height - py - 90;
 
-        // Available biomes (not in group)
         List<String> available = allBiomeNames.stream()
             .filter(b -> !group.getBiomes().contains(b))
             .collect(Collectors.toList());
@@ -185,11 +173,9 @@ public class GroupSettingsScreen extends Screen {
         availableBiomesList = new ScrollableListWidget(centerX, py + 12, biomeListW, biomeListH, 14);
         availableBiomesList.setItems(available);
 
-        // In-group biomes
         inGroupBiomesList = new ScrollableListWidget(centerX + biomeListW + 26, py + 12, biomeListW, biomeListH, 14);
         inGroupBiomesList.setItems(new ArrayList<>(group.getBiomes()));
 
-        // Add/Remove buttons
         int arrowX = centerX + biomeListW + 4;
         int arrowY = py + 12 + biomeListH / 2 - 18;
         addRenderableWidget(Button.builder(Component.literal("\u25B6"), btn -> addBiomeToGroup())
@@ -201,7 +187,6 @@ public class GroupSettingsScreen extends Screen {
     private void loadData() {
         iniPath = WorldSettingsScreen.resolveConfigPath(preset.getFolder());
 
-        // Load raw lines for group parsing
         try {
             rawLines = java.nio.file.Files.readAllLines(iniPath);
         } catch (Exception e) {
@@ -213,12 +198,10 @@ public class GroupSettingsScreen extends Screen {
         groups = BiomeGroupParser.parse(rawLines);
         allOverrides = GroupOverrideStore.load(preset.getFolder());
 
-        // Load biome definitions for property grid
         if (biomeDefinitions == null) {
             biomeDefinitions = PropertyExtractor.extractBiomeDefinitions();
         }
 
-        // Scan biome files for names
         allBiomeNames = BiomeFileScanner.scan(preset.getFolder()).stream()
             .map(BiomeFileScanner.BiomeEntry::name)
             .collect(Collectors.toList());
@@ -233,7 +216,6 @@ public class GroupSettingsScreen extends Screen {
         selectedGroupIndex = index;
         statusMessage = null;
 
-        // Load overrides for this group into PropertyValues
         BiomeGroupData group = visible.get(index);
         loadOverridesForGroup(group.getName());
 
@@ -253,7 +235,7 @@ public class GroupSettingsScreen extends Screen {
                 pv.setOverride(ov.override());
                 pv.setMerge(ov.merge());
                 pv.setOpv(ov.opv());
-                pv.clearDirty(); // loaded state is not dirty
+                pv.clearDirty();
             }
             props.add(pv);
         }
@@ -290,7 +272,6 @@ public class GroupSettingsScreen extends Screen {
         group.setDeleted(true);
         allOverrides.remove(group.getName());
 
-        // Adjust selection
         List<BiomeGroupData> visible = groups.stream().filter(g -> !g.isDeleted()).collect(Collectors.toList());
         if (visible.isEmpty()) {
             selectedGroupIndex = -1;
@@ -331,19 +312,15 @@ public class GroupSettingsScreen extends Screen {
     private void save() {
         if (iniPath == null || groups == null) return;
 
-        // Collect property overrides from PropertyGrid back to allOverrides
         BiomeGroupData group = getSelectedGroup();
         if (group != null && !overrideProperties.isEmpty()) {
             collectOverridesFromGrid(group.getName());
         }
 
-        // Save groups to .ini
         rawLines = ConfigWriter.saveBiomeGroups(iniPath, rawLines, groups);
 
-        // Save overrides to .otg-editor.json
         GroupOverrideStore.save(preset.getFolder(), allOverrides);
 
-        // Clear dirty flags
         for (BiomeGroupData g : groups) g.clearDirty();
         overrideProperties.forEach(PropertyValue::clearDirty);
 
@@ -382,19 +359,15 @@ public class GroupSettingsScreen extends Screen {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         // Panels first: 26.3 draws in submission order, so the widgets must come after them
-        // Left panel divider
         graphics.fill(LEFT_PANEL_WIDTH, 0, LEFT_PANEL_WIDTH + 1, height, 0xFF333333);
 
-        // Group list
         if (groupList != null) {
             groupList.render(graphics);
         }
 
-        // Center panel divider
         graphics.fill(LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 4, 0,
             LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 5, height, 0xFF333333);
 
-        // Right panel: PropertyGrid
         boolean showGrid = propertyGrid != null && !overrideProperties.isEmpty();
         if (showGrid) {
             propertyGrid.render(graphics, mouseX, mouseY);
@@ -404,11 +377,9 @@ public class GroupSettingsScreen extends Screen {
 
         graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
 
-        // Left panel header
         int visibleCount = groups != null ? (int) groups.stream().filter(g -> !g.isDeleted()).count() : 0;
         graphics.text(font, "Groups (" + visibleCount + ")", 6, 16, 0xFF888888);
 
-        // Center panel
         int centerX = LEFT_PANEL_WIDTH + 4;
 
         if (selectedGroupIndex >= 0) {
@@ -424,12 +395,10 @@ public class GroupSettingsScreen extends Screen {
                 graphics.text(font, "MaxTemp:", centerX, py + 3, 0xFFAAAAAA);
                 py += 24;
 
-                // Biome list headers
                 int biomeListW = (CENTER_PANEL_WIDTH - 30) / 2;
                 graphics.text(font, "Available", centerX, py, 0xFF888888);
                 graphics.text(font, "In Group", centerX + biomeListW + 26, py, 0xFF888888);
 
-                // Render biome lists
                 if (availableBiomesList != null) availableBiomesList.render(graphics);
                 if (inGroupBiomesList != null) inGroupBiomesList.render(graphics);
             }
@@ -438,7 +407,6 @@ public class GroupSettingsScreen extends Screen {
                 LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH / 2, height / 2, 0xFF666666);
         }
 
-        // Right panel: PropertyGrid dropdown, or placeholder
         if (showGrid) {
             propertyGrid.renderOverlay(graphics, mouseX, mouseY);
         } else if (selectedGroupIndex >= 0) {
@@ -447,7 +415,6 @@ public class GroupSettingsScreen extends Screen {
             graphics.centeredText(font, "Property Overrides", gridCenterX, height / 2, 0xFF666666);
         }
 
-        // Error/status messages
         if (errorMessage != null) {
             graphics.centeredText(font, errorMessage, width / 2, height / 2, 0xFFFF4444);
         }
@@ -455,7 +422,6 @@ public class GroupSettingsScreen extends Screen {
             graphics.text(font, statusMessage, LEFT_PANEL_WIDTH + 70, height - 25, 0xFFAAAA44);
         }
 
-        // Dirty indicator
         if (hasDirtyState()) {
             graphics.text(font, "\u25CF Unsaved", width - 80, height - 25, 0xFFAA8844);
         }

@@ -19,16 +19,8 @@ public class ChunkGenerationManager {
     private volatile int totalChunks;
 
     /**
-     * Generate chunks in spiral order from center and feed them to PreviewWorld.
-     * This blocks until all chunks are generated or cancelled.
-     * Must be called on the server thread (via ServerLevel.getServer().execute()).
-     *
-     * @param level          ServerLevel from TempServerManager
-     * @param previewWorld   Target PreviewWorld to populate
-     * @param radiusChunks   Radius in chunks (e.g. 4 = 8x8 area, generates (2*4)²=64 chunks)
-     * @param status         Target ChunkStatus (TERRAIN or FULL)
-     * @param onProgress     Callback: (completed, total) — may be called from server thread
-     * @param onChunkReady   Callback per completed chunk (for progressive rendering)
+     * Generates chunks in spiral order and feeds them to previewWorld. Blocks until done or cancelled;
+     * must run on the server thread, and onProgress may be called from it.
      */
     public void generate(ServerLevel level, PreviewWorld previewWorld, int radiusChunks,
                          ChunkStatus status, BiConsumer<Integer, Integer> onProgress,
@@ -71,11 +63,7 @@ public class ChunkGenerationManager {
         return completedChunks.get();
     }
 
-    /**
-     * Generate chunk positions in spiral order from (0,0) outward.
-     * For radiusChunks=4, generates (2*4)²=64 positions from (-4,-4) to (3,3).
-     * The spiral covers (2r+1)² positions total; bounds check clips to (2r)².
-     */
+    /** Spiral from (0,0) outward, clipped to [-radius, radius) on both axes: (2r)² positions. */
     static List<ChunkPos> spiralOrder(int radius) {
         int diameter = radius * 2;
         List<ChunkPos> result = new ArrayList<>(diameter * diameter);

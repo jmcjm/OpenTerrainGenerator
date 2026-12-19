@@ -108,7 +108,6 @@ public final class BiomeTagResolver {
         if (s.isNoDefaultMonsters()) conv(tags, OTGBiomeTagPath.NO_DEFAULT_MONSTERS);
         if (s.isHiddenFromLocatorSelection()) conv(tags, OTGBiomeTagPath.HIDDEN_FROM_LOCATOR_SELECTION);
 
-        // Tree types
         if (s.isConiferousTrees()) conv(tags, OTGBiomeTagPath.IS_TREE_CONIFEROUS);
         if (s.isDeciduousTrees()) conv(tags, OTGBiomeTagPath.IS_TREE_DECIDUOUS);
         if (s.isJungleTrees()) conv(tags, OTGBiomeTagPath.IS_TREE_JUNGLE);

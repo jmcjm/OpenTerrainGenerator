@@ -41,7 +41,6 @@ dependencies {
     otg(project(":common:common-core"))
     otg(project(":platforms:shared"))
 
-    // High-performance cache - bundled in JAR
     otg("com.github.ben-manes.caffeine:caffeine:3.1.8")
     // Dev runs: libraries bundled into the production shadowJar must be put on the game
     // module path explicitly (FML module isolation does not see plain classpath entries)
@@ -61,10 +60,8 @@ dependencies {
 
 loom {
     accessWidenerPath = file("src/main/resources/META-INF/otg.accesswidener")
-    // NeoForge does NOT support splitEnvironmentSourceSets() — Architectury Loom 1.7
-    // throws UnsupportedOperationException("Using Forge with split jars is not supported!")
-    // in CompileConfiguration.java when extension.isForgeLike().
-    // Client code from platforms/shared reaches NeoForge via transformProductionNeoForge.
+    // No splitEnvironmentSourceSets(): Architectury Loom rejects split jars for Forge-like
+    // platforms. Client code from platforms/shared reaches NeoForge via transformProductionNeoForge.
 
     // Dev runs only: group platforms/shared classes+resources into mod `otg` so FML can
     // load the shared mixins (otg-shared.mixins.json) in runServer/runClient. Production

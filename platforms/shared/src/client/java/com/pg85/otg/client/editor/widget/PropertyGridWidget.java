@@ -43,12 +43,7 @@ public class PropertyGridWidget {
     public void setOnValueChanged(Consumer<PropertyValue> callback) { this.onValueChanged = callback; }
     public List<EditBox> getActiveEditBoxes() { return activeEditBoxes; }
 
-    /**
-     * Swap registered EditBoxes after scroll/tab change.
-     * Removes old EditBoxes via removeAction, clears the tracking list,
-     * then registers new ones via addAction.
-     * Eliminates duplicate refreshPropertyEditBoxes() in every Screen subclass.
-     */
+    /** Swaps the registered EditBoxes after a scroll or tab change. */
     public void syncEditBoxes(List<EditBox> registered,
                                java.util.function.Consumer<EditBox> removeAction,
                                java.util.function.Consumer<EditBox> addAction) {
@@ -135,7 +130,6 @@ public class PropertyGridWidget {
     }
 
     public boolean mouseClicked(double mouseX, double mouseY) {
-        // Dropdown takes priority
         if (activeDropdown != null) {
             String selected = activeDropdown.mouseClicked(mouseX, mouseY);
             if (selected != null && dropdownOwner != null) {
@@ -156,7 +150,6 @@ public class PropertyGridWidget {
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        // Dropdown scroll
         if (activeDropdown != null && activeDropdown.mouseScrolled(mouseX, mouseY, delta)) {
             return true;
         }

@@ -71,7 +71,6 @@ public class DimensionManager {
 
         com.pg85.otg.shared.portals.SharedPortalRegistry.load(storage.getPortals());
 
-        // Restore persisted GameRules for all dimensions
         for (var entry : storage.getAllGameRules().entrySet()) {
             String dimKeyStr = entry.getKey();
             ResourceKey<Level> levelKey = parseDimensionKey(dimKeyStr);
@@ -84,11 +83,9 @@ public class DimensionManager {
             OTGLog.info("Restored GameRules for {} dimensions", storage.getAllGameRules().size());
         }
 
-        // Load WorldPreset YAMLs once for both detection and GameRules application
         List<WorldPresetConfig> worldPresetConfigs = WorldPresetConfigLoader.loadAll(
             OTG.getEngine().getOTGRootFolder());
 
-        // Detect which WorldPreset YAML was used to create this world (first start only)
         detectWorldPreset(server, worldPresetConfigs);
 
         // Cache active WorldPreset config for portal overrides and gating
@@ -103,7 +100,6 @@ public class DimensionManager {
             }
         }
 
-        // Apply WorldPreset GameRules (first-time only, per-dimension)
         applyWorldPresetGameRules(server);
 
         // Fallback: Apply overworld GameRules from OTG preset if no WorldPreset was used
@@ -111,8 +107,8 @@ public class DimensionManager {
             applyOverworldGameRulesIfOTG(server);
         }
 
-        // Load structure data now, in the background, instead of on the first chunk decoration -
-        // that one can be a chunk the server thread is blocked on, freezing the server for ~30s.
+        // Load structure data now, in the background: the first chunk decoration may be one the
+        // server thread is blocked on.
         StructureCacheWarmer.warmAll(server);
     }
 
@@ -135,7 +131,6 @@ public class DimensionManager {
             datapack.createDimensionFiles(info, preset.getConfig().getDimensionSettings());
             storage.addDimension(info);
 
-            // Apply GameRules from preset + optional WorldPresetConfig override
             GameRuleSettings gameRuleSettings = preset.getConfig().getGameRuleSettings();
             WorldPresetConfig.GameRules dimConfigOverrides = loadDimensionConfigGameRules(presetName);
             GameRules gameRules = GameRuleApplier.createGameRules(gameRuleSettings, dimConfigOverrides, server);
@@ -228,10 +223,9 @@ public class DimensionManager {
 
     /**
      * Writes a dimension's in-memory GameRules to OTG storage if they differ from the stored copy.
-     * Since 26.1 /gamerule edits {@code source.getLevel().getGameRules()}, which LevelGameRulesMixin
-     * points at the dimension's OTG rules. Persisting them on world save makes such edits survive a
-     * restart and keep overriding the preset and WorldPreset layers, like rules configured there.
-     * Dimensions without OTG custom rules are left alone.
+     * /gamerule edits reach the OTG rules through LevelGameRulesMixin; persisting them makes such edits
+     * survive a restart and keep overriding the preset and WorldPreset layers. Dimensions without OTG
+     * custom rules are left alone.
      */
     public void persistGameRules(ResourceKey<Level> levelKey) {
         if (storage == null) return;
@@ -295,20 +289,14 @@ public class DimensionManager {
     }
 
     /**
-     * Heuristically detects which WorldPreset YAML was used to create this world
-     * by matching the OTG preset names of the running overworld/nether/end dimensions
-     * against WorldPreset configs on disk. Only runs on first server start.
+     * Heuristically detects which WorldPreset YAML created this world (MC has no callback for the
+     * selection) by matching the OTG presets of the running overworld/nether/end against the configs
+     * on disk. Only runs on first server start.
      *
-     * Candidates matching on the three vanilla slots are disambiguated by their custom
-     * dimensions: every otg:* level present in the world must be expected by the config,
-     * and among the survivors the one with the fewest unexplained expectations wins
-     * (a config may expect more dims than exist — e.g. a non-OTG entry whose WorldPreset
-     * wasn't installed was skipped at registration).
-     *
-     * Known limitation: two YAMLs with identical slots AND identical custom dimension
-     * keys (differing only in GameRules/portals) are still ambiguous — first match wins.
-     * MC doesn't provide a callback for WorldPreset selection — this heuristic is the
-     * pragmatic workaround.
+     * Ties on the three vanilla slots are broken by custom dimensions: every otg:* level present must
+     * be expected by the config, and the config with the fewest unexplained expectations wins (a config
+     * may expect dimensions skipped at registration, e.g. a non-OTG entry whose WorldPreset wasn't
+     * installed). Configs identical in slots and custom dimension keys stay ambiguous: first match wins.
      */
     private void detectWorldPreset(MinecraftServer server, List<WorldPresetConfig> configs) {
         if (storage.getWorldPreset() != null) return;
@@ -322,7 +310,6 @@ public class DimensionManager {
 
         if (overworldPreset == null && netherPreset == null && endPreset == null) return;
 
-        // Custom OTG dimensions actually present in this world (otg:* level keys).
         Set<String> presentCustomDims = new HashSet<>();
         for (ResourceKey<Level> levelKey : server.levelKeys()) {
             if (Constants.MOD_ID_SHORT.equals(levelKey.identifier().getNamespace())) {
@@ -472,10 +459,8 @@ public class DimensionManager {
     }
 
     private WorldPresetConfig.@Nullable GameRules loadDimensionConfigGameRules(String presetName) {
-        // This stub exists for the legacy flow (applyOverworldGameRulesIfOTG) where worlds
-        // are NOT created from a WorldPreset YAML. The old fromDisk() lookup was always broken
-        // (searched by preset name but YAMLs are world-level configs, not per-preset).
-        // WorldPreset-aware GameRules go through applyWorldPresetGameRules() instead.
+        // Legacy flow (applyOverworldGameRulesIfOTG) only: YAMLs are world-level configs, not per-preset,
+        // so there is nothing to look up. WorldPreset-aware GameRules go through applyWorldPresetGameRules().
         return null;
     }
 

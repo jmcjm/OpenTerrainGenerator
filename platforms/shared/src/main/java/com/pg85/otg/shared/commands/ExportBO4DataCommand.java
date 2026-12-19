@@ -66,7 +66,6 @@ public class ExportBO4DataCommand {
             return 0;
         }
 
-        // Get the preset from the chunk generator
         String presetFolderName = accessor.getPresetFolderName(level);
         DimensionPreset preset = presetFolderName != null
             ? OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByShortNameOrFolderName(presetFolderName)
@@ -109,9 +108,8 @@ public class ExportBO4DataCommand {
 
             new Thread(() -> {
                 try {
-                    // NOTE: bgLevel is still passed for createCommandRegion which requires it.
-                    // This is a known threading concern - Minecraft's ServerLevel is not thread-safe.
-                    // A proper fix would require queuing chunk access back to the server thread.
+                    // ServerLevel is not thread-safe, but createCommandRegion needs bgLevel; a proper fix
+                    // would queue chunk access back to the server thread.
                     exportOnBackground(bgPreset, bgStructureCache, bgAccessor, bgLevel, bgSeed);
                 } catch (Exception e) {
                     errorMessage = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -163,9 +161,7 @@ public class ExportBO4DataCommand {
 
         OTGLog.info("Initializing and exporting structure starts");
 
-        // Phase 1: Export structure starts from biome configs
-        // Make sure all structure starts have been initialised (getMinimumSize computed)
-        // so that the data can be saved with the BO4Data.
+        // Structure starts need getMinimumSize computed before their data is saved with the BO4Data.
         for (BiomeConfig biomeConfig : preset.getBiomeConfigList()) {
             for (ConfigFunction<BiomeSettings> res : biomeConfig.getResourceQueue()) {
                 if (res instanceof CustomStructureResource customStructureRes) {
@@ -200,7 +196,6 @@ public class ExportBO4DataCommand {
 
                         // Get minimum size (size if spawned with branchDepth 0)
                         try {
-                            // Create a world gen region for getMinimumSize
                             LocalWorldGenRegion worldGenRegion = accessor.createCommandRegion(level, 0, 0);
                             if (worldGenRegion != null) {
                                 structureStart.getMinimumSize(
@@ -228,7 +223,6 @@ public class ExportBO4DataCommand {
             }
         }
 
-        // Phase 2: Export all remaining BO4 objects in the preset
         ArrayList<String> boNames = customObjectManager.getGlobalObjects()
             .getAllBONamesForPreset(presetFolderName, otgRootFolder);
 

@@ -33,7 +33,6 @@ dependencies {
     otg(project(":common:common-core"))
     otg(project(":platforms:shared")) { isTransitive = false }
 
-    // High-performance cache - bundled in JAR
     otg("com.github.ben-manes.caffeine:caffeine:3.1.8")
 
     compileOnly("org.projectlombok:lombok:1.18.48")
@@ -80,7 +79,6 @@ tasks {
         // duplicating every shared class (and the shared mixin config) per loader.
         dependsOn(":platforms:shared:transformProductionFabric")
         from(zipTree(project(":platforms:shared").tasks.named("transformProductionFabric").map { it.outputs.files.singleFile }))
-        // Relocate Caffeine to avoid conflicts with other mods
         relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
         exclude("architectury.common.json")
         configurations = listOf(otg)

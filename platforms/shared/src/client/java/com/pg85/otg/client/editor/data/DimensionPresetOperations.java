@@ -23,12 +23,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * CRUD for DimensionPreset folders under {@code {otgRoot}/DimensionPresets/}.
- *
- * A preset is a directory containing {@code DimensionPresetConfig.ini} plus a
- * {@code Biomes/} subfolder. Operations work at the folder level — new presets
- * are seeded from an existing template directory (we don't synthesize a config
- * from scratch because the .ini is 600+ lines of tuned terrain settings).
+ * CRUD for DimensionPreset folders. New presets are copied from a template directory because
+ * the .ini is 600+ lines of tuned terrain settings.
  */
 public final class DimensionPresetOperations {
 
@@ -39,25 +35,14 @@ public final class DimensionPresetOperations {
      * canonical setting at load time. When patching the canonical key we must rewrite any
      * such alias line in place — otherwise the loader reads the stale alias value (which it
      * renames onto the canonical setting) in preference to our value, silently overriding it.
-     * This is exactly how a DefaultPreset-templated preset kept {@code ShortPresetName: otg_default}
-     * and collided with DefaultPreset's registry name.
      */
     private static final Map<String, String> LEGACY_KEY_ALIASES = Map.of("ShortPresetName", "RegistryName");
 
     private DimensionPresetOperations() {}
 
     /**
-     * Copy {@code templateDir} into {@code DimensionPresets/{folderName}/} and rewrite
-     * identity fields in the new {@code DimensionPresetConfig.ini}.
-     *
-     * @param otgRoot   OTG root folder (engine.getOTGRootFolder())
-     * @param templateDir source preset directory to copy
-     * @param folderName desired folder name (collision resolved by suffix)
-     * @param displayName user-facing display name (written to DisplayName)
-     * @param registryName MC registry id (written to RegistryName)
-     * @param author author (written to Author)
-     * @param description description (written to Description)
-     * @return path of the new preset directory, or null on failure
+     * Copy {@code templateDir} into {@code DimensionPresets/{folderName}/} (suffixed on collision)
+     * and rewrite the identity fields in the new config. Returns null on failure.
      */
     public static Path newFromTemplate(Path otgRoot,
                                        Path templateDir,
@@ -99,13 +84,8 @@ public final class DimensionPresetOperations {
     }
 
     /**
-     * Clone an existing preset directory. Same as {@link #newFromTemplate}, but
-     * preserves the original Author/Description (only DisplayName/RegistryName
-     * change). The new folder name is derived from the new display name.
-     *
-     * @param registryName MC registry id for the clone — must already be unique
-     *                     (see {@link #resolveUniqueRegistryName}); a duplicate
-     *                     makes the loader silently drop the clone.
+     * Like {@link #newFromTemplate}, but keeps the original Author/Description.
+     * {@code registryName} must already be unique: the loader silently drops a duplicate.
      */
     public static Path cloneFrom(Path sourcePresetDir, Path otgRoot, String newDisplayName, String registryName) {
         if (sourcePresetDir == null || !Files.isDirectory(sourcePresetDir)) {
@@ -136,12 +116,7 @@ public final class DimensionPresetOperations {
         return target;
     }
 
-    /**
-     * Pick a registry id derived from {@code base} that none of {@code existing}
-     * already uses (case-insensitive), appending {@code _1}, {@code _2}, ... on
-     * collision. Mirrors {@link #resolveUniqueFolder} for the registry-name space,
-     * so clones never collide into a silently-dropped preset.
-     */
+    /** Case-insensitive; appends {@code _1}, {@code _2}, ... on collision. */
     public static String resolveUniqueRegistryName(Collection<String> existing, String base) {
         String candidate = (base == null || base.isEmpty()) ? "dimensionpreset" : base;
         Set<String> taken = new HashSet<>();
@@ -159,11 +134,7 @@ public final class DimensionPresetOperations {
         return result;
     }
 
-    /**
-     * Resolve the preset's config file, preferring the modern name but falling
-     * back to the legacy {@code WorldConfig.ini} used by pre-rename OTG presets
-     * (Void, Biome Bundle, etc.). Returns null if neither exists.
-     */
+    /** Prefers DimensionPresetConfig.ini, falls back to the legacy WorldConfig.ini of pre-rename presets; null if neither exists. */
     private static Path findConfigFile(Path presetDir) {
         Path modern = presetDir.resolve(Constants.DIMENSION_PRESET_CONFIG_FILE);
         if (Files.exists(modern)) return modern;
@@ -172,9 +143,7 @@ public final class DimensionPresetOperations {
         return null;
     }
 
-    /**
-     * Recursively delete a preset directory. Refuses to delete {@code DefaultPreset}.
-     */
+    /** Recursive; refuses to delete {@code DefaultPreset}. */
     public static boolean delete(Path presetDir) {
         if (presetDir == null) return false;
         if (Constants.DEFAULT_PRESET_NAME.equals(presetDir.getFileName().toString())) {
@@ -191,10 +160,6 @@ public final class DimensionPresetOperations {
         }
     }
 
-    /**
-     * Find every WorldPreset YAML that references the given DimensionPreset folder name.
-     * Used by the manage screen to warn before delete.
-     */
     public static List<Path> findWorldPresetsReferencing(Path otgRoot, String folderName) {
         List<Path> result = new ArrayList<>();
         if (folderName == null || folderName.isBlank()) return result;
@@ -224,9 +189,6 @@ public final class DimensionPresetOperations {
         return false;
     }
 
-    /**
-     * Resolve a unique folder path. If {@code baseName} is taken, append {@code _1}, {@code _2}, ...
-     */
     public static Path resolveUniqueFolder(Path otgRoot, String baseName) {
         Path dir = otgRoot.resolve(Constants.DIMENSION_PRESETS_FOLDER);
         Path candidate = dir.resolve(baseName);
@@ -239,9 +201,8 @@ public final class DimensionPresetOperations {
     }
 
     /**
-     * Suggest a folder name from a display name (alphanumeric only, no underscores
-     * because folder names are visible to the user and underscores look ugly).
-     * Falls back to {@code DimensionPreset} if input is empty.
+     * Alphanumeric only: folder names are shown to the user and underscores look ugly.
+     * Falls back to {@code DimensionPreset} for empty input.
      */
     public static String suggestFolderName(String displayName) {
         if (displayName == null) return "DimensionPreset";
@@ -260,11 +221,8 @@ public final class DimensionPresetOperations {
     }
 
     /**
-     * In-place line-by-line rewrite of given INI settings. Preserves comments,
-     * blank lines, and unknown keys. Only top-level {@code Key: Value} lines
-     * matching one of the supplied keys are replaced. ConfigFunction lines
-     * (containing {@code (}) and section headers (starting with {@code <})
-     * are left alone.
+     * Rewrites matching top-level {@code Key: Value} lines in place; comments, blank lines, unknown keys,
+     * ConfigFunction lines and {@code <section>} headers are left alone.
      */
     static boolean patchIniSettings(Path iniFile, Map<String, String> patches) {
         try {
@@ -278,9 +236,6 @@ public final class DimensionPresetOperations {
                         && !trimmed.contains("(") && trimmed.contains(":")) {
                     int colonIdx = trimmed.indexOf(':');
                     String key = trimmed.substring(0, colonIdx).trim();
-                    // Resolve legacy aliases (e.g. ShortPresetName) to the canonical patch key,
-                    // so we overwrite the alias line in place rather than appending a duplicate
-                    // the loader would then override via renameOldSetting().
                     String canonical = LEGACY_KEY_ALIASES.getOrDefault(key, key);
                     if (remaining.containsKey(canonical)) {
                         String indent = line.substring(0, line.indexOf(trimmed));

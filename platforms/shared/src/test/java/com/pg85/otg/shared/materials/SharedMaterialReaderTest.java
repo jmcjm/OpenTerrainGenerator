@@ -27,8 +27,7 @@ class SharedMaterialReaderTest {
     }
 
     // Presets written for 1.13-1.20.2 (Biome Bundle 1.20.1) name short grass minecraft:grass, the id
-    // Mojang renamed to minecraft:short_grass in 1.20.3. Reading it as the grass block made
-    // Grass(minecraft:grass,...) place full grass_block cubes all over flat biomes.
+    // Mojang renamed to minecraft:short_grass in 1.20.3.
     // The bare legacy name GRASS and GRASS:0 are the 1.12 grass block and must stay one.
     @Test
     void preRenameShortGrassIdIsShortGrassAndLegacyGrassIsTheGrassBlock() throws Exception {
@@ -55,8 +54,7 @@ class SharedMaterialReaderTest {
         assertSame(DoubleBlockHalf.UPPER, ((SharedMaterialData) new SharedMaterialReader().readMaterial("175:8")).getState().getValue(DoublePlantBlock.HALF));
     }
 
-    // Biome Bundle converted 1.12's bare LONG_GRASS to Grass(minecraft:tall_grass,...); placed as a
-    // single block it left lone lower halves of tall grass. A double plant given as a block id is whole.
+    // Biome Bundle writes 1.12's bare LONG_GRASS as Grass(minecraft:tall_grass,...).
     @Test
     void doublePlantGivenAsBlockIdIsPlacedWithBothHalves() throws Exception {
         PlantType plant = PlantType.getPlant("minecraft:tall_grass", new SharedMaterialReader());

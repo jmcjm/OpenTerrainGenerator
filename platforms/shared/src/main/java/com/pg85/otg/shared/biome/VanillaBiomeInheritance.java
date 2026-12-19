@@ -25,15 +25,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Everything an OTG biome inherits from the vanilla biome named by its {@code VanillaBiome}
- * setting (decision D6 of the 26.3 port audit).
+ * Everything an OTG biome inherits from the vanilla biome named by its {@code VanillaBiome} setting.
  *
- * <p>OTG builds its biomes from scratch, so a biome that only mirrors a vanilla biome by id
- * (and by {@code InheritMobsBiomeName}) still misses the vanilla biome's environment
- * attributes - its mob-variant and gameplay tags aside, vanilla stores music, ambience,
- * particle effects, snow-golem melting, fire burnout, spawn probabilities and more as
- * attributes in 26.1+. Those are copied here, with OTG's own values written over them
- * afterwards; see {@code BiomeFactory} for the precedence rules.</p>
+ * <p>OTG builds its biomes from scratch, so it would otherwise miss the vanilla biome's environment
+ * attributes (music, ambience, particles, snow-golem melting, fire burnout, spawn probabilities and more
+ * in 26.1+). Those are copied here, with OTG's own values written over them afterwards; see
+ * {@code BiomeFactory} for the precedence rules.</p>
  */
 public final class VanillaBiomeInheritance {
 
@@ -53,14 +50,9 @@ public final class VanillaBiomeInheritance {
     private VanillaBiomeInheritance() {}
 
     /**
-     * Resolves a {@code VanillaBiome} setting against a biome registry. Returns {@code null}
-     * for an empty setting, an unparsable id, an id the registry does not contain, and a
-     * vanilla biome of another dimension than the preset's (see {@link #presetDimension});
-     * all but the first are logged once per call, and the caller is expected to call this
-     * once per biome config, which makes it one warning per biome. A {@code null} result
-     * means the biome inherits nothing: no tags, no attributes, no climate. When the dimension
-     * tags cannot be read the counterpart is still returned, with a warning naming the biome,
-     * the counterpart and the unreadable tags.
+     * Resolves a {@code VanillaBiome} setting. Returns {@code null}, meaning the biome inherits nothing,
+     * for an empty setting, an unknown id or a vanilla biome of another dimension than the preset's; all
+     * but the first are logged, so call it once per biome config.
      *
      * <p>Values are read through {@link OTGRegistryHelper#valueOf}, because OTG registers its
      * biomes while the world registries are still loading and before vanilla holders get
@@ -165,7 +157,6 @@ public final class VanillaBiomeInheritance {
         return dimensions;
     }
 
-    /** The dimensions whose {@code is_overworld}/{@code is_nether}/{@code is_end} tag cannot be read. */
     private static Set<BiomeDimension> unreadableDimensionTags(Registry<Biome> biomeRegistry) {
         Set<BiomeDimension> unreadable = EnumSet.noneOf(BiomeDimension.class);
         for (BiomeDimension dimension : BiomeDimension.values()) {
@@ -231,7 +222,6 @@ public final class VanillaBiomeInheritance {
         return modifier != null ? modifier : Biome.TemperatureModifier.NONE;
     }
 
-    /** Whether the vanilla biome sets the attribute itself. */
     public static boolean hasAttribute(Biome vanilla, EnvironmentAttribute<?> attribute) {
         return vanilla.getAttributes().contains(attribute);
     }

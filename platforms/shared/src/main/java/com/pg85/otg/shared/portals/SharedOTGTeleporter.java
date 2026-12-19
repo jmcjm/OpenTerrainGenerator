@@ -72,7 +72,6 @@ public class SharedOTGTeleporter {
         double bestDistSq = (double) LINK_RADIUS * LINK_RADIUS;
         for (BlockPos pos : SharedPortalRegistry.get(level.dimension(), portalColor)) {
             if (level.getBlockState(pos).getBlock() != targetBlock) {
-                // Portal was broken - forget it
                 SharedPortalRegistry.unregister(level.dimension(), portalColor, pos);
                 continue;
             }

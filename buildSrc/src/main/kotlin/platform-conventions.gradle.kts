@@ -58,7 +58,6 @@ tasks {
         }
     }
 
-    // Copies this platform's production jar to the root build/distributions directory.
     // Not part of `build`: the release artifact is the merged Fabric+NeoForge jar.
     // Run `./gradlew :platforms:<platform>:copyPlatformJar` to get a per-loader jar for debugging.
     register<CopyFile>("copyPlatformJar") {

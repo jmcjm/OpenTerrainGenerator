@@ -11,8 +11,6 @@ import java.util.function.Consumer;
 
 /**
  * Expandable card for a custom dimension in the Dimensions tab.
- * Collapsed: header with PresetFolderName + Remove button.
- * Expanded: full DimensionSlotWidget + Edit GameRules button.
  */
 public class DimensionAccordionCard {
 

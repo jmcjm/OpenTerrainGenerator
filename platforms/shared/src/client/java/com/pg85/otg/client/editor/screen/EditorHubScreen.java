@@ -68,7 +68,6 @@ public class EditorHubScreen extends Screen {
         int cx = width / 2;
         int y = 50;
 
-        // Preset selector arrows
         addRenderableWidget(Button.builder(Component.literal("\u25C0"), btn -> {
             presetIndex = (presetIndex - 1 + presets.size()) % presets.size();
             rebuildWidgets();
@@ -91,7 +90,6 @@ public class EditorHubScreen extends Screen {
 
         y += 52;
 
-        // Navigation cards
         int cardW = 140;
         int cardH = 40;
         int gap = 10;
@@ -116,13 +114,10 @@ public class EditorHubScreen extends Screen {
 
         y += cardH + 20;
 
-        // Preview World
         addRenderableWidget(Button.builder(Component.literal("Preview World"), btn -> {
             var p = getSelectedPreset();
             minecraft.gui.setScreen(new PreviewScreen(this, p != null ? p.getFolderName() : null));
         }).bounds(cx - 60, y, 120, 20).build());
-
-        // Back button already added above (before empty presets check)
     }
 
     @Override

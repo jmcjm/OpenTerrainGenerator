@@ -21,16 +21,12 @@ import org.joml.Vector3f;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Generates terrain heightmap using OTG's actual noise pipeline.
- * Computes noise at grid points (every 4 blocks) and interpolates — same as OTG.
- * All formulas match OTGChunkGenerator.generateNoiseColumn().
- */
+/** Preview heightmap built with the same noise formulas as OTGChunkGenerator.generateNoiseColumn(). */
 public class BiomeHeightmapGenerator {
 
     private static final int NOISE_SECTION_HEIGHT = 8;
     private static final int NOISE_SIZE_Y = 48;
-    private static final int NOISE_GRID_SPACING = 4; // blocks per noise grid cell
+    private static final int NOISE_GRID_SPACING = 4;
 
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
     private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
@@ -44,11 +40,7 @@ public class BiomeHeightmapGenerator {
     private record PreviewSetup(TerrainNoisePipeline pipeline, BlendedBiomeParams params, int waterLevel,
                                 RoughnessMask roughnessMask, double roughnessMaskStrength) {}
 
-    /**
-     * Generates heightmap and places blocks into world.
-     * Can be called from any thread (block placement is thread-safe in PreviewWorld).
-     * Caller must do renderer.compileAll() on render thread AFTER this returns.
-     */
+    /** Callable from any thread; the caller must run renderer.compileAll() on the render thread afterwards. */
     public static GenerationResult generate(PreviewWorld world,
                                              List<PropertyValue> biomeProperties,
                                              List<PropertyValue> presetProperties,
@@ -262,8 +254,6 @@ public class BiomeHeightmapGenerator {
         }
     }
 
-    // --- Property helpers ---
-
     private static <T> T getProperty(List<PropertyValue> props, String name, T defaultValue,
                                       java.util.function.Function<String, T> parser) {
         if (props == null) return defaultValue;
@@ -303,7 +293,6 @@ public class BiomeHeightmapGenerator {
         return getProperty(p, n, d, v -> v);
     }
 
-    /** Reads a colour setting (e.g. {@code 0x7BA5FF}) as a 24-bit RGB int. */
     private static int getColor(List<PropertyValue> p, String n, int d) {
         return getProperty(p, n, d, BiomeHeightmapGenerator::parseColor) & 0xFFFFFF;
     }

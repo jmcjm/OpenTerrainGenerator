@@ -39,8 +39,6 @@ import java.util.concurrent.Executor;
 
 public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
 
-    // --- Abstract methods: platform-specific mixin access ---
-
     protected abstract Map<ResourceKey<Level>, ServerLevel> getLevels(MinecraftServer server);
 
     protected abstract Executor getExecutor(MinecraftServer server);
@@ -57,8 +55,6 @@ public abstract class SharedDimensionHelper implements PlatformDimensionHelper {
             Holder<NoiseGeneratorSettings> noiseSettings,
             Registry<Biome> biomeRegistry
     );
-
-    // --- Shared implementation ---
 
     @Override
     public Path getWorldPath(MinecraftServer server) {

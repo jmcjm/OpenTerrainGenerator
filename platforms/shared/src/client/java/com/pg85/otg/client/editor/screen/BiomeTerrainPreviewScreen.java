@@ -33,7 +33,6 @@ public class BiomeTerrainPreviewScreen extends Screen {
     private String statusText;
     private boolean generating = false;
 
-    // User-configurable params
     private long seed = 12345L;
     private int size = 64;
     private EditBox seedInput;
@@ -51,13 +50,11 @@ public class BiomeTerrainPreviewScreen extends Screen {
     protected void init() {
         int barY = height - 25;
 
-        // Seed input
         seedInput = new EditBox(font, 4, barY, 80, 18, Component.literal("Seed"));
         seedInput.setValue(String.valueOf(seed));
         seedInput.setHint(Component.literal("Seed"));
         addRenderableWidget(seedInput);
 
-        // Size buttons
         int sx = 90;
         for (int s : new int[]{64, 128, 256}) {
             final int sz = s;
@@ -69,22 +66,18 @@ public class BiomeTerrainPreviewScreen extends Screen {
             sx += 36;
         }
 
-        // Generate (re-seed)
         addRenderableWidget(Button.builder(Component.literal("Generate"), btn -> regenerate())
             .bounds(sx + 4, barY, 60, 20).build());
 
-        // Back button
         addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())
             .bounds(width - 54, barY, 50, 20).build());
 
-        // Auto-generate on first open
         if (world == null) {
             regenerate();
         }
     }
 
     private void regenerate() {
-        // Parse seed
         try {
             String seedText = seedInput.getValue().trim();
             if (seedText.isEmpty()) {
@@ -93,22 +86,17 @@ public class BiomeTerrainPreviewScreen extends Screen {
                 seed = Long.parseLong(seedText);
             }
         } catch (NumberFormatException e) {
-            // Use string hash as seed
             seed = seedInput.getValue().hashCode();
         }
 
-        // Size already set by button click
-
         if (generating) return;
 
-        // Clean up old
         if (renderer != null) { renderer.releaseBuffers(); renderer = null; }
         if (world != null) { world.clear(); }
 
         generating = true;
         statusText = "Generating " + size + "x" + size + "...";
 
-        // Heavy noise computation on background thread
         final long genSeed = seed;
         final int genSize = size;
         PreviewWorld genWorld = new PreviewWorld();
@@ -141,7 +129,6 @@ public class BiomeTerrainPreviewScreen extends Screen {
             }
         }
 
-        // Title
         graphics.centeredText(font, title, width / 2, 4, 0xFFFFFFFF);
     }
 

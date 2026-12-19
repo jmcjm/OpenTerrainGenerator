@@ -23,10 +23,7 @@ import net.minecraft.world.level.biome.Biome;
 
 import java.util.*;
 
-/**
- * Registers biomes with the MC WritableRegistry.
- * The ONLY class in the pipeline that performs registry mutation side effects.
- */
+/** The only class in the biome pipeline that mutates the MC registry. */
 public final class BiomeRegistrar {
 
     @FunctionalInterface
@@ -43,9 +40,6 @@ public final class BiomeRegistrar {
         List<ResourceKey<Biome>> presetBiomes
     ) {}
 
-    /**
-     * Registers all biomes from a BiomePlan into the MC registry.
-     */
     public static RegistrationResult register(
             BiomePlan plan,
             Map<IBiomeResourceLocation, BiomeSettings> biomeConfigsByResourceLocation,
@@ -149,7 +143,6 @@ public final class BiomeRegistrar {
 
         BiomeFactory.checkFeatureOrder(presetConfig.getConfigName(), dimensionBiomes);
 
-        // If no ocean biome was defined, shift array to fill ID 0
         if (plan.oceanBiomeConfig() == null) {
             System.arraycopy(presetIdMapping, 1, presetIdMapping, 0, presetIdMapping.length - 1);
         }

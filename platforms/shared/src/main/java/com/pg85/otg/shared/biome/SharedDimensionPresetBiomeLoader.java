@@ -37,11 +37,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
-/**
- * Shared biome loader that uses composition (BiomePlatformAdapter) instead of
- * abstract methods. Both Fabric and NeoForge use this class directly, passing
- * their platform-specific adapter at construction time.
- */
+/** Used directly by Fabric and NeoForge, each passing its own {@link BiomePlatformAdapter}. */
 public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader {
     // Static fields for bootstrap context holders (set by BiomeDataMixin, overridden by OTGRegistryHelper)
     public static HolderGetter<PlacedFeature> PLACED_FEATURE_HOLDER;

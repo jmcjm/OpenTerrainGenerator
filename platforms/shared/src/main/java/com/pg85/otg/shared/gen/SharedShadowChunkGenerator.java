@@ -44,14 +44,8 @@ import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionSt
 import org.jetbrains.annotations.Nullable;
 
 /**
- * On-demand shadow chunk generation for BO4 custom objects and /otg mapterrain.
- * Generates base terrain for chunks without using MC's world generation flow.
- * Used when BO4 decoration needs material/height data from unloaded chunks,
- * and for the /otg mapterrain command.
- *
- * <p>Note: As of the async fillFromNoise refactor, this class is NO LONGER
- * used for pre-generating chunks ahead of vanilla's pipeline. Chunk generation
- * is now async via CompletableFuture.supplyAsync in SharedOTGChunkGenerator.
+ * On-demand base terrain, outside MC's world generation flow, for BO4 decoration that needs
+ * material/height data from unloaded chunks and for /otg mapterrain.
  */
 public class SharedShadowChunkGenerator {
     // Dummy placement for checkStructurePresence calls -- always passes placement checks.
@@ -63,8 +57,7 @@ public class SharedShadowChunkGenerator {
     private final ThreadSafeLRUCache<ChunkCoordinate, Integer> hasVanillaStructureChunkCache = new ThreadSafeLRUCache<>(4096);
     private final ThreadSafeLRUCache<ChunkCoordinate, Integer> hasVanillaNoiseStructureChunkCache = new ThreadSafeLRUCache<>(4096);
 
-    // Pre-computed lookup: which noise-affecting structures can spawn in each biome?
-    // Built lazily on first use, then reused for all subsequent checks.
+    // Built lazily on first use: which structures can spawn in each biome.
     private volatile Map<Holder<Biome>, List<Structure>> biomeToNoiseStructures;
     private volatile Map<Holder<Biome>, List<Structure>> biomeToAllStructures;
 
@@ -143,7 +136,6 @@ public class SharedShadowChunkGenerator {
 
         List<ChunkCoordinate> chunksToHandle = new ArrayList<>();
         Map<ChunkCoordinate, Integer> chunksHandled = new HashMap<>();
-        // Cache is now thread-safe, no need for external synchronization
         if (noiseAffectingOnly) {
             if (checkHasVanillaStructureWithoutLoadingCache(this.hasVanillaNoiseStructureChunkCache,
                                                             chunkCoordinate, radiusInChunks, chunksToHandle
@@ -174,14 +166,12 @@ public class SharedShadowChunkGenerator {
             Biome regBiome = ((SharedBiome) biome).getBiome();
             Holder<Biome> biomeHolder = biomeRegistry.wrapAsHolder(regBiome);
 
-            // Fast path: if this biome has no noise-affecting structures, skip entirely.
             List<Structure> candidateStructures = structuresByBiome.get(biomeHolder);
             if (candidateStructures == null || candidateStructures.isEmpty()) {
                 chunksHandled.putIfAbsent(chunkToHandle, 0);
                 continue;
             }
 
-            // Only check structures that can actually spawn in this biome
             for (Structure structure : candidateStructures) {
                 int radius = 1;
                 if (structure instanceof JigsawStructure ||
@@ -352,7 +342,6 @@ public class SharedShadowChunkGenerator {
             return cachedColumn;
         }
 
-        // Check chunk cache first, generate if miss
         ChunkAccess chunk = this.unloadedChunksCache.get(chunkCoord);
         if (chunk == null) {
             chunk = getUnloadedChunk(serverLevel, otgChunkGenerator, otgWorldInfo, chunkCoord).getChunkAccess();

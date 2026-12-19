@@ -92,10 +92,7 @@ public class ConfigWriter {
         }
     }
 
-    /**
-     * Save properties AND resource queue entries to a .bc file.
-     * Resource queue lines in rawLines are replaced with the entries list.
-     */
+    /** Like save(), but also replaces the resource queue lines in rawLines with the entries list. */
     public static boolean saveWithResources(Path iniPath, List<String> rawLines,
                                              List<PropertyValue> properties,
                                              List<ResourceEntry> resources) {
@@ -122,7 +119,7 @@ public class ConfigWriter {
                     }
                     resourcesInserted = true;
                 }
-                continue; // skip original resource line
+                continue;
             }
 
             // Property line — apply changes
@@ -142,7 +139,6 @@ public class ConfigWriter {
             output.add(line);
         }
 
-        // If no resource lines existed, append at end
         if (!resourcesInserted && resources != null && !resources.isEmpty()) {
             output.add("");
             for (ResourceEntry re : resources) {
@@ -152,7 +148,6 @@ public class ConfigWriter {
             }
         }
 
-        // Append new properties
         if (!changes.isEmpty()) {
             output.add("");
             output.add("# Added by OTG Editor");
@@ -172,11 +167,7 @@ public class ConfigWriter {
         }
     }
 
-    /**
-     * Save modified BiomeGroup() lines back to the .ini file.
-     * Replaces existing group lines, removes deleted groups, appends new groups.
-     * Returns updated rawLines for session reuse.
-     */
+    /** Rewrites, removes and appends BiomeGroup() lines; returns the updated rawLines for session reuse. */
     public static List<String> saveBiomeGroups(Path iniPath, List<String> rawLines, List<BiomeGroupData> groups) {
         Set<String> processedNames = new HashSet<>();
         List<String> output = new ArrayList<>(rawLines.size());

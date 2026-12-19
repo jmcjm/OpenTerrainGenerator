@@ -116,15 +116,11 @@ public final class OTGTagBinder {
     }
 
     /**
-     * Adds every OTG biome that declares {@code VanillaBiome: X} to every tag X is a member of.
-     * Tags are read after vanilla's own tag files were loaded, and the tag loader already
-     * flattened nested tags, so a membership through {@code #minecraft:is_ocean} (for example
-     * {@code #minecraft:required_ocean_monument_surrounding}) is in the member list too.
-     * This is a union with the tags OTG derives from the .bc file; those are never removed.
-     * {@code vanillaBiomeIds} only holds counterparts {@code BiomeRegistrar} accepted, so a
-     * counterpart from another dimension than the preset's (its {@code #minecraft:is_nether}
-     * and nested nether structure tags, say) never gets here.
-     * A {@code has_structure/*} tag the biome's dimension switches off at world level is not inherited.
+     * Adds every OTG biome that declares {@code VanillaBiome: X} to every tag X is a member of, nested
+     * memberships included (the tag loader already flattened them). This is a union with the tags OTG
+     * derives from the .bc file. {@code vanillaBiomeIds} only holds counterparts {@code BiomeRegistrar}
+     * accepted, so another dimension's tags never get here. A {@code has_structure/*} tag the biome's
+     * dimension switches off at world level is not inherited.
      */
     private static int inheritVanillaTags(
             Registry<Biome> biomeRegistry,

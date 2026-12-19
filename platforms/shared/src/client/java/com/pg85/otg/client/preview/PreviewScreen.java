@@ -36,7 +36,6 @@ public class PreviewScreen extends Screen {
     private EditBox boInput;
     private int viewportX, viewportY, viewportW, viewportH;
 
-    // Available WorldPreset entries (populated in init)
     private record PresetEntry(String displayName, String resourceId, String overworldPresetFolder) {}
     private List<PresetEntry> presetEntries = new ArrayList<>();
     private int presetIndex = 0;
@@ -56,8 +55,6 @@ public class PreviewScreen extends Screen {
 
     @Override
     protected void init() {
-        // Load available DimensionPresets from engine.
-        // Each DimensionPreset is registered as MC WorldPreset at otg:<registryName>
         presetEntries = new ArrayList<>();
         try {
             var engine = OTG.getEngine();
@@ -78,7 +75,6 @@ public class PreviewScreen extends Screen {
             presetEntries.add(new PresetEntry("Vanilla", "", ""));
         }
 
-        // Restore preset selection — prefer initialPresetFolder if provided
         presetIndex = 0;
         if (initialPresetFolder != null && !initialPresetFolder.isEmpty()) {
             for (int i = 0; i < presetEntries.size(); i++) {
@@ -101,9 +97,6 @@ public class PreviewScreen extends Screen {
         int panelX = 10;
         int y = 35;
 
-        // --- TERRAIN SECTION ---
-
-        // Preset selector button — cycles through available WorldPresets
         addRenderableWidget(Button.builder(
             Component.literal("Preset: " + selectedPresetDisplay),
             btn -> {
@@ -116,7 +109,6 @@ public class PreviewScreen extends Screen {
         ).bounds(panelX, y, PANEL_WIDTH - 20, 20).build());
         y += 24;
 
-        // Seed input
         seedInput = new EditBox(font, panelX, y, PANEL_WIDTH - 20, 20, Component.literal("Seed"));
         seedInput.setValue(String.valueOf(seed));
         seedInput.setResponder(s -> {
@@ -125,7 +117,6 @@ public class PreviewScreen extends Screen {
         addRenderableWidget(seedInput);
         y += 24;
 
-        // Size buttons — selected one is highlighted with brackets
         int btnX = panelX;
         for (int size : new int[]{4, 8, 16, 32}) {
             final int r = size / 2;
@@ -139,7 +130,6 @@ public class PreviewScreen extends Screen {
         }
         y += 24;
 
-        // Generation level buttons — selected one is highlighted
         record GenLevel(String label, ChunkStatus status) {}
         for (var level : new GenLevel[]{
                 new GenLevel("Terrain", ChunkStatus.TERRAIN),
@@ -155,7 +145,6 @@ public class PreviewScreen extends Screen {
         }
         y += 4;
 
-        // Generate button
         addRenderableWidget(Button.builder(
             Component.literal("Generate Preview"),
             btn -> {
@@ -172,9 +161,6 @@ public class PreviewScreen extends Screen {
         ).bounds(panelX, y, PANEL_WIDTH - 20, 20).build());
         y += 28;
 
-        // --- BO SECTION ---
-
-        // BO object name input
         boInput = new EditBox(font, panelX, y, PANEL_WIDTH - 20, 20, Component.literal("BO Name"));
         boInput.setValue(boObjectName);
         boInput.setResponder(s -> boObjectName = s);
@@ -182,7 +168,6 @@ public class PreviewScreen extends Screen {
         addRenderableWidget(boInput);
         y += 24;
 
-        // Load BO button
         addRenderableWidget(Button.builder(
             Component.literal("Load BO"),
             btn -> {
@@ -196,9 +181,6 @@ public class PreviewScreen extends Screen {
         ).bounds(panelX, y, PANEL_WIDTH - 20, 20).build());
         y += 28;
 
-        // --- CONTROLS ---
-
-        // Clear button (only when we have data)
         if (PreviewState.getPhase() == PreviewState.Phase.DONE) {
             addRenderableWidget(Button.builder(
                 Component.literal("Clear"),
@@ -210,13 +192,11 @@ public class PreviewScreen extends Screen {
             y += 28;
         }
 
-        // Back button
         addRenderableWidget(Button.builder(
             Component.literal("Back"),
             btn -> onClose()
         ).bounds(panelX, height - 30, PANEL_WIDTH - 20, 20).build());
 
-        // Viewport bounds
         viewportX = PANEL_WIDTH;
         viewportY = 0;
         viewportW = width - PANEL_WIDTH;
@@ -231,20 +211,15 @@ public class PreviewScreen extends Screen {
         // Widgets on top of black background
         super.extractRenderState(graphics);
 
-        // Title
         graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
 
-        // Status text
         graphics.text(font, PreviewState.getStatusText(), 10, height - 50, 0xFFAAAAAA);
 
-        // Selected params
         graphics.text(font, radiusChunks * 2 + "x" + radiusChunks * 2 + " chunks", 10, 22, 0xFF888888);
 
-        // 3D viewport
         if (PreviewState.getPhase() == PreviewState.Phase.DONE && !PreviewState.getRenderer().isEmpty()) {
             renderViewport(graphics, partialTick);
         } else {
-            // Empty viewport placeholder
             graphics.fill(viewportX, viewportY, viewportX + viewportW, viewportY + viewportH, 0xFF1A1A1A);
             if (PreviewState.getPhase() == PreviewState.Phase.IDLE) {
                 graphics.centeredText(font, "Click 'Generate Preview' or 'Load BO' to start",
@@ -272,8 +247,6 @@ public class PreviewScreen extends Screen {
         Viewport3DRenderer.render(graphics, viewportX, viewportY, viewportW, viewportH,
             PreviewState.getCamera(), PreviewState.getRenderer());
     }
-
-    // --- Input handling ---
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {

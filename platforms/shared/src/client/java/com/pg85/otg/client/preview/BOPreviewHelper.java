@@ -12,20 +12,13 @@ import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Loads a BO3/BO4 custom object into PreviewWorld for 3D preview.
- * Uses OTG.getEngine() to resolve the object by name from a preset.
- */
 public class BOPreviewHelper {
 
     private static final Logger LOG = LoggerFactory.getLogger(BOPreviewHelper.class);
 
     public record BOBounds(Vector3f center, float radius, int blockCount, int sizeX, int sizeY, int sizeZ) {}
 
-    /**
-     * Load a named custom object from the given preset into PreviewWorld.
-     * Returns bounding info for camera fitting, or null on failure.
-     */
+    /** Returns bounding info for camera fitting, or null on failure. */
     public static BOBounds loadObject(String objectName, String presetName, PreviewWorld world) {
         var engine = OTG.getEngine();
         if (engine == null) {

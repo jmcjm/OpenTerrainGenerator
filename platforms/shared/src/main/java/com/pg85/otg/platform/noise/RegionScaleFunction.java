@@ -14,8 +14,8 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 /**
  * Runtime-only density function: returns {@code presetScale * regionMultiplier} for one cave
  * type, where the multiplier comes from the current chunk's underground biome map (bound via
- * {@link OTGChunkGenerator#CURRENT_CAVE_MAP}). Outside any region / when unbound it returns
- * {@code presetScale}, so it behaves exactly like the old constant scale. Never serialized.
+ * {@link OTGChunkGenerator#CURRENT_CAVE_MAP}). Outside any region or when unbound it returns
+ * {@code presetScale}. Never serialized.
  */
 public final class RegionScaleFunction implements DensityFunction {
 

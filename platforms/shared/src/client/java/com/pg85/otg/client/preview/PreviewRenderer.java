@@ -57,10 +57,7 @@ public class PreviewRenderer {
         this.world = world;
     }
 
-    /**
-     * Compile mesh for a single section. Must be called on the render thread
-     * (creates GPU buffers).
-     */
+    /** Render thread only (creates GPU buffers). */
     public void compileSection(int sectionX, int sectionY, int sectionZ) {
         RenderSystem.assertOnRenderThread();
         Minecraft mc = Minecraft.getInstance();
@@ -156,10 +153,7 @@ public class PreviewRenderer {
             l -> new SectionBufferBuilder(pack.buffer(l), PrimitiveTopology.QUADS, l));
     }
 
-    /**
-     * Compile all sections that have non-air blocks in PreviewWorld.
-     * Must be called on render thread.
-     */
+    /** Compiles every section with non-air blocks. Render thread only. */
     public void compileAll() {
         int minSection = world.getMinY() >> 4;
         int maxSection = (world.getMinY() + world.getHeight()) >> 4;
