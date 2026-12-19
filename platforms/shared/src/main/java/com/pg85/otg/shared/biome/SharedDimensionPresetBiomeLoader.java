@@ -11,6 +11,7 @@ import com.pg85.otg.config.biome.BiomeTemplate;
 import com.pg85.otg.config.biome.TemplateBiome;
 import com.pg85.otg.config.preset.DimensionPresetConfig;
 import com.pg85.otg.config.settings.biome.BiomeStructureTagConfig;
+import com.pg85.otg.config.settings.preset.StructureSettings;
 import com.pg85.otg.config.settings.biome.BiomeTagSettings;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.gen.biome.layers.BiomeLayerData;
@@ -52,6 +53,9 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
     // VanillaBiome setting per OTG biome, consumed by OTGTagBinder after the vanilla tags are
     // loaded. Kept next to the tag configs so both survive a datapack reload the same way.
     private static final Map<ResourceKey<Biome>, String> vanillaBiomeIds = new LinkedHashMap<>();
+    // World-level structure switches of the dimension each OTG biome belongs to; OTGTagBinder
+    // keeps a biome out of a has_structure tag its dimension switches off.
+    private static final Map<ResourceKey<Biome>, StructureSettings> worldStructureSettings = new LinkedHashMap<>();
 
     public static Map<ResourceKey<Biome>, BiomeStructureTagConfig> getStructureTagConfigs() {
         return structureTagConfigs;
@@ -63,6 +67,10 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
 
     public static Map<ResourceKey<Biome>, String> getVanillaBiomeIds() {
         return vanillaBiomeIds;
+    }
+
+    public static Map<ResourceKey<Biome>, StructureSettings> getWorldStructureSettings() {
+        return worldStructureSettings;
     }
 
     private final BiomePlatformAdapter platformAdapter;
@@ -83,6 +91,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
         structureTagConfigs.clear();
         biomeTagConfigs.clear();
         vanillaBiomeIds.clear();
+        worldStructureSettings.clear();
 
         if (this.presetsDir.exists() && this.presetsDir.isDirectory()) {
             for (File presetDir : Objects.requireNonNull(this.presetsDir.listFiles())) {
@@ -160,6 +169,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
         structureTagConfigs.putAll(result.structureTagConfigs());
         biomeTagConfigs.putAll(result.biomeTagConfigs());
         vanillaBiomeIds.putAll(result.vanillaBiomeIds());
+        worldStructureSettings.putAll(result.worldStructureSettings());
         putGlobalIdMapping(preset.getFolderName(), result.globalIdMapping());
 
         BiomeLayerData data = new BiomeLayerData(

@@ -2,6 +2,7 @@ package com.pg85.otg.shared.tags;
 
 import com.pg85.otg.config.settings.biome.BiomeStructureTagConfig;
 import com.pg85.otg.config.settings.biome.BiomeTagSettings;
+import com.pg85.otg.config.settings.preset.StructureSettings;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.shared.biome.SharedDimensionPresetBiomeLoader;
 import com.pg85.otg.util.OTGLog;
@@ -63,13 +64,14 @@ public final class OTGTagBinder {
         }
     }
 
-    private static void bindBiomeTags(Registry<Biome> biomeRegistry) {
+    static void bindBiomeTags(Registry<Biome> biomeRegistry) {
         Map<ResourceKey<Biome>, BiomeStructureTagConfig> structureConfigs =
                 SharedDimensionPresetBiomeLoader.getStructureTagConfigs();
         Map<ResourceKey<Biome>, BiomeTagSettings> tagConfigs =
                 SharedDimensionPresetBiomeLoader.getBiomeTagConfigs();
 
         Map<ResourceKey<Biome>, String> vanillaBiomeIds = SharedDimensionPresetBiomeLoader.getVanillaBiomeIds();
+        Map<ResourceKey<Biome>, StructureSettings> worldSwitches = SharedDimensionPresetBiomeLoader.getWorldStructureSettings();
 
         if (structureConfigs.isEmpty() && tagConfigs.isEmpty() && vanillaBiomeIds.isEmpty()) return;
 
@@ -81,7 +83,9 @@ public final class OTGTagBinder {
             Holder.Reference<Biome> holder = biomeHolder(biomeRegistry, entry.getKey());
             if (holder == null) continue;
 
+            StructureSettings world = worldSwitches.get(entry.getKey());
             for (String tagPath : StructureTagMapper.getStructureTags(entry.getValue())) {
+                if (!StructureTagMapper.isEnabledByWorld(tagPath, world)) continue;
                 TagKey<Biome> tagKey = TagKey.create(Registries.BIOME, Identifier.parse(tagPath));
                 if (addToTag(biomeTagMap, tagKey, holder)) added++;
                 structureTagCount++;
@@ -99,7 +103,7 @@ public final class OTGTagBinder {
             }
         }
 
-        int inheritedTagCount = inheritVanillaTags(biomeRegistry, biomeTagMap, vanillaBiomeIds);
+        int inheritedTagCount = inheritVanillaTags(biomeRegistry, biomeTagMap, vanillaBiomeIds, worldSwitches);
         added += inheritedTagCount;
 
         // Nothing new means OTG's entries survived (e.g. a reload that touched no biome
@@ -120,11 +124,13 @@ public final class OTGTagBinder {
      * {@code vanillaBiomeIds} only holds counterparts {@code BiomeRegistrar} accepted, so a
      * counterpart from another dimension than the preset's (its {@code #minecraft:is_nether}
      * and nested nether structure tags, say) never gets here.
+     * A {@code has_structure/*} tag the biome's dimension switches off at world level is not inherited.
      */
     private static int inheritVanillaTags(
             Registry<Biome> biomeRegistry,
             Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap,
-            Map<ResourceKey<Biome>, String> vanillaBiomeIds
+            Map<ResourceKey<Biome>, String> vanillaBiomeIds,
+            Map<ResourceKey<Biome>, StructureSettings> worldSwitches
     ) {
         if (vanillaBiomeIds.isEmpty()) {
             return 0;
@@ -143,7 +149,9 @@ public final class OTGTagBinder {
             }
             ResourceKey<Biome> vanillaKey = ResourceKey.create(Registries.BIOME, vanillaId);
 
+            StructureSettings world = worldSwitches.get(entry.getKey());
             for (TagKey<Biome> tagKey : tagKeys) {
+                if (!StructureTagMapper.isEnabledByWorld(tagKey.location().toString(), world)) continue;
                 if (containsKey(biomeTagMap.get(tagKey), vanillaKey) && addToTag(biomeTagMap, tagKey, holder)) {
                     inherited++;
                 }

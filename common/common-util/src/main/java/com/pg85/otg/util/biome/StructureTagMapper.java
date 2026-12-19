@@ -1,6 +1,7 @@
 package com.pg85.otg.util.biome;
 
 import com.pg85.otg.config.settings.biome.BiomeStructureTagConfig;
+import com.pg85.otg.config.settings.preset.StructureSettings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,5 +58,39 @@ public final class StructureTagMapper {
         // Note: woodlandHouse has no matching MC structure tag — intentionally skipped.
 
         return tags;
+    }
+
+    private static final String HAS_STRUCTURE = "minecraft:has_structure/";
+
+    /**
+     * Whether the dimension's world-level switches ({@code VillagesEnabled}, {@code NetherFortressesEnabled}, ...)
+     * allow a biome into the given structure tag. The world switch is a master switch over the biome's own
+     * setting, as in OTG 1.12: when it is false, no biome of that dimension gets the tag.
+     * Tags without a world switch (ancient city, trail ruins, trial chambers) and tags that are not
+     * {@code minecraft:has_structure/*} are always allowed.
+     */
+    public static boolean isEnabledByWorld(String tagPath, StructureSettings world) {
+        if (world == null || !tagPath.startsWith(HAS_STRUCTURE)) {
+            return true;
+        }
+        String structure = tagPath.substring(HAS_STRUCTURE.length());
+        if (structure.startsWith("village_")) return world.isVillagesEnabled();
+        if (structure.startsWith("mineshaft")) return world.isMineshaftsEnabled();
+        if (structure.startsWith("ocean_ruin_")) return world.isOceanRuinsEnabled();
+        if (structure.startsWith("ruined_portal")) return world.isRuinedPortalsEnabled();
+        if (structure.startsWith("shipwreck")) return world.isShipwrecksEnabled();
+        return switch (structure) {
+            case "stronghold" -> world.isStrongholdsEnabled();
+            case "desert_pyramid", "jungle_temple", "swamp_hut", "igloo" -> world.isRareBuildingsEnabled();
+            case "woodland_mansion" -> world.isWoodlandMansionsEnabled();
+            case "ocean_monument" -> world.isOceanMonumentsEnabled();
+            case "nether_fortress" -> world.isNetherFortressesEnabled();
+            case "buried_treasure" -> world.isBuriedTreasureEnabled();
+            case "pillager_outpost" -> world.isPillagerOutpostsEnabled();
+            case "bastion_remnant" -> world.isBastionRemnantsEnabled();
+            case "nether_fossil" -> world.isNetherFossilsEnabled();
+            case "end_city" -> world.isEndCitiesEnabled();
+            default -> true;
+        };
     }
 }
