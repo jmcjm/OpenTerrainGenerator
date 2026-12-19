@@ -46,8 +46,11 @@ MaxSurfaceWetness: 1.0
 # UndergroundVerticalScale are not used in this placement.
 # Vanilla: temperature -1.0..-0.8, humidity -1.0..0.7, continentalness -1.05..-0.19 (deep ocean and
 # ocean), weirdness 0.5..1.1, depth 0.2..0.9. RequireColdSurface below keeps it under cold surfaces.
+# The climate temperature does not follow OTG's surface biomes, so with vanilla's -0.8 the two rarely
+# meet (0.03 % of the volume below Y 64 against vanilla's 0.7 %). The box is widened to -0.2, which
+# gives about vanilla's share, still only under cold surfaces.
 MinClimateTemperature: -1.0
-MaxClimateTemperature: -0.8
+MaxClimateTemperature: -0.2
 MinClimateHumidity: -1.0
 MaxClimateHumidity: 0.7
 MinClimateContinentalness: -1.05
