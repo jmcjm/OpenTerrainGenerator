@@ -1334,7 +1334,7 @@ Vertical aspect ratio of the region noise. Below `1.0` stretches regions vertica
 
 ### CaveCheeseScale
 
-Density multiplier for cheese caves (large open caverns) inside this biome's region. `1.0` = unchanged; `>1` = bigger / more frequent caverns; `<1` = smaller; `0` = none. Cross-fades smoothly at region edges.
+Density multiplier for cheese caves (large open caverns) inside this biome's region. `1.0` = unchanged; `>1` = bigger / more frequent caverns; `<1` = smaller; `0` = none. With `UndergroundBiomePlacement: Noise3D` it cross-fades smoothly at region edges; with `Climate` it switches at the edge of the 4-block quart cell where the biome changes.
 
 | Property | Value |
 |----------|-------|
@@ -1457,7 +1457,7 @@ Width, in climate noise units, of the soft edge at each climate limit that is se
 
 ### MinSurfaceDepth / MaxSurfaceDepth
 
-Limits on the depth in blocks below the **solid** surface of the column: the terrain without water, so below an ocean it is the sea floor. When either is set, positions above the solid surface never qualify, and coverage fades in over the first 16 blocks inside each limit that is set. This works alongside `UndergroundMinY`/`UndergroundMaxY` and the surface biome's `UndergroundBiomeStartOffset`. The solid surface is estimated from the terrain noise, so caves or carvers that open the surface do not change it. With `UndergroundBiomePlacement: Climate` the two values are the depth side of the target box instead, with no fade, at 128 blocks per unit of vanilla depth: vanilla's cave biomes use `26`..`115` (depth 0.2..0.9) and the deep dark `141`..`141` (depth 1.1).
+Limits on the depth in blocks below the **solid** surface of the column: the terrain without water, so below an ocean it is the sea floor. When either is set, positions above the solid surface never qualify, and coverage fades in over the first 16 blocks inside each limit that is set. This works alongside `UndergroundMinY`/`UndergroundMaxY` and the surface biome's `UndergroundBiomeStartOffset`. The solid surface is estimated from the terrain noise, so caves or carvers that open the surface do not change it. With `UndergroundBiomePlacement: Climate` the two values are the depth side of the target box instead, with no fade, at 128 blocks per unit of vanilla depth: vanilla's cave biomes use `26`..`115` (depth 0.2..0.9) and the deep dark `141`..`141` (depth 1.1). Whole blocks cannot hit vanilla's fractions exactly (`26` is depth 0.2031, `115` 0.8984, `141` 1.1016): which integer depths lie inside the box is the same as in vanilla, but the distance outside it differs slightly, which moves region edges by about 0.2 blocks.
 
 | Property | Value |
 |----------|-------|
