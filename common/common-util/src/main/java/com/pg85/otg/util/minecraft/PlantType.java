@@ -176,7 +176,17 @@ public class PlantType
 	 * @param z Z position of the plant.
 	 */
 	public void spawn(IWorldGenRegion worldGenregion, int x, int y, int z)
-	{		
+	{
+		if (topBlock != null)
+		{
+			// Whole or not at all; "free" means the base's own medium, so sea grass works under water.
+			LocalMaterialData base = worldGenregion.getMaterial(x, y, z);
+			LocalMaterialData above = worldGenregion.getMaterial(x, y + 1, z);
+			if (base == null || above == null || !(above.isAir() || above.isMaterial(base)))
+			{
+				return;
+			}
+		}
 		worldGenregion.setBlock(x, y, z, bottomBlock);
 		if (topBlock != null)
 		{

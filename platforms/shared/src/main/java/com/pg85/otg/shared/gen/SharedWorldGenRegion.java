@@ -41,7 +41,9 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -467,6 +469,29 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
      * outside it, so connection shapes are only recomputed when all horizontal neighbours of
      * {@code pos} are inside the zone.
      */
+    /**
+     * {@link Block#updateFromNeighbourShapes} that may change properties but never removes the block:
+     * mid-placement, vanilla would delete a double plant half before its other half is written.
+     */
+    static BlockState updateShapeKeepingBlock(BlockState state, LevelAccessor level, BlockPos pos) {
+        BlockState result = state;
+        BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
+        for (Direction direction : UPDATE_SHAPE_ORDER) {
+            neighbour.setWithOffset(pos, direction);
+            BlockState next = result.updateShape(level, level, pos, direction, neighbour,
+                level.getBlockState(neighbour), level.getRandom());
+            if (!next.isAir() && !(next.getBlock() instanceof LiquidBlock)) {
+                result = next;
+            }
+        }
+        return result;
+    }
+
+    // BlockBehaviour.UPDATE_SHAPE_ORDER is protected.
+    private static final Direction[] UPDATE_SHAPE_ORDER = {
+        Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.DOWN, Direction.UP
+    };
+
     private boolean neighboursInWriteZone(BlockPos pos) {
         if (!(this.worldGenLevel instanceof WorldGenRegion region)) {
             return true;
@@ -514,7 +539,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         // These blocks have directional properties (north/south/east/west) that
         // depend on adjacent blocks, but flag 18 skips neighbor updates.
         BlockState updatedState = neighboursInWriteZone(pos)
-            ? Block.updateFromNeighbourShapes(placedState, this.worldGenLevel, pos)
+            ? updateShapeKeepingBlock(placedState, this.worldGenLevel, pos)
             : placedState;
         if (updatedState != placedState) {
             this.worldGenLevel.setBlock(pos, updatedState, 18);
@@ -525,7 +550,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                     continue;
                 }
                 BlockState neighborState = this.worldGenLevel.getBlockState(neighborPos);
-                BlockState updatedNeighbor = Block.updateFromNeighbourShapes(neighborState, this.worldGenLevel, neighborPos);
+                BlockState updatedNeighbor = updateShapeKeepingBlock(neighborState, this.worldGenLevel, neighborPos);
                 if (updatedNeighbor != neighborState) {
                     this.worldGenLevel.setBlock(neighborPos, updatedNeighbor, 18);
                 }

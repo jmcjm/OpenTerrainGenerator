@@ -150,7 +150,8 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
 
     @Override
     public LocalMaterialData[] getDoublePlantHalves() {
-        if (this.state == null || !(this.state.getBlock() instanceof DoublePlantBlock)) {
+        // A young pitcher crop is a DoublePlantBlock without an upper half.
+        if (this.state == null || !(this.state.getBlock() instanceof DoublePlantBlock) || this.state.getBlock() instanceof PitcherCropBlock) {
             return null;
         }
         return new LocalMaterialData[] {
