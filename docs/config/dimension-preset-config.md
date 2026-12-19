@@ -1073,6 +1073,15 @@ Pillars stand where the `pillars` noise is at least this value (vanilla's `range
 | Default | `0.15` |
 | Range | `-1.0` – `1.0` |
 
+### NoiseCaveBottomSlide
+
+Vanilla's bottom slide. Over the lowest 24 blocks of the world (Y -64 to -40 in the overworld) the noise cave density is blended towards solid rock, to vanilla's `0.1171875` at the very bottom, so caves thin out towards bedrock and less of the deepest floor is lava, as in vanilla. Noodle caves are left out of the blend, as in vanilla. The range follows the world's `MinY`, as vanilla's slide follows its dimension's minimum height. With `false`, caves reach down to the 5-block bedrock ramp. Only used with `UseModernCaves`.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `false` |
+
 ### NoiseCaveVeinsEnabled
 
 Enable ore veins in noise caves.

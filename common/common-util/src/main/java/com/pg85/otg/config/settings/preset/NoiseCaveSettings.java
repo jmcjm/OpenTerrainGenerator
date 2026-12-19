@@ -24,6 +24,7 @@ public class NoiseCaveSettings extends ConfigSection {
     private final double pillarScale;
     private final double cheeseOffset;
     private final double pillarCutoff;
+    private final boolean bottomSlide;
     private final boolean veinsEnabled;
     private final boolean aquifersEnabled;
     private final NoiseCaveAquifers noiseCaveAquifers;
@@ -157,6 +158,14 @@ public class NoiseCaveSettings extends ConfigSection {
             "Pillars stand where the pillars noise is at least this value and above 0, so values of 0 or below",
             "carve like 0. Unlike vanilla's, OTG's pillars block every noise cave type, noodle caves included.",
             "Lower values give more and thicker pillars. Vanilla uses 0.03. Default 0.15 (only the strongest pillars)."
+    );
+
+    public static final Setting<Boolean> BOTTOM_SLIDE = Settings.booleanSetting(
+            "NoiseCaveBottomSlide", false,
+            t -> ((NoiseCaveSettings) t).isBottomSlide(),
+            "Vanilla's bottom slide: over the lowest 24 blocks of the world (Y -64 to -40 in the overworld) the noise",
+            "cave density, without noodle caves, is blended towards solid rock (vanilla's 0.1171875), so caves thin out",
+            "towards bedrock, as in vanilla. Default false (caves reach down to the 5-block bedrock ramp)."
     );
 
     public static final Setting<Boolean> VEINS_ENABLED = Settings.booleanSetting(
@@ -481,6 +490,7 @@ public class NoiseCaveSettings extends ConfigSection {
         builder.pillarScale(reader.getSetting(PILLAR_SCALE));
         builder.cheeseOffset(reader.getSetting(CHEESE_OFFSET));
         builder.pillarCutoff(reader.getSetting(PILLAR_CUTOFF));
+        builder.bottomSlide(reader.getSetting(BOTTOM_SLIDE));
         builder.veinsEnabled(reader.getSetting(VEINS_ENABLED));
         builder.aquifersEnabled(reader.getSetting(AQUIFERS_ENABLED));
         builder.noiseCaveAquifers(reader.getSetting(NOISE_CAVE_AQUIFERS));

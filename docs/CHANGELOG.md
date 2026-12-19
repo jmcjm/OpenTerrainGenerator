@@ -2,6 +2,7 @@
 
 **2026-12-19 — Vanilla cave shape**
 
+- **New preset setting `NoiseCaveBottomSlide`** (default `false`, unchanged). `true` applies vanilla's bottom slide to the noise cave density: over the lowest 24 blocks of the world (relative to `MinY`, Y -64..-40 in the overworld) the density without noodle caves is blended towards vanilla's `0.1171875` (solid), so caves thin out towards bedrock. Vanilla's caves do this; OTG's reached down to the 5-block bedrock ramp, which gave about a third more air and nearly twice the lava floor of vanilla at Y -64..-40.
 - Noise cave docs: `NoiseCaveCheeseOffset` describes the cheese term before pillars, bedrock and surface suppression and the final density scale and offset; `NoiseCavePillarCutoff` says that a cutoff of 0 or below carves like 0 (only a positive pillars value keeps rock) and that OTG's pillars, unlike vanilla's, also block noodle caves.
 
 **2026-12-19 — Smooth aquifer surface reference**

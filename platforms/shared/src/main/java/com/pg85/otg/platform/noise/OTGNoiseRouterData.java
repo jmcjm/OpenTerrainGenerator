@@ -333,7 +333,8 @@ public class OTGNoiseRouterData {
         DensityFunction cheeseCaves = DensityFunctions.add(layer, cheese);
 
         // === Combine all cave types (min = most aggressive carving wins) ===
-        DensityFunction allCaves = DensityFunctions.min(spaghettiCaves, cheeseCaves);
+        // NoiseCaveBottomSlide: vanilla's bottom slide, on everything but the noodle caves.
+        DensityFunction allCaves = bottomSlide(settings, minY, DensityFunctions.min(spaghettiCaves, cheeseCaves));
         allCaves = DensityFunctions.min(allCaves, noodleFunc);
 
         // Pillars: positive values inside pillar areas prevent carving.
@@ -404,6 +405,11 @@ public class OTGNoiseRouterData {
         DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant((float) settings.getCheeseOffset()), cheeseAmplitude).clamp(-1.0F, 1.0F);
         DensityFunction cheeseCaves = DensityFunctions.add(layer, cheese);
 
+        // NoiseCaveBottomSlide: vanilla's bottom slide, on everything but the noodle caves.
+        spaghettiCaves = bottomSlide(settings, minY, spaghettiCaves);
+        cheeseCaves = bottomSlide(settings, minY, cheeseCaves);
+        entranceFunc = bottomSlide(settings, minY, entranceFunc);
+
         // Combined (same as caveDensityForCarving)
         DensityFunction allCaves = DensityFunctions.min(spaghettiCaves, cheeseCaves);
         allCaves = DensityFunctions.min(allCaves, noodleFunc);
@@ -427,6 +433,22 @@ public class OTGNoiseRouterData {
         DensityFunction combinedScaled = applyScaling(DensityFunctions.add(allCaves, bedrockProtection), scale, offset);
 
         return new CaveDensityComponents(spaghettiScaled, cheeseScaled, noodleScaled, entrancesScaled, combinedScaled);
+    }
+
+    /**
+     * Vanilla's bottom slide ({@code slideOverworld}): over the lowest 24 blocks the density is blended
+     * towards 0.1171875, which is solid. Vanilla applies it to the cave term before its 0.64 factor,
+     * the same space as OTG's cave density, and leaves the noodle caves outside it. The range is relative
+     * to the world's minimum Y, as vanilla's slide is relative to its dimension's. Pillars stay outside:
+     * the blend is monotonic, so with a pillar cutoff above 0 blending before or after their max carves
+     * the same blocks.
+     */
+    private static DensityFunction bottomSlide(NoiseCaveSettings settings, int minY, DensityFunction caves) {
+        if (!settings.isBottomSlide()) {
+            return caves;
+        }
+        DensityFunction t = DensityFunctions.yClampedGradient(minY, minY + 24, 0.0F, 1.0F);
+        return DensityFunctions.lerp(t, 0.1171875F, caves);
     }
 
     private static DensityFunction applyScaling(DensityFunction df, double scale, double offset) {
