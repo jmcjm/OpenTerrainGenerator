@@ -128,6 +128,8 @@ public class UndergroundBiomeResolver {
         private final int worldX;
         private final int worldZ;
         private final IntSupplier solidSurfaceY;
+        /** Identity of the solid-surface estimator: cached columns are reused only for the same one. */
+        private final Object solidSurfaceSource;
         private final int solidSurfaceCeilingY;
         /** Climate placement only: this thread's recent columns, else null. */
         private final ColumnCache cache;
@@ -136,9 +138,10 @@ public class UndergroundBiomeResolver {
         private int solidSurface;
         private boolean solidSurfaceKnown;
 
-        private Column(IClimateSampler climate, int worldX, int worldZ, IntSupplier solidSurfaceY,
+        private Column(IClimateSampler climate, int worldX, int worldZ, Object solidSurfaceSource, IntSupplier solidSurfaceY,
                        int solidSurfaceCeilingY, ColumnCache cache) {
             this.cache = cache;
+            this.solidSurfaceSource = solidSurfaceSource;
             this.climate = climate;
             this.worldX = worldX;
             this.worldZ = worldZ;
@@ -165,7 +168,7 @@ public class UndergroundBiomeResolver {
         /** Squared climate distance of every target, without depth; computed once per column. */
         long[] climateDistances(ClimateTarget[] targets) {
             if (this.climateDistances == null && this.cache != null) {
-                int slot = this.cache.slot(this.worldX, this.worldZ, this.solidSurfaceCeilingY);
+                int slot = this.cache.slot(this.worldX, this.worldZ, this.solidSurfaceSource, this.solidSurfaceCeilingY);
                 if (this.cache.distances[slot] == null) this.cache.distances[slot] = computeClimateDistances(targets);
                 this.climateDistances = this.cache.distances[slot];
             }
@@ -192,7 +195,7 @@ public class UndergroundBiomeResolver {
         int solidSurfaceY() {
             if (!this.solidSurfaceKnown) {
                 if (this.cache != null) {
-                    int slot = this.cache.slot(this.worldX, this.worldZ, this.solidSurfaceCeilingY);
+                    int slot = this.cache.slot(this.worldX, this.worldZ, this.solidSurfaceSource, this.solidSurfaceCeilingY);
                     if (!this.cache.solidKnown[slot]) {
                         this.cache.solid[slot] = this.solidSurfaceY.getAsInt();
                         this.cache.solidKnown[slot] = true;
@@ -215,23 +218,26 @@ public class UndergroundBiomeResolver {
      * Climate placement: per-thread, direct-mapped cache of the climate distances and solid surface of recent
      * quart columns. The biome source answers every quart of a chunk separately (1536 lookups), so without it
      * each lookup would sample the five climate noises again. Both values are pure functions of the column
-     * (the solid surface for a given estimator, told apart by its ceiling), so a hit is exact.
+     * (the solid surface for a given estimator, told apart by its identity and ceiling), so a hit is exact.
      */
     static final class ColumnCache {
         private static final int SIZE = 256;
         private final int[] x = new int[SIZE];
         private final int[] z = new int[SIZE];
         private final int[] ceiling = new int[SIZE];
+        private final Object[] source = new Object[SIZE];
         private final boolean[] used = new boolean[SIZE];
         final long[][] distances = new long[SIZE][];
         final int[] solid = new int[SIZE];
         final boolean[] solidKnown = new boolean[SIZE];
 
         /** Slot of this column, cleared first when it held another column. */
-        int slot(int worldX, int worldZ, int ceilingY) {
+        int slot(int worldX, int worldZ, Object solidSurfaceSource, int ceilingY) {
             int slot = (((worldX >> 2) & 15) << 4) | ((worldZ >> 2) & 15);
-            if (!this.used[slot] || this.x[slot] != worldX || this.z[slot] != worldZ || this.ceiling[slot] != ceilingY) {
+            if (!this.used[slot] || this.x[slot] != worldX || this.z[slot] != worldZ || this.ceiling[slot] != ceilingY
+                    || this.source[slot] != solidSurfaceSource) {
                 this.used[slot] = true;
+                this.source[slot] = solidSurfaceSource;
                 this.x[slot] = worldX;
                 this.z[slot] = worldZ;
                 this.ceiling[slot] = ceilingY;
@@ -499,14 +505,16 @@ public class UndergroundBiomeResolver {
      * lookup of that column; the climate values and the solid surface are computed at most once, and only
      * if a candidate's gates need them.
      *
+     * @param solidSurfaceSource   identity of the estimator behind {@code solidSurfaceY} (null without one): the
+     *                             per-thread column cache reuses a solid surface only for the same estimator
      * @param solidSurfaceY        the solid-surface height of this column (terrain without water), asked for only
      *                             by candidates with MinSurfaceDepth or MaxSurfaceDepth set, or in Climate
      *                             placement when a biome can still win here
      * @param solidSurfaceCeilingY the highest value {@code solidSurfaceY} can return; Climate placement uses it to
      *                             decide, without the estimate, that no biome can win (a higher value is safe)
      */
-    public Column column(int worldX, int worldZ, IntSupplier solidSurfaceY, int solidSurfaceCeilingY) {
-        return new Column(this.climateSampler, worldX, worldZ, solidSurfaceY, solidSurfaceCeilingY,
+    public Column column(int worldX, int worldZ, Object solidSurfaceSource, IntSupplier solidSurfaceY, int solidSurfaceCeilingY) {
+        return new Column(this.climateSampler, worldX, worldZ, solidSurfaceSource, solidSurfaceY, solidSurfaceCeilingY,
                 this.columnCache != null ? this.columnCache.get() : null);
     }
 
@@ -800,10 +808,10 @@ public class UndergroundBiomeResolver {
      * deeper, so it is at least as far as "none" at depth 0.
      */
     private static long winBound(ClimateTarget target, int worldY, Column column) {
-        int deepest = column.solidSurfaceCeilingY - worldY;
-        if (deepest < 0) return Long.MIN_VALUE;
+        long deepest = (long) column.solidSurfaceCeilingY - worldY;
+        if (deepest < 0L) return Long.MIN_VALUE;
         if (deepest >= WIN_BOUND_DEPTHS) return Long.MAX_VALUE;
-        return target.winBound()[deepest];
+        return target.winBound()[(int) deepest];
     }
 
     /**

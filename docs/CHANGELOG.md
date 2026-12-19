@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-19 — Underground review fixes**
+
+- The per-thread column cache of `UndergroundBiomePlacement: Climate` now tells solid-surface estimators apart by identity as well as by ceiling, and the precomputed win bound subtracts in 64-bit, so an estimator with an extreme ceiling cannot overflow it. Neither case is reachable with the estimators OTG installs; generation is unchanged.
+
 **2026-12-19 — Noise cave density constants**
 
 - **New preset settings `NoiseCaveCheeseOffset` (default 0.35) and `NoiseCavePillarCutoff` (default 0.15).** They were fixed constants in the noise cave density: the offset added to the `cave_cheese` noise (a lower value opens larger cheese caverns) and the `pillars` noise level from which pillars stand in them (a lower value gives more pillars). Vanilla 26.4 uses 0.27 and 0.03 in `overworld/final_density`. The defaults are the old constants, so presets without the settings generate unchanged.

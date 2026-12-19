@@ -145,7 +145,7 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
             int worldX = noiseX << 2;
             int worldZ = noiseZ << 2;
             ToIntBiFunction<Integer, Integer> solidEstimator = solidSurfaceHeightEstimator;
-            UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ,
+            UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ, solidEstimator,
                     () -> solidEstimator != null ? solidEstimator.applyAsInt(worldX, worldZ) : 64,
                     solidEstimator != null ? this.solidSurfaceCeilingY : 64);
 

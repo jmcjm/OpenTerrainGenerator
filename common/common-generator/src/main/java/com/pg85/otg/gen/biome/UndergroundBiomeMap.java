@@ -74,7 +74,7 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
                 int estSurfaceY = heightEstimator != null && !resolver.isClimatePlacement()
                         ? heightEstimator.applyAsInt(Integer.valueOf(worldX), Integer.valueOf(worldZ))
                         : 64;
-                UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ,
+                UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ, solidSurfaceEstimator,
                         () -> solidSurfaceEstimator != null
                                 ? solidSurfaceEstimator.applyAsInt(Integer.valueOf(worldX), Integer.valueOf(worldZ))
                                 : 64,
