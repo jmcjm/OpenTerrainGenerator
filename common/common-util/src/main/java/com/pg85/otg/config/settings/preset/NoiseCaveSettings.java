@@ -165,7 +165,7 @@ public class NoiseCaveSettings extends ConfigSection {
     public static final Setting<Boolean> AQUIFERS_ENABLED = Settings.booleanSetting(
             "NoiseCaveAquifersEnabled", true,
             t -> ((NoiseCaveSettings) t).isAquifersEnabled(),
-            "Włącza/wyłącza aquifery w jaskiniach szumowych."
+            "Whether an aquifer is built for vanilla carvers, ravines and NoiseCaveAquifers: Vanilla. It does not fill noise caves by itself."
     );
 
     public static final Setting<NoiseCaveAquifers> NOISE_CAVE_AQUIFERS = Settings.enumSetting(
@@ -175,7 +175,8 @@ public class NoiseCaveSettings extends ConfigSection {
             "None - plain air: noise caves stay dry. Default.",
             "Vanilla - vanilla's aquifer decides per block, as in vanilla worlds: dry caves, flooded pockets with",
             "  their own water levels and rock barriers between them, lava below Y -54, and no pockets where",
-            "  vanilla's deep dark exclusion applies (low erosion more than 115 blocks under the solid surface).",
+            "  vanilla's deep dark exclusion applies (low erosion more than 115 blocks under the solid surface;",
+            "  with UndergroundBiomePlacement: Climate that covers the placed deep dark, not with Noise3D).",
             "  Cave entrances may then open under water, which floods them. Needs NoiseCaveAquifersEnabled: true;",
             "  without the aquifer noises the caves stay dry."
     );

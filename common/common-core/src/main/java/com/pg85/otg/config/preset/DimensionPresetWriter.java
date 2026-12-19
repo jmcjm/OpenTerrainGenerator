@@ -562,9 +562,10 @@ public class DimensionPresetWriter {
         writer.putSetting(NoiseCaveSettings.VEINS_ENABLED, presetConfig.getNoiseCaveSettings().isVeinsEnabled(),
                 "Enables large ore veins.");
         writer.putSetting(NoiseCaveSettings.AQUIFERS_ENABLED, presetConfig.getNoiseCaveSettings().isAquifersEnabled(),
-                "Whether the aquifer noises exist. Despite the name it does not fill noise caves; NoiseCaveAquifers does.",
-                "When false, ravines and carvers fill everything they carve below sea level with water (lava below",
-                "Y -54) instead of using aquifers, and NoiseCaveAquifers: Vanilla has no effect.");
+                "Whether an aquifer is built. Despite the name it does not fill noise caves; NoiseCaveAquifers does.",
+                "When false, vanilla carvers and ravines fill everything they carve below sea level with water (lava",
+                "below Y -54) instead of using aquifers, and NoiseCaveAquifers: Vanilla has no effect. Legacy carvers",
+                "(UseModernCaves: false) never use the aquifer.");
         writer.putSetting(NoiseCaveSettings.NOISE_CAVE_AQUIFERS, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.VEIN_MIN_Y, presetConfig.getNoiseCaveSettings().getVeinMinY(),
                 "Minimum Y for ore veins.");
@@ -701,7 +702,7 @@ public class DimensionPresetWriter {
         );
         writer.putSetting(CarverSettings.AQUIFERS_ENABLED, presetConfig.getCarverSettings().isAquifersEnabled(),
                 "Deprecated: has no effect. Noise caves are filled according to NoiseCaveAquifers, and",
-                "NoiseCaveAquifersEnabled decides whether the aquifer noises exist."
+                "NoiseCaveAquifersEnabled decides whether an aquifer is built."
         );
         writer.putSetting(CarverSettings.ORE_VEINS_ENABLED, presetConfig.getCarverSettings().isOreVeinsEnabled(),
                 "Generates large 1.18+ ore veins. Has no effect when ore generation is disabled globally."

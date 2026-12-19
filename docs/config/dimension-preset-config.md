@@ -977,7 +977,7 @@ Enable noise cave carving (cheese, spaghetti, and noodle caves).
 
 ### AquifersEnabled
 
-Deprecated: has no effect. Noise caves are filled according to [`NoiseCaveAquifers`](#noisecaveaquifers), and `NoiseCaveAquifersEnabled` decides whether the aquifer noises exist.
+Deprecated: has no effect. Noise caves are filled according to [`NoiseCaveAquifers`](#noisecaveaquifers), and `NoiseCaveAquifersEnabled` decides whether an aquifer is built at all.
 
 | Property | Value |
 |----------|-------|
@@ -1084,7 +1084,7 @@ Enable ore veins in noise caves.
 
 ### NoiseCaveAquifersEnabled
 
-Whether the aquifer noises exist. Despite the name it does not fill noise caves; [`NoiseCaveAquifers`](#noisecaveaquifers) does. When `false`, ravines and carvers fill everything they carve below sea level with water (lava below Y -54) instead of using aquifers, and `NoiseCaveAquifers: Vanilla` has no effect (with a warning in the log).
+Whether an aquifer is built (and its noises are used). Despite the name it does not fill noise caves; [`NoiseCaveAquifers`](#noisecaveaquifers) does. When `false`, vanilla carvers and ravines fill everything they carve below sea level with water (lava below Y -54) instead of using aquifers; OTG's legacy carvers (`UseModernCaves: false`) never use the aquifer, and `NoiseCaveAquifers: Vanilla` has no effect (with a warning in the log).
 
 | Property | Value |
 |----------|-------|
@@ -1102,7 +1102,7 @@ What fills the space that noise caves carve out of the terrain.
 | Options | `None`, `Vanilla` |
 
 - **None** — plain air: noise caves stay dry.
-- **Vanilla** — vanilla's aquifer decides every carved block, as in vanilla's column fill: air, water in pockets with their own fluid levels, rock barriers between pockets with different levels, and lava below Y -54 (and in some deep pockets whose level is below Y -10). The aquifer follows OTG's terrain height, so caves under the sea are flooded to sea level. Where vanilla's deep dark exclusion applies (erosion below -0.225 and more than 115 blocks under the solid surface), no water or lava pockets form, only the lava below Y -54 remains; the exclusion reads the same erosion and depth as `UndergroundBiomePlacement: Climate`, so the deep dark stays dry as in vanilla. Cave entrances (`NoiseCaveSurfaceEntranceGradient`) may then also open under water; ocean, river and lake water next to a dry carved block in the same chunk is made to flow into it when the chunk is finished. Needs `NoiseCaveAquifersEnabled: true`.
+- **Vanilla** — vanilla's aquifer decides every carved block, as in vanilla's column fill: air, water in pockets with their own fluid levels, rock barriers between pockets with different levels, and lava below Y -54 (and in some deep pockets whose level is below Y -10). The aquifer follows OTG's terrain height, so caves under the sea are flooded to sea level. Where vanilla's deep dark exclusion applies (erosion below -0.225 and more than 115 blocks under the solid surface), no water or lava pockets form, only the lava below Y -54 remains; the exclusion reads the same erosion and depth as `UndergroundBiomePlacement: Climate`, so it suppresses pockets wherever vanilla's exclusion predicate holds, and with `Climate` placement that covers the deep dark the placement puts there. It does not follow a deep dark placed with `UndergroundBiomePlacement: Noise3D`, whose regions come from their own noise. Cave entrances (`NoiseCaveSurfaceEntranceGradient`) may then also open under water; ocean, river and lake water next to a dry carved block in the same chunk is made to flow into it when the chunk is finished. Needs `NoiseCaveAquifersEnabled: true`.
 
 ### NoiseCaveVeinMinY
 
@@ -1152,7 +1152,7 @@ Noise scale for breakthrough regions. Larger = bigger entrance areas.
 
 ### NoiseCaveSurfaceEntranceGradient
 
-Vanilla-style cave entrances. `0.0` turns them off: the surface suppression applies to every cave type. Above `0.0`, entrance tunnels (the vanilla `entrances` noise) and noodle caves ignore the suppression within `NoiseCaveSurfaceSuppressionRange` and open onto the surface the way vanilla blends them with its terrain density. The value is that terrain density's increase per block of depth (vanilla is roughly 0.1 – 0.2); higher values give more and rougher openings. Cheese and 2D spaghetti caves stay suppressed. Entrances open only in dry-land columns, so the floors of oceans, rivers and lakes are not holed under the water. The entrance noise goes through the same `NoiseCaveFinalDensityScale`/`Offset` as the other cave noise, so changing those also changes how easily entrances open. Only used with `UseModernCaves`.
+Vanilla-style cave entrances. `0.0` turns them off: the surface suppression applies to every cave type. Above `0.0`, entrance tunnels (the vanilla `entrances` noise) and noodle caves ignore the suppression within `NoiseCaveSurfaceSuppressionRange` and open onto the surface the way vanilla blends them with its terrain density. The value is that terrain density's increase per block of depth (vanilla is roughly 0.1 – 0.2); higher values give more and rougher openings. Cheese and 2D spaghetti caves stay suppressed. With `NoiseCaveAquifers: None`, entrances open only in dry-land columns, so the floors of oceans, rivers and lakes are not holed under the water; with `Vanilla` they also open under water, as in vanilla. The entrance noise goes through the same `NoiseCaveFinalDensityScale`/`Offset` as the other cave noise, so changing those also changes how easily entrances open. Only used with `UseModernCaves`.
 
 | Property | Value |
 |----------|-------|
