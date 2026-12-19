@@ -3,6 +3,7 @@
 **2026-12-19 — Smooth aquifer surface reference**
 
 - **New preset setting `NoiseCaveAquiferSurfaceDepth`** (`NoiseCaveAquifers: Vanilla` only, default 0 = the top of OTG's terrain on the noise grid, unchanged). Above 0 the aquifer compares its cells against a smooth reference like vanilla's preliminary surface: OTG's smooth column centre (biome height, continental extra height and jaggedness, no 3D noise) lowered until its smooth density reaches the value, on the 8-block grid and never above the terrain top. Vanilla's reference lies 16–18 blocks under its coasts, which floods coastal caves to sea level; OTG's terrain top lies about 6 blocks under. The smooth column is computed from the blended biome parameters only, so it costs no 3D noise; it is cached per quart column with the aquifer surface.
+- **DefaultPreset uses `NoiseCaveAquiferSurfaceDepth: 40`**, which puts the reference 16 blocks under its coast (vanilla 16–18). On seed 12345 (64×64 chunks around spawn) cave water below the surface rises from 1.57 % to 2.16 % at Y 0..24 and from 0.38 % to 0.97 % at Y 24..48 (vanilla 3.3 % and 3.25 %), and columns with exposed water above Y 63 drop from 241 to 5. `MinorVersion` 15 → 16. New chunks next to existing ones can have more flooded caves near coasts.
 
 **2026-12-19 — Underground review fixes**
 
