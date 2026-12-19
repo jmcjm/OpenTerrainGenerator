@@ -1309,7 +1309,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             this.pos.set(this.minX + x, y, this.minZ + z);
             if (!this.chunk.getBlockState(this.pos).getFluidState().isEmpty()) {
                 this.marked.set(packed);
-                this.chunk.markPosForPostProcessing(this.pos);
+                // The material rule pass may already have marked fluid it placed.
+                markForPostProcessingOnce(this.chunk, this.pos);
             }
         }
     }
