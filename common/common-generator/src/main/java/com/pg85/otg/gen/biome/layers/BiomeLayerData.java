@@ -19,6 +19,9 @@ import com.pg85.otg.config.settings.preset.DimensionPresetSettings;
 import com.pg85.otg.config.settings.preset.ImageSettings;
 import com.pg85.otg.config.settings.preset.DimensionPresetInfo;
 import com.pg85.otg.util.OTGLog;
+import com.pg85.otg.util.logging.LogCategory;
+import com.pg85.otg.constants.settings.ImageMode;
+import com.pg85.otg.constants.settings.BiomeMode;
 
 public class BiomeLayerData
 {
@@ -125,8 +128,14 @@ public class BiomeLayerData
 		}
 
 		this.biomeColorMap = biomeColorMap;
-		// Id 0 is the default ocean, which is what ImageFillBiome falls back to.
-		this.imageFillBiome = Math.max(0, getFirstBiomeId(biomeIdsByName, this.imageSettings.getImageFillBiome()));
+		int fillBiome = getFirstBiomeId(biomeIdsByName, this.imageSettings.getImageFillBiome());
+		if (fillBiome < 0 && this.biomeSettings.getBiomeMode() == BiomeMode.FromImage && this.imageSettings.getImageMode() != ImageMode.ContinueNormal)
+		{
+			OTGLog.error(LogCategory.CONFIGS, "Preset {}: ImageFillBiome '{}' is not a biome of this preset; filling with DefaultOceanBiome instead",
+				this.presetInfo.getDisplayName(), this.imageSettings.getImageFillBiome());
+		}
+		// Id 0 is the default ocean.
+		this.imageFillBiome = Math.max(0, fillBiome);
 		this.riverBiomes = new int[biomes.length];
 		for(int i = 0; i < biomes.length; i++)
 		{

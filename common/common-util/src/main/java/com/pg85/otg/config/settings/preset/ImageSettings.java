@@ -10,8 +10,6 @@ import com.pg85.otg.constants.settings.ImageOrientation;
 import lombok.Builder;
 import lombok.Getter;
 
-import java.util.List;
-
 @Builder
 @Getter
 public class ImageSettings extends ConfigSection {
@@ -26,7 +24,8 @@ public class ImageSettings extends ConfigSection {
             "ImageFillBiome", "Ocean",
             t -> ((ImageSettings) t).getImageFillBiome(),
             "Biome that surrounds the image with ImageMode FillEmpty. In FillEmpty, Repeat and Mirror it also takes",
-            "every pixel whose color no biome has. A name that is not a biome of this preset means the default ocean."
+            "every pixel whose color no biome has. A name that is not a biome of this preset is an error in the log",
+            "and fills with DefaultOceanBiome."
     );
     public static final Setting<ImageMode> IMAGE_MODE = Settings.enumSetting(
             "ImageMode", ImageMode.Mirror,
@@ -64,13 +63,11 @@ public class ImageSettings extends ConfigSection {
             "To centre an image of height h on Z 0 use -h/2. The same in every ImageMode."
     );
 
-    public static ImageSettings getImageSettings(SettingsMap reader, List<String> biomes) {
+    public static ImageSettings getImageSettings(SettingsMap reader) {
         var imageSettingsBuilder = builder();
-        String imageFillBiome = reader.getSetting(IMAGE_FILL_BIOME);
-
         imageSettingsBuilder.imageOrientation(reader.getSetting(IMAGE_ORIENTATION));
         imageSettingsBuilder.imageFile(reader.getSetting(IMAGE_FILE));
-        imageSettingsBuilder.imageFillBiome(biomes.contains(imageFillBiome) ? imageFillBiome : IMAGE_FILL_BIOME.getDefaultValue());
+        imageSettingsBuilder.imageFillBiome(reader.getSetting(IMAGE_FILL_BIOME));
         imageSettingsBuilder.imageMode(reader.getSetting(IMAGE_MODE));
         imageSettingsBuilder.imageXOffset(reader.getSetting(IMAGE_X_OFFSET));
         imageSettingsBuilder.imageZOffset(reader.getSetting(IMAGE_Z_OFFSET));

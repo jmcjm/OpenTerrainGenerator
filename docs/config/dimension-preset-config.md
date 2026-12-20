@@ -473,7 +473,7 @@ Which edge of the picture faces north. `North` uses the picture as it is: its to
 
 ### ImageFillBiome
 
-Biome that surrounds the image when `ImageMode: FillEmpty`. In `FillEmpty`, `Repeat` and `Mirror` it also takes every pixel whose color no biome has. A name that is not a biome of the preset means the default ocean (`DefaultOceanBiome`).
+Biome that surrounds the image when `ImageMode: FillEmpty`. In `FillEmpty`, `Repeat` and `Mirror` it also takes every pixel whose color no biome has. A name that is not a biome of the preset is reported as an error in the log and the fill is the default ocean (`DefaultOceanBiome`); the setting itself is left as written.
 
 | Property | Value |
 |----------|-------|

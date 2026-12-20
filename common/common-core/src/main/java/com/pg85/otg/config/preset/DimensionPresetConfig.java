@@ -57,7 +57,7 @@ public class DimensionPresetConfig extends DimensionPresetSettings {
         resourceSettings = ResourceSettings.getResourceSettings(settingsReader);
         terrainSettings = TerrainSettings.getTerrainSettings(settingsReader);
         noiseCaveSettings = NoiseCaveSettings.getNoiseCaveSettings(settingsReader);
-        imageSettings = ImageSettings.getImageSettings(settingsReader, biomes);
+        imageSettings = ImageSettings.getImageSettings(settingsReader);
         structureSettings = StructureSettings.getStructureSettings(settingsReader);
         carverSettings = CarverSettings.getCarverSettings(settingsReader, terrainSettings);
         spawnSettings = SpawnSettings.getSpawnSettings(settingsReader);

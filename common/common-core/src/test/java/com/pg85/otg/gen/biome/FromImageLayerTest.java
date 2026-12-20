@@ -129,6 +129,20 @@ class FromImageLayerTest {
     }
 
     @Test
+    void unknownFillBiomeNameMeansTheDefaultOcean() throws IOException {
+        // "Ocean" is an ordinary biome here; the default ocean of this preset is "Sea".
+        Layout layout = load("FillEmpty", "North", "Typo", COLOURS, "Sea", ".bc");
+        assertEquals("Sea", layout.biomeAt(X_OFFSET - 1, Z_OFFSET));
+        assertEquals("Sea", layout.biomeAt(X_OFFSET + 4, Z_OFFSET));
+    }
+
+    @Test
+    void fillBiomeMayComeFromAFileWithALegacyExtension() throws IOException {
+        Layout layout = load("FillEmpty", "North", "Fill", COLOURS, "Ocean", ".biome");
+        assertEquals("Fill", layout.biomeAt(X_OFFSET - 1, Z_OFFSET));
+    }
+
+    @Test
     void continueNormalGeneratesAroundThePictureAndInItsGaps() throws IOException {
         Layout image = load("ContinueNormal", "North", "Fill", COLOURS);
         Layout normal = loadNormal();
