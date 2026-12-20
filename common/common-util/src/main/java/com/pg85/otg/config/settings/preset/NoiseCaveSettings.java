@@ -33,10 +33,6 @@ public class NoiseCaveSettings extends ConfigSection {
     private final double aquiferSurfaceDepth;
     private final int veinMinY;
     private final int veinMaxY;
-    private final int surfaceSuppressionRange;
-    private final double surfaceBreakthroughChance;
-    private final double surfaceBreakthroughScale;
-    private final double surfaceEntranceGradient;
     private final boolean debugCaveTypes;
 
     private final int aquiferBarrierFirstOctave;
@@ -124,33 +120,33 @@ public class NoiseCaveSettings extends ConfigSection {
     public static final Setting<Double> SPAGHETTI2D_SCALE = Settings.doubleSetting(
             "NoiseCaveSpaghetti2DScale", 1.0, 0.0, 5.0,
             t -> ((NoiseCaveSettings) t).getSpaghetti2dScale(),
-            "Mnożnik grubości/siły spaghetti 2D."
+            "Mnożnik grubości/siły spaghetti 2D; 0 wyłącza ten typ jaskiń."
     );
 
     public static final Setting<Double> SPAGHETTI3D_SCALE = Settings.doubleSetting(
             "NoiseCaveSpaghetti3DScale", 1.0, 0.0, 5.0,
             t -> ((NoiseCaveSettings) t).getSpaghetti3dScale(),
-            "Mnożnik spaghetti 3D (entrances/rarity/thickness)."
+            "Mnożnik spaghetti 3D (entrances/rarity/thickness); 0 wyłącza tunele spaghetti 3D i wejścia do jaskiń, a spaghetti 2D zostaje bez chropowatości 3D."
     );
 
     public static final Setting<Double> NOODLE_SCALE = Settings.doubleSetting(
             "NoiseCaveNoodleScale", 1.0, 0.0, 5.0,
             t -> ((NoiseCaveSettings) t).getNoodleScale(),
-            "Mnożnik gęstości tuneli noodle."
+            "Mnożnik gęstości tuneli noodle; 0 wyłącza ten typ jaskiń."
     );
 
     public static final Setting<Double> PILLAR_SCALE = Settings.doubleSetting(
             "NoiseCavePillarScale", 1.0, 0.0, 5.0,
             t -> ((NoiseCaveSettings) t).getPillarScale(),
-            "Mnożnik grubości/ilości filarów w cheese caves."
+            "Mnożnik grubości/ilości filarów w cheese caves; 0 wyłącza filary."
     );
 
     public static final Setting<Double> CHEESE_OFFSET = Settings.doubleSetting(
             "NoiseCaveCheeseOffset", 0.35, -1.0, 1.0,
             t -> ((NoiseCaveSettings) t).getCheeseOffset(),
             "Added to the cave_cheese noise before it is clamped to -1..1; the cheese term is that result plus the",
-            "cave layer term, and caverns open where it is 0 or below before pillars, the bedrock and surface",
-            "suppression and NoiseCaveFinalDensityScale/Offset are applied. Lower values give larger and more caverns.",
+            "cave layer term, and caverns open where it is 0 or below before pillars, the bedrock protection, the damping",
+            "near the surface and NoiseCaveFinalDensityScale/Offset are applied. Lower values give larger and more caverns.",
             "Vanilla uses 0.27. Default 0.35 (slightly smaller caverns than vanilla)."
     );
 
@@ -159,7 +155,7 @@ public class NoiseCaveSettings extends ConfigSection {
             t -> ((NoiseCaveSettings) t).getPillarCutoff(),
             "Pillars stand where the pillars noise is at least this value. A pillars value of 0 or below never keeps",
             "rock on its own, but a cutoff of 0 or below still changes the cave density there, so it is not the same as 0.",
-            "Unlike vanilla's, OTG's pillars block every noise cave type, noodle caves included.",
+            "As in vanilla, noodle caves are added after the pillars and cut through them.",
             "Lower values give more and thicker pillars. Vanilla uses 0.03. Default 0.15 (only the strongest pillars)."
     );
 
@@ -237,30 +233,6 @@ public class NoiseCaveSettings extends ConfigSection {
             "NoiseCaveVeinMaxY", 50, -128, 320,
             t -> ((NoiseCaveSettings) t).getVeinMaxY(),
             "Maksymalny Y dla ore veins (vanilla: 50)."
-    );
-
-    public static final Setting<Integer> SURFACE_SUPPRESSION_RANGE = Settings.intSetting(
-            "NoiseCaveSurfaceSuppressionRange", 30, 5, 100,
-            t -> ((NoiseCaveSettings) t).getSurfaceSuppressionRange(),
-            "Ile bloków pod surface level zaczyna się tłumienie jaskiń. Mniejsza wartość = jaskinie kończą się bliżej powierzchni."
-    );
-
-    public static final Setting<Double> SURFACE_BREAKTHROUGH_CHANCE = Settings.doubleSetting(
-            "NoiseCaveSurfaceBreakthroughChance", 0.1, 0.0, 1.0,
-            t -> ((NoiseCaveSettings) t).getSurfaceBreakthroughChance(),
-            "Jaki procent terenu pozwala jaskiniom przebić się na powierzchnię (0.0 = brak, 1.0 = wszędzie). Kontroluje próg noise."
-    );
-
-    public static final Setting<Double> SURFACE_BREAKTHROUGH_SCALE = Settings.doubleSetting(
-            "NoiseCaveSurfaceBreakthroughScale", 128.0, 16.0, 512.0,
-            t -> ((NoiseCaveSettings) t).getSurfaceBreakthroughScale(),
-            "Skala noise dla regionów breakthrough. Większa = większe regiony z wejściami do jaskiń."
-    );
-
-    public static final Setting<Double> SURFACE_ENTRANCE_GRADIENT = Settings.doubleSetting(
-            "NoiseCaveSurfaceEntranceGradient", 0.0, 0.0, 1.0,
-            t -> ((NoiseCaveSettings) t).getSurfaceEntranceGradient(),
-            "Vanilla-style cave entrances. 0.0 = off: the surface suppression applies to every cave type. Above 0, entrance tunnels (the vanilla 'entrances' noise) and noodle caves ignore the suppression and open onto the surface the way vanilla blends them with its terrain density; the value is that terrain density's increase per block of depth (vanilla is roughly 0.1 - 0.2). Higher values give more and rougher openings. Cheese and 2D spaghetti caves stay suppressed."
     );
 
     public static final Setting<Boolean> DEBUG_CAVE_TYPES = Settings.booleanSetting(
@@ -526,10 +498,6 @@ public class NoiseCaveSettings extends ConfigSection {
         }
         builder.veinMinY(minY);
         builder.veinMaxY(maxY);
-        builder.surfaceSuppressionRange(reader.getSetting(SURFACE_SUPPRESSION_RANGE));
-        builder.surfaceBreakthroughChance(reader.getSetting(SURFACE_BREAKTHROUGH_CHANCE));
-        builder.surfaceBreakthroughScale(reader.getSetting(SURFACE_BREAKTHROUGH_SCALE));
-        builder.surfaceEntranceGradient(reader.getSetting(SURFACE_ENTRANCE_GRADIENT));
         builder.debugCaveTypes(reader.getSetting(DEBUG_CAVE_TYPES));
 
         builder.aquiferBarrierFirstOctave(reader.getSetting(AQUIFER_BARRIER_FIRST_OCTAVE));

@@ -29,14 +29,17 @@ import java.util.List;
 public class OTGNoiseRouterData {
 
     /**
-     * Debug container: individual cave density functions per type.
-     * Evaluate each separately to determine which cave type carved a given block.
+     * Cave density functions per type, each with the bedrock protection and the final scaling. Carving samples them
+     * at the lattice corners and combines them with the terrain density; {@code combined} is the terrain-independent union.
+     *
+     * @param pillars the pillar mask: very negative where no pillar stands
      */
     public record CaveDensityComponents(
             DensityFunction spaghetti,
             DensityFunction cheese,
             DensityFunction noodle,
             DensityFunction entrances,
+            DensityFunction pillars,
             DensityFunction combined
     ) {}
 
@@ -81,14 +84,14 @@ public class OTGNoiseRouterData {
         DensityFunction slopedCheese = get(df, rl(terrainFunction("sloped_cheese", large, amplified)));
 
         DensityFunction y = get(df, rl("y"));
-        DensityFunction spaghettiRough = scaleDF(spaghettiRoughnessFunction(noise, presetName), settings.getSpaghetti3dScale());
-        DensityFunction spaghetti2d = scaleDF(spaghetti2D(noise, presetName), settings.getSpaghetti2dScale());
-        DensityFunction entrances = scaleDF(entrances(spaghettiRough, noise, presetName), settings.getSpaghetti3dScale());
-        DensityFunction noodle = scaleDF(noodle(y, noise, presetName), settings.getNoodleScale());
-        DensityFunction pillars = scaleDF(pillars(noise, presetName), settings.getPillarScale());
+        DensityFunction spaghettiRough = scaleDF(NO_ROUGHNESS, spaghettiRoughnessFunction(noise, presetName), settings.getSpaghetti3dScale());
+        DensityFunction spaghetti2d = scaleDF(NO_CAVE, spaghetti2D(noise, presetName), settings.getSpaghetti2dScale());
+        DensityFunction entrances = scaleDF(NO_CAVE, entrances(spaghettiRough, noise, presetName), settings.getSpaghetti3dScale());
+        DensityFunction noodle = scaleDF(NO_CAVE, noodle(y, noise, presetName), settings.getNoodleScale());
+        DensityFunction pillars = scaleDF(NO_PILLAR, pillars(noise, presetName), settings.getPillarScale());
 
         DensityFunction caveCheese = DensityFunctions.min(slopedCheese, DensityFunctions.mul(DensityFunctions.constant(5.0F), entrances));
-        DensityFunction underground = underground(noise, presetName, slopedCheese, spaghetti2d, spaghettiRough, entrances, pillars, settings);
+        DensityFunction underground = underground(noise, presetName, slopedCheese, spaghetti2d, spaghettiRough, entrances, pillars);
 
         DensityFunction caves = DensityFunctions.rangeChoice(slopedCheese, -1000000.0F, 1.5625F, caveCheese, underground);
         DensityFunction finalDensity = DensityFunctions.min(postProcess(slideOverworld(amplified, caves)), noodle);
@@ -230,14 +233,13 @@ public class OTGNoiseRouterData {
             DensityFunction spaghetti2d,
             DensityFunction spaghettiRough,
             DensityFunction entrances,
-            DensityFunction pillars,
-            NoiseCaveSettings settings
+            DensityFunction pillars
     ) {
         DensityFunction caveLayer = DensityFunctions.noise(noiseHolder(noise, presetName, "cave_layer"), 8.0);
         DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0F), caveLayer.square());
         DensityFunction caveCheese = DensityFunctions.noise(
                 noiseHolder(noise, presetName, "cave_cheese"),
-                0.6666666666666666 * settings.getSpaghetti3dScale()
+                0.6666666666666666
         );
         DensityFunction cheese = DensityFunctions.add(
                 DensityFunctions.add(DensityFunctions.constant(0.27F), caveCheese).clamp(-1.0F, 1.0F),
@@ -261,14 +263,14 @@ public class OTGNoiseRouterData {
         DensityFunction slopedCheese = get(df, rl(large ? "overworld_large_biomes/sloped_cheese" : (amplified ? "overworld_amplified/sloped_cheese" : "overworld/sloped_cheese")));
 
         DensityFunction y = get(df, rl("y"));
-        DensityFunction spaghettiRough = scaleDF(spaghettiRoughnessFunction(noise, presetName), settings.getSpaghetti3dScale());
-        DensityFunction spaghetti2d = scaleDF(spaghetti2D(noise, presetName), settings.getSpaghetti2dScale());
-        DensityFunction entrances = scaleDF(entrances(spaghettiRough, noise, presetName), settings.getSpaghetti3dScale());
-        DensityFunction noodle = scaleDF(noodle(y, noise, presetName), settings.getNoodleScale());
-        DensityFunction pillars = scaleDF(pillars(noise, presetName), settings.getPillarScale());
+        DensityFunction spaghettiRough = scaleDF(NO_ROUGHNESS, spaghettiRoughnessFunction(noise, presetName), settings.getSpaghetti3dScale());
+        DensityFunction spaghetti2d = scaleDF(NO_CAVE, spaghetti2D(noise, presetName), settings.getSpaghetti2dScale());
+        DensityFunction entrances = scaleDF(NO_CAVE, entrances(spaghettiRough, noise, presetName), settings.getSpaghetti3dScale());
+        DensityFunction noodle = scaleDF(NO_CAVE, noodle(y, noise, presetName), settings.getNoodleScale());
+        DensityFunction pillars = scaleDF(NO_PILLAR, pillars(noise, presetName), settings.getPillarScale());
 
         DensityFunction caveCheese = DensityFunctions.min(slopedCheese, DensityFunctions.mul(DensityFunctions.constant(5.0F), entrances));
-        DensityFunction underground = underground(noise, presetName, slopedCheese, spaghetti2d, spaghettiRough, entrances, pillars, settings);
+        DensityFunction underground = underground(noise, presetName, slopedCheese, spaghetti2d, spaghettiRough, entrances, pillars);
 
         DensityFunction caves = DensityFunctions.rangeChoice(slopedCheese, -1000000.0F, 1.5625F, caveCheese, underground);
         DensityFunction caveDensity = DensityFunctions.min(caves, noodle);
@@ -301,23 +303,22 @@ public class OTGNoiseRouterData {
         DensityFunction y = DensityFunctions.yClampedGradient(minY, maxY, (float) minY, (float) maxY);
 
         // Pass null as presetName to use vanilla minecraft: noise keys from randomState.noises
-        DensityFunction spaghettiRough = scaleDF(spaghettiRoughnessFunction(noise, null), settings.getSpaghetti3dScale());
-        DensityFunction spaghetti2d = scaleDF(spaghetti2D(noise, null), settings.getSpaghetti2dScale());
-        DensityFunction entranceFunc = scaleDF(entrances(spaghettiRough, noise, null), settings.getSpaghetti3dScale());
-        DensityFunction noodleFunc = scaleDF(noodle(y, noise, null), settings.getNoodleScale());
-        DensityFunction pillarsFunc = scaleDF(pillars(noise, null), settings.getPillarScale());
+        DensityFunction spaghettiRough = scaleDF(NO_ROUGHNESS, spaghettiRoughnessFunction(noise, null), settings.getSpaghetti3dScale());
+        DensityFunction spaghetti2d = scaleDF(NO_CAVE, spaghetti2D(noise, null), settings.getSpaghetti2dScale());
+        DensityFunction entranceFunc = scaleDF(NO_CAVE, entrances(spaghettiRough, noise, null), settings.getSpaghetti3dScale());
+        DensityFunction noodleFunc = scaleDF(NO_CAVE, noodle(y, noise, null), settings.getNoodleScale());
+        DensityFunction pillarsFunc = scaleDF(NO_PILLAR, pillars(noise, null), settings.getPillarScale());
 
         DensityFunction spaghettiCaves = DensityFunctions.min(
                 DensityFunctions.add(spaghetti2d, spaghettiRough),
                 entranceFunc
         );
 
-        // Cheese suppression near the surface happens in carveWithNoise().
         DensityFunction caveLayer = DensityFunctions.noise(noiseHolder(noise, null, "cave_layer"), 8.0);
         DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0F), caveLayer.square());
         DensityFunction caveCheeseNoise = DensityFunctions.noise(
                 noiseHolder(noise, null, "cave_cheese"),
-                0.6666666666666666 * settings.getSpaghetti3dScale()
+                0.6666666666666666
         );
         // NoiseCaveCheeseOffset: vanilla 0.27, OTG default 0.35 (slightly smaller cheese caverns).
         DensityFunction cheese = DensityFunctions.add(DensityFunctions.constant((float) settings.getCheeseOffset()), caveCheeseNoise).clamp(-1.0F, 1.0F);
@@ -360,16 +361,16 @@ public class OTGNoiseRouterData {
     ) {
         DensityFunction one = DensityFunctions.constant(1.0F);
         if (!settings.isCavesEnabled()) {
-            return new CaveDensityComponents(one, one, one, one, one);
+            return new CaveDensityComponents(one, one, one, one, one, one);
         }
 
         DensityFunction y = DensityFunctions.yClampedGradient(minY, maxY, (float) minY, (float) maxY);
 
-        DensityFunction spaghettiRough = caveScale(regionScaling, spaghettiRoughnessFunction(noise, null), IUndergroundBiomeMap.CAVE_SPAGHETTI3D, settings.getSpaghetti3dScale());
-        DensityFunction spaghetti2d = caveScale(regionScaling, spaghetti2D(noise, null), IUndergroundBiomeMap.CAVE_SPAGHETTI2D, settings.getSpaghetti2dScale());
-        DensityFunction entranceFunc = caveScale(regionScaling, entrances(spaghettiRough, noise, null), IUndergroundBiomeMap.CAVE_SPAGHETTI3D, settings.getSpaghetti3dScale());
-        DensityFunction noodleFunc = caveScale(regionScaling, noodle(y, noise, null), IUndergroundBiomeMap.CAVE_NOODLE, settings.getNoodleScale());
-        DensityFunction pillarsFunc = caveScale(regionScaling, pillars(noise, null), IUndergroundBiomeMap.CAVE_PILLAR, settings.getPillarScale());
+        DensityFunction spaghettiRough = caveScale(regionScaling, NO_ROUGHNESS, spaghettiRoughnessFunction(noise, null), IUndergroundBiomeMap.CAVE_SPAGHETTI3D, settings.getSpaghetti3dScale());
+        DensityFunction spaghetti2d = caveScale(regionScaling, NO_CAVE, spaghetti2D(noise, null), IUndergroundBiomeMap.CAVE_SPAGHETTI2D, settings.getSpaghetti2dScale());
+        DensityFunction entranceFunc = caveScale(regionScaling, NO_CAVE, entrances(spaghettiRough, noise, null), IUndergroundBiomeMap.CAVE_SPAGHETTI3D, settings.getSpaghetti3dScale());
+        DensityFunction noodleFunc = caveScale(regionScaling, NO_CAVE, noodle(y, noise, null), IUndergroundBiomeMap.CAVE_NOODLE, settings.getNoodleScale());
+        DensityFunction pillarsFunc = caveScale(regionScaling, NO_PILLAR, pillars(noise, null), IUndergroundBiomeMap.CAVE_PILLAR, settings.getPillarScale());
 
         DensityFunction spaghettiCaves = DensityFunctions.min(
                 DensityFunctions.add(spaghetti2d, spaghettiRough),
@@ -380,7 +381,7 @@ public class OTGNoiseRouterData {
         DensityFunction layer = DensityFunctions.mul(DensityFunctions.constant(4.0F), caveLayer.square());
         DensityFunction caveCheeseNoise = DensityFunctions.noise(
                 noiseHolder(noise, null, "cave_cheese"),
-                0.6666666666666666 * settings.getSpaghetti3dScale()
+                0.6666666666666666
         );
         DensityFunction cheeseAmplitude = regionScaling
                 ? DensityFunctions.mul(caveCheeseNoise, new RegionScaleFunction(IUndergroundBiomeMap.CAVE_CHEESE, 1.0))
@@ -412,9 +413,10 @@ public class OTGNoiseRouterData {
         DensityFunction cheeseScaled = applyScaling(DensityFunctions.add(cheeseCaves, bedrockProtection), scale, offset);
         DensityFunction noodleScaled = applyScaling(DensityFunctions.add(noodleFunc, bedrockProtection), scale, offset);
         DensityFunction entrancesScaled = applyScaling(DensityFunctions.add(entranceFunc, bedrockProtection), scale, offset);
+        DensityFunction pillarsScaled = applyScaling(DensityFunctions.add(pillarMask, bedrockProtection), scale, offset);
         DensityFunction combinedScaled = applyScaling(DensityFunctions.add(allCaves, bedrockProtection), scale, offset);
 
-        return new CaveDensityComponents(spaghettiScaled, cheeseScaled, noodleScaled, entrancesScaled, combinedScaled);
+        return new CaveDensityComponents(spaghettiScaled, cheeseScaled, noodleScaled, entrancesScaled, pillarsScaled, combinedScaled);
     }
 
     /**
@@ -533,14 +535,32 @@ public class OTGNoiseRouterData {
         return DensityFunctions.noise(noise, 1.0 / rarity, 1.0 / rarity).mul(rarity);
     }
 
-    private static DensityFunction scaleDF(DensityFunction df, double scale) {
+    /** A cave type's value where it carves nothing: vanilla's own "no noodle" value. */
+    private static final float NO_CAVE = 64.0F;
+    /** The 3D spaghetti roughness is added to the 2D spaghetti, so off it adds nothing and the 2D spaghetti stays. */
+    private static final float NO_ROUGHNESS = 0.0F;
+    /** The pillars' value where no pillar stands. */
+    private static final float NO_PILLAR = -1000000.0F;
+
+    /**
+     * A cave type scaled by its setting. A scale of 0 turns the type off: the product would be 0 everywhere, which
+     * carves every block.
+     */
+    private static DensityFunction scaleDF(float off, DensityFunction df, double scale) {
+        if (scale == 0.0) {
+            return DensityFunctions.constant(off);
+        }
         return scale == 1.0 ? df : DensityFunctions.mul(df, DensityFunctions.constant((float) scale));
     }
 
-    private static DensityFunction caveScale(boolean regionScaling, DensityFunction df, int caveType, double presetScale) {
-        return regionScaling
-                ? DensityFunctions.mul(df, new RegionScaleFunction(caveType, presetScale))
-                : scaleDF(df, presetScale);
+    /** As {@link #scaleDF}, with the underground biome's scale; a region scale of 0 turns the type off there. */
+    private static DensityFunction caveScale(boolean regionScaling, float off, DensityFunction df, int caveType, double presetScale) {
+        if (!regionScaling || presetScale == 0.0) {
+            return scaleDF(off, df, presetScale);
+        }
+        DensityFunction regionScale = new RegionScaleFunction(caveType, presetScale);
+        return DensityFunctions.rangeChoice(regionScale, -1.0F, Float.MIN_VALUE,
+                DensityFunctions.constant(off), DensityFunctions.mul(df, regionScale));
     }
 
     private static DensityFunction get(HolderGetter<DensityFunction> df, Identifier id) {

@@ -66,7 +66,11 @@ public record TerrainNoisePipeline(
     public static final double WORLD_GEN_CONSTANT = 684.412;
     private static final int INTERPOLATION_OCTAVES = 8;
     private static final int TERRAIN_OCTAVES = 16;
-    private static final double LEGACY_NOISE_SCALE = 128.0D;
+    /**
+     * The 3D terrain noise is the legacy octave sum over 512; vanilla's base_3d_noise, the same noise, is that sum
+     * over 65536. OTG's terrain density is therefore this many times vanilla's terrain density (sloped_cheese).
+     */
+    public static final double LEGACY_NOISE_SCALE = 128.0D;
 
     public record NoiseSamplers(
             OctavePerlinNoiseSampler interpolation,

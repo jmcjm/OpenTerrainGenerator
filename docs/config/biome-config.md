@@ -1350,7 +1350,7 @@ Density multiplier for cheese caves (large open caverns) inside this biome's reg
 
 ### CaveSpaghetti3dScale
 
-Density multiplier for 3D spaghetti caves (winding tunnels and cave entrances). `1.0` = unchanged; `>1` = more/wider tunnels; `0` = none.
+Density multiplier for 3D spaghetti caves (winding tunnels and cave entrances). `1.0` = unchanged; `>1` = more/wider tunnels; `0` = none, while the 2D spaghetti caves stay, without the 3D roughness added to them.
 
 | Property | Value |
 |----------|-------|

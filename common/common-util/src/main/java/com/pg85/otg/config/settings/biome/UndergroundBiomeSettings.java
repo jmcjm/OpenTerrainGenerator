@@ -131,7 +131,7 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "CaveSpaghetti3dScale", 1.0f, 0.0f, 8.0f,
             t -> ((UndergroundBiomeSettings) t).getCaveSpaghetti3dScale(),
             "Density multiplier for 3D spaghetti tunnels and cave entrances inside this biome's region.",
-            "1.0 = unchanged, >1 = more/wider tunnels, 0 = none. Default 1.0.");
+            "1.0 = unchanged, >1 = more/wider tunnels, 0 = none (2D spaghetti stays, without the 3D roughness). Default 1.0.");
 
     public static final Setting<Float> CAVE_SPAGHETTI2D_SCALE = Settings.floatSetting(
             "CaveSpaghetti2dScale", 1.0f, 0.0f, 8.0f,

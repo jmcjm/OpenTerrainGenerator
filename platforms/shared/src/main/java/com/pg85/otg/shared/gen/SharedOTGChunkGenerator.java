@@ -21,6 +21,7 @@ import com.pg85.otg.shared.biome.SharedBiome;
 import com.pg85.otg.shared.biome.VanillaClimateSampler;
 import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.gen.biome.UndergroundBiomeMap;
+import com.pg85.otg.gen.noise.TerrainNoisePipeline;
 import com.pg85.otg.util.gen.ChunkBuffer;
 import com.pg85.otg.util.gen.JigsawStructureData;
 import com.pg85.otg.util.gen.OTGWorldInfo;
@@ -71,7 +72,6 @@ import net.minecraft.world.level.levelgen.structure.*;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.NotNull;
@@ -116,8 +116,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     protected ServerLevel serverLevel = null;
     protected final OTGWorldInfo otgWorldInfo;
     /** Noise cave state, published as one immutable object so readers never see a partly built state. */
-    private record CaveState(RandomState randomState, OTGNoiseRouterData.CaveDensityComponents components,
-                             SimplexNoise breakthroughNoise) {}
+    private record CaveState(RandomState randomState, OTGNoiseRouterData.CaveDensityComponents components) {}
     private volatile @Nullable CaveState caveState = null;
     // Biome features are fixed once the world is loaded, so the snow/ice skip is resolved once per biome.
     private final Map<Holder<Biome>, Boolean> skipOTGFreezing = new ConcurrentHashMap<>();
@@ -238,8 +237,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             NoiseGeneratorSettings original = this.settings.value();
             RandomState caveRandomState = new RandomState(randomState.noises, this.seed, original.useLegacyRandomSource(),
                     caveRouter, randomState.verticalAnchors());
-            SimplexNoise breakthroughNoise = new SimplexNoise(new WorldgenRandom(new LegacyRandomSource(this.seed ^ 0xCA0EB1A5L)));
-            this.caveState = new CaveState(caveRandomState, components, breakthroughNoise);
+            this.caveState = new CaveState(caveRandomState, components);
             OTGLog.info(LogCategory.MAIN, "Created cave-only RandomState (terrain-independent density, debug components resolved)");
         }
     }
@@ -1134,7 +1132,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         CaveState caveState = this.caveState;
         OTGNoiseRouterData.CaveDensityComponents components = caveState.components();
         RandomState caveRandomState = caveState.randomState();
-        SimplexNoise breakthroughNoise = caveState.breakthroughNoise();
 
         int carved = 0, skippedSolid = 0;
         boolean firstChunk = targetChunk.getPos().x() == 0 && targetChunk.getPos().z() == 0;
@@ -1143,13 +1140,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         int minZ = targetChunk.getPos().getMinBlockZ();
 
         NoiseCaveSettings caveCfg = this.preset.getConfig().getNoiseCaveSettings();
-        int suppressionRange = caveCfg.getSurfaceSuppressionRange();
-        double breakthroughChance = caveCfg.getSurfaceBreakthroughChance();
-        double breakthroughScale = caveCfg.getSurfaceBreakthroughScale();
-        double breakthroughThreshold = 1.0 - 2.0 * breakthroughChance;
-        // Vanilla lets only its entrance tunnels and noodle caves through near the surface. 0 keeps them suppressed.
-        double entranceGradient = caveCfg.getSurfaceEntranceGradient();
-        boolean surfaceEntrances = entranceGradient > 0.0;
 
         // Cave density is evaluated on a 4x8x4 cell-corner lattice and trilinearly interpolated
         // per block, as vanilla's NoiseChunk does. The lattice is one stepped volume, so the compiled
@@ -1161,28 +1151,26 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         final int cornersY = cellsY + 1;
         DensityVolume cornerVolume = new DensityVolume(cornersXZ, cornersY, cornersXZ, minX, minY, minZ, cellXZ, cellY, cellXZ);
 
-        float[] corners;
+        boolean noiseCaves = caveCfg.isCavesEnabled();
+        boolean debugComponents = debugCaveTypes && noiseCaves;
         float[] cornersSpaghetti = null;
-        float[] cornersCheese = null;
         float[] cornersNoodle = null;
-        float[] cornersEntrances = null;
-        float[] cornersSurfaceNoodle = null;
-        boolean debugComponents = debugCaveTypes && components != null;
-        DensityBufferPool bufferPool = caveRandomState.acquireDensityBufferPool();
-        try {
-            SamplerContext samplerContext = SamplerContext.builder().useBufferArena(bufferPool).enableCaches().build();
-            corners = sampleCaveCorners(caveRandomState, components.combined(), samplerContext, cornerVolume);
-            if (surfaceEntrances) {
-                cornersEntrances = sampleCaveCorners(caveRandomState, components.entrances(), samplerContext, cornerVolume);
-                cornersSurfaceNoodle = sampleCaveCorners(caveRandomState, components.noodle(), samplerContext, cornerVolume);
-            }
-            if (debugComponents) {
+        NoiseCaveLattice lattice = null;
+        if (noiseCaves) {
+            DensityBufferPool bufferPool = caveRandomState.acquireDensityBufferPool();
+            try {
+                SamplerContext samplerContext = SamplerContext.builder().useBufferArena(bufferPool).enableCaches().build();
                 cornersSpaghetti = sampleCaveCorners(caveRandomState, components.spaghetti(), samplerContext, cornerVolume);
-                cornersCheese = sampleCaveCorners(caveRandomState, components.cheese(), samplerContext, cornerVolume);
+                float[] cornersCheese = sampleCaveCorners(caveRandomState, components.cheese(), samplerContext, cornerVolume);
                 cornersNoodle = sampleCaveCorners(caveRandomState, components.noodle(), samplerContext, cornerVolume);
+                float[] cornersEntrances = sampleCaveCorners(caveRandomState, components.entrances(), samplerContext, cornerVolume);
+                float[] cornersPillars = sampleCaveCorners(caveRandomState, components.pillars(), samplerContext, cornerVolume);
+                lattice = new NoiseCaveLattice(cornerVolume, cellXZ, cellY, terrainCorners(targetChunk.getPos(), cornerVolume),
+                        cornersCheese, cornersSpaghetti, cornersPillars, cornersEntrances, cornersNoodle,
+                        caveCfg.getFinalDensityScale(), caveCfg.isBottomSlide());
+            } finally {
+                caveRandomState.releaseDensityBufferPool(bufferPool);
             }
-        } finally {
-            caveRandomState.releaseDensityBufferPool(bufferPool);
         }
 
         // Vanilla places its large ore veins in the material pass, on the stone left after noise
@@ -1219,29 +1207,27 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         int aquiferMaxY = aquiferMinY + aquiferBounds.height();
         int lowestTerrainFluidY = Integer.MAX_VALUE;
 
+        // Without the aquifer, noise caves are plain air, so a cave opening under an ocean, river or lake would leave
+        // unsupported water over a dry hole: those columns get no entrances and no noodle caves in the entrance zone.
+        boolean dryCavesOnly = aquifer == null;
+
         try {
             for (int x = 0; x < Constants.CHUNK_SIZE; x++) {
                 int worldX = minX + x;
                 for (int z = 0; z < Constants.CHUNK_SIZE; z++) {
                     int worldZ = minZ + z;
 
-                    int surfaceY = terrainBuffer.getHighestBlockForColumn(x, z);
-
-                    boolean isBreakthroughColumn = false;
-                    if (breakthroughChance > 0.0) {
-                        double bNoise = breakthroughNoise.get(
-                                worldX / breakthroughScale, worldZ / breakthroughScale);
-                        isBreakthroughColumn = bNoise >= breakthroughThreshold;
-                    }
-
-                    // Without the aquifer, noise caves are plain air, so an entrance under an ocean, river
-                    // or lake would leave unsupported water over a dry hole; open them on dry land only.
-                    // With it, entrances open under water as in vanilla: the aquifer floods what lies under
+                    // With the aquifer, caves open under water as in vanilla: the aquifer floods what lies under
                     // the sea, and terrain water over dry carved air is made to flow after the loop.
-                    boolean entrancesInColumn = false;
-                    if (surfaceEntrances && surfaceY > 0) {
+                    boolean underFluid = false;
+                    if (dryCavesOnly) {
+                        // The buffer's column height never reports below 0, so a lower top is found by walking down.
+                        int surfaceY = terrainBuffer.getHighestBlockForColumn(x, z);
                         blockPos.set(worldX, surfaceY, worldZ);
-                        entrancesInColumn = aquifer != null || !targetChunk.getBlockState(blockPos).liquid();
+                        while (surfaceY > minY && targetChunk.getBlockState(blockPos).isAir()) {
+                            blockPos.set(worldX, --surfaceY, worldZ);
+                        }
+                        underFluid = targetChunk.getBlockState(blockPos).liquid();
                     }
 
                     for (int worldY = minY; worldY < maxY; worldY++) {
@@ -1253,21 +1239,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                         }
                         if (existing.isAir() || existing.is(Blocks.BEDROCK)) continue;
 
-                        double density = trilerp(corners, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
-
-                        if (!isBreakthroughColumn && surfaceY > 0) {
-                            int distFromSurface = surfaceY - worldY;
-                            if (distFromSurface >= 0 && distFromSurface < suppressionRange) {
-                                double t = 1.0 - (double) distFromSurface / suppressionRange;
-                                double suppressionFactor = 0.5 * t * t;
-                                density += suppressionFactor;
-                                if (entrancesInColumn) {
-                                    density = Math.min(density, surfaceEntranceDensity(cornersEntrances, cornerVolume,
-                                            x, worldY - minY, z, cellXZ, cellY, minY, surfaceY, entranceGradient));
-                                    density = Math.min(density, trilerp(cornersSurfaceNoodle, cornerVolume, x, worldY - minY, z, cellXZ, cellY));
-                                }
-                            }
-                        }
+                        // The terrain term alone would cross zero inside the terrain; veins are still placed below.
+                        double density = lattice == null ? 1.0 : lattice.density(x, worldY - minY, z, underFluid);
 
                         // Vanilla adds the beardifier to its final density per block, outside the interpolation.
                         double beard = beardifier != null ? beardifier.sampleValue(null, worldX, worldY, worldZ) : 0.0;
@@ -1296,9 +1269,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                                     }
                                 }
                             } else if (debugComponents) {
-                                double spaghettiD = trilerp(cornersSpaghetti, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
-                                double cheeseD = trilerp(cornersCheese, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
-                                double noodleD = trilerp(cornersNoodle, cornerVolume, x, worldY - minY, z, cellXZ, cellY);
+                                int ly = worldY - minY;
+                                boolean entranceZone = lattice.terrain(x, ly, z) < NoiseCaveLattice.ENTRANCE_ZONE;
+                                // Entrances belong to the spaghetti component; cheese does not carve in the entrance zone.
+                                double spaghettiD = entranceZone ? 5.0 * lattice.entrances(x, ly, z) : lattice.lerp(cornersSpaghetti, x, ly, z);
+                                double cheeseD = entranceZone ? Double.MAX_VALUE : lattice.cheese(x, ly, z);
+                                double noodleD = lattice.lerp(cornersNoodle, x, ly, z);
 
                                 BlockState debugBlock;
                                 if (cheeseD <= spaghettiD && cheeseD <= noodleD) {
@@ -1420,49 +1396,24 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Trilinear interpolation over a cell-corner density grid. lx/ly/lz are block offsets
-     * from the chunk origin (ly measured from minY).
+     * OTG's terrain density at the cave lattice corners, in the units of vanilla's sloped_cheese. The lattice is
+     * OTG's own noise grid, so the corners are the noise column values the terrain fill interpolated.
      */
-    private static double trilerp(float[] corners, DensityVolume cornerVolume, int lx, int ly, int lz, int cellXZ, int cellY) {
-        int cx = lx / cellXZ;
-        int cy = ly / cellY;
-        int cz = lz / cellXZ;
-        double tx = (lx - cx * cellXZ) / (double) cellXZ;
-        double ty = (ly - cy * cellY) / (double) cellY;
-        double tz = (lz - cz * cellXZ) / (double) cellXZ;
-        return Mth.lerp3(tx, ty, tz,
-                corners[cornerVolume.indexUnchecked(cx, cy, cz)],         corners[cornerVolume.indexUnchecked(cx + 1, cy, cz)],
-                corners[cornerVolume.indexUnchecked(cx, cy + 1, cz)],     corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz)],
-                corners[cornerVolume.indexUnchecked(cx, cy, cz + 1)],     corners[cornerVolume.indexUnchecked(cx + 1, cy, cz + 1)],
-                corners[cornerVolume.indexUnchecked(cx, cy + 1, cz + 1)], corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz + 1)]);
-    }
-
-    /**
-     * Near-surface entrance density blended the way vanilla's final density does it: every cell corner
-     * holds min(gradient * depth below the column surface, 5 * entrance density), so corners above the
-     * surface count as air and a tunnel that comes within a cell of the surface breaks through. Where no
-     * tunnel is near, the depth term is linear in Y and interpolates back to the surface exactly.
-     */
-    private static double surfaceEntranceDensity(float[] corners, DensityVolume cornerVolume, int lx, int ly, int lz,
-                                                 int cellXZ, int cellY, int minY, int surfaceY, double gradient) {
-        int cx = lx / cellXZ;
-        int cy = ly / cellY;
-        int cz = lz / cellXZ;
-        double tx = (lx - cx * cellXZ) / (double) cellXZ;
-        double ty = (ly - cy * cellY) / (double) cellY;
-        double tz = (lz - cz * cellXZ) / (double) cellXZ;
-        // The terrain density crosses zero between the top solid block and the air above it.
-        double lower = gradient * (surfaceY + 0.5 - (minY + cy * cellY));
-        double upper = lower - gradient * cellY;
-        return Mth.lerp3(tx, ty, tz,
-                Math.min(lower, 5.0 * corners[cornerVolume.indexUnchecked(cx, cy, cz)]),
-                Math.min(lower, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy, cz)]),
-                Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx, cy + 1, cz)]),
-                Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz)]),
-                Math.min(lower, 5.0 * corners[cornerVolume.indexUnchecked(cx, cy, cz + 1)]),
-                Math.min(lower, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy, cz + 1)]),
-                Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx, cy + 1, cz + 1)]),
-                Math.min(upper, 5.0 * corners[cornerVolume.indexUnchecked(cx + 1, cy + 1, cz + 1)]));
+    private float[] terrainCorners(ChunkPos chunkPos, DensityVolume cornerVolume) {
+        int cornersXZ = cornerVolume.sizeX();
+        int cornersY = cornerVolume.sizeY();
+        double[] column = new double[this.internalGenerator.getNoiseSizeY() + 1];
+        float[] terrain = new float[cornerVolume.size()];
+        for (int cx = 0; cx < cornersXZ; cx++) {
+            for (int cz = 0; cz < cornersXZ; cz++) {
+                this.internalGenerator.getNoiseColumn(column, chunkPos.x() * 4 + cx, chunkPos.z() * 4 + cz);
+                for (int cy = 0; cy < cornersY; cy++) {
+                    terrain[cornerVolume.indexUnchecked(cx, cy, cz)] =
+                            (float) (column[Math.min(cy, column.length - 1)] / TerrainNoisePipeline.LEGACY_NOISE_SCALE);
+                }
+            }
+        }
+        return terrain;
     }
 
     public @NotNull Random getRandomFromChunkCoord(ChunkCoordinate chunkCoord) {
