@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Resource fixes**
+
+- **Fixed: `Fossil()` never spawned.** `FossilResource` declared its own `rarity` field, which hid the one `FrequencyResourceBase` checks, so every attempt saw rarity 0 and was skipped (the same mistake is in upstream 1.20.1; 1.16.4 left fossils unimplemented). The inherited field is set now, and rarity is read as a percentage as in OTG 1.12 (`Fossil(1.156)` from a 1.12 preset no longer fails as a non-integer). No other resource hides an inherited field. The one-argument 1.12 form `Fossil(Rarity)` places its fossil 15–24 blocks below the surface, as 1.12 did, instead of below a fixed Y of 30–60, which put fossils 40 blocks deeper under desert mountains; it is written back in its one-argument form.
+
 **2026-12-20 — Blocks of installed mods**
 
 - **Fixed: block ids of installed mods were unknown in presets.** OTG read its presets when it started: in its NeoForge mod constructor, before any mod registers its blocks, and in its Fabric initializer, before the blocks of every mod that initializes after OTG. A `SurfaceBlock`, resource or other setting naming such a block was reported as an unknown id and skipped for the whole session, although the mod was installed (objects, read later during generation, were not affected). Presets are now read on first use, which is when the game loads its data pack registries (biomes, dimensions, world presets): on both loaders after every mod has registered its blocks. A first read that fails is retried on the next use, and the loader never keeps the presets read before the failure. The documented promise holds: a preset that uses a mod's blocks works whenever the mod is installed.

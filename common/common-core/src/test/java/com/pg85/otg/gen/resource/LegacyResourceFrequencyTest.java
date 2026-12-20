@@ -1,0 +1,63 @@
+package com.pg85.otg.gen.resource;
+
+import com.pg85.otg.interfaces.IWorldGenRegion;
+import com.pg85.otg.util.ChunkCoordinate;
+import com.pg85.otg.util.gen.DecorationArea;
+import com.pg85.otg.util.gen.OTGWorldInfo;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class LegacyResourceFrequencyTest
+{
+    private static final OTGWorldInfo WORLD = new OTGWorldInfo(-64, 319);
+
+    // Counts calls to the named placement method over one decorated chunk.
+    private static int placements(FrequencyResourceBase resource, String method)
+    {
+        return placementHeights(resource, method).size();
+    }
+
+    // The y of each call to the named placement method over one decorated chunk.
+    private static List<Integer> placementHeights(FrequencyResourceBase resource, String method)
+    {
+        DecorationArea area = new DecorationArea(ChunkCoordinate.fromChunkCoords(0, 0));
+        List<Integer> heights = new ArrayList<>();
+        IWorldGenRegion region = (IWorldGenRegion) Proxy.newProxyInstance(IWorldGenRegion.class.getClassLoader(),
+            new Class<?>[] {IWorldGenRegion.class}, (proxy, m, args) -> {
+                if (m.getName().equals("getDecorationArea")) {
+                    return area;
+                }
+                if (m.getName().equals("getWorldInfo")) {
+                    return WORLD;
+                }
+                if (m.getName().equals(method)) {
+                    heights.add((Integer) args[2]);
+                    return null;
+                }
+                throw new UnsupportedOperationException(m.getName());
+            });
+        resource.spawnForChunkDecoration(region, new Random(1));
+        return heights;
+    }
+
+    @Test
+    void fossilAtFullRarityIsPlacedInEveryChunk() throws Exception
+    {
+        assertEquals(1, placements(new FossilResource(null, List.of("100")), "placeFossil"));
+        assertEquals(1, placements(new FossilResource(null, List.of("100", "0", "56")), "placeFossil"));
+    }
+
+    @Test
+    void fossilWithoutAltitudesIsMeasuredFromTheSurfaceAndKeepsItsForm() throws Exception
+    {
+        FossilResource fossil = new FossilResource(null, List.of("100"));
+        assertEquals(List.of(WORLD.maxY()), placementHeights(fossil, "placeFossil"));
+        assertEquals("Fossil(100.0)", fossil.toString());
+    }
+}
