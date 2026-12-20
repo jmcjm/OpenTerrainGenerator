@@ -63,7 +63,7 @@ public final class PortalTargetResolver {
             if (activeWorldPreset != null) {
                 OTGDimension dimEntry = WorldPresetPortalResolver.findDimensionEntry(activeWorldPreset, preset.getFolderName());
                 if (dimEntry != null) {
-                    ArrayList<LocalMaterialData> overrideBlocks = WorldPresetPortalResolver.parsePortalBlocks(dimEntry.PortalBlocks);
+                    ArrayList<LocalMaterialData> overrideBlocks = WorldPresetPortalResolver.portalBlocksOf(dimEntry);
                     if (overrideBlocks != null) {
                         frameBlocks = overrideBlocks;
                     }
@@ -96,7 +96,7 @@ public final class PortalTargetResolver {
             for (OTGDimension dim : activeWorldPreset.Dimensions) {
                 if (!dim.isNonOTG()) continue;
 
-                ArrayList<LocalMaterialData> frameBlocks = WorldPresetPortalResolver.parsePortalBlocks(dim.PortalBlocks);
+                ArrayList<LocalMaterialData> frameBlocks = WorldPresetPortalResolver.portalBlocksOf(dim);
                 if (frameBlocks == null) {
                     OTGLog.info("Non-OTG dimension '{}' has no PortalBlocks — no OTG portal for it", dim.DimensionName);
                     continue;

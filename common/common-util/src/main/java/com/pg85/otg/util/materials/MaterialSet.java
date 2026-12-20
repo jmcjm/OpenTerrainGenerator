@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.pg85.otg.config.yaml.MaterialSetDeserializer;
 import com.pg85.otg.config.yaml.MaterialSetSerializer;
 import com.pg85.otg.exceptions.InvalidConfigException;
+import com.pg85.otg.exceptions.UnresolvedMaterialException;
 import com.pg85.otg.util.OTGMaterialReader;
 import com.pg85.otg.util.helpers.StringHelper;
 
@@ -26,6 +27,8 @@ public class MaterialSet
 	private int[] materialIntSet = new int[0];
 	private final Set<LocalMaterialData> materials = new LinkedHashSet<>();
 	private Set<LocalMaterialTag> tags = new LinkedHashSet<>();
+	// Entries whose block id did not resolve; written back unchanged.
+	private Set<String> skippedEntries = new LinkedHashSet<>();
 	private MaterialGroup group = MaterialGroup.NONE;
 	private boolean intSetUpToDate = true;
 
@@ -68,7 +71,16 @@ public class MaterialSet
 			return;
 		}
 
-		LocalMaterialBase base = OTGMaterialReader.get().read(input);
+		LocalMaterialBase base;
+		try
+		{
+			base = OTGMaterialReader.get().read(input);
+		}
+		catch (UnresolvedMaterialException e)
+		{
+			this.skippedEntries.add(input);
+			return;
+		}
 
 		if (base instanceof LocalMaterialTag tag) {
 			addTag(tag);
@@ -190,6 +202,10 @@ public class MaterialSet
 		{
 			builder.append(material.toString()).append(',');
 		}
+		for (String entry : this.skippedEntries)
+		{
+			builder.append(entry).append(',');
+		}
 
 		// Remove last ','
 		if (!builder.isEmpty())
@@ -215,6 +231,7 @@ public class MaterialSet
 			rotated.materials.add(material.rotate());
 		}
 		rotated.tags = this.tags; 
+		rotated.skippedEntries = this.skippedEntries;
 		return rotated;
 	}
 }

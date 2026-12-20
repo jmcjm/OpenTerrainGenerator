@@ -13,8 +13,10 @@ import com.pg85.otg.shared.gen.SharedOTGChunkGenerator;
 import com.pg85.otg.shared.gen.StructureCacheWarmer;
 import com.pg85.otg.shared.gamerules.GameRuleApplier;
 import com.pg85.otg.shared.gamerules.GameRuleManager;
+import com.pg85.otg.shared.portals.WorldPresetPortalResolver;
 import com.pg85.otg.util.DimensionNameUtils;
 import com.pg85.otg.util.OTGLog;
+import com.pg85.otg.util.materials.LocalMaterialData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -28,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +48,7 @@ public class DimensionManager {
     private MinecraftServer server;
     private @Nullable WorldPresetConfig activeWorldPresetConfig;
     private @Nullable Path activeWorldPresetConfigPath;
+    private Map<WorldPresetConfig.OTGDimension, ArrayList<LocalMaterialData>> activePortalBlocks = Map.of();
 
     public DimensionManager(PlatformDimensionHelper helper) {
         this.helper = helper;
@@ -97,6 +101,9 @@ public class DimensionManager {
 
             if (this.activeWorldPresetConfig != null) {
                 this.activeWorldPresetConfigPath = findYamlPathByDisplayName(activePresetName);
+                this.activePortalBlocks = WorldPresetPortalResolver.readPortalBlocks(
+                    this.activeWorldPresetConfig, this.activeWorldPresetConfigPath,
+                    OTG.getEngine().getDimensionPresetLoader().getMaterialReader());
             }
         }
 
@@ -265,6 +272,11 @@ public class DimensionManager {
 
     public @Nullable Path getActiveWorldPresetConfigPath() {
         return activeWorldPresetConfigPath;
+    }
+
+    /** The portal blocks a dimension entry of the active WorldPreset overrides, read when the WorldPreset loaded. */
+    public @Nullable ArrayList<LocalMaterialData> getActivePortalBlocks(WorldPresetConfig.OTGDimension entry) {
+        return activePortalBlocks.get(entry);
     }
 
     private @Nullable Path findYamlPathByDisplayName(String displayName) {

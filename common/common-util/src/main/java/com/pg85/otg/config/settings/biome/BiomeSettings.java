@@ -3,6 +3,7 @@ package com.pg85.otg.config.settings.biome;
 import com.pg85.otg.config.ConfigFile;
 import com.pg85.otg.config.ConfigFunction;
 import com.pg85.otg.config.io.IConfigFunctionProvider;
+import com.pg85.otg.config.io.KeptSettingTexts;
 import com.pg85.otg.config.io.SettingsMap;
 import com.pg85.otg.config.settings.ConfigSection;
 import com.pg85.otg.config.settings.biome.generated.BiomePlacementSettings;
@@ -48,6 +49,7 @@ public abstract class BiomeSettings implements ConfigFile {
     protected BiomeStructureTagConfig biomeStructureTagConfig = null;
 
     private final String configName;
+    private final KeptSettingTexts keptSettingTexts;
     @Getter
     @Setter
     protected ICustomStructureGen structureGen;
@@ -66,6 +68,7 @@ public abstract class BiomeSettings implements ConfigFile {
     protected BiomeSettings(SettingsMap reader, DimensionPresetSettings presetSettings, IConfigFunctionProvider provider) {
         this.configName = reader.getName();
         this.configPath = reader.getPath();
+        this.keptSettingTexts = reader.getKeptSettingTexts();
         renameOldSettings(reader);
         readDefaultSettings(reader, presetSettings, provider);
     }

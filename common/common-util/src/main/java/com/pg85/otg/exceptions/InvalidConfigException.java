@@ -8,4 +8,13 @@ public class InvalidConfigException extends Exception
 		super(string);
 	}
 
+	/**
+	 * For errors in a preset's text, which can repeat for thousands of lines: no stack trace and no suppressed
+	 * exceptions, so one instance can be thrown again and creating it costs little.
+	 */
+	protected InvalidConfigException(String string, boolean withStackTrace)
+	{
+		super(string, null, withStackTrace, withStackTrace);
+	}
+
 }

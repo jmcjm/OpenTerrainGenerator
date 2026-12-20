@@ -8,6 +8,7 @@ import java.util.*;
 import com.pg85.otg.config.biome.BiomeConfig;
 import com.pg85.otg.config.biome.BiomeResourcesManager;
 import com.pg85.otg.config.biome.BiomeTemplate;
+import com.pg85.otg.config.io.ConfigReadLocation;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.loader.BiomeConfigLoader;
 import com.pg85.otg.config.preset.DimensionPresetConfig;
@@ -76,6 +77,7 @@ public class LocalDimensionPresetLoader {
     }
 
     public void loadDimensionPresetsFromDisk() {
+        ConfigReadLocation.resetReports();
         // Clear existing presets and aliases before reloading (important for developer mode reload)
         this.presets.clear();
         this.aliasMap.clear();

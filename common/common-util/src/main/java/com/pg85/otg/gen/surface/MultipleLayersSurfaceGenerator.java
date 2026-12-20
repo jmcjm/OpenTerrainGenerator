@@ -1,7 +1,9 @@
 package com.pg85.otg.gen.surface;
 
 import com.pg85.otg.config.settings.biome.SurfaceSettings;
+import com.pg85.otg.config.io.ConfigReadLocation;
 import com.pg85.otg.exceptions.InvalidConfigException;
+import com.pg85.otg.exceptions.UnresolvedMaterialException;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.interfaces.IMaterialReader;
 import com.pg85.otg.interfaces.ISurfaceGeneratorNoiseProvider;
@@ -24,32 +26,56 @@ public class MultipleLayersSurfaceGenerator extends SimpleSurfaceGenerator
 	public MultipleLayersSurfaceGenerator(String[] args, IMaterialReader materialReader) throws InvalidConfigException
 	{
 		this.layers = new ArrayList<MultipleLayersSurfaceGeneratorLayer>();
-		int entryLength = 3;
+		UnresolvedMaterialException unresolved = null;
+		int entryLength;
 		for (int i = 0; i < args.length - 2; i += entryLength)
 		{
-			LocalMaterialData firstBlock = materialReader.readMaterial(args[i]);
-			LocalMaterialData secondBlock = materialReader.readMaterial(args[i + 1]);
-			LocalMaterialData thirdBlock = null;
-			float maxNoise;
+			boolean threeBlocks = !isNumber(args[i + 2]);
+			entryLength = threeBlocks ? 4 : 3;
+			if(i + entryLength > args.length)
+			{
+				throw new InvalidConfigException("Surface layer without a noise value: " + String.join(",", args));
+			}
+			float maxNoise = (float) StringHelper.readDouble(args[i + entryLength - 1], -20, 20);
 			try
 			{
-				maxNoise = (float) StringHelper.readDouble(args[i + 2], -20, 20);
+				LocalMaterialData firstBlock = materialReader.readMaterial(args[i]);
+				LocalMaterialData secondBlock = materialReader.readMaterial(args[i + 1]);
+				if(threeBlocks)
+				{
+					this.layers.add(new MultipleLayersSurfaceGeneratorLayer(firstBlock, secondBlock, materialReader.readMaterial(args[i + 2]), maxNoise));
+				} else {
+					this.layers.add(new MultipleLayersSurfaceGeneratorLayer(firstBlock, firstBlock, secondBlock, maxNoise));
+				}
 			}
-			catch(InvalidConfigException ex)
+			catch(UnresolvedMaterialException ex)
 			{
-				thirdBlock = materialReader.readMaterial(args[i + 2]);
-				maxNoise = (float) StringHelper.readDouble(args[i + 3], -20, 20);
-			}
-			if(thirdBlock != null)
-			{
-				this.layers.add(new MultipleLayersSurfaceGeneratorLayer(firstBlock, secondBlock, thirdBlock, maxNoise));
-				entryLength = 4;
-			} else {
-				this.layers.add(new MultipleLayersSurfaceGeneratorLayer(firstBlock, firstBlock, secondBlock, maxNoise));
-				entryLength = 3;
+				// Only this layer is dropped; the setting's text is kept by the settings reader.
+				unresolved = ex;
 			}
 		}
+		if(unresolved != null)
+		{
+			if(this.layers.isEmpty())
+			{
+				throw unresolved;
+			}
+			ConfigReadLocation.markSettingUnresolved();
+		}
 		Collections.sort(layers);
+	}
+
+	private static boolean isNumber(String value)
+	{
+		try
+		{
+			StringHelper.readDouble(value, -20, 20);
+			return true;
+		}
+		catch(InvalidConfigException ex)
+		{
+			return false;
+		}
 	}
 
 	@Override

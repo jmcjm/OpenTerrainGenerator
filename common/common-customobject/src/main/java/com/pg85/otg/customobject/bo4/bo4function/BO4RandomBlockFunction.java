@@ -328,4 +328,20 @@ public class BO4RandomBlockFunction extends BO4BlockFunction
 		
 		return rbf;
 	}
+
+	/**
+	 * False when a candidate's block id did not resolve. The whole block is then skipped, as a RandomBlock line in
+	 * a text BO4 is: leaving out one candidate would shift the chances of the others.
+	 */
+	public boolean allBlocksResolved()
+	{
+		for(int i = 0; i < this.blockCount; i++)
+		{
+			if(this.blocks[i] == null)
+			{
+				return false;
+			}
+		}
+		return this.blockCount > 0;
+	}
 }

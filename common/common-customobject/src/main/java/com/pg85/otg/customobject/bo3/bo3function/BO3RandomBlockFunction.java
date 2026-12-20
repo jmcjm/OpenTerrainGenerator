@@ -132,35 +132,36 @@ public class BO3RandomBlockFunction extends BO3BlockFunction
 						byte val = (byte)metaData.getTag("SkullType").getValue();
 						switch ((int)val) {
 							case 1:
-								this.blocks[blockCount] = materialReader.readMaterial("minecraft:wither_skeleton_skull");
+								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:wither_skeleton_skull", this.blocks[blockCount]);
 								break;
 							case 2:
-								this.blocks[blockCount] = materialReader.readMaterial("minecraft:zombie_head");
+								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:zombie_head", this.blocks[blockCount]);
 								break;
 							case 3:
-								this.blocks[blockCount] = materialReader.readMaterial("minecraft:player_head");
+								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:player_head", this.blocks[blockCount]);
 								break;
 							case 4:
-								this.blocks[blockCount] = materialReader.readMaterial("minecraft:creeper_head");
+								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:creeper_head", this.blocks[blockCount]);
 								break;
 							case 5:
-								this.blocks[blockCount] = materialReader.readMaterial("minecraft:dragon_head");
+								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:dragon_head", this.blocks[blockCount]);
 								break;
 							default:
-								this.blocks[blockCount] = materialReader.readMaterial("minecraft:skeleton_skull");
+								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:skeleton_skull", this.blocks[blockCount]);
 						}
 					}
 
 					if (metaData.getTag("Item") != null) {
 						if (metaData.getTag("Item").getType() == NamedBinaryTag.Type.TAG_String) {
 							String val = (String) metaData.getTag("Item").getValue();
-							this.blocks[blockCount] = materialReader.readMaterial("minecraft:potted_" + val.split(":")[1]);
+							this.blocks[blockCount] = derivedOr(materialReader, "minecraft:potted_" + val.split(":")[1], this.blocks[blockCount]);
 						} else if (metaData.getTag("Item").getType() == NamedBinaryTag.Type.TAG_Int) {
-							String val = materialReader.readMaterial(Integer.toString(((int)metaData.getTag("Item").getValue()))).getName();
+							LocalMaterialData content = materialReader.readDerivedMaterial(Integer.toString((int)metaData.getTag("Item").getValue()));
+							String val = content != null ? content.getName() : "";
 							if (val.split(":").length > 1) {
-								this.blocks[blockCount] = materialReader.readMaterial("minecraft:potted_" + val.split(":")[1]);
+								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:potted_" + val.split(":")[1], this.blocks[blockCount]);
 							} else {
-								this.blocks[blockCount] = materialReader.readMaterial("minecraft:potted_" + val);
+								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:potted_" + val, this.blocks[blockCount]);
 							}
 						}
 					}

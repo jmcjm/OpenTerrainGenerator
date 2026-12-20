@@ -1,5 +1,6 @@
 package com.pg85.otg.shared.materials;
 
+import com.pg85.otg.exceptions.AmbiguousMaterialException;
 import com.pg85.otg.util.minecraft.PlantType;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SharedMaterialReaderTest {
 
@@ -26,12 +28,12 @@ class SharedMaterialReaderTest {
         return ((SharedMaterialData) new SharedMaterialReader().readMaterial(material)).getState().getBlock();
     }
 
-    // Presets written for 1.13-1.20.2 (Biome Bundle 1.20.1) name short grass minecraft:grass, the id
-    // Mojang renamed to minecraft:short_grass in 1.20.3.
-    // The bare legacy name GRASS and GRASS:0 are the 1.12 grass block and must stay one.
+    // minecraft:grass was short grass in 1.13-1.20.2 and no longer exists; the 1.12 name GRASS is the grass block.
+    // The namespaced id is refused rather than guessed. The bare legacy name GRASS and GRASS:0 stay the grass block.
     @Test
-    void preRenameShortGrassIdIsShortGrassAndLegacyGrassIsTheGrassBlock() throws Exception {
-        assertSame(Blocks.SHORT_GRASS, read("minecraft:grass"));
+    void preRenameShortGrassIdIsRefusedAndLegacyGrassIsTheGrassBlock() throws Exception {
+        assertThrows(AmbiguousMaterialException.class, () -> read("minecraft:grass"));
+        assertThrows(AmbiguousMaterialException.class, () -> read("Minecraft:Grass"));
         assertSame(Blocks.SHORT_GRASS, read("LONG_GRASS:1"));
         assertSame(Blocks.GRASS_BLOCK, read("GRASS"));
         assertSame(Blocks.GRASS_BLOCK, read("GRASS:0"));

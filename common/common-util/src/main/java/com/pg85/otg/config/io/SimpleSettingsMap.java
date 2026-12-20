@@ -24,6 +24,7 @@ public final class SimpleSettingsMap implements SettingsMap
 	private SettingsMap fallback;
 	private final String name;
 	private final Path path;
+	private final KeptSettingTexts keptSettingTexts;
 
 	/**
 	 * Stores all the settings. Settings like Name:Value or Name=Value are
@@ -43,8 +44,17 @@ public final class SimpleSettingsMap implements SettingsMap
 	 */
 	public SimpleSettingsMap(String name, Path filePath)
 	{
+		this(name, filePath, new KeptSettingTexts());
+	}
+
+	/**
+	 * Creates a map to write a config to, with the texts kept by the read the config was built from.
+	 */
+	public SimpleSettingsMap(String name, Path filePath, KeptSettingTexts keptSettingTexts)
+	{
 		this.name = name;
 		this.path = filePath;
+		this.keptSettingTexts = keptSettingTexts;
 		this.settingsCache = new LinkedHashMap<String, RawSettingValue>();
 		this.configFunctions = new ArrayList<RawSettingValue>();
 	}
@@ -93,7 +103,14 @@ public final class SimpleSettingsMap implements SettingsMap
 			String functionName = configFunctionString.substring(0, bracketIndex);
 			String parameters = configFunctionString.substring(bracketIndex + 1, configFunctionString.length() - 1);
 			List<String> args = Arrays.asList(StringHelper.readCommaSeperatedString(parameters));
-			ConfigFunction<T> function = configFunctionProvider.getConfigFunction(functionName, holder, args);
+			Object previousLocation = ConfigReadLocation.enter(fileLabel(), configFunctionLine.getLineNumber());
+			ConfigFunction<T> function;
+			try
+			{
+				function = configFunctionProvider.getConfigFunction(functionName, holder, args);
+			} finally {
+				ConfigReadLocation.restore(previousLocation);
+			}
 			if (function == null)
 			{
 				// Function is in wrong config file,
@@ -112,6 +129,11 @@ public final class SimpleSettingsMap implements SettingsMap
 		}
 
 		return result;
+	}
+
+	private String fileLabel()
+	{
+		return this.path != null ? this.path.toString() : this.name;
 	}
 
 	@Override
@@ -154,32 +176,46 @@ public final class SimpleSettingsMap implements SettingsMap
 	@Override
 	public <S> S getSetting(Setting<S> setting, S defaultValue)
 	{
-		ILogger logger = OTGLog.getLogger();
-		// Try reading the setting from the file
 		RawSettingValue stringWithLineNumber = this.settingsCache.get(setting.getName().toLowerCase());
-		if (stringWithLineNumber != null)
+		if (stringWithLineNumber == null)
 		{
-			String stringValue = stringWithLineNumber.getRawValue().split(":", 2)[1].trim();
-			try
-			{
-				return setting.read(stringValue);
-			}
-			catch (InvalidConfigException e)
-			{
-				logger.error(LogCategory.CONFIGS,
-						"The value \"{}\" is not valid for the setting {} in {} on line {}: {}",
-						stringValue, setting, name, stringWithLineNumber.getLineNumber(), e.getMessage());
-			}
+			return getFallbackSetting(setting, defaultValue);
 		}
 
-		// Try the fallback
-		if (fallback != null)
+		String stringValue = stringWithLineNumber.getRawValue().split(":", 2)[1].trim();
+		Object previousLocation = ConfigReadLocation.enter(fileLabel(), stringWithLineNumber.getLineNumber());
+		ConfigReadLocation.beginSetting();
+		S value = null;
+		boolean read = false;
+		boolean unresolved;
+		try
 		{
-			return fallback.getSetting(setting, defaultValue);
+			value = setting.read(stringValue);
+			read = true;
+			unresolved = ConfigReadLocation.endSetting();
 		}
-
-		// Return default value
-		return defaultValue;
+		catch (InvalidConfigException e)
+		{
+			ConfigReadLocation.endSetting();
+			unresolved = ConfigReadLocation.isUnresolved(e);
+			OTGLog.getLogger().error(LogCategory.CONFIGS,
+					"The value \"{}\" is not valid for the setting {} in {} on line {}: {}",
+					stringValue, setting, name, stringWithLineNumber.getLineNumber(), e.getMessage());
+		} finally {
+			ConfigReadLocation.restore(previousLocation);
+		}
+		if (!read)
+		{
+			value = getFallbackSetting(setting, defaultValue);
+		}
+		if (unresolved)
+		{
+			// Generation uses the value, the file gets the setting back as it was written.
+			this.keptSettingTexts.keep(setting, stringValue, value);
+		} else {
+			this.keptSettingTexts.forget(setting);
+		}
+		return value;
 	}
 
 	@Override
@@ -199,14 +235,35 @@ public final class SimpleSettingsMap implements SettingsMap
 	@Override
 	public <S> void putSetting(Setting<S> setting, S value, String... comments)
 	{
-		RawSettingValue settingValue = RawSettingValue.ofPlainSetting(setting, value).withComments(comments);
+		RawSettingValue settingValue = plainSetting(setting, value).withComments(comments);
 		this.settingsCache.put(setting.getName().toLowerCase(), settingValue);
 	}
 
 	@Override
 	public <S> void putSetting(Setting<S> setting, ConfigSection holder) {
-		RawSettingValue settingValue = RawSettingValue.ofPlainSetting(setting, setting.getGetter().apply(holder)).withComments(setting.getDescription());
+		RawSettingValue settingValue = plainSetting(setting, setting.getGetter().apply(holder)).withComments(setting.getDescription());
 		this.settingsCache.put(setting.getName().toLowerCase(), settingValue);
+	}
+
+	private <S> S getFallbackSetting(Setting<S> setting, S defaultValue)
+	{
+		return this.fallback != null ? this.fallback.getSetting(setting, defaultValue) : defaultValue;
+	}
+
+	@Override
+	public KeptSettingTexts getKeptSettingTexts()
+	{
+		return this.keptSettingTexts;
+	}
+
+	private <S> RawSettingValue plainSetting(Setting<S> setting, S value)
+	{
+		String kept = this.keptSettingTexts.textFor(setting, value);
+		if (kept != null)
+		{
+			return RawSettingValue.create(ValueType.PLAIN_SETTING, setting.getName() + ": " + kept);
+		}
+		return RawSettingValue.ofPlainSetting(setting, value);
 	}
 
 	@Override

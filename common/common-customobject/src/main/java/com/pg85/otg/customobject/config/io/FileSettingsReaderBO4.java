@@ -1,5 +1,6 @@
 package com.pg85.otg.customobject.config.io;
 
+import com.pg85.otg.config.io.ConfigReadLocation;
 import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.customobject.config.CustomObjectConfigFunction;
 import com.pg85.otg.customobject.config.CustomObjectResourcesManager;
@@ -122,10 +123,17 @@ public class FileSettingsReaderBO4 implements SettingsReaderBO4
 			String functionName = configFunctionString.substring(0, bracketIndex);
 			String parameters = configFunctionString.substring(bracketIndex + 1, configFunctionString.length() - 1);
 			List<String> args = Arrays.asList(StringHelper.readCommaSeperatedString(parameters));
-			CustomObjectConfigFunction<T> function = manager.getConfigFunction(functionName, holder, args,  materialReader);
-			if(function == null)
+			Object previousLocation = ConfigReadLocation.enter(this.file.getPath(), configFunctionLine.line);
+			CustomObjectConfigFunction<T> function;
+			try
 			{
 				function = manager.getConfigFunction(functionName, holder, args,  materialReader);
+				if(function == null)
+				{
+					function = manager.getConfigFunction(functionName, holder, args,  materialReader);
+				}
+			} finally {
+				ConfigReadLocation.restore(previousLocation);
 			}
 			result.add(function);
 			if (!function.isValid() && OTGLog.isEnabled(LogLevel.ERROR, LogCategory.CONFIGS))
@@ -183,6 +191,7 @@ public class FileSettingsReaderBO4 implements SettingsReaderBO4
 		if (stringWithLineNumber != null)
 		{
 			String stringValue = stringWithLineNumber.string;
+			Object previousLocation = ConfigReadLocation.enter(this.file.getPath(), stringWithLineNumber.line);
 			try
 			{
 				return setting.read(stringValue);
@@ -203,6 +212,8 @@ public class FileSettingsReaderBO4 implements SettingsReaderBO4
 						)
 					);
 				}
+			} finally {
+				ConfigReadLocation.restore(previousLocation);
 			}
 		}
 
@@ -214,6 +225,26 @@ public class FileSettingsReaderBO4 implements SettingsReaderBO4
 
 		// Return default value
 		return defaultValue;
+	}
+
+	@Override
+	public void checkMaterialSetting(Setting<String> setting, IMaterialReader materialReader)
+	{
+		StringOnLine value = this.settingsCache.get(setting.getName().toLowerCase());
+		if (value == null || value.string.isEmpty() || value.string.equalsIgnoreCase("none"))
+		{
+			return;
+		}
+		Object previousLocation = ConfigReadLocation.enter(this.file.getPath(), value.line);
+		try
+		{
+			materialReader.readMaterial(value.string);
+		}
+		catch (InvalidConfigException ignored) { /* Reported by the reader; spawning treats the setting as unset */ }
+		finally
+		{
+			ConfigReadLocation.restore(previousLocation);
+		}
 	}
 
 	@Override

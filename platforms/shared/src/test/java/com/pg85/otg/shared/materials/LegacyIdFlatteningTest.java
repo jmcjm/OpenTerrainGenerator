@@ -1,6 +1,7 @@
 package com.pg85.otg.shared.materials;
 
 import com.mojang.serialization.Dynamic;
+import com.pg85.otg.exceptions.UnknownMaterialException;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -50,6 +51,7 @@ class LegacyIdFlatteningTest {
         int currentVersion = SharedConstants.getCurrentVersion().dataVersion().version();
         SharedMaterialReader reader = new SharedMaterialReader();
         List<String> mismatches = new ArrayList<>();
+        List<String> unknown = new ArrayList<>();
         for (int id = 1; id < 256; id++) {
             for (int data = 0; data < 16; data++) {
                 IntPredicate accepted = ACCEPTED.get(id);
@@ -64,8 +66,15 @@ class LegacyIdFlatteningTest {
                 }
                 // A bare id is read as data 0.
                 for (String input : data == 0 ? List.of(id + ":0", String.valueOf(id)) : List.of(id + ":" + data)) {
-                    LocalMaterialData material = reader.readMaterial(input);
-                    String actual = BuiltInRegistries.BLOCK.getKey(((SharedMaterialData) material).getState().getBlock()).toString();
+                    String actual;
+                    try {
+                        LocalMaterialData material = reader.readMaterial(input);
+                        actual = BuiltInRegistries.BLOCK.getKey(((SharedMaterialData) material).getState().getBlock()).toString();
+                    } catch (UnknownMaterialException e) {
+                        // An id 1.12 did not have is refused, not placed as the air vanilla's table gives it.
+                        actual = "minecraft:air";
+                        unknown.add(input);
+                    }
                     if (!expected.equals(actual)) {
                         mismatches.add(input + " expected " + expected + " but was " + actual);
                     }
@@ -73,5 +82,6 @@ class LegacyIdFlatteningTest {
             }
         }
         assertEquals(List.of(), mismatches);
+        System.out.println("Refused as unknown: " + unknown);
     }
 }

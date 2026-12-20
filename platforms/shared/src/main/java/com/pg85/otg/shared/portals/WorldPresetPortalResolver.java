@@ -1,9 +1,10 @@
 package com.pg85.otg.shared.portals;
 
-import com.pg85.otg.OTG;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import com.pg85.otg.config.dimensions.WorldPresetConfig.OTGDimension;
+import com.pg85.otg.config.io.ConfigReadLocation;
 import com.pg85.otg.exceptions.InvalidConfigException;
+import com.pg85.otg.exceptions.UnresolvedMaterialException;
 import com.pg85.otg.interfaces.IMaterialReader;
 import com.pg85.otg.shared.commands.OTGCommandRegistrar;
 import com.pg85.otg.shared.dimensions.DimensionManager;
@@ -11,8 +12,13 @@ import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.materials.LocalMaterialData;
 
 import org.jspecify.annotations.Nullable;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -88,25 +94,59 @@ public final class WorldPresetPortalResolver {
     }
 
     /**
-     * Parses a comma-separated block name string into a list of LocalMaterialData.
-     * Returns null if input is null or blank (meaning "no override, use DimensionPreset default").
+     * Reads the portal block overrides of every dimension entry once, when the WorldPreset loads. An id that does
+     * not resolve is reported once under the YAML file and left out; an entry left with no block has no override.
      */
-    public static @Nullable ArrayList<LocalMaterialData> parsePortalBlocks(@Nullable String portalBlocksStr) {
+    public static Map<OTGDimension, ArrayList<LocalMaterialData>> readPortalBlocks(WorldPresetConfig config, @Nullable Path file,
+            IMaterialReader reader) {
+        Map<OTGDimension, ArrayList<LocalMaterialData>> result = new IdentityHashMap<>();
+        String fileLabel = file != null ? file.toString() : String.valueOf(config.DisplayName);
+        List<OTGDimension> entries = new ArrayList<>();
+        Collections.addAll(entries, config.Overworld, config.Nether, config.End);
+        if (config.Dimensions != null) {
+            entries.addAll(config.Dimensions);
+        }
+        for (OTGDimension entry : entries) {
+            if (entry == null) continue;
+            ArrayList<LocalMaterialData> blocks = parsePortalBlocks(entry.PortalBlocks, fileLabel, reader);
+            if (blocks != null) {
+                result.put(entry, blocks);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * The portal blocks the entry overrides, or null for "no override, use the DimensionPreset default".
+     */
+    public static @Nullable ArrayList<LocalMaterialData> portalBlocksOf(OTGDimension entry) {
+        DimensionManager manager = OTGCommandRegistrar.getDimensionManager();
+        return manager == null ? null : manager.getActivePortalBlocks(entry);
+    }
+
+    private static @Nullable ArrayList<LocalMaterialData> parsePortalBlocks(@Nullable String portalBlocksStr, String fileLabel,
+            IMaterialReader reader) {
         if (portalBlocksStr == null || portalBlocksStr.isBlank()) return null;
 
-        IMaterialReader reader = OTG.getEngine().getDimensionPresetLoader().getMaterialReader();
         ArrayList<LocalMaterialData> blocks = new ArrayList<>();
-        for (String part : portalBlocksStr.split(",")) {
-            String trimmed = part.trim();
-            if (trimmed.isEmpty()) continue;
-            try {
-                LocalMaterialData material = reader.readMaterial(trimmed);
-                if (material != null) {
-                    blocks.add(material);
+        Object previousLocation = ConfigReadLocation.enter(fileLabel, -1);
+        try {
+            for (String part : portalBlocksStr.split(",")) {
+                String trimmed = part.trim();
+                if (trimmed.isEmpty()) continue;
+                try {
+                    LocalMaterialData material = reader.readMaterial(trimmed);
+                    if (material != null) {
+                        blocks.add(material);
+                    }
+                } catch (UnresolvedMaterialException e) {
+                    // Reported by the reader, once per file and id.
+                } catch (InvalidConfigException e) {
+                    OTGLog.warn("Failed to parse portal block '{}' in {}: {}", trimmed, fileLabel, e.getMessage());
                 }
-            } catch (InvalidConfigException e) {
-                OTGLog.warn("Failed to parse portal block '{}': {}", trimmed, e.getMessage());
             }
+        } finally {
+            ConfigReadLocation.restore(previousLocation);
         }
         return blocks.isEmpty() ? null : blocks;
     }

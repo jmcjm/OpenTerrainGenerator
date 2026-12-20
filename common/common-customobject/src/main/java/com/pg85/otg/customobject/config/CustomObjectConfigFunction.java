@@ -24,10 +24,10 @@ public abstract class CustomObjectConfigFunction<T>
 	protected String error;
 
 	/**
-	 * Only has a value when {@link #invalidate(String, List, String)} is
-	 * called.
+	 * The arguments as written, joined once. Only has a value when {@link #invalidate(String, List, String)} is
+	 * called; an object with many invalid lines keeps one string per line rather than its parsed arguments.
 	 */
-	protected List<String> inputArgs;
+	protected String inputArgs;
 	/**
 	 * Only has a value when {@link #invalidate(String, List, String)} is
 	 * called.
@@ -144,7 +144,7 @@ public abstract class CustomObjectConfigFunction<T>
 	{
 		valid = false;
 		this.inputName = name;
-		this.inputArgs = args;
+		this.inputArgs = StringHelper.join(args, ",");
 		this.error = error;
 	}
 
@@ -301,7 +301,7 @@ public abstract class CustomObjectConfigFunction<T>
 		{
 			// Show error message
 			return "## INVALID " + inputName.toUpperCase() + " - " + error + " ##" + System.lineSeparator() + inputName + "("
-					+ StringHelper.join(inputArgs, ",") + ")";
+					+ inputArgs + ")";
 		} else
 		{
 			return makeString();

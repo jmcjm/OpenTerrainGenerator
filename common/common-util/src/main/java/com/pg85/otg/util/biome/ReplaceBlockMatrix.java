@@ -2,6 +2,7 @@ package com.pg85.otg.util.biome;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.pg85.otg.constants.Constants;
+import com.pg85.otg.exceptions.UnresolvedMaterialException;
 import com.pg85.otg.exceptions.InvalidConfigException;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.OTGMaterialReader;
@@ -15,7 +16,9 @@ import lombok.Getter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 
 public class ReplaceBlockMatrix
 {
@@ -26,6 +29,10 @@ public class ReplaceBlockMatrix
     @Getter
     @JsonProperty
 	private List<ReplacedBlocksInstruction> instructions;
+
+	// The written order when an instruction was skipped: its text (with braces) where it stood, null for each
+	// parsed instruction. Chained instructions depend on this order, so it is kept on write-back. Empty otherwise.
+	private final List<String> writtenOrder = new ArrayList<>();
 
 	// Volatile: SurfaceSettings checks it without a lock before the lock-free replaceBlock() reads.
 	public volatile boolean initialised = false;
@@ -75,10 +82,23 @@ public class ReplaceBlockMatrix
 			if (start != -1 && end != -1)
 			{
 				String keyWithoutBraces = key.substring(start + 1, end);
-				instructions.add(new ReplacedBlocksInstruction(keyWithoutBraces, OTGMaterialReader.get()));
+				try
+				{
+					instructions.add(new ReplacedBlocksInstruction(keyWithoutBraces, OTGMaterialReader.get()));
+					this.writtenOrder.add(null);
+				}
+				catch (UnresolvedMaterialException e)
+				{
+					this.writtenOrder.add(key.trim());
+				}
 			} else {
 				throw new InvalidConfigException("One of the parts is missing braces around it.");
 			}
+		}
+
+		if (this.writtenOrder.stream().allMatch(Objects::isNull))
+		{
+			this.writtenOrder.clear();
 		}
 
 		// Set
@@ -241,29 +261,44 @@ public class ReplaceBlockMatrix
 
 	public String toString()
 	{
-		if (!this.hasReplaceSettings())
+		if (!this.hasReplaceSettings() && this.writtenOrder.isEmpty())
 		{
 			// No replace setting
 			return NO_REPLACE;
 		}
 
 		StringBuilder builder = new StringBuilder();
-		for (ReplacedBlocksInstruction instruction : getInstructions())
+		Iterator<ReplacedBlocksInstruction> parsed = getInstructions().iterator();
+		for (String skipped : this.writtenOrder)
 		{
-			builder.append('(');
-			builder.append(instruction.from);
-			builder.append(',').append(instruction.to);
-			if (instruction.getMinHeight() != this.minHeight || instruction.getMaxHeight() != this.maxHeight)
+			if (skipped != null)
 			{
-				// Add custom height setting
-				builder.append(',').append(instruction.getMinHeight());
-				builder.append(',').append(instruction.getMaxHeight());
+				builder.append(skipped).append(',');
+			} else if (parsed.hasNext()) {
+				appendInstruction(builder, parsed.next());
 			}
-			builder.append(')').append(',');
+		}
+		while (parsed.hasNext())
+		{
+			appendInstruction(builder, parsed.next());
 		}
 
 		// Remove last ',' and return the result
 		return builder.substring(0, builder.length() - 1);
+	}
+
+	private void appendInstruction(StringBuilder builder, ReplacedBlocksInstruction instruction)
+	{
+		builder.append('(');
+		builder.append(instruction.from);
+		builder.append(',').append(instruction.to);
+		if (instruction.getMinHeight() != this.minHeight || instruction.getMaxHeight() != this.maxHeight)
+		{
+			// Add custom height setting
+			builder.append(',').append(instruction.getMinHeight());
+			builder.append(',').append(instruction.getMaxHeight());
+		}
+		builder.append(')').append(',');
 	}
 
 	/**

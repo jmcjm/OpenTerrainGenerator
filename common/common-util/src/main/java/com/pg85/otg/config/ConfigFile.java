@@ -1,5 +1,6 @@
 package com.pg85.otg.config;
 
+import com.pg85.otg.config.io.KeptSettingTexts;
 import com.pg85.otg.config.io.SettingsMap;
 import com.pg85.otg.config.io.SimpleSettingsMap;
 
@@ -33,9 +34,17 @@ public interface ConfigFile
 	 */
 	default SettingsMap getSettingsAsMap()
 	{
-		SettingsMap settingsMap = new SimpleSettingsMap(getConfigName(), getConfigPath());
+		SettingsMap settingsMap = new SimpleSettingsMap(getConfigName(), getConfigPath(), getKeptSettingTexts());
 		writeConfigSettings(settingsMap);
 		return settingsMap;
+	}
+
+	/**
+	 * The texts kept by the read this config was built from, see {@link KeptSettingTexts}.
+	 */
+	default KeptSettingTexts getKeptSettingTexts()
+	{
+		return new KeptSettingTexts();
 	}
 
 	/**

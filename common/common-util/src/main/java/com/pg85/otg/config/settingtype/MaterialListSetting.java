@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.function.Function;
 
 import com.pg85.otg.config.settings.ConfigSection;
+import com.pg85.otg.config.io.ConfigReadLocation;
 import com.pg85.otg.exceptions.InvalidConfigException;
+import com.pg85.otg.exceptions.UnresolvedMaterialException;
 import com.pg85.otg.util.OTGMaterialReader;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
@@ -65,10 +67,25 @@ public class MaterialListSetting extends Setting<ArrayList<LocalMaterialData>>
 	{
 		String[] materialNames = string.split(",(?![^\\(\\[]*[\\]\\)])"); // Splits on any comma not inside brackets
 		ArrayList<LocalMaterialData> materials = new ArrayList<LocalMaterialData>();
+		UnresolvedMaterialException unresolved = null;
 		for(String materialName : materialNames)
 		{
-			LocalMaterialData material = OTGMaterialReader.get().readMaterial(materialName.trim());
-			materials.add(material);
+			try
+			{
+				materials.add(OTGMaterialReader.get().readMaterial(materialName.trim()));
+			}
+			catch (UnresolvedMaterialException e)
+			{
+				unresolved = e;
+			}
+		}
+		if(unresolved != null)
+		{
+			if(materials.isEmpty())
+			{
+				throw unresolved;
+			}
+			ConfigReadLocation.markSettingUnresolved();
 		}
 		return materials;
 	}

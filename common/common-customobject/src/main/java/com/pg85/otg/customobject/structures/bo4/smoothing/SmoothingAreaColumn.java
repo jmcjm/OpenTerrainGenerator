@@ -4,7 +4,6 @@ import java.util.ArrayList;
 
 import com.pg85.otg.customobject.bo4.BO4Config;
 import com.pg85.otg.customobject.structures.bo4.smoothing.SmoothingAreaBlock.enumSmoothingBlockType;
-import com.pg85.otg.exceptions.InvalidConfigException;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.interfaces.IMaterialReader;
 import com.pg85.otg.interfaces.IWorldGenRegion;
@@ -74,30 +73,18 @@ class SmoothingAreaColumn
 		LocalMaterialData replaceAboveMaterial = null;
 		if(bo4Config.replaceAbove != null && !bo4Config.replaceAbove.trim().isEmpty())
 		{
-			try {
-				replaceAboveMaterial = materialReader.readMaterial(bo4Config.replaceAbove);
-			} catch (InvalidConfigException e) {
-				OTGLog.error(LogCategory.CUSTOM_OBJECTS, "ReplaceAbove: {} could not be parsed as a material for BO4 {}", bo4Config.replaceAbove, bo4Config.getName());
-			}
+			replaceAboveMaterial = materialReader.readDerivedMaterial(bo4Config.replaceAbove);
 		}
 
 		LocalMaterialData smoothingSurfaceBlock = null;
 		LocalMaterialData smoothingGroundBlock = null;
 		if(bo4Config.smoothingSurfaceBlock != null && !bo4Config.smoothingSurfaceBlock.trim().isEmpty())
 		{
-			try {
-				smoothingSurfaceBlock = materialReader.readMaterial(bo4Config.smoothingSurfaceBlock);
-			} catch (InvalidConfigException e) {
-				OTGLog.error(LogCategory.CUSTOM_OBJECTS, "SmoothingSurfaceBlock: {} could not be parsed as a material for BO4 {}", bo4Config.smoothingSurfaceBlock, bo4Config.getName());
-			}
+			smoothingSurfaceBlock = materialReader.readDerivedMaterial(bo4Config.smoothingSurfaceBlock);
 		}
 		if(bo4Config.smoothingGroundBlock != null && !bo4Config.smoothingGroundBlock.trim().isEmpty())
 		{
-			try {
-				smoothingGroundBlock = materialReader.readMaterial(bo4Config.smoothingGroundBlock);
-			} catch (InvalidConfigException e) {
-				OTGLog.error(LogCategory.CUSTOM_OBJECTS, "SmoothingGroundBlock: {} could not be parsed as a material for BO4 {}", bo4Config.smoothingGroundBlock, bo4Config.getName());
-			}
+			smoothingGroundBlock = materialReader.readDerivedMaterial(bo4Config.smoothingGroundBlock);
 		}
 		boolean needsReplaceBlocks;
 		LocalMaterialData surfaceBlock;

@@ -1,5 +1,6 @@
 package com.pg85.otg.customobject.bo4;
 
+import com.pg85.otg.config.io.ConfigReadLocation;
 import com.pg85.otg.constants.settings.ConfigMode;
 import com.pg85.otg.customobject.CustomObjectManager;
 import com.pg85.otg.customobject.bo4.bo4function.BO4BlockFunction;
@@ -384,10 +385,13 @@ class BO4DataSerializer
 				for(int i = 0; i < blocksArrArrLength; i++)
 				{
 					String materialName = StreamHelper.readStringFromBuffer(bufferDecompressed);
+					Object previousLocation = ConfigReadLocation.enter(config.getFile().getPath(), -1);
 					try {
 						blocksArr[i] = materialReader.readMaterial(materialName);
 					} catch (InvalidConfigException e) {
-						OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Could not read material \"{}\" for BO4 \"{}\"", materialName, config.getName(), e);
+						// Reported by the reader; blocks using this palette entry are left out below.
+					} finally {
+						ConfigReadLocation.restore(previousLocation);
 					}
 				}
 
@@ -407,8 +411,13 @@ class BO4DataSerializer
 							short blocksInColumnSize = bufferDecompressed.getShort();
 							for(int j = 0; j < blocksInColumnSize; j++)
 							{
-								columnSizes[x][z]++;
-								nonRandomBlocks.add(BO4BlockFunction.fromStream(x, z, metaDataNamesArr, blocksArr, config, bufferDecompressed));
+								BO4BlockFunction block = BO4BlockFunction.fromStream(x, z, metaDataNamesArr, blocksArr, config, bufferDecompressed);
+								// A block whose id did not resolve is left out, as in a text BO4; consumers expect a material.
+								if(block.material != null)
+								{
+									columnSizes[x][z]++;
+									nonRandomBlocks.add(block);
+								}
 								nonRandomBlockIndex++;
 								if(nonRandomBlockCount == nonRandomBlockIndex)
 								{
@@ -439,8 +448,12 @@ class BO4DataSerializer
 							short blocksInColumnSize = bufferDecompressed.getShort();
 							for(int j = 0; j < blocksInColumnSize; j++)
 							{
-								columnSizes[x][z]++;
-								randomBlocks.add(BO4RandomBlockFunction.fromStream(x, z, metaDataNamesArr, blocksArr, config, bufferDecompressed));
+								BO4RandomBlockFunction block = BO4RandomBlockFunction.fromStream(x, z, metaDataNamesArr, blocksArr, config, bufferDecompressed);
+								if(block.allBlocksResolved())
+								{
+									columnSizes[x][z]++;
+									randomBlocks.add(block);
+								}
 								randomBlockIndex++;
 								if(randomBlockCount == randomBlockIndex)
 								{

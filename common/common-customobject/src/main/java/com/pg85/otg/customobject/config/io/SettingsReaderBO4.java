@@ -56,6 +56,12 @@ public interface SettingsReaderBO4
 	File getFile();
 
 	/**
+	 * Reads a setting whose text is a block id once, under its file and line, so that an id that does not
+	 * resolve is reported where it is written. The value itself stays text.
+	 */
+	default void checkMaterialSetting(Setting<String> setting, IMaterialReader materialReader) { }
+
+	/**
 	 * Gets the name of this config file. For worlds, this is the world name,
 	 * for biomes this is the biome name, etc.
 	 *

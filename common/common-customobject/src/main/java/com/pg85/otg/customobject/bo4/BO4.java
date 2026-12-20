@@ -204,37 +204,12 @@ public class BO4 implements StructuredCustomObject
 			throw new RuntimeException("Settings was null for BO4 " + this.getName() + ". This should not be happening, please contact team OTG about this crash.");
 		}
 
-		try {
-			bo3SurfaceBlock = replaceWithSurfaceBlock != null && !replaceWithSurfaceBlock.isEmpty() ? materialReader.readMaterial(replaceWithSurfaceBlock) : LocalMaterials.GRASS;
-		} catch (InvalidConfigException e1) {
-			bo3SurfaceBlock = LocalMaterials.GRASS;
-			OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Value {} for replaceWithSurfaceBlock in BO4 {} was not recognised. Using GRASS instead.", replaceWithSurfaceBlock, this.getName());
-		}
-		try {
-			bo3GroundBlock = replaceWithGroundBlock != null && !replaceWithGroundBlock.isEmpty() ? materialReader.readMaterial(replaceWithGroundBlock) : LocalMaterials.DIRT;
-		} catch (InvalidConfigException e1) {
-			bo3GroundBlock = LocalMaterials.DIRT;
-			OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Value {} for replaceWithGroundBlock in BO4 {} was not recognised. Using DIRT instead.", replaceWithGroundBlock, this.getName());
-		}
-		try {
-			bo3StoneBlock = replaceWithStoneBlock != null && !replaceWithStoneBlock.isEmpty() ? materialReader.readMaterial(replaceWithStoneBlock) : LocalMaterials.STONE;
-		} catch (InvalidConfigException e1) {
-			bo3StoneBlock = LocalMaterials.STONE;
-			OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Value {} for replaceWithStoneBlock in BO4 {} was not recognised. Using STONE instead.", replaceWithStoneBlock, this.getName());
-		}
-		
-		try {
-			replaceBelowMaterial = config.replaceBelow != null && config.replaceBelow.equalsIgnoreCase("none") ? null : replaceBelow != null && !replaceBelow.isEmpty() ? materialReader.readMaterial(replaceBelow) : null;
-		} catch (InvalidConfigException e1) {
-			replaceBelowMaterial = LocalMaterials.DIRT;
-			OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Value {} for replaceBelow in BO4 {} was not recognised. Using DIRT instead.", config.replaceBelow, this.getName());
-		}
-		try {
-			replaceAboveMaterial = config.replaceAbove != null && config.replaceAbove.equalsIgnoreCase("none") ? null : replaceAbove != null && !replaceAbove.isEmpty() ? materialReader.readMaterial(replaceAbove) : null;
-		} catch (InvalidConfigException e1) {
-			replaceAboveMaterial = LocalMaterials.AIR;
-			OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Value {} for replaceAbove in BO4 {} was not recognised. Using AIR instead.", config.replaceAbove, this.getName());
-		}
+		// Ids that do not resolve were reported when the BO4 was read; here they count as unset.
+		bo3SurfaceBlock = orDefault(materialReader, replaceWithSurfaceBlock, LocalMaterials.GRASS);
+		bo3GroundBlock = orDefault(materialReader, replaceWithGroundBlock, LocalMaterials.DIRT);
+		bo3StoneBlock = orDefault(materialReader, replaceWithStoneBlock, LocalMaterials.STONE);
+		replaceBelowMaterial = config.replaceBelow != null && config.replaceBelow.equalsIgnoreCase("none") ? null : orDefault(materialReader, replaceBelow, null);
+		replaceAboveMaterial = config.replaceAbove != null && config.replaceAbove.equalsIgnoreCase("none") ? null : orDefault(materialReader, replaceAbove, null);
 
 		boolean isOnBiomeBorder = false;
 
@@ -803,5 +778,15 @@ public class BO4 implements StructuredCustomObject
 	public boolean doReplaceBlocks()
 	{
 		return this.config.doReplaceBlocks;
+	}
+
+	private static LocalMaterialData orDefault(IMaterialReader materialReader, String id, LocalMaterialData defaultMaterial)
+	{
+		if (id == null || id.isEmpty())
+		{
+			return defaultMaterial;
+		}
+		LocalMaterialData material = materialReader.readDerivedMaterial(id);
+		return material != null ? material : defaultMaterial;
 	}
 }

@@ -2,7 +2,11 @@ package com.pg85.otg.shared.materials;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.pg85.otg.config.io.ConfigReadLocation;
+import com.pg85.otg.exceptions.AmbiguousMaterialException;
 import com.pg85.otg.exceptions.InvalidConfigException;
+import com.pg85.otg.exceptions.UnknownMaterialException;
+import com.pg85.otg.exceptions.UnresolvedMaterialException;
 import com.pg85.otg.interfaces.IMaterialReader;
 import com.pg85.otg.util.LRUCache;
 import com.pg85.otg.util.OTGLog;
@@ -22,19 +26,61 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class SharedMaterialReader implements IMaterialReader {
     private final LRUCache<String, LocalMaterialData> cachedMaterials = new LRUCache<>(4096);
     private final LRUCache<String, LocalMaterialTag> cachedTags = new LRUCache<>(4096);
+    // One exception per id, thrown again for every line that uses it.
+    private final Map<String, UnresolvedMaterialException> unresolvedIds = new ConcurrentHashMap<>();
     private static final HolderLookup.Provider vanillaRegistries = VanillaRegistries.createWorldLookup();
+
+    // Ids that no longer exist and whose old meaning differs from what the 1.12 name fallback would read.
+    // minecraft:grass was short grass in 1.13-1.20.2, while the 1.12 name GRASS is the grass block.
+    private static final Map<String, String> AMBIGUOUS_IDS = Map.of(
+        "minecraft:grass", "minecraft:short_grass for the plant or minecraft:grass_block for the block."
+    );
 
     @Override
     public LocalMaterialData readMaterial(String material) throws InvalidConfigException
     {
+        return readMaterial(material, true);
+    }
+
+    @Override
+    public LocalMaterialData readDerivedMaterial(String material)
+    {
+        try
+        {
+            return readMaterial(material, false);
+        }
+        catch(InvalidConfigException e)
+        {
+            return null;
+        }
+    }
+
+    private LocalMaterialData readMaterial(String material, boolean report) throws InvalidConfigException
+    {
         if(material == null)
         {
             return null;
+        }
+
+        UnresolvedMaterialException unresolved = this.unresolvedIds.get(material);
+        if(unresolved != null)
+        {
+            throw reported(unresolved, report);
+        }
+        String ambiguousHint = AMBIGUOUS_IDS.get(material.trim().toLowerCase(Locale.ROOT));
+        if(ambiguousHint != null)
+        {
+            unresolved = new AmbiguousMaterialException(material.trim(), ambiguousHint);
+            this.unresolvedIds.put(material, unresolved);
+            throw reported(unresolved, report);
         }
 
         LocalMaterialData localMaterial = this.cachedMaterials.get(material);
@@ -51,6 +97,11 @@ public class SharedMaterialReader implements IMaterialReader {
         {
             localMaterial = materialFromString(material);
         }
+        catch(UnknownMaterialException ex)
+        {
+            this.unresolvedIds.put(material, ex);
+            throw reported(ex, report);
+        }
         catch(InvalidConfigException ex)
         {
             // Happens when a non existing block name is used.
@@ -61,6 +112,15 @@ public class SharedMaterialReader implements IMaterialReader {
         this.cachedMaterials.put(material, localMaterial);
 
         return localMaterial;
+    }
+
+    private static UnresolvedMaterialException reported(UnresolvedMaterialException ex, boolean report)
+    {
+        if(report)
+        {
+            ConfigReadLocation.reportUnresolvedMaterial(ex);
+        }
+        return ex;
     }
 
     @Override
@@ -208,13 +268,6 @@ public class SharedMaterialReader implements IMaterialReader {
             }
         } catch(IdentifierException ignored) { /* Invalid resource location, trying legacy fallback */ }
 
-        // minecraft:grass is the short grass plant in presets written for 1.13-1.20.2; Mojang renamed it to
-        // minecraft:short_grass in 1.20.3. Only the bare legacy name GRASS (and GRASS:0) means the grass block.
-        if(blockNameCorrected.equals("minecraft:grass"))
-        {
-            return SharedMaterialData.ofBlockState(Blocks.SHORT_GRASS.defaultBlockState(), input);
-        }
-
         // Try legacy name again, without data.
         blockState = SharedLegacyMaterials.fromLegacyBlockName(blockNameCorrected.replace("minecraft:", ""));
         if(blockState != null)
@@ -222,8 +275,17 @@ public class SharedMaterialReader implements IMaterialReader {
             return SharedMaterialData.ofBlockState(blockState, input);
         }
 
-        OTGLog.error(LogCategory.CONFIGS, "Could not parse block: {}, substituting AIR.", input);
-
-        return SharedMaterialData.ofBlock(Blocks.AIR, input);
+        int bracket = blockNameCorrected.indexOf('[');
+        if(bracket > 0)
+        {
+            try
+            {
+                if(blockLookup.get(ResourceKey.create(Registries.BLOCK, Identifier.parse(blockNameCorrected.substring(0, bracket)))).isPresent())
+                {
+                    throw UnknownMaterialException.invalidProperties(input.trim());
+                }
+            } catch(IdentifierException ignored) { /* Not a block name before the bracket */ }
+        }
+        throw new UnknownMaterialException(input.trim());
     }
 }

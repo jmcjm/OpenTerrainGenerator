@@ -22,6 +22,7 @@ import com.pg85.otg.customobject.creator.ObjectType;
 import com.pg85.otg.customobject.structures.CustomStructureCache;
 import com.pg85.otg.customobject.util.BoundingBox;
 import com.pg85.otg.exceptions.InvalidConfigException;
+import com.pg85.otg.config.io.ConfigReadLocation;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.interfaces.ICustomObjectManager;
 import com.pg85.otg.interfaces.IMaterialReader;
@@ -501,13 +502,19 @@ public class BO2 extends CustomObjectConfigFile implements CustomObject
 	private void readCoordinates(IMaterialReader materialReader)
 	{
 		ArrayList<ObjectCoordinate> coordinates = new ArrayList<>();
-		for (Entry<String, String> line : this.reader.getRawSettings())
+		Object previousLocation = ConfigReadLocation.enter(this.reader.getFile().getPath(), -1);
+		try
 		{
-			ObjectCoordinate buffer = ObjectCoordinate.getCoordinateFromString(line.getKey(), line.getValue(), materialReader);
-			if (buffer != null)
+			for (Entry<String, String> line : this.reader.getRawSettings())
 			{
-				coordinates.add(buffer);
+				ObjectCoordinate buffer = ObjectCoordinate.getCoordinateFromString(line.getKey(), line.getValue(), materialReader);
+				if (buffer != null)
+				{
+					coordinates.add(buffer);
+				}
 			}
+		} finally {
+			ConfigReadLocation.restore(previousLocation);
 		}
 
 		this.data[0] = new ObjectCoordinate[coordinates.size()];

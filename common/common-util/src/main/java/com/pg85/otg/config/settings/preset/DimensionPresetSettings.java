@@ -1,6 +1,7 @@
 package com.pg85.otg.config.settings.preset;
 
 import com.pg85.otg.config.ConfigFile;
+import com.pg85.otg.config.io.KeptSettingTexts;
 import com.pg85.otg.util.gen.OTGWorldInfo;
 import lombok.Getter;
 
@@ -38,10 +39,12 @@ public abstract class DimensionPresetSettings implements ConfigFile {
 	protected ResourceSettings resourceSettings;
 	protected BlockSettings blockSettings;
 	private final String configName;
+	private final KeptSettingTexts keptSettingTexts;
 	private OTGWorldInfo otgWorldInfo = null;
 
-    protected DimensionPresetSettings(String configName) {
+    protected DimensionPresetSettings(String configName, KeptSettingTexts keptSettingTexts) {
         this.configName = configName;
+        this.keptSettingTexts = keptSettingTexts;
     }
 
 	@Override

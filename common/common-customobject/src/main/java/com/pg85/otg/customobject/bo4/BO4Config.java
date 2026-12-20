@@ -1,5 +1,6 @@
 package com.pg85.otg.customobject.bo4;
 
+import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.constants.settings.ConfigMode;
 import com.pg85.otg.customobject.CustomObject;
@@ -305,8 +306,8 @@ public class BO4Config extends CustomObjectConfigFile
 				this.inheritedBO3s.addAll(((BO4)parentBO3).getConfig().getInheritedBO3s());
 
 				this.removeAir = ((BO4)parentBO3).getConfig().removeAir;
-				this.replaceAbove = this.replaceAbove == null || this.replaceAbove.isEmpty() ? ((BO4)parentBO3).getConfig().replaceAbove : this.replaceAbove;
-				this.replaceBelow = this.replaceBelow == null || this.replaceBelow.isEmpty() ? ((BO4)parentBO3).getConfig().replaceBelow : this.replaceBelow;
+				this.replaceAbove = isUnsetMaterial(this.replaceAbove, materialReader) ? ((BO4)parentBO3).getConfig().replaceAbove : this.replaceAbove;
+				this.replaceBelow = isUnsetMaterial(this.replaceBelow, materialReader) ? ((BO4)parentBO3).getConfig().replaceBelow : this.replaceBelow;
 
 				BO4CustomStructureCoordinate rotatedParentMaxCoords = BO4CustomStructureCoordinate.getRotatedBO3Coords(((BO4)parentBO3).getConfig().maxX, ((BO4)parentBO3).getConfig().maxY, ((BO4)parentBO3).getConfig().maxZ, this.inheritBO3Rotation);
 				BO4CustomStructureCoordinate rotatedParentMinCoords = BO4CustomStructureCoordinate.getRotatedBO3Coords(((BO4)parentBO3).getConfig().minX, ((BO4)parentBO3).getConfig().minY, ((BO4)parentBO3).getConfig().minZ, this.inheritBO3Rotation);
@@ -711,6 +712,12 @@ public class BO4Config extends CustomObjectConfigFile
 		String fixedRotation = readSettings(BO4Settings.FIXED_ROTATION,  materialReader, manager);
 		this.fixedRotation = Rotation.getRotation(fixedRotation);
 
+		for (Setting<String> materialSetting : List.of(BO4Settings.REPLACEABOVE, BO4Settings.REPLACEBELOW, BO4Settings.REPLACEWITHGROUNDBLOCK,
+			BO4Settings.REPLACEWITHSURFACEBLOCK, BO4Settings.REPLACEWITHSTONEBLOCK, BO4Settings.SMOOTHINGSURFACEBLOCK, BO4Settings.SMOOTHINGGROUNDBLOCK))
+		{
+			this.reader.checkMaterialSetting(materialSetting, materialReader);
+		}
+
 		// Read the resources
 		readResources( materialReader, manager);
 	}
@@ -730,4 +737,10 @@ public class BO4Config extends CustomObjectConfigFile
 
 	@Override
 	protected void renameOldSettings() { }
+
+	// A block id that does not resolve counts as not set, so a child inherits its parent's value.
+	private static boolean isUnsetMaterial(String id, IMaterialReader materialReader)
+	{
+		return id == null || id.isEmpty() || (!id.equalsIgnoreCase("none") && materialReader.readDerivedMaterial(id) == null);
+	}
 }

@@ -4,6 +4,7 @@ import com.pg85.otg.customobject.CustomObject;
 import com.pg85.otg.customobject.CustomObjectManager;
 import com.pg85.otg.customobject.config.CustomObjectResourcesManager;
 import com.pg85.otg.exceptions.InvalidConfigException;
+import com.pg85.otg.exceptions.UnresolvedMaterialException;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.interfaces.IMaterialReader;
 import com.pg85.otg.interfaces.IModLoadedChecker;
@@ -54,6 +55,8 @@ public class SaplingResource extends ISaplingSpawner
 		{
 			try {
 				this.saplingMaterial = OTGMaterialReader.get().readMaterial(args.get(1));
+			} catch (UnresolvedMaterialException e) {
+				throw e;
 			} catch (InvalidConfigException e) {
 				OTGLog.error(LogCategory.DECORATION,
 						"Invalid custom sapling configuration! Syntax: Sapling(Custom, material, widetrunk, TreeName, TreeChance, ...)");

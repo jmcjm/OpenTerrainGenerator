@@ -53,6 +53,7 @@ nav:
     - Installation: getting-started/installation.md
     - Your First World: getting-started/your-first-world.md
     - Creating a Preset: getting-started/creating-a-preset.md
+    - Updating an Older Preset: getting-started/updating-older-presets.md
   - Configuration:
     - DimensionPresetConfig.ini: config/dimension-preset-config.md
     - Biome Config: config/biome-config.md

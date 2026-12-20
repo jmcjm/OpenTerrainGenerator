@@ -65,22 +65,22 @@ public abstract class BlockFunction<T extends CustomObjectConfigFile> extends Cu
 					byte val = (byte)nbt.getTag("SkullType").getValue();
 					switch ((int)val) {
 						case 1:
-							this.material = materialReader.readMaterial("minecraft:wither_skeleton_skull");
+							this.material = derivedOr(materialReader, "minecraft:wither_skeleton_skull", this.material);
 							break;
 						case 2:
-							this.material = materialReader.readMaterial("minecraft:zombie_head");
+							this.material = derivedOr(materialReader, "minecraft:zombie_head", this.material);
 							break;
 						case 3:
-							this.material = materialReader.readMaterial("minecraft:player_head");
+							this.material = derivedOr(materialReader, "minecraft:player_head", this.material);
 							break;
 						case 4:
-							this.material = materialReader.readMaterial("minecraft:creeper_head");
+							this.material = derivedOr(materialReader, "minecraft:creeper_head", this.material);
 							break;
 						case 5:
-							this.material = materialReader.readMaterial("minecraft:dragon_head");
+							this.material = derivedOr(materialReader, "minecraft:dragon_head", this.material);
 							break;
 						default:
-							this.material = materialReader.readMaterial("minecraft:skeleton_skull");
+							this.material = derivedOr(materialReader, "minecraft:skeleton_skull", this.material);
 					}
 				}
 
@@ -88,13 +88,14 @@ public abstract class BlockFunction<T extends CustomObjectConfigFile> extends Cu
 					if (nbt.getTag("Item").getType() == NamedBinaryTag.Type.TAG_String) {
 						String val = (String) nbt.getTag("Item").getValue();
 						String[]vals = val.split(":");
-						this.material = materialReader.readMaterial("minecraft:potted_" + (vals.length > 1 ? vals[1] : val));
+						this.material = derivedOr(materialReader, "minecraft:potted_" + (vals.length > 1 ? vals[1] : val), this.material);
 					} else if (nbt.getTag("Item").getType() == NamedBinaryTag.Type.TAG_Int) {
-						String val = materialReader.readMaterial(Integer.toString(((int)nbt.getTag("Item").getValue()))).getName();
+						LocalMaterialData content = materialReader.readDerivedMaterial(Integer.toString((int)nbt.getTag("Item").getValue()));
+						String val = content != null ? content.getName() : "";
 						if (val.split(":").length > 1) {
-							this.material = materialReader.readMaterial("minecraft:potted_" + val.split(":")[1]);
+							this.material = derivedOr(materialReader, "minecraft:potted_" + val.split(":")[1], this.material);
 						} else {
-							this.material = materialReader.readMaterial("minecraft:potted_" + val);
+							this.material = derivedOr(materialReader, "minecraft:potted_" + val, this.material);
 						}
 					}
 					/*
@@ -142,6 +143,16 @@ public abstract class BlockFunction<T extends CustomObjectConfigFile> extends Cu
 			}
 
 		}
+	}
+
+	/**
+	 * The block a 1.12 flower pot or skull with this content becomes; the block written in the line when OTG
+	 * has no block for that content.
+	 */
+	protected static LocalMaterialData derivedOr(IMaterialReader materialReader, String id, LocalMaterialData written)
+	{
+		LocalMaterialData derived = materialReader.readDerivedMaterial(id);
+		return derived != null ? derived : written;
 	}
 
 	@Override

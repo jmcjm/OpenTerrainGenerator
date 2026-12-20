@@ -46,7 +46,7 @@ public class DimensionPresetConfig extends DimensionPresetSettings {
     protected NoiseCaveSettings noiseCaveSettings;
 
     public DimensionPresetConfig(Path settingsDir, SettingsMap settingsReader, ArrayList<String> biomes) {
-        super(settingsReader.getName());
+        super(settingsReader.getName(), settingsReader.getKeptSettingTexts());
         this.renameOldSettings(settingsReader);
         presetInfo = DimensionPresetInfo.buildPresetInfo(settingsReader);
         visualSettings = VisualSettings.builder().fogColor(settingsReader.getSetting(VisualSettings.PRESET_FOG_COLOR)).build();

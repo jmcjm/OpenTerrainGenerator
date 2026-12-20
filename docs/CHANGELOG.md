@@ -1,7 +1,17 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
-**2026-12-20 — Ambiguous block ids**
+**2026-12-20 — Block ids that do not resolve**
 
+- **Changed: a block id OTG cannot resolve is skipped and kept as written, never placed or saved as air.** Until now an unknown id (a block of a mod that is not installed, a typo, a removed block) became air: `Ore` dug air pockets, a BO3 `Block` placed air, and the next save wrote `minecraft:air` into the file, so the preset stayed broken after the mod came back. `minecraft:grass` is refused the same way rather than translated: it was short grass in 1.13–1.20.2 and no longer exists, while OTG's 1.12 name `GRASS` is the grass block. A registered block written with properties it does not have (`minecraft:oak_log[axis=q]`) is refused the same way and logged as an invalid block state. Each such id logs one error per file and id in the main log category (always on), with the file, the line and what to do. What is skipped:
+  - a resource or object line that places the id (`Grass`, `Ore`, `SurfacePatch`, `Block`, a whole `RandomBlock`) places nothing and is written back under an `## INVALID ... ##` comment;
+  - in a block list (`SourceBlocks`, `BlockCheck`, a resource's source blocks) only that entry is left out, and it stays in the list;
+  - one `ReplacedBlocks` instruction is left out and written back in its place, so chained instructions keep their order (before, one bad instruction turned the whole setting into `None`);
+  - one `SurfaceAndGroundControl` layer or `PortalBlocks` entry is left out (before, the whole setting fell back to its default); a WorldPreset's `PortalBlocks` are read once when the WorldPreset loads;
+  - a setting holding one block (`SurfaceBlock`, `GroundBlock`, `WaterBlock`, ...) uses its default; every such setting is written back as it was written instead of as the fallback, in biome configs and in `DimensionPresetConfig.ini`/`WorldConfig.ini`. The kept text belongs to the read it came from: a line the author deletes or changes is read as left and never restored;
+  - BO4 `ReplaceAbove`, `ReplaceBelow`, `ReplaceWith*Block` and `Smoothing*Block` count as not set, so a child BO4 inherits its parent's `ReplaceAbove`/`ReplaceBelow` (`ReplaceAbove` used to clear the column with air, `ReplaceBelow` to fill with dirt); they are checked once when the BO4 is read, under its file and line;
+  - blocks of a BO4Data file whose id does not resolve are left out, a `RandomBlock` whole if any of its candidates does not resolve, so smoothing never meets a block without a material;
+  - a 1.12 flower pot or skull whose content OTG has no block for keeps the block written in the line.
+  An id that really is air (`AIR`, `minecraft:air`, `0`) stays air. Legacy ids 253 and 254, which 1.12 did not have, are now refused too. Bare 1.12 names (`GRASS`, `GRASS:0`, `LONG_GRASS:1`) and numeric ids keep working as before. See "Updating an Older Preset" in the docs.
 - **Fixed: re-saving a BO3 or BO4 deleted lines that failed to parse.** They are now written back under an `## INVALID ... ##` comment, as biome configs already did.
 
 **2026-12-20 — BiomeMode FromImage**
@@ -30,7 +40,7 @@
 
 **2026-12-19 — minecraft:grass in older presets**
 
-- **Fixed: `minecraft:grass` in a preset is short grass, not the grass block.** Presets written for 1.13–1.20.2 (Biome Bundle for 1.20.1, among others) spell short grass `minecraft:grass`, the id Mojang renamed to `minecraft:short_grass` in 1.20.3. OTG fell through to its 1.12 name table, where `GRASS` is the grass block, so `Grass(minecraft:grass,...)` scattered full `grass_block` cubes over flat ground, `SurfacePatch` decorations became cubes and tree stump objects got cubes in place of grass tufts. Re-saving the config then wrote `minecraft:grass_block` into the files, so presets already loaded by an earlier build keep the cubes until those lines are corrected. The bare legacy name `GRASS` and `GRASS:0` still mean the grass block. This matches OTG 1.16, which also read `minecraft:grass` as the plant; presets that wrote `minecraft:grass` for the grass block (for example `BlockCheck(0,-1,0,minecraft:grass,...)` under an object) must write `minecraft:grass_block`.
+- **Fixed: `minecraft:grass` was read as the grass block.** OTG fell through to its 1.12 name table, where `GRASS` is the grass block, so `Grass(minecraft:grass,...)` in presets written for 1.13–1.20.2 (Biome Bundle for 1.20.1, among others) scattered full `grass_block` cubes over flat ground, `SurfacePatch` decorations became cubes and tree stump objects got cubes in place of grass tufts. Re-saving the config then wrote `minecraft:grass_block` into the files, so presets already loaded by an earlier build keep the cubes until those lines are corrected. The id is now refused rather than read either way; see 2026-12-20, "Block ids that do not resolve, BiomeTags".
 
 - **Fixed: plants left standing on village paths.** OTG places its biome resources before vanilla places the structures of a chunk, so a village street turned the grass under an already placed plant into `dirt_path` and left the plant on top. After the structures of a chunk are placed, plants on `dirt_path` inside the horizontal footprint of a structure piece are removed if they cannot survive there (double plants with both halves). Plants a structure places itself stand on blocks that support them and are kept. The decoration order is unchanged.
 

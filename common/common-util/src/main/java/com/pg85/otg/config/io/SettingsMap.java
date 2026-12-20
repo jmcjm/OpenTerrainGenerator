@@ -162,4 +162,10 @@ public interface SettingsMap
 	void header2(String title, String... comments);
 
 	Path getPath();
+
+	/**
+	 * The text of settings whose block ids did not resolve while reading this map; a config built from it
+	 * carries these to the map it is written to.
+	 */
+	KeptSettingTexts getKeptSettingTexts();
 }
