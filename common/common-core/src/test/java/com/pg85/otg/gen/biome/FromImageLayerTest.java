@@ -22,19 +22,26 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.spi.IIORegistry;
+import javax.imageio.spi.ImageReaderSpi;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -62,16 +69,17 @@ class FromImageLayerTest {
     @TempDir
     Path root;
 
+    private static final AtomicInteger PICTURE_READS = new AtomicInteger();
+
     @BeforeAll
     static void startEngine() {
         TestDimensionPresetLoader.initHeadless(Path.of("resources"));
+        IIORegistry.getDefaultInstance().registerServiceProvider(new CountingReaderSpi(), ImageReaderSpi.class);
     }
 
     @ParameterizedTest(name = "{0}: cell {1},{2} of the map is pixel {3},{4}")
     @CsvSource({
-            // North: no rotation.
             "North, 0, 0, 0, 0", "North, 4, 0, 4, 0", "North, 0, 2, 0, 2", "North, 3, 1, 3, 1",
-            // South: rotated by 180 degrees.
             "South, 0, 0, 4, 2", "South, 4, 2, 0, 0", "South, 1, 0, 3, 2",
             // West: rotated clockwise, the west edge of the picture faces north.
             "West, 0, 0, 0, 2", "West, 2, 0, 0, 0", "West, 0, 4, 4, 2", "West, 2, 4, 4, 0", "West, 1, 3, 3, 1",
@@ -152,9 +160,12 @@ class FromImageLayerTest {
     }
 
     @Test
-    void everyThreadSeesTheSameLayout() throws Exception {
+    void threadsThatStartTogetherDecodeThePictureOnceAndSeeTheSameLayout() throws Exception {
         Layout layout = load("ContinueNormal", "North", "Fill", COLOURS);
+        int threads = 8;
+        CyclicBarrier start = new CyclicBarrier(threads);
         Callable<List<String>> sampleArea = () -> {
+            start.await();
             ILayerSampler sampler = layout.newSampler();
             List<String> out = new ArrayList<>();
             for (int x = -24; x < 24; x++) {
@@ -164,15 +175,39 @@ class FromImageLayerTest {
             }
             return out;
         };
-        ExecutorService pool = Executors.newFixedThreadPool(4);
+        int readsBefore = PICTURE_READS.get();
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
         try {
-            List<Future<List<String>>> results = pool.invokeAll(List.of(sampleArea, sampleArea, sampleArea, sampleArea));
+            List<Future<List<String>>> results = pool.invokeAll(Collections.nCopies(threads, sampleArea));
             List<String> first = results.get(0).get();
             for (Future<List<String>> result : results) {
                 assertEquals(first, result.get());
             }
         } finally {
             pool.shutdownNow();
+        }
+        assertEquals(1, PICTURE_READS.get() - readsBefore, "the picture is decoded once for all threads");
+    }
+
+    /**
+     * Counts ImageIO reads without touching the layer: ImageIO asks every registered reader whether it can
+     * decode a stream, once per read, and this one always declines.
+     */
+    private static final class CountingReaderSpi extends ImageReaderSpi {
+        @Override
+        public boolean canDecodeInput(Object source) {
+            PICTURE_READS.incrementAndGet();
+            return false;
+        }
+
+        @Override
+        public ImageReader createReaderInstance(Object extension) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public String getDescription(Locale locale) {
+            return "counts reads";
         }
     }
 
@@ -181,8 +216,16 @@ class FromImageLayerTest {
     }
 
     private Layout load(String imageMode, String orientation, String fillBiome, Map<Character, Integer> colours) throws IOException {
-        Path presetDir = writePreset("FromImage", colours);
-        Files.writeString(presetDir.resolve("DimensionPresetConfig.ini"), presetConfig("FromImage")
+        return load(imageMode, orientation, fillBiome, colours, "Ocean", ".bc");
+    }
+
+    private Layout load(String imageMode, String orientation, String fillBiome, Map<Character, Integer> colours,
+                        String defaultOcean, String fillBiomeExtension) throws IOException {
+        Path presetDir = writePreset("FromImage", colours, fillBiomeExtension);
+        if (!defaultOcean.equals("Ocean")) {
+            writeBiome(presetDir.resolve("Biomes"), defaultOcean, ".bc", 0x101010);
+        }
+        Files.writeString(presetDir.resolve("DimensionPresetConfig.ini"), presetConfig("FromImage", defaultOcean)
                 + "ImageMode: " + imageMode + "\n"
                 + "ImageFile: map.png\n"
                 + "ImageOrientation: " + orientation + "\n"
@@ -201,30 +244,30 @@ class FromImageLayerTest {
     }
 
     private Layout loadNormal() throws IOException {
-        Path presetDir = writePreset("Normal", COLOURS);
-        Files.writeString(presetDir.resolve("DimensionPresetConfig.ini"), presetConfig("Normal"));
+        Path presetDir = writePreset("Normal", COLOURS, ".bc");
+        Files.writeString(presetDir.resolve("DimensionPresetConfig.ini"), presetConfig("Normal", "Ocean"));
         return new Layout(LocalDimensionPresetLoader.loadPreset(presetDir));
     }
 
-    private Path writePreset(String folder, Map<Character, Integer> colours) throws IOException {
+    private Path writePreset(String folder, Map<Character, Integer> colours, String fillBiomeExtension) throws IOException {
         Path presetDir = root.resolve("DimensionPresets").resolve(folder);
         Path biomes = presetDir.resolve("Biomes");
         Files.createDirectories(biomes);
         for (Map.Entry<Character, String> biome : BIOMES.entrySet()) {
-            writeBiome(biomes, biome.getValue(), colours.get(biome.getKey()));
+            writeBiome(biomes, biome.getValue(), ".bc", colours.get(biome.getKey()));
         }
-        writeBiome(biomes, "Fill", 0x777777);
+        writeBiome(biomes, "Fill", fillBiomeExtension, 0x777777);
         return presetDir;
     }
 
-    private static void writeBiome(Path biomes, String name, int colour) throws IOException {
-        Files.writeString(biomes.resolve(name + ".bc"), "ConfigVersion: 3\n"
+    private static void writeBiome(Path biomes, String name, String extension, int colour) throws IOException {
+        Files.writeString(biomes.resolve(name + extension), "ConfigVersion: 3\n"
                 + "BiomeSize: 2\n"
                 + "BiomeRarity: 100\n"
                 + String.format("BiomeMapColor: 0x%06X\n", colour));
     }
 
-    private static String presetConfig(String biomeMode) {
+    private static String presetConfig(String biomeMode, String defaultOcean) {
         return "ConfigVersion: 3\n"
                 + "SettingsMode: WriteDisable\n"
                 + "BiomeMode: " + biomeMode + "\n"
@@ -232,7 +275,7 @@ class FromImageLayerTest {
                 + "LandRarity: 70\n"
                 + "LandSize: 1\n"
                 + "OceanBiomeSize: 2\n"
-                + "DefaultOceanBiome: Ocean\n"
+                + "DefaultOceanBiome: " + defaultOcean + "\n"
                 + "BiomeGroup(Land, 1, 100, Red, Green, Blue, Yellow)\n";
     }
 
@@ -240,7 +283,7 @@ class FromImageLayerTest {
     private static final class Layout {
         private final BiomeLayerData data;
         private final Map<Integer, String> names = new HashMap<>();
-        private final ILayerSampler sampler;
+        private ILayerSampler sampler;
 
         Layout(DimensionPreset preset) {
             Map<IBiomeResourceLocation, BiomeSettings> byLocation = new LinkedHashMap<>();
@@ -261,7 +304,6 @@ class FromImageLayerTest {
             this.data = new BiomeLayerData(preset.getFolder(), preset.getConfig(), plan.oceanBiomeConfig(),
                     plan.oceanTemperatures(), plan.groupRegistry(), plan.biomeDepths(), plan.groupDepths(),
                     plan.isleBiomesAtDepth(), plan.borderBiomesAtDepth(), plan.biomeIdsByName(), plan.biomeColorMap(), biomes);
-            this.sampler = newSampler();
         }
 
         ILayerSampler newSampler() {
@@ -269,6 +311,9 @@ class FromImageLayerTest {
         }
 
         String biomeAt(int cellX, int cellZ) {
+            if (this.sampler == null) {
+                this.sampler = newSampler();
+            }
             return this.names.get(this.sampler.sample(cellX, cellZ));
         }
     }
