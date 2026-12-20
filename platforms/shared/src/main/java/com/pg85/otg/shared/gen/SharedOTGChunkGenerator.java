@@ -85,6 +85,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 @Getter
 public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
@@ -1009,8 +1010,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
             if (modernCaves) {
                 long tCarve = System.nanoTime();
-                Beardifier beardifier = carveSideStructures ? carveSideBeardifier(structureManager, pos) : null;
-                carveWithNoise(randomState, chunkAccess, buffer, veinPlacer, oreVeins, beardifier);
+                Beardifier beardifier = carveSideStructures
+                        ? carveSideBeardifier(structureManager, pos, SharedOTGChunkGenerator::isCarveSideAdaptation) : null;
+                // NoiseCaveVanillaEvaluation: beard_thin structures (villages) also join the final density their
+                // caves are carved from, as in vanilla; they stay in the fill too, which raises their floors.
+                NoiseCaveSettings caveCfg = this.preset.getConfig().getNoiseCaveSettings();
+                Beardifier thinBeardifier = caveCfg.isVanillaEvaluation() && caveCfg.isCavesEnabled()
+                        ? carveSideBeardifier(structureManager, pos, adjustment -> adjustment == TerrainAdjustment.BEARD_THIN) : null;
+                carveWithNoise(randomState, chunkAccess, buffer, veinPlacer, oreVeins, beardifier, thinBeardifier);
                 long carveElapsed = System.nanoTime() - tCarve;
                 carveWithNoiseTotalNs.addAndGet(carveElapsed);
             }
@@ -1063,11 +1070,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     /**
      * Vanilla's {@code Beardifier.forStructuresInChunk}, limited to the structures whose adaptation noise
-     * carving applies ({@link #isCarveSideAdaptation}), or null when none is near the chunk.
+     * carving applies, or null when none is near the chunk.
+     *
+     * @param adaptations the terrain adaptations of the structures to take
      */
-    private static @Nullable Beardifier carveSideBeardifier(StructureManager structureManager, ChunkPos chunkPos) {
+    private static @Nullable Beardifier carveSideBeardifier(StructureManager structureManager, ChunkPos chunkPos,
+                                                            Predicate<TerrainAdjustment> adaptations) {
         List<StructureStart> starts = structureManager.startsForStructure(chunkPos.x(), chunkPos.z(),
-                s -> isCarveSideAdaptation(s.terrainAdaptation()));
+                s -> adaptations.test(s.terrainAdaptation()));
         if (starts.isEmpty()) {
             return null;
         }
@@ -1110,12 +1120,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * @param beardifier with {@code NoiseCaveBeardifier}, the structures noise carving adapts the rock to, added
-     *                   per block to the final density as in vanilla; null when there are none
+     * @param beardifier     with {@code NoiseCaveBeardifier}, the structures noise carving adapts the rock to, added
+     *                       per block to the final density as in vanilla; null when there are none
+     * @param thinBeardifier with {@code NoiseCaveVanillaEvaluation}, the beard_thin structures, of which only the part
+     *                       that keeps rock is added; null when there are none
      */
     private void carveWithNoise(RandomState randomState, ChunkAccess targetChunk,
                                 ChunkBuffer terrainBuffer, OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins,
-                                @Nullable Beardifier beardifier) {
+                                @Nullable Beardifier beardifier, @Nullable Beardifier thinBeardifier) {
         initCaveComponents(randomState);
 
         NoiseSettings noiseSettings = this.settings.value().noiseSettings();
@@ -1227,6 +1239,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
                         // Vanilla adds the beardifier to its final density per block, outside the interpolation.
                         double beard = beardifier != null ? beardifier.sampleValue(null, worldX, worldY, worldZ) : 0.0;
+                        // Only the part that keeps rock: OTG's fill already cut the ground above the floors with its
+                        // own kernel, and vanilla's negative part would cut it a second time. Kept rock stays kept,
+                        // so the sample matters only where the block would be carved otherwise.
+                        if (thinBeardifier != null && (density <= 0 || beard < 0)) {
+                            beard += Math.max(thinBeardifier.sampleValue(null, worldX, worldY, worldZ), 0.0F);
+                        }
                         boolean carve = beard == 0.0 ? density <= 0 : finalDensity(lattice, density) + beard <= 0;
 
                         // The aquifer may keep a carved block as rock (a barrier between two fluid levels).
