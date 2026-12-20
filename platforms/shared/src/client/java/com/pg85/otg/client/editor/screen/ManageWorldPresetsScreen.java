@@ -3,6 +3,7 @@ package com.pg85.otg.client.editor.screen;
 import com.pg85.otg.OTG;
 import com.pg85.otg.client.editor.data.WorldPresetFileScanner;
 import com.pg85.otg.client.editor.data.WorldPresetOperations;
+import com.pg85.otg.client.editor.widget.EditorText;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -31,13 +32,22 @@ public class ManageWorldPresetsScreen extends Screen {
         this.parent = parent;
     }
 
+    /** The list gives up width on small screens so the details beside it stay readable. */
+    private int listWidth() {
+        return Math.min(240, (width - 30) / 2);
+    }
+
+    private int detailsX() {
+        return 10 + listWidth() + 20;
+    }
+
     @Override
     protected void init() {
         reloadEntries();
 
         int listX = 10;
         int listY = 30;
-        int listW = 240;
+        int listW = listWidth();
         int listH = height - 80;
 
         listWidget = new ScrollableListWidget(listX, listY, listW, listH, 16);
@@ -166,26 +176,26 @@ public class ManageWorldPresetsScreen extends Screen {
 
         if (validSelected()) {
             WorldPresetConfig c = entries.get(selectedIdx).config();
-            int sx = 270;
+            int sx = detailsX();
             int sy = 40;
-            g.text(font, "DisplayName: " + (c.DisplayName == null ? "" : c.DisplayName), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "DisplayName: " + (c.DisplayName == null ? "" : c.DisplayName), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.text(font, "Description: " + (c.Description == null ? "" : c.Description), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Description: " + (c.Description == null ? "" : c.Description), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.text(font, "Overworld:   " + describeSlot(c.Overworld), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Overworld:   " + describeSlot(c.Overworld), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.text(font, "Nether:      " + describeSlot(c.Nether), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Nether:      " + describeSlot(c.Nether), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.text(font, "End:         " + describeSlot(c.End), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "End:         " + describeSlot(c.End), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
             int dimCount = c.Dimensions == null ? 0 : c.Dimensions.size();
-            g.text(font, "Custom Dimensions: " + dimCount, sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Custom Dimensions: " + dimCount, width - sx - 10), sx, sy, 0xFFCCCCCC);
         } else if (selectedIdx >= 0 && selectedIdx < entries.size()) {
-            g.text(font, "(invalid YAML — Edit/Clone disabled)", 270, 40, 0xFFFF6666);
+            g.text(font, EditorText.clip(font, "(invalid YAML — Edit/Clone disabled)", width - detailsX() - 10), detailsX(), 40, 0xFFFF6666);
         }
 
         if (statusMessage != null) {
-            g.text(font, statusMessage, 10, height - 12, 0xFFAAAA44);
+            g.text(font, EditorText.clip(font, statusMessage, width - 100), 10, height - 12, 0xFFAAAA44);
         }
     }
 

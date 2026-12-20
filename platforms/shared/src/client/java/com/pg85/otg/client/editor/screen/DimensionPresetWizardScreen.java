@@ -1,5 +1,7 @@
 package com.pg85.otg.client.editor.screen;
 
+import com.pg85.otg.client.editor.widget.EditorText;
+
 import com.pg85.otg.OTG;
 import com.pg85.otg.client.editor.data.DimensionPresetOperations;
 import com.pg85.otg.client.editor.data.DimensionPresetTemplates;
@@ -308,24 +310,24 @@ public class DimensionPresetWizardScreen extends Screen {
                 "Biome configs (.bc files) will be copied from the template:",
                 x, y, 0xFFCCCCCC);
             y += 14;
-            g.text(font, "  " + tplLabel, x, y, 0xFFFFFFFF);
+            g.text(font, EditorText.clip(font, "  " + tplLabel, width - x - 10), x, y, 0xFFFFFFFF);
             y += 20;
-            g.text(font, "You can add, remove, and edit biomes after Finish in", x, y, 0xFFAAAAAA);
+            g.text(font, EditorText.clip(font, "You can add, remove, and edit biomes after Finish in", width - x - 10), x, y, 0xFFAAAAAA);
             y += 12;
-            g.text(font, "the Biome Editor.", x, y, 0xFFAAAAAA);
+            g.text(font, EditorText.clip(font, "the Biome Editor.", width - x - 10), x, y, 0xFFAAAAAA);
         }
 
         if (step == 3) {
             String tplLabel = templates.isEmpty() ? "(none)" : templates.get(selectedTemplateIdx).label();
             int x = 40; int y = 56;
-            g.text(font, "Template:      " + tplLabel,       x, y, 0xFFCCCCCC); y += 14;
-            g.text(font, "DisplayName:   " + displayName,    x, y, 0xFFCCCCCC); y += 14;
-            g.text(font, "FolderName:    " + folderName,     x, y, 0xFFCCCCCC); y += 14;
-            g.text(font, "RegistryName:  " + effectiveRegistryName(), x, y, 0xFFCCCCCC); y += 14;
-            g.text(font, "Author:        " + nullSafe(author),      x, y, 0xFFCCCCCC); y += 14;
-            g.text(font, "Description:   " + nullSafe(description), x, y, 0xFFCCCCCC); y += 20;
-            g.text(font, "Folder will be created at:", x, y, 0xFFAAAAAA); y += 12;
-            g.text(font, "  DimensionPresets/" + folderName + "/", x, y, 0xFFAAAAAA);
+            g.text(font, EditorText.clip(font, "Template:      " + tplLabel, width - x - 10), x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, EditorText.clip(font, "DisplayName:   " + displayName, width - x - 10), x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, EditorText.clip(font, "FolderName:    " + folderName, width - x - 10), x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, EditorText.clip(font, "RegistryName:  " + effectiveRegistryName(), width - x - 10), x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, EditorText.clip(font, "Author:        " + nullSafe(author), width - x - 10), x, y, 0xFFCCCCCC); y += 14;
+            g.text(font, EditorText.clip(font, "Description:   " + nullSafe(description), width - x - 10), x, y, 0xFFCCCCCC); y += 20;
+            g.text(font, EditorText.clip(font, "Folder will be created at:", width - x - 10), x, y, 0xFFAAAAAA); y += 12;
+            g.text(font, EditorText.clip(font, "  DimensionPresets/" + folderName + "/", width - x - 10), x, y, 0xFFAAAAAA);
         }
     }
 

@@ -2,6 +2,8 @@ package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.client.editor.data.*;
 import com.pg85.otg.config.settings.preset.TerrainSettings;
+import com.pg85.otg.client.editor.widget.ButtonRows;
+import com.pg85.otg.client.editor.widget.EditorText;
 import com.pg85.otg.client.editor.widget.PropertyGridMode;
 import com.pg85.otg.client.editor.widget.PropertyGridWidget;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
@@ -48,6 +50,7 @@ public class BiomeEditorScreen extends Screen {
     private String statusMessage;
 
     private final List<EditBox> registeredPropertyEditBoxes = new ArrayList<>();
+    private int barRows = 1;
 
     public BiomeEditorScreen(DimensionPreset preset, int hubPresetIndex) {
         super(Component.literal("OTG Editor — Biome Editor — " +
@@ -80,9 +83,13 @@ public class BiomeEditorScreen extends Screen {
             updateFilteredBiomes("");
         }
 
+        if (selectedBiomeIndex >= 0 && selectedBiomeIndex < filteredBiomeEntries.size()) {
+            loadBiome(selectedBiomeIndex);
+        }
+
         initBiomeList();
-        initPropertyGrid();
         initBottomBar();
+        initPropertyGrid();
     }
 
     private void initBiomeList() {
@@ -108,12 +115,8 @@ public class BiomeEditorScreen extends Screen {
     private void initPropertyGrid() {
         int gridX = LEFT_PANEL_WIDTH + 4;
         int gridW = width - gridX - 4;
-        int gridH = height - 70;
+        int gridH = height - 70 - extraBarHeight();
         propertyGrid = new PropertyGridWidget(gridX, 14, gridW, gridH, PropertyGridMode.BIOME_EDITOR);
-
-        if (selectedBiomeIndex >= 0 && selectedBiomeIndex < filteredBiomeEntries.size()) {
-            loadBiome(selectedBiomeIndex);
-        }
 
         if (!properties.isEmpty()) {
             propertyGrid.init(font, properties);
@@ -124,21 +127,21 @@ public class BiomeEditorScreen extends Screen {
 
     private void initBottomBar() {
         int btnBarY = height - 30;
-        addRenderableWidget(Button.builder(Component.literal("Save"), btn -> save())
-            .bounds(LEFT_PANEL_WIDTH + 4, btnBarY, 50, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Preview"), btn ->
+        Button saveButton = Button.builder(Component.literal("Save"), btn -> save())
+            .size(50, 20).build();
+        Button previewButton = Button.builder(Component.literal("Preview"), btn ->
             minecraft.gui.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null))
-        ).bounds(LEFT_PANEL_WIDTH + 60, btnBarY, 60, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Terrain 3D"), btn -> {
+        ).size(60, 20).build();
+        Button terrainButton = Button.builder(Component.literal("Terrain 3D"), btn -> {
             if (!properties.isEmpty() && selectedBiomeIndex >= 0) {
                 String name = filteredBiomeEntries.get(selectedBiomeIndex).name();
                 minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetTerrain, name));
             }
-        }).bounds(LEFT_PANEL_WIDTH + 126, btnBarY, 70, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Browse BO3"), btn ->
+        }).size(70, 20).build();
+        Button browseButton = Button.builder(Component.literal("Browse BO3"), btn ->
             minecraft.gui.setScreen(new BOBrowserScreen(preset, this))
-        ).bounds(LEFT_PANEL_WIDTH + 200, btnBarY, 70, 20).build());
-        addRenderableWidget(Button.builder(
+        ).size(70, 20).build();
+        Button resourcesButton = Button.builder(
             Component.literal("Resources (" + resourceEntries.stream().filter(e -> !e.isDeleted()).count() + ")"),
             btn -> {
                 if (selectedBiomeIndex >= 0) {
@@ -147,9 +150,17 @@ public class BiomeEditorScreen extends Screen {
                     }));
                 }
             }
-        ).bounds(LEFT_PANEL_WIDTH + 276, btnBarY, 90, 20).build());
+        ).size(90, 20).build();
+        List<Button> bar = List.of(saveButton, previewButton, terrainButton, browseButton, resourcesButton);
+        barRows = ButtonRows.place(bar, LEFT_PANEL_WIDTH + 4, btnBarY, width - 54 - ButtonRows.GAP);
+        bar.forEach(this::addRenderableWidget);
         addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())
             .bounds(width - 54, btnBarY, 50, 20).build());
+    }
+
+    /** Height the bottom bar takes beyond its usual single row. */
+    private int extraBarHeight() {
+        return (barRows - 1) * ButtonRows.ROW_STEP;
     }
 
     private void updateFilteredBiomes(String filter) {
@@ -346,20 +357,22 @@ public class BiomeEditorScreen extends Screen {
                 LEFT_PANEL_WIDTH + (width - LEFT_PANEL_WIDTH) / 2, height / 2, 0xFF666666);
         }
 
-        if (!resourceEntries.isEmpty() && selectedBiomeIndex >= 0) {
-            long count = resourceEntries.stream().filter(e -> !e.isDeleted()).count();
-            graphics.text(font, "Resources: " + count, LEFT_PANEL_WIDTH + 4, height - 48, 0xFF888888);
-        }
-
-        if (errorMessage != null) {
-            graphics.text(font, errorMessage, LEFT_PANEL_WIDTH + 4, height - 48, 0xFFFF4444);
-        }
+        // One line between the grid and the buttons: the newest message wins over the resource count
+        int lineY = height - 48 - extraBarHeight();
+        int lineX = LEFT_PANEL_WIDTH + 4;
+        String unsaved = hasDirtyProperties() ? "\u25CF Unsaved" : null;
+        int lineW = width - lineX - 4 - (unsaved != null ? font.width(unsaved) + 8 : 0);
         if (statusMessage != null) {
-            graphics.text(font, statusMessage, LEFT_PANEL_WIDTH + 4, height - 48, 0xFFAAAA44);
+            graphics.text(font, EditorText.clip(font, statusMessage, lineW), lineX, lineY, 0xFFAAAA44);
+        } else if (errorMessage != null) {
+            graphics.text(font, EditorText.clip(font, errorMessage, lineW), lineX, lineY, 0xFFFF4444);
+        } else if (!resourceEntries.isEmpty() && selectedBiomeIndex >= 0) {
+            long count = resourceEntries.stream().filter(e -> !e.isDeleted()).count();
+            graphics.text(font, "Resources: " + count, lineX, lineY, 0xFF888888);
         }
 
-        if (hasDirtyProperties()) {
-            graphics.text(font, "\u25CF Unsaved", width - 80, height - 25, 0xFFAA8844);
+        if (unsaved != null) {
+            graphics.text(font, unsaved, width - 4 - font.width(unsaved), lineY, 0xFFAA8844);
         }
     }
 

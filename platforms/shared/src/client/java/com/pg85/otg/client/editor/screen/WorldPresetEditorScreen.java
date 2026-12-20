@@ -35,6 +35,7 @@ public class WorldPresetEditorScreen extends Screen {
     private static final int TAB_DIMENSIONS = 4;
     private static final int TAB_SETTINGS = 5;
     private static final int TAB_GAMERULES = 6;
+    private static final int CONTENT_TOP = 56;
 
     private static final List<String> TAB_NAMES = List.of(
         "Metadata", "Overworld", "Nether", "End", "Dimensions", "Settings", "GameRules"
@@ -181,7 +182,17 @@ public class WorldPresetEditorScreen extends Screen {
         }
         slotWidget = new DimensionSlotWidget(
             working.Overworld, true, false, otgPresetFolders, this::markDirty, this::rebuildWidgets);
-        slotWidget.init(20, 56, width - 40, this::addRenderableWidget, this::addRenderableWidget);
+        initSlotWidget();
+    }
+
+    private void initSlotWidget() {
+        slotWidget.setCompact(slotWidget.contentHeight(false) > contentBottom() - CONTENT_TOP);
+        slotWidget.init(20, CONTENT_TOP, width - 40, this::addRenderableWidget, this::addRenderableWidget);
+    }
+
+    /** Lowest y tab content may use: the Save/Revert/Back row starts 30 above the bottom. */
+    private int contentBottom() {
+        return height - 36;
     }
 
     private void buildNetherTab() {
@@ -190,7 +201,7 @@ public class WorldPresetEditorScreen extends Screen {
         }
         slotWidget = new DimensionSlotWidget(
             working.Nether, false, true, otgPresetFolders, this::markDirty, this::rebuildWidgets);
-        slotWidget.init(20, 56, width - 40, this::addRenderableWidget, this::addRenderableWidget);
+        initSlotWidget();
     }
 
     private void buildEndTab() {
@@ -199,7 +210,7 @@ public class WorldPresetEditorScreen extends Screen {
         }
         slotWidget = new DimensionSlotWidget(
             working.End, false, true, otgPresetFolders, this::markDirty, this::rebuildWidgets);
-        slotWidget.init(20, 56, width - 40, this::addRenderableWidget, this::addRenderableWidget);
+        initSlotWidget();
     }
 
     private void buildDimensionsTab() {
@@ -245,7 +256,7 @@ public class WorldPresetEditorScreen extends Screen {
             var card = new DimensionAccordionCard(
                 dim, expanded, onRemove, onOpenGameRules, onToggleExpand, otgPresetFolders, this::markDirty, this::rebuildWidgets
             );
-            card.init(x, y, width - 20, this::addRenderableWidget, this::addRenderableWidget);
+            card.init(x, y, width - 20, contentBottom() - CONTENT_TOP, this::addRenderableWidget, this::addRenderableWidget);
             dimensionCards.add(card);
             y += card.getHeight() + 4;
         }
@@ -259,7 +270,7 @@ public class WorldPresetEditorScreen extends Screen {
                 markDirty();
                 rebuildWidgets();
             }
-        ).bounds(x, y, 160, 20).build();
+        ).bounds(180, height - 30, Math.min(160, width - 90 - 4 - 180), 20).build();
         addRenderableWidget(addBtn);
     }
 

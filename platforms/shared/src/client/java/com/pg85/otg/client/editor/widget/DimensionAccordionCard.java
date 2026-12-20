@@ -15,7 +15,8 @@ import java.util.function.Consumer;
 public class DimensionAccordionCard {
 
     public static final int COLLAPSED_HEIGHT = 22;
-    public static final int EXPANDED_HEIGHT = 220;
+    private static final int HEADER_HEIGHT = 22;
+    private static final int FOOTER_HEIGHT = 26;
 
     private final WorldPresetConfig.OTGDimension dim;
     private final Runnable onRemove;
@@ -30,6 +31,7 @@ public class DimensionAccordionCard {
     private int x, y;
     private int renderedWidth;
     private DimensionSlotWidget slotWidget;
+    private int expandedHeight = COLLAPSED_HEIGHT;
 
     public DimensionAccordionCard(WorldPresetConfig.OTGDimension dim,
                                     boolean expanded,
@@ -50,10 +52,11 @@ public class DimensionAccordionCard {
     }
 
     public int getHeight() {
-        return expanded ? EXPANDED_HEIGHT : COLLAPSED_HEIGHT;
+        return expanded ? expandedHeight : COLLAPSED_HEIGHT;
     }
 
-    public void init(int x, int y, int width, Consumer<Button> addButton, Consumer<EditBox> addEditBox) {
+    /** @param maxHeight room the card has on screen; an expanded card that would not fit lays out compact */
+    public void init(int x, int y, int width, int maxHeight, Consumer<Button> addButton, Consumer<EditBox> addEditBox) {
         this.x = x;
         this.y = y;
         this.renderedWidth = width;
@@ -77,12 +80,15 @@ public class DimensionAccordionCard {
             slotWidget = new DimensionSlotWidget(
                 dim, false, false, otgPresets, onChanged, onStructureChanged
             );
-            slotWidget.init(x + 4, y + 22, width - 8, addButton, addEditBox);
+            boolean compact = HEADER_HEIGHT + slotWidget.contentHeight(false) + FOOTER_HEIGHT > maxHeight;
+            slotWidget.setCompact(compact);
+            slotWidget.init(x + 4, y + HEADER_HEIGHT, width - 8, addButton, addEditBox);
+            expandedHeight = HEADER_HEIGHT + slotWidget.contentHeight(compact) + FOOTER_HEIGHT;
 
             Button gameRulesBtn = Button.builder(
                 Component.literal("Edit GameRules Override"),
                 b -> onOpenGameRules.run()
-            ).bounds(x + 4, y + EXPANDED_HEIGHT - 22, width - 8, 18).build();
+            ).bounds(x + 4, y + expandedHeight - 22, width - 8, 18).build();
             addButton.accept(gameRulesBtn);
         }
     }

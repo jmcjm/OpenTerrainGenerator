@@ -1,6 +1,7 @@
 package com.pg85.otg.client.preview;
 
 import com.pg85.otg.OTG;
+import com.pg85.otg.client.editor.widget.EditorText;
 import com.pg85.otg.client.editor.widget.Viewport3DRenderer;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
@@ -107,7 +108,7 @@ public class PreviewScreen extends Screen {
                 rebuildWidgets();
             }
         ).bounds(panelX, y, PANEL_WIDTH - 20, 20).build());
-        y += 24;
+        y += 22;
 
         seedInput = new EditBox(font, panelX, y, PANEL_WIDTH - 20, 20, Component.literal("Seed"));
         seedInput.setValue(String.valueOf(seed));
@@ -115,35 +116,38 @@ public class PreviewScreen extends Screen {
             try { seed = Long.parseLong(s); } catch (NumberFormatException ignored) {}
         });
         addRenderableWidget(seedInput);
-        y += 24;
+        y += 22;
 
+        // The "NxN chunks" line above the panel names the size, so the buttons only carry the number
         int btnX = panelX;
         for (int size : new int[]{4, 8, 16, 32}) {
             final int r = size / 2;
             boolean selected = radiusChunks == r;
-            String label = selected ? "[" + size + "]" : size + "x" + size;
+            String label = selected ? "[" + size + "]" : String.valueOf(size);
             addRenderableWidget(Button.builder(
                 Component.literal(label),
                 btn -> { radiusChunks = r; rebuildWidgets(); }
             ).bounds(btnX, y, 30, 20).build());
             btnX += 33;
         }
-        y += 24;
+        y += 22;
 
         record GenLevel(String label, ChunkStatus status) {}
+        int halfW = (PANEL_WIDTH - 20 - 4) / 2;
+        int levelX = panelX;
         for (var level : new GenLevel[]{
                 new GenLevel("Terrain", ChunkStatus.TERRAIN),
                 new GenLevel("Full", ChunkStatus.FULL)
         }) {
             boolean selected = chunkStatus == level.status;
-            String label = selected ? "> " + level.label : "  " + level.label;
+            String label = selected ? "> " + level.label : level.label;
             addRenderableWidget(Button.builder(
                 Component.literal(label),
                 btn -> { chunkStatus = level.status; rebuildWidgets(); }
-            ).bounds(panelX, y, PANEL_WIDTH - 20, 20).build());
-            y += 22;
+            ).bounds(levelX, y, halfW, 20).build());
+            levelX += halfW + 4;
         }
-        y += 4;
+        y += 22;
 
         addRenderableWidget(Button.builder(
             Component.literal("Generate Preview"),
@@ -159,14 +163,14 @@ public class PreviewScreen extends Screen {
                 }
             }
         ).bounds(panelX, y, PANEL_WIDTH - 20, 20).build());
-        y += 28;
+        y += 26;
 
         boInput = new EditBox(font, panelX, y, PANEL_WIDTH - 20, 20, Component.literal("BO Name"));
         boInput.setValue(boObjectName);
         boInput.setResponder(s -> boObjectName = s);
         boInput.setHint(Component.literal("BO3/BO4 name"));
         addRenderableWidget(boInput);
-        y += 24;
+        y += 22;
 
         addRenderableWidget(Button.builder(
             Component.literal("Load BO"),
@@ -178,8 +182,7 @@ public class PreviewScreen extends Screen {
                     rebuildWidgets();
                 }
             }
-        ).bounds(panelX, y, PANEL_WIDTH - 20, 20).build());
-        y += 28;
+        ).bounds(panelX, y, PreviewState.getPhase() == PreviewState.Phase.DONE ? halfW : PANEL_WIDTH - 20, 20).build());
 
         if (PreviewState.getPhase() == PreviewState.Phase.DONE) {
             addRenderableWidget(Button.builder(
@@ -188,8 +191,7 @@ public class PreviewScreen extends Screen {
                     PreviewState.reset();
                     rebuildWidgets();
                 }
-            ).bounds(panelX, y, PANEL_WIDTH - 20, 20).build());
-            y += 28;
+            ).bounds(panelX + halfW + 4, y, halfW, 20).build());
         }
 
         addRenderableWidget(Button.builder(
@@ -211,9 +213,7 @@ public class PreviewScreen extends Screen {
         // Widgets on top of black background
         super.extractRenderState(graphics);
 
-        graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
-
-        graphics.text(font, PreviewState.getStatusText(), 10, height - 50, 0xFFAAAAAA);
+        graphics.text(font, EditorText.clip(font, PreviewState.getStatusText(), PANEL_WIDTH - 20), 10, height - 42, 0xFFAAAAAA);
 
         graphics.text(font, radiusChunks * 2 + "x" + radiusChunks * 2 + " chunks", 10, 22, 0xFF888888);
 
@@ -241,6 +241,9 @@ public class PreviewScreen extends Screen {
                 }
             }
         }
+
+        // Last, so the empty viewport's fill does not cover it
+        graphics.centeredText(font, title, width / 2, 5, 0xFFFFFFFF);
     }
 
     private void renderViewport(GuiGraphicsExtractor graphics, float partialTick) {

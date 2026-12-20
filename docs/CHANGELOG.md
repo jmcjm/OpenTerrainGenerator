@@ -1,5 +1,18 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Editor screens on small windows**
+
+- **Fixed: editor screens were cut off or covered their own widgets below about 550 GUI units of width.** Every screen now fits 427x240 GUI units (the default 854x480 window at GUI scale 2) and larger:
+  - Hub: the two Manage buttons sat to the right of the preset arrows, off screen, and Preview World covered Back. The buttons now share the 290-unit card column, and Preview World and Back share the bottom row.
+  - Property grids (World Settings, Biome Editor, Group Settings): the category tabs ran off the right edge, so tabs such as Caves & Ravines, Dimensions and Game Rules could not be reached. Tabs first tighten their padding and then wrap onto more rows. The name column shrinks before the value box does; in the Biome Editor the value boxes were zero wide. Long names and enum values are cut with an ellipsis, and the empty strip under the rows is gone.
+  - Biome Editor: Browse BO3 and Resources sat under Back, which then took no clicks. The bottom buttons wrap onto a second row when they do not fit.
+  - Group Settings: the override grid got 65 units next to the list and the group panel. When there is no room for all three, the group panel and the grid share the space, with an Overrides / Group button to switch; wide screens are unchanged.
+  - "Unsaved" markers in World Settings, Biome Editor and Group Settings overlapped Back at every size; messages in the Biome Editor drew on top of each other.
+  - WorldPreset editor: the Overworld, Nether and End slots and an expanded custom dimension ran under Save/Revert. On short screens they use tighter rows and put the four portal fields in two columns; + Add Dimension sits in the bottom row.
+  - Manage screens and both wizards: details and summary lines ran off the right edge; they are cut to fit, and the preset list narrows on small screens.
+  - Preview World: the side panel ran past the bottom and its size buttons cut their labels ("6x16"). Terrain/Full and Load BO/Clear share rows, and the title shows before a preview exists.
+  - Game rule names no longer run into the default/true/false column.
+
 **2026-12-20 — Noise caves meet the terrain by vanilla's rule**
 
 - **Removed: OTG's own near-surface cave suppression.** Since 2026-02 noise caves got `+0.5 × t²` added within `NoiseCaveSurfaceSuppressionRange` blocks under the column top, except in random "breakthrough" regions, and from 2026-10 entrance tunnels came through on a constant ramp (`NoiseCaveSurfaceEntranceGradient`). Neither OTG 1.12 nor upstream has noise caves; none of this is vanilla. The settings `NoiseCaveSurfaceSuppressionRange`, `NoiseCaveSurfaceBreakthroughChance`, `NoiseCaveSurfaceBreakthroughScale` and `NoiseCaveSurfaceEntranceGradient` are gone; a preset that still has them loads, and the lines are ignored.

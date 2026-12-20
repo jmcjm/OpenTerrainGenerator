@@ -19,6 +19,8 @@ public class DimensionSlotWidget {
     private static final List<String> BUILT_IN_NON_OTG_TYPES = List.of(
         "normal", "flat", "amplified", "large_biomes"
     );
+    private static final int PORTAL_LABEL_WIDTH = 90;
+    private static final int COMPACT_PORTAL_LABEL_WIDTH = 84;
 
     private final WorldPresetConfig.OTGDimension dim;
     private final boolean allowNonOTG;
@@ -27,7 +29,9 @@ public class DimensionSlotWidget {
     private final Runnable onChanged;
     private final Runnable onStructureChanged;
 
-    private int x, y;
+    private int x, y, width;
+    /** Short screens: tighter rows and the four portal fields in two columns. */
+    private boolean compact;
     private boolean usingNonOTG;
     private boolean usingVanilla;
 
@@ -49,9 +53,27 @@ public class DimensionSlotWidget {
         this.usingVanilla = !usingNonOTG && (dim.PresetFolderName == null || dim.PresetFolderName.isBlank());
     }
 
+    public void setCompact(boolean compact) { this.compact = compact; }
+
+    private int rowStep() { return compact ? 20 : 24; }
+
+    /** Height init() lays out, for the given mode. */
+    public int contentHeight(boolean compactLayout) {
+        if (!allowNonOTG && dim.isNonOTG()) return 18;
+        int step = compactLayout ? 20 : 24;
+        int h = 0;
+        if (allowNonOTG || allowVanilla) h += step;
+        if (usingNonOTG) h += 2 * step;
+        else if (!usingVanilla) h += step;
+        h += step;                       // seed
+        h += compactLayout ? 40 : 80;    // portal fields
+        return h + 18;                   // RespawnInDimension
+    }
+
     public void init(int x, int y, int width, Consumer<Button> addButton, Consumer<EditBox> addEditBox) {
         this.x = x;
         this.y = y;
+        this.width = width;
 
         var font = Minecraft.getInstance().font;
         int row = y;
@@ -78,14 +100,14 @@ public class DimensionSlotWidget {
             ).bounds(x + 135, row, 140, 18).build();
             addButton.accept(otgBtn);
             addButton.accept(nonOtgBtn);
-            row += 24;
+            row += rowStep();
         } else if (allowVanilla) {
             Button vanillaBtn = Button.builder(
                 Component.literal((usingVanilla ? "[✓] " : "[ ] ") + "Use vanilla"),
                 b -> setUsingVanilla(!usingVanilla)
             ).bounds(x, row, 160, 18).build();
             addButton.accept(vanillaBtn);
-            row += 24;
+            row += rowStep();
         }
 
         if (usingNonOTG) {
@@ -95,7 +117,7 @@ public class DimensionSlotWidget {
                 b -> cycleNonOTGType()
             ).bounds(x, row, 240, 18).build();
             addButton.accept(typeBtn);
-            row += 24;
+            row += rowStep();
 
             // NonOTGGeneratorSettings text field (optional JSON for flat)
             var ow = (WorldPresetConfig.OTGOverWorld) dim;
@@ -104,7 +126,7 @@ public class DimensionSlotWidget {
             settingsBox.setValue(ow.NonOTGGeneratorSettings == null ? "" : ow.NonOTGGeneratorSettings);
             settingsBox.setResponder(v -> { ow.NonOTGGeneratorSettings = v.isEmpty() ? null : v; onChanged.run(); });
             addEditBox.accept(settingsBox);
-            row += 24;
+            row += rowStep();
         } else if (!usingVanilla) {
             if (!dim.isNonOTG()
                     && (dim.PresetFolderName == null || dim.PresetFolderName.isBlank())
@@ -118,7 +140,7 @@ public class DimensionSlotWidget {
                 b -> cycleOtgPreset()
             ).bounds(x, row, 240, 18).build();
             addButton.accept(presetBtn);
-            row += 24;
+            row += rowStep();
         }
 
         EditBox seedBox = new EditBox(font, x + 60, row, 180, 16, Component.empty());
@@ -128,12 +150,13 @@ public class DimensionSlotWidget {
             try { dim.Seed = Long.parseLong(val); onChanged.run(); } catch (NumberFormatException ignored) {}
         });
         addEditBox.accept(seedBox);
-        row += 24;
+        row += rowStep();
 
-        row = portalField(font, x, row, dim.PortalBlocks,          v -> { dim.PortalBlocks = blankToNull(v); onChanged.run(); }, addEditBox);
-        row = portalField(font, x, row, dim.PortalColor,           v -> { dim.PortalColor = blankToNull(v); onChanged.run(); }, addEditBox);
-        row = portalField(font, x, row, dim.PortalMob,             v -> { dim.PortalMob = blankToNull(v); onChanged.run(); }, addEditBox);
-        row = portalField(font, x, row, dim.PortalIgnitionSource,  v -> { dim.PortalIgnitionSource = blankToNull(v); onChanged.run(); }, addEditBox);
+        portalField(font, 0, row, dim.PortalBlocks,          v -> { dim.PortalBlocks = blankToNull(v); onChanged.run(); }, addEditBox);
+        portalField(font, 1, row, dim.PortalColor,           v -> { dim.PortalColor = blankToNull(v); onChanged.run(); }, addEditBox);
+        portalField(font, 2, row, dim.PortalMob,             v -> { dim.PortalMob = blankToNull(v); onChanged.run(); }, addEditBox);
+        portalField(font, 3, row, dim.PortalIgnitionSource,  v -> { dim.PortalIgnitionSource = blankToNull(v); onChanged.run(); }, addEditBox);
+        row += compact ? 40 : 80;
 
         boolean respawn = Boolean.TRUE.equals(dim.RespawnInDimension);
         Button respawnBtn = Button.builder(
@@ -143,14 +166,24 @@ public class DimensionSlotWidget {
         addButton.accept(respawnBtn);
     }
 
-    private int portalField(net.minecraft.client.gui.Font font, int x, int row,
+    /** Label position of portal field index (0-3); compact puts two fields on each row. */
+    private int portalX(int index) {
+        return compact ? x + (index % 2) * (width / 2) : x;
+    }
+
+    private int portalY(int index, int top) {
+        return top + (compact ? index / 2 : index) * 20;
+    }
+
+    private void portalField(net.minecraft.client.gui.Font font, int index, int top,
                              String value, Consumer<String> setter, Consumer<EditBox> addEditBox) {
-        EditBox box = new EditBox(font, x + 90, row, 220, 16, Component.empty());
+        int labelW = compact ? COMPACT_PORTAL_LABEL_WIDTH : PORTAL_LABEL_WIDTH;
+        int boxW = compact ? width / 2 - labelW - 6 : 220;
+        EditBox box = new EditBox(font, portalX(index) + labelW, portalY(index, top), boxW, 16, Component.empty());
         box.setMaxLength(128);
         box.setValue(value == null ? "" : value);
         box.setResponder(setter);
         addEditBox.accept(box);
-        return row + 20;
     }
 
     private String currentNonOTGType() {
@@ -216,25 +249,25 @@ public class DimensionSlotWidget {
         int row = y;
 
         // Mode selector row (OTG/Non-OTG or Use vanilla) — mirrors init()
-        if (allowNonOTG || allowVanilla) row += 24;
+        if (allowNonOTG || allowVanilla) row += rowStep();
 
         // Preset/type row — ONLY when not vanilla
         if (!usingVanilla) {
-            row += 24;
+            row += rowStep();
             if (usingNonOTG) {
                 g.text(font, "Generator Settings (JSON):", x, row + 4, 0xFF888888);
-                row += 24;
+                row += rowStep();
             }
         }
 
         g.text(font, "Seed:", x, row + 4, 0xFFAAAAAA);
-        row += 24;
+        row += rowStep();
 
         // Portal config (always rendered — matches init())
-        g.text(font, "Portal Blocks:",   x, row + 4, 0xFFAAAAAA); row += 20;
-        g.text(font, "Portal Color:",    x, row + 4, 0xFFAAAAAA); row += 20;
-        g.text(font, "Portal Mob:",      x, row + 4, 0xFFAAAAAA); row += 20;
-        g.text(font, "Ignition Source:", x, row + 4, 0xFFAAAAAA);
+        String[] portalLabels = {"Portal Blocks:", "Portal Color:", "Portal Mob:", "Ignition Source:"};
+        for (int i = 0; i < portalLabels.length; i++) {
+            g.text(font, portalLabels[i], portalX(i), portalY(i, row) + 4, 0xFFAAAAAA);
+        }
     }
 
     private static String blankToNull(String s) {

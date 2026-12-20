@@ -23,6 +23,8 @@ public class GroupSettingsScreen extends Screen {
     private static final Logger LOG = LoggerFactory.getLogger(GroupSettingsScreen.class);
     private static final int LEFT_PANEL_WIDTH = 150;
     private static final int CENTER_PANEL_WIDTH = 200;
+    /** Below this the override grid has no room for its value boxes beside the group panel. */
+    private static final int MIN_GRID_WIDTH = 300;
 
     private final DimensionPreset preset;
     private final int hubPresetIndex;
@@ -47,6 +49,8 @@ public class GroupSettingsScreen extends Screen {
     private String errorMessage;
 
     private final List<EditBox> registeredPropertyEditBoxes = new ArrayList<>();
+    /** Narrow screens show the group panel or the override grid, not both; this picks the grid. */
+    private boolean showOverrides;
 
     public GroupSettingsScreen(DimensionPreset preset, int hubPresetIndex) {
         super(Component.literal("OTG Editor — Group Settings — " +
@@ -94,9 +98,27 @@ public class GroupSettingsScreen extends Screen {
             .bounds(leftX + 70, btnY, 65, 16).build());
     }
 
+    private boolean isNarrow() {
+        return width < LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + MIN_GRID_WIDTH + 12;
+    }
+
+    private boolean showsCenterPanel() {
+        return !isNarrow() || !showOverrides;
+    }
+
+    private boolean showsGrid() {
+        return !isNarrow() || showOverrides;
+    }
+
+    private int gridX() {
+        return isNarrow() ? LEFT_PANEL_WIDTH + 4 : LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 8;
+    }
+
     private void initBiomeAssignment() {
         int centerX = LEFT_PANEL_WIDTH + 4;
-        if (selectedGroupIndex >= 0) {
+        availableBiomesList = null;
+        inGroupBiomesList = null;
+        if (selectedGroupIndex >= 0 && showsCenterPanel()) {
             BiomeGroupData group = getSelectedGroup();
             if (group != null) {
                 initCenterPanel(centerX, group);
@@ -105,7 +127,12 @@ public class GroupSettingsScreen extends Screen {
     }
 
     private void initPropertyOverrides() {
-        int gridX = LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 8;
+        registeredPropertyEditBoxes.clear();
+        if (!showsGrid()) {
+            propertyGrid = null;
+            return;
+        }
+        int gridX = gridX();
         int gridW = width - gridX - 4;
         int gridH = height - 70;
         propertyGrid = new PropertyGridWidget(gridX, 14, gridW, gridH, PropertyGridMode.GROUP_EDITOR);
@@ -121,6 +148,13 @@ public class GroupSettingsScreen extends Screen {
         int barY = height - 30;
         addRenderableWidget(Button.builder(Component.literal("Save"), btn -> save())
             .bounds(LEFT_PANEL_WIDTH + 4, barY, 60, 20).build());
+        if (isNarrow()) {
+            addRenderableWidget(Button.builder(
+                Component.literal(showOverrides ? "\u25C0 Group" : "Overrides \u25B6"), btn -> {
+                    showOverrides = !showOverrides;
+                    rebuildWidgets();
+                }).bounds(LEFT_PANEL_WIDTH + 68, barY, 70, 20).build());
+        }
         addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())
             .bounds(width - 54, barY, 50, 20).build());
     }
@@ -354,6 +388,7 @@ public class GroupSettingsScreen extends Screen {
     }
 
     private void refreshPropertyEditBoxes() {
+        if (propertyGrid == null) return;
         propertyGrid.syncEditBoxes(registeredPropertyEditBoxes, this::removeWidget, this::addRenderableWidget);
     }
 
@@ -368,8 +403,10 @@ public class GroupSettingsScreen extends Screen {
             groupList.render(graphics);
         }
 
-        graphics.fill(LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 4, 0,
-            LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 5, height, 0xFF333333);
+        if (!isNarrow()) {
+            graphics.fill(LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 4, 0,
+                LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 5, height, 0xFF333333);
+        }
 
         boolean showGrid = propertyGrid != null && !overrideProperties.isEmpty();
         if (showGrid) {
@@ -385,7 +422,7 @@ public class GroupSettingsScreen extends Screen {
 
         int centerX = LEFT_PANEL_WIDTH + 4;
 
-        if (selectedGroupIndex >= 0) {
+        if (selectedGroupIndex >= 0 && showsCenterPanel()) {
             BiomeGroupData group = getSelectedGroup();
             if (group != null) {
                 int py = 26;
@@ -405,15 +442,15 @@ public class GroupSettingsScreen extends Screen {
                 if (availableBiomesList != null) availableBiomesList.render(graphics);
                 if (inGroupBiomesList != null) inGroupBiomesList.render(graphics);
             }
-        } else {
+        } else if (selectedGroupIndex < 0) {
             graphics.centeredText(font, "Select a group",
                 LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH / 2, height / 2, 0xFF666666);
         }
 
         if (showGrid) {
             propertyGrid.renderOverlay(graphics, mouseX, mouseY);
-        } else if (selectedGroupIndex >= 0) {
-            int gridX = LEFT_PANEL_WIDTH + CENTER_PANEL_WIDTH + 8;
+        } else if (selectedGroupIndex >= 0 && showsGrid()) {
+            int gridX = gridX();
             int gridCenterX = gridX + (width - gridX - 4) / 2;
             graphics.centeredText(font, "Property Overrides", gridCenterX, height / 2, 0xFF666666);
         }
@@ -422,11 +459,12 @@ public class GroupSettingsScreen extends Screen {
             graphics.centeredText(font, errorMessage, width / 2, height / 2, 0xFFFF4444);
         }
         if (statusMessage != null) {
-            graphics.text(font, statusMessage, LEFT_PANEL_WIDTH + 70, height - 25, 0xFFAAAA44);
+            graphics.text(font, statusMessage, LEFT_PANEL_WIDTH + 4, height - 44, 0xFFAAAA44);
         }
 
         if (hasDirtyState()) {
-            graphics.text(font, "\u25CF Unsaved", width - 80, height - 25, 0xFFAA8844);
+            String unsaved = "\u25CF Unsaved";
+            graphics.text(font, unsaved, width - 58 - font.width(unsaved), height - 24, 0xFFAA8844);
         }
     }
 

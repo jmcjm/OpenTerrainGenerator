@@ -151,7 +151,7 @@ public class WorldSettingsScreen extends Screen {
         }
 
         if (hasDirtyProperties()) {
-            graphics.text(font, "\u25CF Unsaved changes", width - 130, height - 25, 0xFFAA8844);
+            graphics.text(font, "\u25CF Unsaved changes", 150, height - 24, 0xFFAA8844);
         }
     }
 

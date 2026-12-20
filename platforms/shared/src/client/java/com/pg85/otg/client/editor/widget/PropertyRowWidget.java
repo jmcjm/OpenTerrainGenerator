@@ -15,6 +15,8 @@ public class PropertyRowWidget {
 
     public static final int ROW_HEIGHT = 20;
     private static final int NAME_WIDTH = 180;
+    private static final int MIN_NAME_WIDTH = 60;
+    private static final int MIN_VALUE_WIDTH = 100;
     private static final int FLAG_WIDTH = 50;
     private static final int MAX_VALUE_LENGTH = 32767;
 
@@ -25,6 +27,7 @@ public class PropertyRowWidget {
     private Consumer<PropertyRowWidget> onDropdownRequested;
 
     private int x, y, width;
+    private int nameWidth = NAME_WIDTH;
 
     public PropertyRowWidget(PropertyValue property, boolean showOverride, boolean showMerge, boolean showOpv) {
         this.property = property;
@@ -37,10 +40,12 @@ public class PropertyRowWidget {
         this.x = x;
         this.y = y;
         this.width = width;
+        // Narrow grids give up name width first, so the value box stays usable
+        nameWidth = Math.max(MIN_NAME_WIDTH, Math.min(NAME_WIDTH, width - flagsWidth() - 8 - MIN_VALUE_WIDTH));
 
         PropertyType type = property.getDefinition().type();
         if (type != PropertyType.BOOLEAN && type != PropertyType.ENUM) {
-            int editX = x + NAME_WIDTH + 4;
+            int editX = x + nameWidth + 4;
             int editW = calcEditWidth();
             editBox = new EditBox(font, editX, y + 1, editW, ROW_HEIGHT - 2, Component.empty());
             // EditBox defaults to 32 characters and silently truncates longer values
@@ -57,7 +62,7 @@ public class PropertyRowWidget {
     public void setOnDropdownRequested(Consumer<PropertyRowWidget> callback) { this.onDropdownRequested = callback; }
     public EditBox getEditBox() { return editBox; }
     public PropertyValue getProperty() { return property; }
-    public int getEnumBoxX() { return x + NAME_WIDTH + 4; }
+    public int getEnumBoxX() { return x + nameWidth + 4; }
     public int getEnumBoxY() { return y + ROW_HEIGHT; }
     public int getEnumBoxWidth() { return calcEditWidth(); }
 
@@ -68,7 +73,7 @@ public class PropertyRowWidget {
         graphics.fill(x, y + ROW_HEIGHT - 1, x + width, y + ROW_HEIGHT, 0xFF2A2A2A);
 
         String name = property.getDefinition().name();
-        graphics.text(font, name, x + 4, y + (ROW_HEIGHT - 8) / 2, 0xFFAAAAAA);
+        graphics.text(font, EditorText.clip(font, name, nameWidth - 4), x + 4, y + (ROW_HEIGHT - 8) / 2, 0xFFAAAAAA);
 
         PropertyType type = property.getDefinition().type();
 
@@ -95,7 +100,7 @@ public class PropertyRowWidget {
     }
 
     private void renderBoolean(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
-        int bx = x + NAME_WIDTH + 4;
+        int bx = x + nameWidth + 4;
         boolean val = "true".equalsIgnoreCase(property.getValue());
         int boxColor = val ? 0xFF2A3A2A : 0xFF2A2A2A;
         int borderColor = val ? 0xFF4A7A4A : 0xFF555555;
@@ -109,11 +114,11 @@ public class PropertyRowWidget {
     }
 
     private void renderEnum(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
-        int bx = x + NAME_WIDTH + 4;
+        int bx = x + nameWidth + 4;
         int bw = calcEditWidth();
         graphics.fill(bx, y + 2, bx + bw, y + ROW_HEIGHT - 2, 0xFF2A2A2A);
         graphics.outline(bx, y + 2, bw, ROW_HEIGHT - 4, 0xFF444444);
-        String display = property.getValue() + " \u25BC";
+        String display = EditorText.clip(font, property.getValue(), bw - 8 - font.width(" \u25BC")) + " \u25BC";
         graphics.text(font, display, bx + 4, y + (ROW_HEIGHT - 8) / 2, 0xFFFFFFFF);
     }
 
@@ -134,7 +139,7 @@ public class PropertyRowWidget {
         PropertyType type = property.getDefinition().type();
 
         if (type == PropertyType.BOOLEAN) {
-            int bx = x + NAME_WIDTH + 4;
+            int bx = x + nameWidth + 4;
             if (mouseX >= bx && mouseX < bx + 60) {
                 boolean current = "true".equalsIgnoreCase(property.getValue());
                 property.setValue(String.valueOf(!current));
@@ -144,7 +149,7 @@ public class PropertyRowWidget {
         }
 
         if (type == PropertyType.ENUM) {
-            int bx = x + NAME_WIDTH + 4;
+            int bx = x + nameWidth + 4;
             int bw = calcEditWidth();
             if (mouseX >= bx && mouseX < bx + bw) {
                 if (onDropdownRequested != null) {
@@ -180,8 +185,11 @@ public class PropertyRowWidget {
         return false;
     }
 
+    private int flagsWidth() {
+        return (showOverride ? FLAG_WIDTH : 0) + (showMerge ? FLAG_WIDTH : 0) + (showOpv ? FLAG_WIDTH : 0);
+    }
+
     private int calcEditWidth() {
-        int flagsWidth = (showOverride ? FLAG_WIDTH : 0) + (showMerge ? FLAG_WIDTH : 0) + (showOpv ? FLAG_WIDTH : 0);
-        return width - NAME_WIDTH - flagsWidth - 8;
+        return Math.max(20, width - nameWidth - flagsWidth() - 8);
     }
 }

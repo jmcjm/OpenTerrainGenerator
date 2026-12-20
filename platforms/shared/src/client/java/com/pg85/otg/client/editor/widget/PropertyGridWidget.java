@@ -13,6 +13,8 @@ import java.util.stream.Collectors;
 
 public class PropertyGridWidget {
 
+    private static final int BOTTOM_MARGIN = 4;
+
     private final int x, y, width, height;
     private final PropertyGridMode mode;
 
@@ -67,7 +69,7 @@ public class PropertyGridWidget {
         tabs.setCategories(categories.stream().map(PropertyCategory::getDisplayName).collect(Collectors.toList()));
         tabs.setOnSelect(idx -> { scrollOffset = 0; rebuildRows(font); });
 
-        int searchY = y + 22;
+        int searchY = y + tabs.getRenderedHeight() + 4;
         searchBox = new SearchBoxWidget(font, x + 4, searchY, Math.min(200, width - 8), 16, "Search properties...");
         searchBox.setOnTextChanged(text -> { searchFilter = text; scrollOffset = 0; rebuildRows(font); });
 
@@ -83,9 +85,8 @@ public class PropertyGridWidget {
             .filter(p -> searchFilter.isEmpty() || p.getDefinition().name().toLowerCase().contains(searchFilter.toLowerCase()))
             .collect(Collectors.toList());
 
-        int rowY = y + 44;
-        int availableHeight = height - 44 - 30;
-        int maxRows = availableHeight / PropertyRowWidget.ROW_HEIGHT;
+        int rowY = rowsTop();
+        int maxRows = getMaxVisibleRows();
 
         visibleRows = new ArrayList<>();
         for (int i = scrollOffset; i < filtered.size() && visibleRows.size() < maxRows; i++) {
@@ -115,7 +116,7 @@ public class PropertyGridWidget {
         graphics.fill(x, y, x + width, y + height, 0xFF222222);
         tabs.render(graphics);
 
-        graphics.enableScissor(x, y + 44, x + width, y + height - 30);
+        graphics.enableScissor(x, rowsTop(), x + width, y + height - BOTTOM_MARGIN);
         for (PropertyRowWidget row : visibleRows) {
             row.render(graphics, mouseX, mouseY);
         }
@@ -189,9 +190,12 @@ public class PropertyGridWidget {
             .count();
     }
 
+    private int rowsTop() {
+        return y + tabs.getRenderedHeight() + 26;
+    }
+
     private int getMaxVisibleRows() {
-        int availableHeight = height - 44 - 30;
-        return availableHeight / PropertyRowWidget.ROW_HEIGHT;
+        return Math.max(1, (y + height - BOTTOM_MARGIN - rowsTop()) / PropertyRowWidget.ROW_HEIGHT);
     }
 
     public EditBox getSearchEditBox() { return searchBox.getEditBox(); }

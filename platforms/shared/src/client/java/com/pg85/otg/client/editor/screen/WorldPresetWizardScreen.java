@@ -1,5 +1,7 @@
 package com.pg85.otg.client.editor.screen;
 
+import com.pg85.otg.client.editor.widget.EditorText;
+
 import com.pg85.otg.OTG;
 import com.pg85.otg.client.editor.data.WorldPresetFileScanner;
 import com.pg85.otg.client.editor.data.WorldPresetTemplates;
@@ -209,16 +211,16 @@ public class WorldPresetWizardScreen extends Screen {
 
         if (step == 3) {
             int x = 40; int y = 56;
-            g.text(font, "Template:    " + templates.get(selectedTemplateIdx).label(), x, y, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Template:    " + templates.get(selectedTemplateIdx).label(), width - x - 10), x, y, 0xFFCCCCCC);
             y += 14;
-            g.text(font, "DisplayName: " + displayName, x, y, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "DisplayName: " + displayName, width - x - 10), x, y, 0xFFCCCCCC);
             y += 14;
-            g.text(font, "Description: " + (description == null ? "" : description), x, y, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Description: " + (description == null ? "" : description), width - x - 10), x, y, 0xFFCCCCCC);
             y += 14;
-            g.text(font, "Modpack:     " + (modpackName == null ? "" : modpackName), x, y, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Modpack:     " + (modpackName == null ? "" : modpackName), width - x - 10), x, y, 0xFFCCCCCC);
             y += 20;
             String base = WorldPresetRegistrar.normalizeId(displayName);
-            g.text(font, "Filename:    " + (base == null ? "" : base) + ".yaml", x, y, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Filename:    " + (base == null ? "" : base) + ".yaml", width - x - 10), x, y, 0xFFCCCCCC);
         }
     }
 

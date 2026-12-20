@@ -3,6 +3,7 @@ package com.pg85.otg.client.editor.screen;
 import com.pg85.otg.OTG;
 import com.pg85.otg.client.editor.data.DimensionPresetOperations;
 import com.pg85.otg.client.editor.data.PresetReloader;
+import com.pg85.otg.client.editor.widget.EditorText;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
@@ -38,13 +39,22 @@ public class ManageDimensionPresetsScreen extends Screen {
         this.parent = parent;
     }
 
+    /** The list gives up width on small screens so the details beside it stay readable. */
+    private int listWidth() {
+        return Math.min(240, (width - 30) / 2);
+    }
+
+    private int detailsX() {
+        return 10 + listWidth() + 20;
+    }
+
     @Override
     protected void init() {
         reloadEntries();
 
         int listX = 10;
         int listY = 30;
-        int listW = 240;
+        int listW = listWidth();
         int listH = height - 80;
 
         listWidget = new ScrollableListWidget(listX, listY, listW, listH, 16);
@@ -207,29 +217,29 @@ public class ManageDimensionPresetsScreen extends Screen {
         if (validSelected()) {
             var preset = presets.get(selectedIdx);
             var info = preset.getConfig().getPresetInfo();
-            int sx = 270;
+            int sx = detailsX();
             int sy = 40;
-            g.text(font, "Folder:       " + preset.getFolderName(), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Folder:       " + preset.getFolderName(), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.text(font, "DisplayName:  " + nullSafe(info.getDisplayName()), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "DisplayName:  " + nullSafe(info.getDisplayName()), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.text(font, "RegistryName: " + nullSafe(info.getRegistryName()), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "RegistryName: " + nullSafe(info.getRegistryName()), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.text(font, "Author:       " + nullSafe(info.getAuthor()), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Author:       " + nullSafe(info.getAuthor()), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
-            g.text(font, "Description:  " + nullSafe(info.getDescription()), sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Description:  " + nullSafe(info.getDescription()), width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 12;
             var biomeList = preset.getBiomeConfigList();
             int biomeCount = biomeList == null ? 0 : biomeList.size();
-            g.text(font, "Biomes:       " + biomeCount, sx, sy, 0xFFCCCCCC);
+            g.text(font, EditorText.clip(font, "Biomes:       " + biomeCount, width - sx - 10), sx, sy, 0xFFCCCCCC);
             sy += 16;
             if (Constants.DEFAULT_PRESET_NAME.equals(preset.getFolderName())) {
-                g.text(font, "(DefaultPreset — cannot be deleted)", sx, sy, 0xFFAAAA44);
+                g.text(font, EditorText.clip(font, "(DefaultPreset — cannot be deleted)", width - sx - 10), sx, sy, 0xFFAAAA44);
             }
         }
 
         if (statusMessage != null) {
-            g.text(font, statusMessage, 10, height - 12, 0xFFAAAA44);
+            g.text(font, EditorText.clip(font, statusMessage, width - 100), 10, height - 12, 0xFFAAAA44);
         }
     }
 

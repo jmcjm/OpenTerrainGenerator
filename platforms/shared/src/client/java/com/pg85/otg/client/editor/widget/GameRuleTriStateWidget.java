@@ -78,7 +78,7 @@ public class GameRuleTriStateWidget {
 
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         var font = Minecraft.getInstance().font;
-        g.text(font, ruleName, x, y + 5, 0xFFCCCCCC);
+        g.text(font, EditorText.clip(font, ruleName, NAME_W - 4), x, y + 5, 0xFFCCCCCC);
 
         int rx = x + NAME_W;
         renderRadio(g, rx, y, currentValue == null, "default");
