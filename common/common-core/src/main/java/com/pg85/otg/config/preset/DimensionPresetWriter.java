@@ -566,6 +566,7 @@ public class DimensionPresetWriter {
         writer.putSetting(NoiseCaveSettings.CHEESE_OFFSET, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.PILLAR_CUTOFF, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.BOTTOM_SLIDE, presetConfig.getNoiseCaveSettings());
+        writer.putSetting(NoiseCaveSettings.VANILLA_EVALUATION, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.BEARDIFIER, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.VANILLA_CARVERS, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.VEINS_ENABLED, presetConfig.getNoiseCaveSettings().isVeinsEnabled(),

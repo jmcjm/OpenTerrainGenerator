@@ -25,6 +25,7 @@ public class NoiseCaveSettings extends ConfigSection {
     private final double cheeseOffset;
     private final double pillarCutoff;
     private final boolean bottomSlide;
+    private final boolean vanillaEvaluation;
     private final boolean beardifier;
     private final boolean vanillaCarvers;
     private final boolean veinsEnabled;
@@ -165,6 +166,15 @@ public class NoiseCaveSettings extends ConfigSection {
             "Vanilla's bottom slide: over the lowest 24 blocks of the world (Y -64 to -40 in the overworld) the noise",
             "cave density, without noodle caves, is blended towards solid rock (vanilla's 0.1171875), so caves thin out",
             "towards bedrock, as in vanilla. Default false (caves reach down to the 5-block bedrock ramp)."
+    );
+
+    public static final Setting<Boolean> VANILLA_EVALUATION = Settings.booleanSetting(
+            "NoiseCaveVanillaEvaluation", false,
+            t -> ((NoiseCaveSettings) t).isVanillaEvaluation(),
+            "Near the surface, cave entrances are combined with the terrain density at each lattice corner and",
+            "interpolated, as vanilla does, and the height query that places structures sees the noise caves, as",
+            "vanilla's does. Gives vanilla's number of cave entrances on terrain like vanilla's, but lowers the surface of presets",
+            "whose terrain density rises steeply under it. Default false (entrances are decided per block)."
     );
 
     public static final Setting<Boolean> BEARDIFIER = Settings.booleanSetting(
@@ -485,6 +495,7 @@ public class NoiseCaveSettings extends ConfigSection {
         builder.cheeseOffset(reader.getSetting(CHEESE_OFFSET));
         builder.pillarCutoff(reader.getSetting(PILLAR_CUTOFF));
         builder.bottomSlide(reader.getSetting(BOTTOM_SLIDE));
+        builder.vanillaEvaluation(reader.getSetting(VANILLA_EVALUATION));
         builder.beardifier(reader.getSetting(BEARDIFIER));
         builder.vanillaCarvers(reader.getSetting(VANILLA_CARVERS));
         builder.veinsEnabled(reader.getSetting(VEINS_ENABLED));

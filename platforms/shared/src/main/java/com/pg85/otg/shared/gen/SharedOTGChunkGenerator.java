@@ -1130,8 +1130,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         boolean debugCaveTypes = this.preset.getConfig().getNoiseCaveSettings().isDebugCaveTypes();
 
         CaveState caveState = this.caveState;
-        OTGNoiseRouterData.CaveDensityComponents components = caveState.components();
-        RandomState caveRandomState = caveState.randomState();
 
         int carved = 0, skippedSolid = 0;
         boolean firstChunk = targetChunk.getPos().x() == 0 && targetChunk.getPos().z() == 0;
@@ -1153,25 +1151,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
         boolean noiseCaves = caveCfg.isCavesEnabled();
         boolean debugComponents = debugCaveTypes && noiseCaves;
-        float[] cornersSpaghetti = null;
-        float[] cornersNoodle = null;
-        NoiseCaveLattice lattice = null;
-        if (noiseCaves) {
-            DensityBufferPool bufferPool = caveRandomState.acquireDensityBufferPool();
-            try {
-                SamplerContext samplerContext = SamplerContext.builder().useBufferArena(bufferPool).enableCaches().build();
-                cornersSpaghetti = sampleCaveCorners(caveRandomState, components.spaghetti(), samplerContext, cornerVolume);
-                float[] cornersCheese = sampleCaveCorners(caveRandomState, components.cheese(), samplerContext, cornerVolume);
-                cornersNoodle = sampleCaveCorners(caveRandomState, components.noodle(), samplerContext, cornerVolume);
-                float[] cornersEntrances = sampleCaveCorners(caveRandomState, components.entrances(), samplerContext, cornerVolume);
-                float[] cornersPillars = sampleCaveCorners(caveRandomState, components.pillars(), samplerContext, cornerVolume);
-                lattice = new NoiseCaveLattice(cornerVolume, cellXZ, cellY, terrainCorners(targetChunk.getPos(), cornerVolume),
-                        cornersCheese, cornersSpaghetti, cornersPillars, cornersEntrances, cornersNoodle,
-                        caveCfg.getFinalDensityScale(), caveCfg.isBottomSlide());
-            } finally {
-                caveRandomState.releaseDensityBufferPool(bufferPool);
-            }
-        }
+        NoiseCaveLattice lattice = noiseCaves
+                ? sampleNoiseCaveLattice(caveState, cornerVolume, targetChunk.getPos().x() * 4, targetChunk.getPos().z() * 4)
+                : null;
 
         // Vanilla places its large ore veins in the material pass, on the stone left after noise
         // caves. OTG never runs that pass, so the veins go into the blocks this loop keeps solid.
@@ -1272,9 +1254,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                                 int ly = worldY - minY;
                                 boolean entranceZone = lattice.terrain(x, ly, z) < NoiseCaveLattice.ENTRANCE_ZONE;
                                 // Entrances belong to the spaghetti component; cheese does not carve in the entrance zone.
-                                double spaghettiD = entranceZone ? 5.0 * lattice.entrances(x, ly, z) : lattice.lerp(cornersSpaghetti, x, ly, z);
+                                double spaghettiD = entranceZone ? 5.0 * lattice.entrances(x, ly, z) : lattice.spaghetti(x, ly, z);
                                 double cheeseD = entranceZone ? Double.MAX_VALUE : lattice.cheese(x, ly, z);
-                                double noodleD = lattice.lerp(cornersNoodle, x, ly, z);
+                                double noodleD = lattice.noodle(x, ly, z);
 
                                 BlockState debugBlock;
                                 if (cheeseD <= spaghettiD && cheeseD <= noodleD) {
@@ -1384,6 +1366,27 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         return placer;
     }
 
+    /** The noise cave lattice over a corner volume whose first corner is OTG's noise column noiseX, noiseZ. */
+    private NoiseCaveLattice sampleNoiseCaveLattice(CaveState caveState, DensityVolume cornerVolume, int noiseX, int noiseZ) {
+        NoiseCaveSettings caveCfg = this.preset.getConfig().getNoiseCaveSettings();
+        OTGNoiseRouterData.CaveDensityComponents components = caveState.components();
+        RandomState caveRandomState = caveState.randomState();
+        DensityBufferPool bufferPool = caveRandomState.acquireDensityBufferPool();
+        try {
+            SamplerContext samplerContext = SamplerContext.builder().useBufferArena(bufferPool).enableCaches().build();
+            float[] spaghetti = sampleCaveCorners(caveRandomState, components.spaghetti(), samplerContext, cornerVolume);
+            float[] cheese = sampleCaveCorners(caveRandomState, components.cheese(), samplerContext, cornerVolume);
+            float[] noodle = sampleCaveCorners(caveRandomState, components.noodle(), samplerContext, cornerVolume);
+            float[] entrances = sampleCaveCorners(caveRandomState, components.entrances(), samplerContext, cornerVolume);
+            float[] pillars = sampleCaveCorners(caveRandomState, components.pillars(), samplerContext, cornerVolume);
+            return new NoiseCaveLattice(cornerVolume, cornerVolume.stepBlockX(), cornerVolume.stepBlockY(),
+                    terrainCorners(noiseX, noiseZ, cornerVolume), cheese, spaghetti, pillars, entrances, noodle,
+                    caveCfg.getFinalDensityScale(), caveCfg.isBottomSlide(), caveCfg.isVanillaEvaluation());
+        } finally {
+            caveRandomState.releaseDensityBufferPool(bufferPool);
+        }
+    }
+
     /** Samples one cave function on the corner lattice, copied out of the pooled buffer. */
     private float[] sampleCaveCorners(RandomState caveRandomState, DensityFunction function, SamplerContext samplerContext, DensityVolume cornerVolume) {
         try (ScopedDensityBuffer buffer = caveRandomState.getSampler(function).bind(samplerContext).sampleVolume(cornerVolume)) {
@@ -1399,14 +1402,14 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * OTG's terrain density at the cave lattice corners, in the units of vanilla's sloped_cheese. The lattice is
      * OTG's own noise grid, so the corners are the noise column values the terrain fill interpolated.
      */
-    private float[] terrainCorners(ChunkPos chunkPos, DensityVolume cornerVolume) {
+    private float[] terrainCorners(int noiseX, int noiseZ, DensityVolume cornerVolume) {
         int cornersXZ = cornerVolume.sizeX();
         int cornersY = cornerVolume.sizeY();
         double[] column = new double[this.internalGenerator.getNoiseSizeY() + 1];
         float[] terrain = new float[cornerVolume.size()];
         for (int cx = 0; cx < cornersXZ; cx++) {
             for (int cz = 0; cz < cornersXZ; cz++) {
-                this.internalGenerator.getNoiseColumn(column, chunkPos.x() * 4 + cx, chunkPos.z() * 4 + cz);
+                this.internalGenerator.getNoiseColumn(column, noiseX + cx, noiseZ + cz);
                 for (int cy = 0; cy < cornersY; cy++) {
                     terrain[cornerVolume.indexUnchecked(cx, cy, cz)] =
                             (float) (column[Math.min(cy, column.length - 1)] / TerrainNoisePipeline.LEGACY_NOISE_SCALE);
@@ -1433,20 +1436,66 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /**
      * Vanilla derives the base height ({@code getFirstFreeHeight}) from this column: the
      * top block for the WORLD_SURFACE heightmaps, the top solid block for the others.
+     * With {@code NoiseCaveVanillaEvaluation} it holds the noise caves and their aquifer, as vanilla's
+     * column holds its final density; carvers and structures stay out of it, as in vanilla.
      */
     @Override
     public NoiseColumn getBaseColumn(int i, int j, LevelHeightAccessor levelHeightAccessor, RandomState randomState) {
         int minY = this.settings.value().noiseSettings().minY();
-        NoiseColumn column = new NoiseColumn(minY, this.internalGenerator.getNoiseSizeY() * 8);
+        int height = this.internalGenerator.getNoiseSizeY() * 8;
+        NoiseColumn column = new NoiseColumn(minY, height);
         NoiseColumnCorners corners = noiseColumnCorners(i, j);
-        for (int noiseY = this.internalGenerator.getNoiseSizeY() - 1; noiseY >= 0; --noiseY) {
-            for (int pieceY = 7; pieceY >= 0; --pieceY) {
-                int blockY = minY + noiseY * 8 + pieceY;
-                if (interpolatedDensity(corners, noiseY, pieceY / 8.0) > 0.0) {
-                    column.setSolid(blockY);
-                } else if (blockY < this.getSeaLevel()) {
-                    column.setFluid(blockY, this.settings.value().defaultFluid());
+        boolean[] solid = new boolean[height];
+        int topSolid = -1;
+        for (int y = 0; y < height; y++) {
+            solid[y] = interpolatedDensity(corners, y >> 3, (y & 7) / 8.0) > 0.0;
+            if (solid[y]) {
+                topSolid = y;
+            }
+        }
+        NoiseCaveLattice caves = null;
+        NoiseChunk aquiferChunk = null;
+        NoiseCaveSettings caveCfg = this.preset.getConfig().getNoiseCaveSettings();
+        if (caveCfg.isVanillaEvaluation() && caveCfg.isCavesEnabled()) {
+            initCaveComponents(randomState);
+            CaveState caveState = this.caveState;
+            if (caveState != null) {
+                int noiseX = Math.floorDiv(i, 4);
+                int noiseZ = Math.floorDiv(j, 4);
+                caves = sampleNoiseCaveLattice(caveState,
+                        new DensityVolume(2, height / 8 + 1, 2, noiseX * 4, minY, noiseZ * 4, 4, 8, 4), noiseX, noiseZ);
+                if (caveCfg.getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla && this.getCarverNoiseSettings().aquifers().isPresent()) {
+                    aquiferChunk = new NoiseChunk(randomState, new DensityVolume(1, height, 1, i, minY, j), ContextMap.EMPTY,
+                            DensityFunctions.constant(1.0F), this.getCarverNoiseSettings().aquifers().get(), this.globalFluidPicker);
                 }
+            }
+        }
+        try {
+            // As in carving: without the aquifer, a column under terrain water gets no surface caves.
+            boolean underFluid = aquiferChunk == null && minY + topSolid + 1 < this.getSeaLevel();
+            for (int y = 0; y < height; y++) {
+                int blockY = minY + y;
+                if (!solid[y]) {
+                    if (blockY < this.getSeaLevel()) {
+                        column.setFluid(blockY, this.settings.value().defaultFluid());
+                    }
+                    continue;
+                }
+                double density = caves == null ? 1.0 : caves.density(i - Math.floorDiv(i, 4) * 4, y, j - Math.floorDiv(j, 4) * 4, underFluid);
+                if (density > 0.0) {
+                    column.setSolid(blockY);
+                } else if (aquiferChunk != null) {
+                    BlockState substance = aquiferChunk.aquifer().computeSubstance(i, blockY, j, vanillaFinalDensity(density));
+                    if (substance == NoiseColumn.SOLID) {
+                        column.setSolid(blockY);
+                    } else if (!substance.isAir()) {
+                        column.setFluid(blockY, substance);
+                    }
+                }
+            }
+        } finally {
+            if (aquiferChunk != null) {
+                aquiferChunk.close();
             }
         }
         return column;

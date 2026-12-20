@@ -44,8 +44,16 @@ class NoiseCaveLatticeTest {
         }
 
         boolean carved(int lx, int ly, int lz) {
+            return carved(lx, ly, lz, false);
+        }
+
+        boolean carved(int lx, int ly, int lz, boolean entrancesPerCorner) {
+            return carved(lx, ly, lz, entrancesPerCorner, false);
+        }
+
+        boolean carved(int lx, int ly, int lz, boolean entrancesPerCorner, boolean noSurfaceCaves) {
             return new NoiseCaveLattice(this.volume, 4, 8, this.terrain, this.cheese, this.spaghetti, this.pillars,
-                    this.entrances, this.noodle, 1.0, false).density(lx, ly, lz, false) <= 0;
+                    this.entrances, this.noodle, 1.0, false, entrancesPerCorner).density(lx, ly, lz, noSurfaceCaves) <= 0;
         }
 
         private static float[] filled(int size, double value) {
@@ -111,5 +119,37 @@ class NoiseCaveLatticeTest {
             }
         }
         assertEquals(false, corners.carved(1, 4, 2), "half way between the corners");
+    }
+
+    @Test
+    void anEntranceUnderTheSurfaceOpensAsVanillaOnlyPerCorner() {
+        Corners corners = new Corners(1, 1.0, CLOSED, CLOSED, -0.1);
+        for (int cx = 0; cx < 2; cx++) {
+            for (int cz = 0; cz < 2; cz++) {
+                corners.set(corners.terrain, cx, 1, cz, -0.5);
+                corners.set(corners.entrances, cx, 1, cz, 0.5);
+            }
+        }
+        // Three blocks up the terrain is 0.44 and 5 * entrances 0.63; vanilla's corners are min(1.0, -0.5) and min(-0.5, 2.5).
+        assertEquals(false, corners.carved(1, 3, 2, false), "per block");
+        assertEquals(true, corners.carved(1, 3, 2, true), "per corner");
+    }
+
+    // The lower corners' underground term is 0.25: the cheese damped by 0.22 at terrain 2.0, undamped at 14.0.
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "half way up the terrain is 0.5 in the entrance zone; the corners interpolate to (0.25 - 1.0) / 2, 2.0, 0.03, -1.0, 4",
+            "a floor this steep leaves no zone; six blocks up the terrain is 1.625 and the corners -1.81,     14.0, 0.25, -2.5, 6",
+    })
+    void underTerrainWaterAVanillaCellKeepsTheFloor(String name, double lowerTerrain, double lowerCheese,
+                                                    double upperTerrain, int ly) {
+        Corners corners = new Corners(1, lowerTerrain, lowerCheese, CLOSED, CLOSED);
+        for (int cx = 0; cx < 2; cx++) {
+            for (int cz = 0; cz < 2; cz++) {
+                corners.set(corners.terrain, cx, 1, cz, upperTerrain);
+            }
+        }
+        assertEquals(false, corners.carved(1, ly, 2, true, true), name + ": a column without surface caves");
+        assertEquals(true, corners.carved(1, ly, 2, true, false), name + ": a column with surface caves");
     }
 }

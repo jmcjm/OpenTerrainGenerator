@@ -2,12 +2,14 @@ package com.pg85.otg.shared.gen;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Vanilla 26.4.1's overworld cave term on OTG's terrain: the underground term (damped cheese, spaghetti, pillars) is
  * combined at each lattice corner and interpolated, and the noodle caves join it per block, as in vanilla's final
  * density. Which of vanilla's two zones a block is in, and the entrance term {@code min(sloped_cheese, 5 * entrances)},
- * are decided per block from the terrain density the fill interpolated, so the zone stays where the terrain puts it.
+ * are decided per block from the terrain density the fill interpolated, so the zone stays where the terrain puts it;
+ * with {@code NoiseCaveVanillaEvaluation} they are decided at each corner and interpolated with the rest, as in vanilla.
  */
 final class NoiseCaveLattice {
 
@@ -20,25 +22,32 @@ final class NoiseCaveLattice {
     private final float[] terrain;
     private final float[] cheese;
     private final float[] underground;
+    private final float[] spaghetti;
     private final float[] entrances;
     private final float[] noodle;
+    /** Vanilla's per-corner cave term, entrances included; null when entrances are decided per block. */
+    private final float @Nullable [] caves;
 
     /**
      * @param terrain           OTG's terrain density at each corner, in sloped_cheese units
      * @param cheese            the cheese caves, bottom slide applied without the damping
      * @param finalDensityScale the preset's final density scale, which the components already carry
      * @param bottomSlide       whether {@code NoiseCaveBottomSlide} blends the cave term towards solid near the bottom
+     * @param entrancesPerCorner whether the zone and the entrance term are decided at each corner, as in vanilla
      */
     NoiseCaveLattice(DensityVolume volume, int cellXZ, int cellY, float[] terrain, float[] cheese, float[] spaghetti,
-                     float[] pillars, float[] entrances, float[] noodle, double finalDensityScale, boolean bottomSlide) {
+                     float[] pillars, float[] entrances, float[] noodle, double finalDensityScale, boolean bottomSlide,
+                     boolean entrancesPerCorner) {
         this.volume = volume;
         this.cellXZ = cellXZ;
         this.cellY = cellY;
         this.terrain = terrain;
+        this.spaghetti = spaghetti;
         this.entrances = entrances;
         this.noodle = noodle;
         this.cheese = new float[terrain.length];
         this.underground = new float[terrain.length];
+        this.caves = entrancesPerCorner ? new float[terrain.length] : null;
         for (int cy = 0; cy < volume.sizeY(); cy++) {
             // Vanilla slides the damped cheese as a whole; the slide is linear, so the damping takes its weight.
             double slide = bottomSlide ? Math.clamp(cy * cellY / 24.0, 0.0, 1.0) : 1.0;
@@ -48,6 +57,10 @@ final class NoiseCaveLattice {
                     double damping = Math.clamp(1.5 - 0.64 * terrain[i], 0.0, 0.5);
                     this.cheese[i] = (float) (cheese[i] + finalDensityScale * slide * damping);
                     this.underground[i] = (float) Math.max(Math.min(this.cheese[i], spaghetti[i]), pillars[i]);
+                    if (entrancesPerCorner) {
+                        boolean entranceZone = terrain[i] < ENTRANCE_ZONE;
+                        this.caves[i] = entranceZone ? Math.min(terrain[i], 5.0F * entrances[i]) : this.underground[i];
+                    }
                 }
             }
         }
@@ -66,11 +79,16 @@ final class NoiseCaveLattice {
             // keeps solid through its beardifier.
             return 1.0;
         }
+        if (noSurfaceCaves) {
+            // A column under terrain water keeps the per-block path, so no corner in the entrance zone can drag a
+            // hole into the solid layer under the water.
+            return t >= ENTRANCE_ZONE ? Math.min(lerp(this.underground, lx, ly, lz), lerp(this.noodle, lx, ly, lz)) : t;
+        }
+        if (this.caves != null) {
+            return Math.min(lerp(this.caves, lx, ly, lz), lerp(this.noodle, lx, ly, lz));
+        }
         if (t >= ENTRANCE_ZONE) {
             return Math.min(lerp(this.underground, lx, ly, lz), lerp(this.noodle, lx, ly, lz));
-        }
-        if (noSurfaceCaves) {
-            return t;
         }
         return Math.min(Math.min(t, 5.0 * lerp(this.entrances, lx, ly, lz)), lerp(this.noodle, lx, ly, lz));
     }
@@ -88,7 +106,15 @@ final class NoiseCaveLattice {
         return lerp(this.entrances, lx, ly, lz);
     }
 
-    double lerp(float[] corners, int lx, int ly, int lz) {
+    double spaghetti(int lx, int ly, int lz) {
+        return lerp(this.spaghetti, lx, ly, lz);
+    }
+
+    double noodle(int lx, int ly, int lz) {
+        return lerp(this.noodle, lx, ly, lz);
+    }
+
+    private double lerp(float[] corners, int lx, int ly, int lz) {
         int cx = lx / this.cellXZ;
         int cy = ly / this.cellY;
         int cz = lz / this.cellXZ;
