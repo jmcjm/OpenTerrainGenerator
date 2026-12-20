@@ -98,7 +98,7 @@ class UnresolvedMaterialIdTest {
     void sourceListEntryIsSkippedAndWrittenBack(String id) throws Exception {
         OreResource ore = new OreResource(null,
             List.of("minecraft:stone", "5", "25", "100.0", "60", "65", id, "minecraft:dirt"));
-        assertTrue(ore.toString().endsWith(",minecraft:dirt," + id + ")"), ore.toString());
+        assertTrue(ore.toString().endsWith("," + id + ",minecraft:dirt)"), ore.toString());
 
         MaterialSet set = new MaterialSet();
         set.parseAndAdd(id);
@@ -106,7 +106,7 @@ class UnresolvedMaterialIdTest {
         assertTrue(set.contains(material("minecraft:dirt")));
         assertFalse(set.contains(material("minecraft:grass_block")));
         assertFalse(set.contains(material("minecraft:air")));
-        assertEquals("minecraft:dirt," + id, set.rotate().toString());
+        assertEquals(id + ",minecraft:dirt", set.rotate().toString());
     }
 
     // Chained instructions depend on their order, so a skipped one is written back where it stood.

@@ -21,7 +21,7 @@ public class SharedMaterialTag extends LocalMaterialTag {
         ) {
             return null;
         }
-        TagKey<Block> tagKey = TagKey.create(Registries.BLOCK, Identifier.parse(tag));
+        TagKey<Block> tagKey = TagKey.create(Registries.BLOCK, Identifier.parse(tag.startsWith("#") ? tag.substring(1) : tag));
         return new SharedMaterialTag(tagKey, tag);
     }
 

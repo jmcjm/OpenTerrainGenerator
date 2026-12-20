@@ -1,8 +1,15 @@
 package com.pg85.otg.util.materials;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -11,7 +18,6 @@ import com.pg85.otg.config.yaml.MaterialSetSerializer;
 import com.pg85.otg.exceptions.InvalidConfigException;
 import com.pg85.otg.exceptions.UnresolvedMaterialException;
 import com.pg85.otg.util.OTGMaterialReader;
-import com.pg85.otg.util.helpers.StringHelper;
 
 
 /**
@@ -24,19 +30,83 @@ import com.pg85.otg.util.helpers.StringHelper;
 @JsonSerialize(using = MaterialSetSerializer.class)
 public class MaterialSet
 {
-	private int[] materialIntSet = new int[0];
-	private final Set<LocalMaterialData> materials = new LinkedHashSet<>();
-	private Set<LocalMaterialTag> tags = new LinkedHashSet<>();
-	// Entries whose block id did not resolve; written back unchanged.
-	private Set<String> skippedEntries = new LinkedHashSet<>();
-	private MaterialGroup group = MaterialGroup.NONE;
-	private boolean intSetUpToDate = true;
+	// A 1.12 id with block data ("LOG:4", "17:1"): in 1.12 it matched that data value only.
+	private static final Pattern LEGACY_DATA = Pattern.compile(".*:\\d+");
 
-    public static MaterialSet of(LocalMaterialBase ...materials) {
+	private final List<Entry> entries = new ArrayList<>();
+	// Sorted hashes of the registry names of entries matching every state.
+	private int[] anyStateNames = new int[0];
+	// Sorted hashes of the block states of exact entries.
+	private int[] exactStates = new int[0];
+	private Entry[] propertyEntries = new Entry[0];
+	private Set<LocalMaterialTag> tags = new LinkedHashSet<>();
+	// What the set is written back as: each item as it was written, in its place in the list. Ids that do not
+	// resolve are kept here only.
+	private List<String> written = new ArrayList<>();
+	private MaterialGroup group = MaterialGroup.NONE;
+
+	/**
+	 * One block of the set, with the text it was written as (null when made in code). {@code properties} null:
+	 * every state of the block; empty: exactly the state of {@code material}; otherwise the states with these
+	 * property values, taken from the text because the reader may change them (leaves get distance 1).
+	 */
+	private record Entry(LocalMaterialData material, Map<String, String> properties, String text)
+	{
+		boolean matchesProperties(LocalMaterialData other)
+		{
+			if (!this.material.getRegistryName().equals(other.getRegistryName()))
+			{
+				return false;
+			}
+			for (Map.Entry<String, String> property : this.properties.entrySet())
+			{
+				if (!property.getValue().equals(other.getPropertyValue(property.getKey())))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		Entry rotate()
+		{
+			LocalMaterialData rotated = this.material.rotate();
+			if (this.properties == null || this.properties.isEmpty())
+			{
+				return new Entry(rotated, this.properties, this.text);
+			}
+			Map<String, String> rotatedProperties = new LinkedHashMap<>();
+			for (Map.Entry<String, String> property : this.properties.entrySet())
+			{
+				// Side names (a fence's north=true) turn with the block, and so do side values (facing=north),
+				// which the rotated state carries. A value the reader replaced is not directional and stays.
+				String name = rotateSideName(property.getKey());
+				String value = property.getValue();
+				String rotatedValue = rotated.getPropertyValue(name);
+				rotatedProperties.put(name, value.equals(this.material.getPropertyValue(property.getKey())) && rotatedValue != null ? rotatedValue : value);
+			}
+			return new Entry(rotated, rotatedProperties, this.text);
+		}
+	}
+
+	// The same turn as LocalMaterialData.rotate(): a block state rotated clockwise, north to east.
+	private static String rotateSideName(String name)
+	{
+		return switch (name)
+		{
+			case "north" -> "east";
+			case "east" -> "south";
+			case "south" -> "west";
+			case "west" -> "north";
+			default -> name;
+		};
+	}
+
+	public static MaterialSet of(LocalMaterialBase ...materials) {
 		MaterialSet set = new MaterialSet();
 		for (LocalMaterialBase base : materials) {
 			if (base instanceof LocalMaterialData data) {
-				set.addMaterial(data);
+				set.addEntry(new Entry(data, null, null));
 			} else if (base instanceof LocalMaterialTag tag) {
 				set.addTag(tag);
 			}
@@ -45,19 +115,16 @@ public class MaterialSet
 		return set;
 	}
 
-    /**
+	/**
 	 * Adds the given material to the list.
 	 *
-	 * <p>If the material is "All", all
-	 * materials in existence are added to the list. If the material is
-	 * "Solid", all solid materials are added to the list. Otherwise,
-	 * {@link OTG#readMaterial(String)} is used to read the
-	 * material.
+	 * <p>If the material is "All", all materials in existence are added to the list. If the material is
+	 * "Solid", all solid materials are added to the list. Otherwise the material reader reads it.
 	 *
-	 * <p>If the material {@link StringHelper#specifiesBlockData(String)
-	 * specifies block data}, it will match only materials with exactly that
-	 * block data. If the material doesn't specify block data, it will match
-	 * materials with any block data.
+	 * <p>A block id without properties matches every state of that block, as a 1.12 name without data matched
+	 * every data value. An id with properties ({@code minecraft:oak_log[axis=x]}) matches the states that have
+	 * those property values, whatever their other properties. A 1.12 id with data ({@code LOG:4}) matches the
+	 * one state it is read as.
 	 *
 	 * @param input The name of the material to add.
 	 * @throws InvalidConfigException If the name is invalid.
@@ -68,6 +135,7 @@ public class MaterialSet
 		if (group != null)
 		{
 			this.group = group;
+			write(input.trim());
 			return;
 		}
 
@@ -78,60 +146,114 @@ public class MaterialSet
 		}
 		catch (UnresolvedMaterialException e)
 		{
-			this.skippedEntries.add(input);
+			write(input.trim());
 			return;
 		}
 
 		if (base instanceof LocalMaterialTag tag) {
 			addTag(tag);
 		} else if (base instanceof LocalMaterialData data) {
-			addMaterial(data);
+			addEntry(new Entry(data, specifiedProperties(input.trim()), input.trim()));
 		} else {
 			throw new InvalidConfigException("Invalid block check, material \"" + input + "\" could not be found.");
 		}
 	}
-	
-	private void addMaterial(LocalMaterialData entry)
+
+	// Block ids and property names are read case-insensitively, as the material reader does.
+	private static Map<String, String> specifiedProperties(String input)
 	{
-		// Add the appropriate hashCode
-		this.intSetUpToDate = false;
-		this.materials.add(entry);
+		int open = input.indexOf('[');
+		if (open >= 0)
+		{
+			int close = input.lastIndexOf(']');
+			Map<String, String> properties = new LinkedHashMap<>();
+			for (String pair : input.substring(open + 1, close > open ? close : input.length()).toLowerCase(Locale.ROOT).split(","))
+			{
+				int eq = pair.indexOf('=');
+				if (eq > 0)
+				{
+					properties.put(pair.substring(0, eq).trim(), pair.substring(eq + 1).trim());
+				}
+			}
+			return properties;
+		}
+		return LEGACY_DATA.matcher(input).matches() ? Map.of() : null;
 	}
-	
+
+	private void addEntry(Entry entry)
+	{
+		for (Entry existing : this.entries)
+		{
+			boolean same = entry.text() != null
+				? entry.text().equals(existing.text())
+				: existing.text() == null && existing.material().hashCode() == entry.material().hashCode()
+					&& Objects.equals(existing.properties(), entry.properties());
+			if (same)
+			{
+				return;
+			}
+		}
+		this.entries.add(entry);
+		rebuildLookup();
+		// The material's name drops default values and names a non-default state in full, either of which
+		// would change the entry's meaning when the file is read again.
+		write(entry.text() != null ? entry.text() : entry.material().toString());
+	}
+
+	private void write(String text)
+	{
+		if (!this.written.contains(text))
+		{
+			this.written.add(text);
+		}
+	}
+
 	private void addTag(LocalMaterialTag entry)
 	{
-		this.tags.add(entry);
-	} 
-	
-	/**
-	 * Updates the int (hashCode) set, so that is is up to date again with the
-	 * material set.
-	 */
-	private void updateIntSet()
-	{
-		if (this.intSetUpToDate)
+		if (this.tags.add(entry) && entry.toString() != null)
 		{
-			// Already up to date
-			return;
+			write(entry.toString());
 		}
+	}
 
-		// Update the int set
-		this.materialIntSet = new int[this.materials.size()];
-		int i = 0;
-		for (LocalMaterialData entry : this.materials)
+	// Rebuilt whole on every change, before the set is shared between worker threads.
+	private void rebuildLookup()
+	{
+		int[] names = new int[this.entries.size()];
+		int[] states = new int[this.entries.size()];
+		int nameCount = 0;
+		int stateCount = 0;
+		List<Entry> withProperties = new ArrayList<>();
+		for (Entry entry : this.entries)
 		{
-			// If the material has no data, it should match all with the same registry name
-			if(!entry.isDefaultState())
+			// "blank" (a BO4 placeholder) is no block: kept for write-back, matches nothing.
+			if (entry.material().isEmpty() || entry.material().getRegistryName() == null)
 			{
-				this.materialIntSet[i] = entry.getRegistryName().hashCode();
-			} else {
-				this.materialIntSet[i] = entry.hashCode();
+				continue;
 			}
-			i++;
+			if (entry.properties() == null)
+			{
+				names[nameCount++] = entry.material().getRegistryName().hashCode();
+			}
+			else if (entry.properties().isEmpty())
+			{
+				states[stateCount++] = entry.material().hashCode();
+			}
+			else
+			{
+				withProperties.add(entry);
+			}
 		}
-		// Sort int set so that we can use Arrays.binarySearch
-		Arrays.sort(this.materialIntSet);
-		this.intSetUpToDate = true;
+		this.anyStateNames = sorted(names, nameCount);
+		this.exactStates = sorted(states, stateCount);
+		this.propertyEntries = withProperties.toArray(new Entry[0]);
+	}
+
+	private static int[] sorted(int[] values, int count)
+	{
+		int[] sorted = Arrays.copyOf(values, count);
+		Arrays.sort(sorted);
+		return sorted;
 	}
 
 	/**
@@ -151,19 +273,20 @@ public class MaterialSet
 		{
 			return true;
 		}
-
-		// Try to update int set
-		updateIntSet();
-
-		// Check if the material is included
-		if (Arrays.binarySearch(this.materialIntSet, material.hashCode()) >= 0)
+		if (Arrays.binarySearch(this.exactStates, material.hashCode()) >= 0)
 		{
 			return true;
 		}
-		// Check if the material is included without data (matches all of the same registry name)		
-		if (Arrays.binarySearch(this.materialIntSet, material.getRegistryName().hashCode()) >= 0)
+		if (Arrays.binarySearch(this.anyStateNames, material.getRegistryName().hashCode()) >= 0)
 		{
 			return true;
+		}
+		for (Entry entry : this.propertyEntries)
+		{
+			if (entry.matchesProperties(material))
+			{
+				return true;
+			}
 		}
 		for(LocalMaterialTag entry : this.tags)
 		{
@@ -177,43 +300,15 @@ public class MaterialSet
 	}
 
 	/**
-	 * Returns a comma (",") seperated list of all materials in this set.
-	 * Keywords are left intact. No brackets ("[" or "]") are used at the
-	 * begin and end of the string.
+	 * Returns the list as it was written, comma separated, without brackets around it. Entries made in code
+	 * are written by their material's name.
 	 *
 	 * @return The string.
 	 */
 	@Override
 	public String toString()
 	{
-		StringBuilder builder = new StringBuilder();
-		// Check for solid materials
-		if (this.group != MaterialGroup.NONE)
-		{
-			builder.append(this.group.getKeyword()).append(',');
-		}
-		// Add all tags
-		for (LocalMaterialTag tag : this.tags)
-		{
-			builder.append(tag.toString()).append(',');
-		}
-		// Add all other materials
-		for (LocalMaterialData material : this.materials)
-		{
-			builder.append(material.toString()).append(',');
-		}
-		for (String entry : this.skippedEntries)
-		{
-			builder.append(entry).append(',');
-		}
-
-		// Remove last ','
-		if (!builder.isEmpty())
-		{
-			builder.deleteCharAt(builder.length() - 1);
-		}
-
-		return builder.toString();
+		return String.join(",", this.written);
 	}
 
 	/**
@@ -225,13 +320,13 @@ public class MaterialSet
 	{
 		MaterialSet rotated = new MaterialSet();
 		rotated.group = this.group;
-		rotated.intSetUpToDate = false;
-		for (LocalMaterialData material : this.materials)
+		for (Entry entry : this.entries)
 		{
-			rotated.materials.add(material.rotate());
+			rotated.entries.add(entry.rotate());
 		}
-		rotated.tags = this.tags; 
-		rotated.skippedEntries = this.skippedEntries;
+		rotated.rebuildLookup();
+		rotated.tags = this.tags;
+		rotated.written = this.written;
 		return rotated;
 	}
 }

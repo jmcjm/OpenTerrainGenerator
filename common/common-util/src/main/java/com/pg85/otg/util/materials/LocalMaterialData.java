@@ -74,6 +74,12 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 		return this.isLog() || this.isLeaves();
 	}
 	
+	/** The value of the named block state property as Minecraft writes it, or null if the block has no such property. */
+	public String getPropertyValue(String property)
+	{
+		return null;
+	}
+
 	public boolean isDefaultState()
 	{
 		// TODO: Make this prettier?

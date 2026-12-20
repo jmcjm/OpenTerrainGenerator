@@ -119,6 +119,23 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
     }
 
     @Override
+    public String getPropertyValue(String property) {
+        if (this.state == null) {
+            return null;
+        }
+        for (Property<?> prop : this.state.getProperties()) {
+            if (prop.getName().equals(property)) {
+                return valueName(prop);
+            }
+        }
+        return null;
+    }
+
+    private <T extends Comparable<T>> String valueName(Property<T> property) {
+        return property.getName(this.state.getValue(property));
+    }
+
+    @Override
     public String getName() {
         if (this.name != null) {
             return this.name;
