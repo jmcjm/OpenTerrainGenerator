@@ -26,7 +26,8 @@ public class ResourceQueueScreen extends Screen {
     public ResourceQueueScreen(Screen parent, List<ResourceEntry> entries, Consumer<List<ResourceEntry>> onSave) {
         super(Component.literal("Resource Queue Editor"));
         this.parent = parent;
-        this.entries = new ArrayList<>(entries);
+        // Copies of the entries: X and line edits change an entry in place, and Cancel must discard them
+        this.entries = new ArrayList<>(entries.stream().map(e -> new ResourceEntry(e.getLine())).toList());
         this.onSave = onSave;
     }
 

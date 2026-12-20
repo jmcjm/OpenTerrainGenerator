@@ -42,6 +42,7 @@ public class BiomeEditorScreen extends Screen {
     private PropertyGridWidget propertyGrid;
     private List<PropertyValue> properties = List.of();
     private List<ResourceEntry> resourceEntries = List.of();
+    private List<String> savedResourceLines = List.of();
     private Path currentBiomePath;
     private Map<String, PropertyDefinition> biomeDefinitions;
     private TerrainSettings presetTerrain;
@@ -83,7 +84,9 @@ public class BiomeEditorScreen extends Screen {
             updateFilteredBiomes("");
         }
 
-        if (selectedBiomeIndex >= 0 && selectedBiomeIndex < filteredBiomeEntries.size()) {
+        // Only load from disk when no biome is loaded yet: init() runs again on every resize and
+        // on return from Terrain 3D or the resource queue, and reloading drops unsaved edits.
+        if (properties.isEmpty() && selectedBiomeIndex >= 0 && selectedBiomeIndex < filteredBiomeEntries.size()) {
             loadBiome(selectedBiomeIndex);
         }
 
@@ -147,6 +150,7 @@ public class BiomeEditorScreen extends Screen {
                 if (selectedBiomeIndex >= 0) {
                     minecraft.gui.setScreen(new ResourceQueueScreen(this, resourceEntries, updated -> {
                         resourceEntries = updated;
+                        statusMessage = null;
                     }));
                 }
             }
@@ -183,10 +187,7 @@ public class BiomeEditorScreen extends Screen {
 
     private void onBiomeSelected(int index) {
         if (index < 0 || index >= filteredBiomeEntries.size()) return;
-        if (hasDirtyProperties()) {
-            statusMessage = "Unsaved changes! Save before switching biomes.";
-            return;
-        }
+        if (blockedByUnsavedChanges("switching biomes")) return;
         confirmingDelete = false;
         selectedBiomeIndex = index;
         properties = List.of();
@@ -208,6 +209,7 @@ public class BiomeEditorScreen extends Screen {
         resourceEntries = result.resourceQueueLines().stream()
             .map(ResourceEntry::new)
             .collect(Collectors.toList());
+        savedResourceLines = resourceLines();
         errorMessage = null;
         statusMessage = null;
     }
@@ -240,6 +242,7 @@ public class BiomeEditorScreen extends Screen {
         boolean success = ConfigWriter.saveWithResources(currentBiomePath, toWrite, resourceEntries);
         if (success) {
             properties.forEach(PropertyValue::clearDirty);
+            savedResourceLines = resourceLines();
             PresetReloader.reload();
             statusMessage = "Saved!";
         } else {
@@ -247,12 +250,24 @@ public class BiomeEditorScreen extends Screen {
         }
     }
 
-    private boolean hasDirtyProperties() {
-        return properties.stream().anyMatch(PropertyValue::isDirty);
+    private boolean hasUnsavedChanges() {
+        return properties.stream().anyMatch(PropertyValue::isDirty) || !resourceLines().equals(savedResourceLines);
+    }
+
+    private List<String> resourceLines() {
+        return resourceEntries.stream().filter(e -> !e.isDeleted()).map(ResourceEntry::getLine).toList();
+    }
+
+    /** Refuses an action that would load another biome while this one has unsaved changes. */
+    private boolean blockedByUnsavedChanges(String action) {
+        if (!hasUnsavedChanges()) return false;
+        statusMessage = "Unsaved changes! Save before " + action + ".";
+        return true;
     }
 
     private void newBiome() {
         confirmingDelete = false;
+        if (blockedByUnsavedChanges("creating a biome")) return;
         String name = "NewBiome";
         Path biomesDir = BiomeFileScanner.getBiomesDirectory(preset.getFolder());
         Path newPath = biomesDir.resolve(name + ".bc");
@@ -275,6 +290,7 @@ public class BiomeEditorScreen extends Screen {
     private void cloneBiome() {
         confirmingDelete = false;
         if (selectedBiomeIndex < 0 || selectedBiomeIndex >= filteredBiomeEntries.size()) return;
+        if (blockedByUnsavedChanges("cloning")) return;
         BiomeFileScanner.BiomeEntry source = filteredBiomeEntries.get(selectedBiomeIndex);
         String sourceName = source.name();
 
@@ -317,6 +333,8 @@ public class BiomeEditorScreen extends Screen {
             updateFilteredBiomes(biomeSearchBox != null ? biomeSearchBox.getValue() : "");
             selectedBiomeIndex = Math.min(selectedBiomeIndex, filteredBiomeNames.size() - 1);
             properties = List.of();
+            resourceEntries = List.of();
+            savedResourceLines = List.of();
             currentBiomePath = null;
             rebuildWidgets();
         } catch (IOException e) {
@@ -360,7 +378,7 @@ public class BiomeEditorScreen extends Screen {
         // One line between the grid and the buttons: the newest message wins over the resource count
         int lineY = height - 48 - extraBarHeight();
         int lineX = LEFT_PANEL_WIDTH + 4;
-        String unsaved = hasDirtyProperties() ? "\u25CF Unsaved" : null;
+        String unsaved = hasUnsavedChanges() ? "\u25CF Unsaved" : null;
         int lineW = width - lineX - 4 - (unsaved != null ? font.width(unsaved) + 8 : 0);
         if (statusMessage != null) {
             graphics.text(font, EditorText.clip(font, statusMessage, lineW), lineX, lineY, 0xFFAAAA44);
