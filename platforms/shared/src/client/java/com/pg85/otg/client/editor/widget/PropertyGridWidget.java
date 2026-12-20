@@ -106,6 +106,11 @@ public class PropertyGridWidget {
         }
     }
 
+    /** Shows the properties' current values in the visible rows' edit boxes. */
+    public void refreshValues() {
+        for (PropertyRowWidget row : visibleRows) row.refreshValue();
+    }
+
     /**
      * Grid background, tabs and rows. Call before the screen's widgets are extracted:
      * the 26.3 GUI draws in submission order, so anything submitted after the row

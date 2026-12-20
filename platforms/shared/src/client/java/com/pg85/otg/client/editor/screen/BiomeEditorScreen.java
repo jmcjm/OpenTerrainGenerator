@@ -283,19 +283,32 @@ public class BiomeEditorScreen extends Screen {
         BiomeFileScanner.BiomeEntry selected = selectedEntry();
         String biomeName = selected != null ? selected.name() : null;
 
-        List<PropertyValue> toWrite;
+        List<PropertyValue> toWrite = properties;
+        Map<String, String> changedBy = Map.of();
         if (biomeName != null && !groups.isEmpty() && !overrides.isEmpty()) {
-            toWrite = OverrideResolver.resolve(properties, biomeName, groups, overrides, biomeDefinitions);
-        } else {
-            toWrite = properties;
+            OverrideResolver.Resolution resolution =
+                OverrideResolver.resolve(properties, biomeName, groups, overrides, biomeDefinitions);
+            toWrite = resolution.values();
+            changedBy = resolution.changedBy();
         }
 
         boolean success = ConfigWriter.saveWithResources(currentBiomePath, toWrite, resourceEntries);
         if (success) {
+            List<String> replacedEdits = new ArrayList<>();
+            for (int i = 0; i < properties.size(); i++) {
+                PropertyValue shown = properties.get(i);
+                String groupsName = changedBy.get(shown.getDefinition().name());
+                if (groupsName == null) continue;
+                if (shown.isDirty()) replacedEdits.add(shown.getDefinition().name() + " (" + groupsName + ")");
+                shown.setValue(toWrite.get(i).getValue());
+            }
             properties.forEach(PropertyValue::clearDirty);
+            if (propertyGrid != null) propertyGrid.refreshValues();
             savedResourceLines = resourceLines();
             PresetReloader.reload();
-            statusMessage = "Saved!";
+            statusMessage = replacedEdits.isEmpty()
+                ? "Saved!"
+                : "Saved! Group override replaced " + String.join(", ", replacedEdits);
         } else {
             statusMessage = "Save failed!";
         }

@@ -58,6 +58,12 @@ public class PropertyRowWidget {
         }
     }
 
+    public void refreshValue() {
+        if (editBox != null && !editBox.getValue().equals(property.getValue())) {
+            editBox.setValue(property.getValue());
+        }
+    }
+
     public void setOnValueChanged(Consumer<String> callback) { this.onValueChanged = callback; }
     public void setOnDropdownRequested(Consumer<PropertyRowWidget> callback) { this.onDropdownRequested = callback; }
     public EditBox getEditBox() { return editBox; }
