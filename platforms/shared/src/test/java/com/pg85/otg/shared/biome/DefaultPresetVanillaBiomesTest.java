@@ -1,0 +1,145 @@
+package com.pg85.otg.shared.biome;
+
+import com.pg85.otg.OTG;
+import com.pg85.otg.biome.BiomePlan;
+import com.pg85.otg.biome.BiomePlanResolver;
+import com.pg85.otg.config.biome.BiomeConfig;
+import com.pg85.otg.config.settings.biome.BiomeSettings;
+import com.pg85.otg.gen.biome.UndergroundBiomeResolver;
+import com.pg85.otg.gen.biome.layers.BiomeLayerData;
+import com.pg85.otg.gen.biome.layers.BiomeLayers;
+import com.pg85.otg.interfaces.IBiome;
+import com.pg85.otg.interfaces.IBiomeResourceLocation;
+import com.pg85.otg.interfaces.ILayerSampler;
+import com.pg85.otg.presets.DimensionPreset;
+import com.pg85.otg.test.biome.TestBiome;
+import com.pg85.otg.test.preset.TestDimensionPresetLoader;
+import com.pg85.otg.util.biome.OTGBiomeResourceLocation;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
+
+/**
+ * Every biome of the game's own overworld biome source has a DefaultPreset biome (by {@code VanillaBiome}) that the
+ * world can actually generate: surface biomes through the preset's real biome layers, cave biomes through the
+ * underground resolver. The list comes from the game version on the classpath, so a Minecraft update that adds a
+ * biome fails here until the preset places it.
+ */
+class DefaultPresetVanillaBiomesTest {
+
+    // World seeds as typed in the game, sampled in order until every biome is found. A single seed is not enough:
+    // OTG's ocean temperature regions and rare isles are large, so one 16 km window often misses a key.
+    private static final long[] WORLD_SEEDS = {2L, 5L, 6L, 7L, 11L, 23L};
+    private static final int QUARTS = 4096;
+    private static final int SURFACE_STRIDE_QUARTS = 2;
+    private static final int UNDERGROUND_STRIDE_QUARTS = 8;
+    // Deep enough for Deep Dark, whose target lies 141 blocks below the solid surface.
+    private static final int SOLID_SURFACE_Y = 100;
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    void everyVanillaOverworldBiomeIsReachable() {
+        Set<String> missingSurface = new TreeSet<>();
+        Set<String> missingCaves = new TreeSet<>();
+        Climate.ParameterList<ResourceKey<Biome>> overworld = MultiNoiseBiomeSourceParameterList.knownPresets()
+                .get(MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD);
+        Map<String, Boolean> reachesDepthZero = new HashMap<>();
+        for (var entry : overworld.values()) {
+            String key = entry.getSecond().identifier().toString();
+            boolean surface = entry.getFirst().depth().min() <= 0L && entry.getFirst().depth().max() >= 0L;
+            reachesDepthZero.merge(key, surface, Boolean::logicalOr);
+        }
+        reachesDepthZero.forEach((key, surface) -> (surface ? missingSurface : missingCaves).add(key));
+
+        String resourcesDir = System.getProperty("otg.resourcesDir");
+        DimensionPreset preset = TestDimensionPresetLoader.loadPreset(Path.of(resourcesDir), "DefaultPreset");
+        assertNotNull(preset, "DefaultPreset not found under " + resourcesDir);
+        Map<IBiomeResourceLocation, BiomeSettings> byLocation = new LinkedHashMap<>();
+        Map<String, BiomeSettings> byName = new HashMap<>();
+        for (BiomeConfig config : preset.getBiomeConfigList()) {
+            if (config.getIdentitySettings().isTemplateForBiome()) continue;
+            IBiomeResourceLocation location = new OTGBiomeResourceLocation(preset.getFolder(), preset.getRegistryName(),
+                    config.getIdentitySettings().getBiomeName());
+            config.setRegistryKey(location);
+            byLocation.put(location, config);
+            byName.put(config.getIdentitySettings().getBiomeName(), config);
+        }
+        BiomePlan plan = BiomePlanResolver.resolve(preset.getConfig(), byLocation, byName);
+        IBiome[] biomes = new IBiome[plan.totalBiomeSlots()];
+        for (BiomePlan.BiomeEntry entry : plan.biomeEntries()) {
+            biomes[entry.otgBiomeId()] = new TestBiome(entry.settings(), entry.settings().getVisualSettings().getBiomeTemperature());
+        }
+        BiomeLayerData data = new BiomeLayerData(preset.getFolder(), preset.getConfig(), plan.oceanBiomeConfig(), plan.oceanTemperatures(),
+                plan.groupRegistry(), plan.biomeDepths(), plan.groupDepths(), plan.isleBiomesAtDepth(), plan.borderBiomesAtDepth(),
+                plan.biomeIdsByName(), plan.biomeColorMap(), biomes);
+
+        HolderLookup.Provider registries = VanillaRegistries.createWorldLookup();
+        HolderGetter<NormalNoise> noises = registries.lookupOrThrow(Registries.NOISE);
+        NoiseGeneratorSettings overworldNoise = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
+
+        List<Long> sampled = new ArrayList<>();
+        for (long worldSeed : WORLD_SEEDS) {
+            sampled.add(worldSeed);
+            // The seed SharedOTGChunkGenerator hands to the biome layers and the climate sampler.
+            long seed = BiomeManager.obfuscateSeed(worldSeed);
+            ILayerSampler layers = BiomeLayers.create(seed, data, OTG.getEngine().getLogger());
+            VanillaClimateSampler climate = VanillaClimateSampler.create(noises, seed, overworldNoise.useLegacyRandomSource(),
+                    RandomState.createForTesting(noises, worldSeed, overworldNoise).verticalAnchors());
+            UndergroundBiomeResolver underground = new UndergroundBiomeResolver(biomes, seed, climate,
+                    preset.getConfig().getGenerationSettings().getUndergroundBiomePlacement());
+
+            int origin = -QUARTS / 2;
+            for (int qx = 0; qx < QUARTS; qx += SURFACE_STRIDE_QUARTS) {
+                for (int qz = 0; qz < QUARTS; qz += SURFACE_STRIDE_QUARTS) {
+                    int surfaceId = layers.sample(origin + qx, origin + qz);
+                    missingSurface.remove(vanillaKey(biomes, surfaceId));
+                    if (missingCaves.isEmpty() || qx % UNDERGROUND_STRIDE_QUARTS != 0 || qz % UNDERGROUND_STRIDE_QUARTS != 0) continue;
+                    int x = (origin + qx) << 2, z = (origin + qz) << 2;
+                    UndergroundBiomeResolver.Column column = underground.column(x, z, 0, () -> SOLID_SURFACE_Y, SOLID_SURFACE_Y);
+                    for (int y = SOLID_SURFACE_Y - 4; y >= -64; y -= 8) {
+                        int id = underground.resolve(surfaceId, x, y, z, SOLID_SURFACE_Y, column);
+                        if (id >= 0) missingCaves.remove(vanillaKey(biomes, id));
+                    }
+                }
+            }
+            if (missingSurface.isEmpty() && missingCaves.isEmpty()) return;
+        }
+        fail("Vanilla overworld biomes with no reachable DefaultPreset biome (world seeds " + sampled + ", "
+                + (QUARTS * 4) + " blocks square each): surface " + missingSurface + ", underground " + missingCaves);
+    }
+
+    private static String vanillaKey(IBiome[] biomes, int id) {
+        return biomes[id].getBiomeSettings().getIdentitySettings().getVanillaBiome();
+    }
+}

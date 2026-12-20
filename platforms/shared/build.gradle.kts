@@ -34,6 +34,7 @@ dependencies {
     compileOnly ("org.projectlombok:lombok:1.18.48")
     annotationProcessor ("org.projectlombok:lombok:1.18.48")
 
+    testImplementation(project(":common:common-test"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }
@@ -52,6 +53,9 @@ tasks {
         val runDir = layout.buildDirectory.dir("test-run").get().asFile
         workingDir = runDir
         doFirst { runDir.mkdirs() }
+        // The presets are read from disk, not from the classpath: a changed .bc reruns the test, while the
+        // absolute path stays out of the cache key, so another checkout can reuse the result.
+        jvmArgumentProviders.add(PresetResourcesArgument(rootProject.file(findProperty("otgResourcesDir") ?: "resources")))
     }
 
     shadowJar {
@@ -70,4 +74,10 @@ tasks {
         configurations = listOf(otg)
         archiveClassifier.set("deobf-all")
     }
+}
+
+class PresetResourcesArgument(
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val resourcesDir: File
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotg.resourcesDir=${resourcesDir.absolutePath}")
 }
