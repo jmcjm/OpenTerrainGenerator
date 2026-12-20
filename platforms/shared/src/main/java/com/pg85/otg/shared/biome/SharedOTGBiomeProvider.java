@@ -3,6 +3,7 @@ package com.pg85.otg.shared.biome;
 import com.mojang.datafixers.util.Pair;
 import com.pg85.otg.OTG;
 import com.pg85.otg.gen.biome.UndergroundBiomeResolver;
+import com.pg85.otg.gen.biome.layers.BiomeLayerData;
 import com.pg85.otg.gen.biome.layers.BiomeLayers;
 import com.pg85.otg.gen.biome.layers.util.CachingLayerSampler;
 import com.pg85.otg.interfaces.IClimateSampler;
@@ -216,7 +217,9 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
             if (iBiomesForResolver != null) {
                 this.undergroundResolver = newUndergroundResolver(iBiomesForResolver, seed);
             }
-            layer = ThreadLocal.withInitial(() -> BiomeLayers.create(seed, OTG.getEngine().getDimensionPresetLoader().getPresetGenerationData().get(presetFolderName), OTG.getEngine().getLogger()));
+            // Resolved once: a thread that builds its stack after a preset reload would otherwise sample another layout.
+            BiomeLayerData generationData = OTG.getEngine().getDimensionPresetLoader().getPresetGenerationData().get(presetFolderName);
+            layer = ThreadLocal.withInitial(() -> BiomeLayers.create(seed, generationData, OTG.getEngine().getLogger()));
             latch.countDown();
         }
     }
