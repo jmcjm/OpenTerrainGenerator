@@ -14,6 +14,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagEntry;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.tags.WorldPresetTags;
@@ -22,9 +23,11 @@ import net.minecraft.world.level.levelgen.presets.WorldPreset;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Adds OTG entries to the world preset and biome tags: every otg:* world preset goes into
@@ -106,13 +109,77 @@ public final class OTGTagBinder {
         int inheritedTagCount = inheritVanillaTags(biomeRegistry, biomeTagMap, vanillaBiomeIds, worldSwitches);
         added += inheritedTagCount;
 
+        Set<ResourceKey<Biome>> otgBiomes = new HashSet<>(structureConfigs.keySet());
+        otgBiomes.addAll(tagConfigs.keySet());
+        otgBiomes.addAll(vanillaBiomeIds.keySet());
+        int includedTagCount = addToIncludingTags(biomeRegistry, biomeTagMap, otgBiomes);
+        added += includedTagCount;
+
         // Nothing new means OTG's entries survived (e.g. a reload that touched no biome
         // tags), so skip re-applying an identical tag set.
         if (added > 0) {
             biomeRegistry.prepareTagReload(new TagLoader.LoadResult<>(biomeRegistry.key(), biomeTagMap)).apply();
         }
-        OTGLog.info("Injected {} structure tag, {} biome tag and {} inherited tag entries for OTG biomes",
-                structureTagCount, biomeTagCount, inheritedTagCount);
+        OTGLog.info("Injected {} structure tag, {} biome tag, {} inherited tag and {} including tag entries for OTG biomes",
+                structureTagCount, biomeTagCount, inheritedTagCount, includedTagCount);
+    }
+
+    /**
+     * Adds OTG biomes to every foreign tag (any namespace but {@code minecraft} and {@code c}) that includes,
+     * directly or through other tags, a tag OTG put them in, e.g. {@code #mvs:is_overworld} listing
+     * {@code #minecraft:is_overworld}. The tag files are rebuilt by the vanilla loader, so includes, optional
+     * references and NeoForge removals resolve the way they did at load. Only OTG biomes are taken from the result.
+     */
+    private static int addToIncludingTags(
+            Registry<Biome> biomeRegistry,
+            Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap,
+            Set<ResourceKey<Biome>> otgBiomes
+    ) {
+        Map<Identifier, List<TagLoader.EntryWithSource>> definitions = BiomeTagDefinitions.get();
+        if (definitions.isEmpty() || otgBiomes.isEmpty()) {
+            return 0;
+        }
+
+        // Only tags the registry holds: a tag that failed to load stays out, so the rebuild logs no new errors.
+        Map<Identifier, List<TagLoader.EntryWithSource>> files = new HashMap<>();
+        for (var tag : biomeTagMap.entrySet()) {
+            Identifier id = tag.getKey().location();
+            if (isForeign(id)) {
+                files.put(id, definitions.getOrDefault(id, List.of()));
+                continue;
+            }
+            // OTG decides membership of minecraft: and c: tags from biome and world settings (has_structure/*
+            // includes #is_overworld, #is_forest, ...), so their includes must not be re-resolved: they enter
+            // the rebuild as the OTG biomes OTG put in them, and nothing is taken back from them.
+            List<TagLoader.EntryWithSource> entries = new ArrayList<>();
+            for (Holder<Biome> member : tag.getValue()) {
+                member.unwrapKey().filter(otgBiomes::contains).ifPresent(key ->
+                        entries.add(new TagLoader.EntryWithSource(TagEntry.element(key.identifier()), Constants.MOD_ID_SHORT)));
+            }
+            files.put(id, entries);
+        }
+
+        TagLoader<Holder<Biome>> loader = new TagLoader<>((id, required) -> biomeRegistry.get(id), BiomeTagDefinitions.directory());
+        int added = 0;
+        for (var rebuilt : loader.build(files).entrySet()) {
+            if (!isForeign(rebuilt.getKey())) continue;
+            List<Holder<Biome>> members = biomeTagMap.get(TagKey.create(Registries.BIOME, rebuilt.getKey()));
+            Set<Holder<Biome>> present = null;
+            for (Holder<Biome> holder : rebuilt.getValue()) {
+                if (holder.unwrapKey().filter(otgBiomes::contains).isEmpty()) continue;
+                if (present == null) present = new HashSet<>(members);
+                if (present.add(holder)) {
+                    members.add(holder);
+                    added++;
+                }
+            }
+        }
+        return added;
+    }
+
+    private static boolean isForeign(Identifier tag) {
+        String namespace = tag.getNamespace();
+        return !namespace.equals(Identifier.DEFAULT_NAMESPACE) && !namespace.equals("c");
     }
 
     /**
