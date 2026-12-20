@@ -2,6 +2,7 @@ package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.client.editor.data.BiomeHeightmapGenerator;
 import com.pg85.otg.client.editor.data.PropertyValue;
+import com.pg85.otg.config.settings.preset.TerrainSettings;
 import com.pg85.otg.client.editor.widget.Viewport3DRenderer;
 import com.pg85.otg.client.preview.OrbitCamera;
 import com.pg85.otg.client.preview.PreviewRenderer;
@@ -24,7 +25,7 @@ public class BiomeTerrainPreviewScreen extends Screen {
 
     private final Screen parent;
     private final List<PropertyValue> biomeProperties;
-    private final List<PropertyValue> presetProperties;
+    private final TerrainSettings presetTerrain;
     private final String biomeName;
 
     private PreviewWorld world;
@@ -38,11 +39,11 @@ public class BiomeTerrainPreviewScreen extends Screen {
     private EditBox seedInput;
 
     public BiomeTerrainPreviewScreen(Screen parent, List<PropertyValue> biomeProperties,
-                                      List<PropertyValue> presetProperties, String biomeName) {
+                                      TerrainSettings presetTerrain, String biomeName) {
         super(Component.literal("Terrain Preview — " + biomeName));
         this.parent = parent;
         this.biomeProperties = biomeProperties;
-        this.presetProperties = presetProperties;
+        this.presetTerrain = presetTerrain;
         this.biomeName = biomeName;
     }
 
@@ -103,7 +104,7 @@ public class BiomeTerrainPreviewScreen extends Screen {
         world = genWorld;
 
         CompletableFuture.supplyAsync(() ->
-            BiomeHeightmapGenerator.generate(genWorld, biomeProperties, presetProperties, genSeed, genSize)
+            BiomeHeightmapGenerator.generate(genWorld, biomeProperties, presetTerrain, genSeed, genSize)
         ).thenAcceptAsync(result -> {
             // Mesh compilation must happen on render thread
             renderer = new PreviewRenderer(genWorld);

@@ -8,6 +8,9 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
+import java.io.StringReader;
+import java.nio.file.Path;
+import java.util.List;
 
 /**
  * A settings reader that reads from a file.
@@ -36,6 +39,19 @@ public class FileSettingsReader
 			readIntoMap(settings, reader);
 		} catch (IOException e) {
 			OTGLog.error(LogCategory.CONFIGS, "Could not read file", e);
+		}
+		return settings;
+	}
+
+	/** Reads already loaded lines of a file, with the same parser as {@link #read(String, File)}. */
+	public static SettingsMap read(String configName, Path file, List<String> lines)
+	{
+		SettingsMap settings = new SimpleSettingsMap(configName, file);
+		try (BufferedReader reader = new BufferedReader(new StringReader(String.join("\n", lines))))
+		{
+			readIntoMap(settings, reader);
+		} catch (IOException e) {
+			OTGLog.error(LogCategory.CONFIGS, "Could not read lines", e);
 		}
 		return settings;
 	}

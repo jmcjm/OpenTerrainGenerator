@@ -1,6 +1,7 @@
 package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.client.editor.data.*;
+import com.pg85.otg.config.settings.preset.TerrainSettings;
 import com.pg85.otg.client.editor.widget.PropertyGridMode;
 import com.pg85.otg.client.editor.widget.PropertyGridWidget;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
@@ -42,7 +43,7 @@ public class BiomeEditorScreen extends Screen {
     private List<ResourceEntry> resourceEntries = List.of();
     private Path currentBiomePath;
     private Map<String, PropertyDefinition> biomeDefinitions;
-    private List<PropertyValue> presetProperties;
+    private TerrainSettings presetTerrain;
 
     private String errorMessage;
     private String statusMessage;
@@ -67,11 +68,12 @@ public class BiomeEditorScreen extends Screen {
             biomeDefinitions = PropertyExtractor.extractBiomeDefinitions();
         }
 
-        if (presetProperties == null) {
+        if (presetTerrain == null) {
             Path configPath = WorldSettingsScreen.resolveConfigPath(preset.getFolder());
             Map<String, PropertyDefinition> presetDefs = PropertyExtractor.extractPresetDefinitions();
             ConfigLoader.LoadResult presetResult = ConfigLoader.load(configPath, presetDefs);
-            presetProperties = presetResult != null ? presetResult.properties() : List.of();
+            presetTerrain = BiomeHeightmapGenerator.presetTerrain(configPath,
+                presetResult != null ? presetResult.rawLines() : List.of());
         }
 
         if (biomeEntries.isEmpty()) {
@@ -131,7 +133,7 @@ public class BiomeEditorScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Terrain 3D"), btn -> {
             if (!properties.isEmpty() && selectedBiomeIndex >= 0) {
                 String name = filteredBiomeEntries.get(selectedBiomeIndex).name();
-                minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetProperties, name));
+                minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetTerrain, name));
             }
         }).bounds(LEFT_PANEL_WIDTH + 126, btnBarY, 70, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Browse BO3"), btn ->

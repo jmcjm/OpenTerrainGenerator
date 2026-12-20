@@ -2,6 +2,7 @@ package com.pg85.otg.client.editor.data;
 
 import com.pg85.otg.client.preview.world.PreviewBiomes;
 import com.pg85.otg.client.preview.world.PreviewWorld;
+import com.pg85.otg.config.io.FileSettingsReader;
 import com.pg85.otg.config.settings.biome.BiomeTerrainSettings;
 import com.pg85.otg.config.settings.preset.TerrainSettings;
 import com.pg85.otg.config.settingtype.Setting;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 
@@ -39,16 +41,16 @@ public class BiomeHeightmapGenerator {
 
     public record GenerationResult(Vector3f center, float radius, int[] heightmap, int size) {}
 
-    private record PreviewSetup(TerrainNoisePipeline pipeline, BlendedBiomeParams params, int waterLevel,
+    record PreviewSetup(TerrainNoisePipeline pipeline, BlendedBiomeParams params, int waterLevel,
                                 RoughnessMask roughnessMask, double roughnessMaskStrength) {}
 
     /** Callable from any thread; the caller must run renderer.compileAll() on the render thread afterwards. */
     public static GenerationResult generate(PreviewWorld world,
                                              List<PropertyValue> biomeProperties,
-                                             List<PropertyValue> presetProperties,
+                                             TerrainSettings presetTerrain,
                                              long seed, int size) {
         world.clear();
-        PreviewSetup setup = buildPipeline(biomeProperties, presetProperties, seed);
+        PreviewSetup setup = buildPipeline(biomeProperties, presetTerrain, seed);
         double[][] noiseColumns = computeNoiseColumns(size, setup);
         GenerationResult result = interpolateAndPlaceBlocks(world, noiseColumns, size, setup.waterLevel());
         // Assign the previewed biome so grass/leaves/water tint with colour instead of white.
@@ -87,8 +89,12 @@ public class BiomeHeightmapGenerator {
                 foliageOverride, grassOverride, modifier);
     }
 
-    private static PreviewSetup buildPipeline(List<PropertyValue> biomeProperties,
-                                              List<PropertyValue> presetProperties, long seed) {
+    /** The preset's terrain settings, read from its lines by the same reader and parser as worldgen. */
+    public static TerrainSettings presetTerrain(Path iniPath, List<String> rawLines) {
+        return TerrainSettings.getTerrainSettings(FileSettingsReader.read("preset", iniPath, rawLines));
+    }
+
+    static PreviewSetup buildPipeline(List<PropertyValue> biomeProperties, TerrainSettings presetTerrain, long seed) {
         float biomeHeight = getFloat(biomeProperties, "BiomeHeight", 0.1f);
         float biomeVolatility = getFloat(biomeProperties, "BiomeVolatility", 0.3f);
         double volatility1 = getFloat(biomeProperties, "Volatility1", 1.0f);
@@ -100,30 +106,28 @@ public class BiomeHeightmapGenerator {
 
         boolean useWorldWater = getBool(biomeProperties, "UseWorldWaterLevel", true);
         int waterLevel = useWorldWater
-            ? getInt(presetProperties, "WaterLevelMax", 63)
+            ? presetTerrain.getWaterLevelMax()
             : getInt(biomeProperties, "WaterLevelMax", 63);
-        // A preset without ConfigVersion is version 1, as in SimpleSettingsMap.getVersion().
-        int configVersion = getInt(presetProperties, "ConfigVersion", 1);
-        double fractureH = TerrainSettings.effectiveFracture(getFloat(presetProperties, "FractureHorizontal", 0f), configVersion)
+        double fractureH = presetTerrain.getFractureHorizontal()
             * getSetting(biomeProperties, BiomeTerrainSettings.BIOME_FRACTURE_HORIZONTAL);
-        double fractureV = TerrainSettings.effectiveFracture(getFloat(presetProperties, "FractureVertical", 0f), configVersion)
+        double fractureV = presetTerrain.getFractureVertical()
             * getSetting(biomeProperties, BiomeTerrainSettings.BIOME_FRACTURE_VERTICAL);
 
         var samplers = TerrainNoisePipeline.createNoiseSamplers(new Random(seed));
         TerrainNoisePipeline pipeline = new TerrainNoisePipeline(
             samplers.interpolation(), samplers.lower(), samplers.upper(), samplers.depth(),
             NOISE_SIZE_Y,
-            TerrainNoisePipeline.surfaceSections(1 << worldHeightScaleBits(presetProperties)),
+            TerrainNoisePipeline.surfaceSections(presetTerrain.getWorldHeightScale()),
             TerrainNoisePipeline.anchorCells(MIN_Y),
-            getFloat(presetProperties, "ContinentalScale", 0.2f),
-            getFloat(presetProperties, "ContinentalBias", -0.05f),
-            getFloat(presetProperties, "BaseHeightFraction", 0.46875f),
-            getFloat(presetProperties, "BiomeHeightWeight", 0.125f),
-            getFloat(presetProperties, "ContinentalHeightWeight", 0.25f),
-            getFloat(presetProperties, "FalloffSteepness", 6.0f),
-            getFloat(presetProperties, "NoiseAmplitude", 1.0f),
+            presetTerrain.getContinentalScale(),
+            presetTerrain.getContinentalBias(),
+            presetTerrain.getBaseHeightFraction(),
+            presetTerrain.getBiomeHeightWeight(),
+            presetTerrain.getContinentalHeightWeight(),
+            presetTerrain.getFalloffSteepness(),
+            presetTerrain.getNoiseAmplitude(),
             new JaggednessNoise(seed),
-            getSetting(presetProperties, TerrainSettings.CONTINENTAL_CURVE)
+            presetTerrain.getContinentalCurve()
         );
         double jaggedness = getSetting(biomeProperties, BiomeTerrainSettings.JAGGEDNESS);
         BlendedBiomeParams.JaggednessSample[] jaggednessSamples = jaggedness != 0
@@ -140,10 +144,10 @@ public class BiomeHeightmapGenerator {
             null, jaggednessSamples
         );
         RoughnessMask roughnessMask = RoughnessMask.createIfEnabled(seed,
-            getSetting(presetProperties, TerrainSettings.ROUGHNESS_MASK_SCALE),
-            getSetting(presetProperties, TerrainSettings.ROUGHNESS_MASK_FLOOR),
-            getSetting(presetProperties, TerrainSettings.ROUGHNESS_MASK_COVERAGE),
-            getSetting(presetProperties, TerrainSettings.ROUGHNESS_MASK_TRANSITION));
+            presetTerrain.getRoughnessMaskScale(),
+            presetTerrain.getRoughnessMaskFloor(),
+            presetTerrain.getRoughnessMaskCoverage(),
+            presetTerrain.getRoughnessMaskTransition());
         double roughnessMaskStrength = getSetting(biomeProperties, BiomeTerrainSettings.BIOME_ROUGHNESS_MASK);
         return new PreviewSetup(pipeline, params, waterLevel, roughnessMask, roughnessMaskStrength);
     }
@@ -286,18 +290,6 @@ public class BiomeHeightmapGenerator {
                 throw new IllegalArgumentException(e);
             }
         });
-    }
-
-    // As TerrainSettings reads it: upstream's WorldHeightScale counts when WorldHeightScaleBits is absent.
-    private static int worldHeightScaleBits(List<PropertyValue> presetProperties) {
-        Setting<Integer> bits = TerrainSettings.WORLD_HEIGHT_SCALE_BITS;
-        if (getProperty(presetProperties, bits.getName(), null, v -> v) == null) {
-            Integer upstreamScale = getProperty(presetProperties, "WorldHeightScale", null, v -> Integer.parseInt(v.trim()));
-            if (upstreamScale != null) {
-                return TerrainSettings.worldHeightScaleBits(upstreamScale);
-            }
-        }
-        return getSetting(presetProperties, bits);
     }
 
     private static int getInt(List<PropertyValue> p, String n, int d) {
