@@ -6,6 +6,7 @@ import com.pg85.otg.constants.settings.NoiseCaveAquifers;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.constants.Constants;
+import com.pg85.otg.config.settings.preset.StructureSettings;
 import com.pg85.otg.constants.settings.structure.CustomStructureType;
 import com.pg85.otg.customobject.structures.CustomStructureCache;
 import com.pg85.otg.gen.OTGChunkDecorator;
@@ -194,7 +195,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             this.setSeed(BiomeManager.obfuscateSeed(seed), randomState);
         }
         initCaveComponents(randomState);
-        return super.createState(structureSetLookup, randomState, seed);
+        StructureSettings structures = this.preset.getConfig().getStructureSettings();
+        HolderLookup<StructureSet> sets = VillagePlacement.withSpacing(structureSetLookup, structures.getVillageSpacing(), structures.getVillageSeparation());
+        return VillagePlacement.withSpacing(super.createState(sets, randomState, seed), sets, this.getBiomeSource(), seed);
     }
 
     /**

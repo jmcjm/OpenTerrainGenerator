@@ -71,7 +71,7 @@ public class StructureSettings extends ConfigSection {
             t -> ((StructureSettings) t).isVillagesEnabled()
     );
     public static final Setting<Integer> VILLAGE_SPACING = Settings.intSetting(
-            "VillageSpacing", 32, Integer.MIN_VALUE, Integer.MAX_VALUE,
+            "VillageSpacing", 34, Integer.MIN_VALUE, Integer.MAX_VALUE,
             t -> ((StructureSettings) t).getVillageSpacing()
     );
     public static final Setting<Integer> VILLAGE_SEPARATION = Settings.intSetting(

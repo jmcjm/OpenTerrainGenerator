@@ -2,3 +2,6 @@ accessWidener v2 official
 
 # RandomState.noises needed for carveWithNoise to build cave density functions
 accessible field net/minecraft/world/level/levelgen/RandomState noises Lnet/minecraft/core/HolderGetter;
+
+# ChunkGeneratorStructureState constructor: OTG dimensions subclass the state to answer exclusion zones with their own village set
+accessible method net/minecraft/world/level/chunk/ChunkGeneratorStructureState <init> (Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/biome/BiomeSource;JLnet/minecraft/world/level/ChunkPos;JLjava/util/List;)V

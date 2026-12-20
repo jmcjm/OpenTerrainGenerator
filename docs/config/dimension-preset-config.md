@@ -1301,11 +1301,13 @@ Enable/disable and configure spacing for vanilla structure generation.
 
 ### Structure Spacing & Separation
 
-Spacing = average distance between structures (in chunks). Separation = minimum distance. Works like vanilla datapack structure settings.
+Spacing = size of the grid cell that holds one candidate (in chunks). Separation = minimum distance. Works like vanilla datapack structure settings.
+
+Only `VillageSpacing` and `VillageSeparation` are applied: they replace the placement of `minecraft:villages` in this dimension, and sets that keep clear of villages (pillager outposts) follow the new grid. The other settings in this table are read and written but not applied yet; those structures use their vanilla placement.
 
 | Structure | Spacing | Separation |
 |-----------|---------|------------|
-| Village | `32` | `8` |
+| Village | `34` | `8` |
 | Mineshaft | `1` | `0` |
 | Stronghold | `1` | `0` |
 | Ocean Monument | `32` | `5` |
