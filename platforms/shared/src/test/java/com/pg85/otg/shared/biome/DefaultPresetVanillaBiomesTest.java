@@ -58,7 +58,7 @@ class DefaultPresetVanillaBiomesTest {
     private static final int QUARTS = 4096;
     private static final int SURFACE_STRIDE_QUARTS = 2;
     private static final int UNDERGROUND_STRIDE_QUARTS = 8;
-    // Deep enough for Deep Dark, whose target lies 141 blocks below the solid surface.
+    // Above the cave biomes: Lush, Dripstone and Ice Caves lie up to 115 blocks below it, Deep Dark follows vanilla's depth.
     private static final int SOLID_SURFACE_Y = 100;
 
     @BeforeAll

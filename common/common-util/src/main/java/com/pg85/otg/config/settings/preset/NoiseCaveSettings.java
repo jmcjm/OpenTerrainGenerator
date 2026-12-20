@@ -217,8 +217,9 @@ public class NoiseCaveSettings extends ConfigSection {
             "None - plain air: noise caves stay dry. Default.",
             "Vanilla - vanilla's aquifer decides per block, as in vanilla worlds: dry caves, flooded pockets with",
             "  their own water levels and rock barriers between them, lava below Y -54, and no pockets where",
-            "  vanilla's deep dark exclusion applies (low erosion more than 115 blocks under the solid surface;",
-            "  with UndergroundBiomePlacement: Climate that covers most of the placed deep dark, not with Noise3D).",
+            "  vanilla's deep dark exclusion applies (low erosion more than 115 blocks under the solid surface, or deeper",
+            "  than vanilla depth 0.9 when the deep dark uses SurfaceDepthReference: Vanilla; with UndergroundBiomePlacement:",
+            "  Climate that covers most of the placed deep dark, not with Noise3D).",
             "  Fluid level and block: the WaterLevelMax and WaterBlock of the biome above (lava below Y -54).",
             "  Cave entrances may then open under water, which floods them. Needs NoiseCaveAquifersEnabled: true;",
             "  without the aquifer noises the caves stay dry."

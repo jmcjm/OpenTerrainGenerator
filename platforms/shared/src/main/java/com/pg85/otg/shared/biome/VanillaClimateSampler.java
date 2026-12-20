@@ -3,8 +3,10 @@ package com.pg85.otg.shared.biome;
 import com.pg85.otg.interfaces.IClimateSampler;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.data.worldgen.TerrainProvider;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.NoiseRouter;
+import net.minecraft.world.level.levelgen.NoiseRouterData;
 import net.minecraft.world.level.levelgen.Noises;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
@@ -12,15 +14,17 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.densityfunction.op.SplineFunction;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 
 /**
  * Vanilla's overworld climate parameters, seeded from the OTG seed, for underground biome placement.
  *
  * <p>Each parameter is built like vanilla's {@code overworld/temperature}, {@code vegetation},
- * {@code continents}, {@code erosion} and {@code ridges} density functions, with the noise parameters
- * from the noise registry so data packs apply. The noises come from a {@link RandomState} of its own, so
- * the values exist independently of the world's RandomState and of modern caves.</p>
+ * {@code continents}, {@code erosion} and {@code ridges} density functions, and {@code offset} from the last
+ * three, with the noise parameters from the noise registry so data packs apply. The noises come from a
+ * {@link RandomState} of its own, so the values exist independently of the world's RandomState and of modern
+ * caves.</p>
  *
  * <p>Vanilla caches the shift per quart column; OTG samples quart-aligned columns only, where the
  * uncached value is the same.</p>
@@ -36,14 +40,16 @@ public final class VanillaClimateSampler implements IClimateSampler {
     private final DensitySampler continentalness;
     private final DensitySampler erosion;
     private final DensitySampler weirdness;
+    private final DensitySampler offset;
 
     private VanillaClimateSampler(DensitySampler temperature, DensitySampler humidity, DensitySampler continentalness,
-                                  DensitySampler erosion, DensitySampler weirdness) {
+                                  DensitySampler erosion, DensitySampler weirdness, DensitySampler offset) {
         this.temperature = temperature;
         this.humidity = humidity;
         this.continentalness = continentalness;
         this.erosion = erosion;
         this.weirdness = weirdness;
+        this.offset = offset;
     }
 
     /**
@@ -61,12 +67,21 @@ public final class VanillaClimateSampler implements IClimateSampler {
         Holder<NormalNoise> offset = noises.getOrThrow(Noises.SHIFT);
         DensityFunction shiftX = DensityFunctions.shiftA(offset);
         DensityFunction shiftZ = DensityFunctions.shiftB(offset);
+        DensityFunction continents = shifted(noises, Noises.CONTINENTALNESS, shiftX, shiftZ);
+        DensityFunction erosion = shifted(noises, Noises.EROSION, shiftX, shiftZ);
+        DensityFunction ridges = shifted(noises, Noises.RIDGE, shiftX, shiftZ);
+        // NoiseRouterData's overworld offset without world blending (there is no old terrain to blend into here).
+        DensityFunction offsetFunction = DensityFunctions.add(DensityFunctions.constant(NoiseRouterData.GLOBAL_OFFSET),
+                DensityFunctions.spline(TerrainProvider.overworldOffset(new SplineFunction.Coordinate(continents),
+                        new SplineFunction.Coordinate(erosion),
+                        new SplineFunction.Coordinate(NoiseRouterData.peaksAndValleys(ridges)), false)));
         return new VanillaClimateSampler(
                 randomState.getSampler(shifted(noises, Noises.TEMPERATURE, shiftX, shiftZ)),
                 randomState.getSampler(shifted(noises, Noises.VEGETATION, shiftX, shiftZ)),
-                randomState.getSampler(shifted(noises, Noises.CONTINENTALNESS, shiftX, shiftZ)),
-                randomState.getSampler(shifted(noises, Noises.EROSION, shiftX, shiftZ)),
-                randomState.getSampler(shifted(noises, Noises.RIDGE, shiftX, shiftZ)));
+                randomState.getSampler(continents),
+                randomState.getSampler(erosion),
+                randomState.getSampler(ridges),
+                randomState.getSampler(offsetFunction));
     }
 
     private static DensityFunction shifted(HolderGetter<NormalNoise> noises, ResourceKey<NormalNoise> key,
@@ -97,5 +112,10 @@ public final class VanillaClimateSampler implements IClimateSampler {
     @Override
     public double weirdness(int blockX, int blockZ) {
         return this.weirdness.sampleValue(SamplerContext.EMPTY_UNCACHED, blockX, 0, blockZ);
+    }
+
+    @Override
+    public double offset(int blockX, int blockZ) {
+        return this.offset.sampleValue(SamplerContext.EMPTY_UNCACHED, blockX, 0, blockZ);
     }
 }

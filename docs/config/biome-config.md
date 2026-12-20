@@ -1253,7 +1253,7 @@ Underground biomes are a 3D-noise overlay on the normal 2D surface biome map. Ra
 
 Underground biomes are nearly decoupled from the surface by default: the wetness filter defaults to its full range, but `MinSurfaceTemperature` defaults to `0.0`, so surface biomes with a negative `BiomeTemperature` (snowy taiga, grove, the peaks…) are excluded unless the biome sets `MinSurfaceTemperature: -2.0`. Narrow `MinSurfaceTemperature`/`MaxSurfaceTemperature` or `MinSurfaceWetness`/`MaxSurfaceWetness` to pin a biome under specific surface biomes, or set `RequireColdSurface` for cold ones. The `*Climate*` limits gate a biome on vanilla's temperature and humidity climate noise instead, and `MinSurfaceDepth`/`MaxSurfaceDepth` on the depth below the solid surface; both only lower a biome's coverage where they do not hold.
 
-With `UndergroundBiomePlacement: Climate` in the dimension preset (see [UndergroundBiomePlacement](dimension-preset-config.md#undergroundbiomeplacement)), underground biomes are not noise blobs: each is a target box over the climate parameters and the depth below the solid surface, and the nearest box wins, as in vanilla. Then `UndergroundBiomeRarity`, `UndergroundRegionSize`, `UndergroundVerticalScale`, `ClimateBlend` and `UndergroundBiomeStartOffset` are not used, the `*Climate*` limits and `MinSurfaceDepth`/`MaxSurfaceDepth` are the box, and the surface conditions and `UndergroundMinY`/`UndergroundMaxY` turn the biome into "no underground biome" where they do not hold.
+With `UndergroundBiomePlacement: Climate` in the dimension preset (see [UndergroundBiomePlacement](dimension-preset-config.md#undergroundbiomeplacement)), underground biomes are not noise blobs: each is a target box over the climate parameters and the depth below the solid surface (or vanilla's depth, see [SurfaceDepthReference](#surfacedepthreference)), and the nearest box wins, as in vanilla. Then `UndergroundBiomeRarity`, `UndergroundRegionSize`, `UndergroundVerticalScale`, `ClimateBlend` and `UndergroundBiomeStartOffset` are not used, the `*Climate*` limits and `MinSurfaceDepth`/`MaxSurfaceDepth` are the box, and the surface conditions and `UndergroundMinY`/`UndergroundMaxY` turn the biome into "no underground biome" where they do not hold.
 
 The five `Cave*Scale` multipliers (all default `1.0`) let each underground biome independently amplify or suppress each vanilla cave type inside its region — cheese caverns, 3D spaghetti tunnels, 2D spaghetti tunnels, noodle caves, and pillars — cross-fading smoothly into surrounding normal stone. `1.0` everywhere produces identical caves to the default world.
 
@@ -1470,6 +1470,16 @@ Limits on the depth in blocks below the **solid** surface of the column: the ter
 | Type | `int` |
 | Default | `0` (minimum), `4096` (maximum): no limit |
 | Range | `0` – `4096` |
+
+### SurfaceDepthReference
+
+What `MinSurfaceDepth`/`MaxSurfaceDepth` are measured from, with `UndergroundBiomePlacement: Climate` only. `SolidSurface` counts blocks below OTG's solid surface. `Vanilla` uses vanilla's depth parameter as vanilla's biome source computes it: a gradient from 1.5 at Y -64 to -1.5 at Y 320, plus vanilla's terrain offset for the column (the `overworld/offset` function, from the same climate noises as the climate limits), still at 128 blocks per unit. The biome then lies where vanilla puts it, whatever OTG's terrain above it. This matters for deep boxes: vanilla's low erosion comes with high terrain, so the deep dark's box (`141`..`141`, erosion up to −0.375) reaches the ancient city height (Y −27..−51) in vanilla, while OTG's terrain does not rise with low erosion and the same box measured from OTG's solid surface rarely gets there. Each biome competes with "no underground biome" at its own depth. Where a biome on `Vanilla` and one on `SolidSurface` both beat it, the two are compared at vanilla's depth, as vanilla compares its cave biomes, so neither takes the other's place where vanilla keeps it; elsewhere biomes on the solid surface keep their depths. A biome on `Vanilla` is still never placed at or above OTG's solid surface.
+
+| Property | Value |
+|----------|-------|
+| Type | `enum` |
+| Default | `SolidSurface` |
+| Values | `SolidSurface`, `Vanilla` |
 
 ### UndergroundBiomeStartOffset
 

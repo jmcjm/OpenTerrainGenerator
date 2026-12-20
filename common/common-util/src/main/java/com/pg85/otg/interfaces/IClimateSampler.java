@@ -29,4 +29,18 @@ public interface IClimateSampler {
 
     /** Vanilla's weirdness climate parameter ({@code minecraft:ridge} noise, unfolded) at this column. */
     double weirdness(int blockX, int blockZ);
+
+    /** Vanilla's {@code overworld/offset} terrain function at this column; see {@link #depth}. */
+    double offset(int blockX, int blockZ);
+
+    /** Vanilla's depth parameter ({@code overworld/depth}) at this block: {@link #depthGradient} plus {@link #offset}. */
+    default double depth(int blockX, int blockY, int blockZ) {
+        return depthGradient(blockY) + offset(blockX, blockZ);
+    }
+
+    /** The Y part of vanilla's depth parameter: {@code clampedMap(y, -64, 320, 1.5, -1.5)}. */
+    static double depthGradient(int blockY) {
+        double t = (blockY + 64) / 384.0;
+        return t < 0.0 ? 1.5 : t > 1.0 ? -1.5 : 1.5 + t * -3.0;
+    }
 }

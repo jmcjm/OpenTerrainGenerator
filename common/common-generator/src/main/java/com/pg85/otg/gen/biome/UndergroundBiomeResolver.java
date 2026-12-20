@@ -2,6 +2,7 @@ package com.pg85.otg.gen.biome;
 
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.biome.UndergroundBiomeSettings;
+import com.pg85.otg.constants.settings.SurfaceDepthReference;
 import com.pg85.otg.constants.settings.UndergroundBiomePlacement;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.interfaces.IClimateSampler;
@@ -107,13 +108,15 @@ public class UndergroundBiomeResolver {
     /**
      * One underground biome in {@link UndergroundBiomePlacement#Climate} placement: its target box on vanilla's
      * quantized parameter scale ({@link #quantize}), indexed temperature, humidity, continentalness, erosion,
-     * weirdness, and its depth limits in blocks below the solid surface.
+     * weirdness, and its depth limits in blocks below the solid surface, or on vanilla's depth parameter when
+     * {@code vanillaDepth} ({@link SurfaceDepthReference#Vanilla}).
      *
      * @param winBound {@code winBound[D]} is the largest climate distance with which this biome can still beat
      *                 "no underground biome" at some depth between 0 and D blocks (see {@link #resolveClimate})
      */
     private record ClimateTarget(int otgBiomeId, int minY, int maxY, long[] min, long[] max,
-                                 long minDepth, long maxDepth, long[] winBound, float[] caveScale) {}
+                                 long minDepth, long maxDepth, boolean vanillaDepth, long[] winBound,
+                                 float[] caveScale) {}
 
     /**
      * Gate inputs of one quart-aligned column, computed lazily and at most once: the climate values
@@ -132,6 +135,7 @@ public class UndergroundBiomeResolver {
         private final ColumnCache cache;
         private final double[] climateValues = { Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN };
         private long[] climateDistances;
+        private double offset = Double.NaN;
         private int solidSurface;
         private boolean solidSurfaceKnown;
 
@@ -193,6 +197,17 @@ public class UndergroundBiomeResolver {
             return distances;
         }
 
+        /** Vanilla's terrain offset of this column ({@link IClimateSampler#offset}); computed once per column. */
+        double offset() {
+            if (Double.isNaN(this.offset) && this.cache != null) {
+                int slot = this.cache.slot(this.worldX, this.worldZ, this.solidSurfaceEpoch, this.solidSurfaceCeilingY);
+                if (Double.isNaN(this.cache.offset[slot])) this.cache.offset[slot] = this.climate.offset(this.worldX, this.worldZ);
+                this.offset = this.cache.offset[slot];
+            }
+            if (Double.isNaN(this.offset)) this.offset = this.climate.offset(this.worldX, this.worldZ);
+            return this.offset;
+        }
+
         int solidSurfaceY() {
             if (!this.solidSurfaceKnown) {
                 if (this.cache != null) {
@@ -229,6 +244,7 @@ public class UndergroundBiomeResolver {
         private final int[] epoch = new int[SIZE];
         private final boolean[] used = new boolean[SIZE];
         final long[][] distances = new long[SIZE][];
+        final double[] offset = new double[SIZE];
         final int[] solid = new int[SIZE];
         final boolean[] solidKnown = new boolean[SIZE];
 
@@ -243,6 +259,7 @@ public class UndergroundBiomeResolver {
                 this.z[slot] = worldZ;
                 this.ceiling[slot] = ceilingY;
                 this.distances[slot] = null;
+                this.offset[slot] = Double.NaN;
                 this.solidKnown[slot] = false;
             }
             return slot;
@@ -809,8 +826,8 @@ public class UndergroundBiomeResolver {
             best = Math.max(best, noneFitness(depth) - dd * dd);
             winBound[blocks] = best;
         }
-        return new ClimateTarget(ub.otgBiomeId(), ub.minY(), ub.maxY(), min, max, minDepth, maxDepth, winBound,
-                ub.caveScale());
+        return new ClimateTarget(ub.otgBiomeId(), ub.minY(), ub.maxY(), min, max, minDepth, maxDepth,
+                ubs.getSurfaceDepthReference() == SurfaceDepthReference.Vanilla, winBound, ub.caveScale());
     }
 
     /**
@@ -827,13 +844,47 @@ public class UndergroundBiomeResolver {
     }
 
     /**
+     * Whether {@code target} (index {@code i}) can beat "none" at {@code worldY} for some solid surface this column
+     * can have. A target on vanilla's depth needs no surface for that: its depth is known, and the solid surface
+     * only removes positions.
+     */
+    private static boolean canWin(ClimateTarget target, int i, long[] climate, int worldY, Column column) {
+        long noneClimate = climate[climate.length - 1];
+        if (!target.vanillaDepth()) return climate[i] - noneClimate < winBound(target, worldY, column);
+        if (column.solidSurfaceCeilingY <= worldY) return false;
+        return margin(target, climate[i], noneClimate, vanillaDepth(worldY, column)) < 0L;
+    }
+
+    /** Whether target {@code a} is nearer than target {@code b} at vanilla's depth; ties go to the lower priority. */
+    private static boolean beatsAtVanillaDepth(ClimateTarget[] targets, long[] climate, int a, int b, long vanillaDepth) {
+        long da = parameterDistance(targets[a].minDepth(), targets[a].maxDepth(), vanillaDepth);
+        long db = parameterDistance(targets[b].minDepth(), targets[b].maxDepth(), vanillaDepth);
+        long fa = climate[a] + da * da;
+        long fb = climate[b] + db * db;
+        return fa < fb || (fa == fb && a < b);
+    }
+
+    /** Fitness of {@code target} minus that of "none" at the same depth; negative when the target beats "none". */
+    private static long margin(ClimateTarget target, long climateDistance, long noneClimate, long depth) {
+        long dd = parameterDistance(target.minDepth(), target.maxDepth(), depth);
+        return climateDistance + dd * dd - (noneFitness(depth) + noneClimate);
+    }
+
+    /** Vanilla's quantized depth parameter at this position ({@link IClimateSampler#depth}). */
+    private static long vanillaDepth(int worldY, Column column) {
+        return quantize(IClimateSampler.depthGradient(worldY) + column.offset());
+    }
+
+    /**
      * Climate placement, as vanilla's {@code Climate.ParameterList} picks a biome: the fitness of a target is the
      * sum of squared parameter distances to its box (temperature, humidity, continentalness, erosion, weirdness,
      * depth; no offset term, vanilla's cave biomes use offset 0), and the smallest fitness wins. The competitor
      * "none" ({@link #noneFitness} plus {@link #noneClimateDistance}) wins ties; between targets, the lower {@code UndergroundPriority} wins ties
-     * (vanilla's R-tree has no fixed tie order). A winner that fails the surface conditions of this column's
-     * surface biome or its {@code UndergroundMinY/MaxY} band gives "none": it is not dropped from the
-     * competition, so its neighbours do not grow into its place.
+     * (vanilla's R-tree has no fixed tie order). A target beats "none" at its own depth (solid surface or vanilla's,
+     * {@link SurfaceDepthReference}). When targets on both depths beat "none", the best of each is compared at
+     * vanilla's depth, as vanilla would compare them, so neither takes the other's place where vanilla keeps it.
+     * A winner that fails the surface conditions of this column's surface biome or its {@code UndergroundMinY/MaxY}
+     * band gives "none": it is not dropped from the competition, so its neighbours do not grow into its place.
      *
      * <p>The solid-surface estimate is asked for only when some admitted target's climate distance is below its
      * {@link #winBound}; otherwise no target can win at any depth this column can have.</p>
@@ -849,7 +900,7 @@ public class UndergroundBiomeResolver {
             // A target that is not admitted here or out of its Y band can only make the result "none".
             ClimateTarget target = targets[i];
             possible = admitted[i] && worldY >= target.minY() && worldY <= target.maxY()
-                    && climate[i] - noneClimate < winBound(target, worldY, column);
+                    && canWin(target, i, climate, worldY, column);
         }
         if (!possible) return -1;
 
@@ -859,18 +910,34 @@ public class UndergroundBiomeResolver {
         // side could otherwise win through the whole air column.
         int solidSurfaceY = column.solidSurfaceY();
         if (solidSurfaceY <= worldY) return -1;
-        long depth = depthTarget(solidSurfaceY - worldY);
-        long best = noneFitness(depth) + noneClimate;
+        long surfaceDepth = depthTarget(solidSurfaceY - worldY);
+        long best = noneFitness(surfaceDepth) + noneClimate;
         int winner = -1;
+        int vanillaWinner = -1;
+        long vanillaBest = 0L;
+        long vanillaDepth = Long.MIN_VALUE;
         for (int i = 0; i < targets.length; i++) {
+            ClimateTarget target = targets[i];
+            if (target.vanillaDepth()) {
+                if (vanillaDepth == Long.MIN_VALUE) vanillaDepth = vanillaDepth(worldY, column);
+                long margin = margin(target, climate[i], noneClimate, vanillaDepth);
+                if (margin < vanillaBest) {
+                    vanillaBest = margin;
+                    vanillaWinner = i;
+                }
+                continue;
+            }
             long fitness = climate[i];
             if (fitness >= best) continue;
-            long dd = parameterDistance(targets[i].minDepth(), targets[i].maxDepth(), depth);
+            long dd = parameterDistance(target.minDepth(), target.maxDepth(), surfaceDepth);
             fitness += dd * dd;
             if (fitness < best) {
                 best = fitness;
                 winner = i;
             }
+        }
+        if (vanillaWinner >= 0 && (winner < 0 || beatsAtVanillaDepth(targets, climate, vanillaWinner, winner, vanillaDepth))) {
+            winner = vanillaWinner;
         }
         if (winner < 0 || !admitted[winner]) return -1;
         ClimateTarget target = targets[winner];
@@ -889,7 +956,7 @@ public class UndergroundBiomeResolver {
             if (!admitted[i] || worldY < target.minY() || worldY > target.maxY()) continue;
             if (accepted.test(target.otgBiomeId())) continue;
             if (climate == null) climate = column.climateDistances(targets);
-            if (climate[i] - climate[targets.length] < winBound(target, worldY, column)) return false;
+            if (canWin(target, i, climate, worldY, column)) return false;
         }
         return true;
     }

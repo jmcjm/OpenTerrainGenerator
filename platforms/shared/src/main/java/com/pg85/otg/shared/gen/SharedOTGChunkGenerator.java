@@ -3,6 +3,10 @@ package com.pg85.otg.shared.gen;
 import com.pg85.otg.OTG;
 import com.pg85.otg.config.settings.preset.NoiseCaveSettings;
 import com.pg85.otg.constants.settings.NoiseCaveAquifers;
+import com.pg85.otg.constants.settings.SurfaceDepthReference;
+import com.pg85.otg.constants.settings.UndergroundBiomePlacement;
+import com.pg85.otg.config.biome.BiomeConfig;
+import com.pg85.otg.config.settings.biome.UndergroundBiomeSettings;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.constants.Constants;
@@ -116,6 +120,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     protected Long seed = 0L;
     /** Climate noise for underground placement, built with the seed in {@link #setSeed}; null before. */
     private volatile IClimateSampler climateSampler;
+    /** The preset's deep dark (VanillaBiome minecraft:deep_dark) is placed on vanilla's depth parameter. */
+    private final boolean deepDarkOnVanillaDepth;
     protected ServerLevel serverLevel = null;
     protected final OTGWorldInfo otgWorldInfo;
     /** Noise cave state, published as one immutable object so readers never see a partly built state. */
@@ -181,6 +187,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 otgWorldInfo
         );
         this.preset = OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(otgBiomeProvider.getPresetFolderName());
+        this.deepDarkOnVanillaDepth = deepDarkOnVanillaDepth(this.preset);
         this.biomeRegistry = biomeRegistry;
         this.chunkDecorator = new OTGChunkDecorator();
         // NoiseCaveAquifers: Vanilla floods caves to the water level of the biome above, as OTG's terrain fills
@@ -891,7 +898,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * Vanilla's {@code OverworldBiomeBuilder.deepDarkRegion} (where the aquifer forms no pockets) on the
      * inputs of the {@code Climate} underground placement, at the quart-aligned column, so the deep dark
      * it places stays dry as in vanilla. The world's own erosion router is seeded differently and would
-     * not line up with the biome.
+     * not line up with the biome. The depth is the one the preset's deep dark is placed on.
      */
     private double deepDarkExclusion(int blockX, int blockY, int blockZ) {
         IClimateSampler climate = this.climateSampler;
@@ -901,8 +908,24 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         int columnX = blockX & ~3;
         int columnZ = blockZ & ~3;
         double erosion = climate.erosion(columnX, columnZ);
-        double depth = (this.estimateSolidSurfaceHeightCached(columnX, columnZ) - blockY) / 128.0;
+        double depth = this.deepDarkOnVanillaDepth
+                ? climate.depth(columnX, blockY, columnZ)
+                : (this.estimateSolidSurfaceHeightCached(columnX, columnZ) - blockY) / 128.0;
         return Math.min(-0.225 - erosion, Math.max(depth - 0.9, 0.0));
+    }
+
+    private static boolean deepDarkOnVanillaDepth(DimensionPreset preset) {
+        if (preset.getConfig().getGenerationSettings().getUndergroundBiomePlacement() != UndergroundBiomePlacement.Climate) {
+            return false;
+        }
+        for (BiomeConfig config : preset.getBiomeConfigList()) {
+            UndergroundBiomeSettings underground = config.getUndergroundSettings();
+            if (underground != null && underground.isUndergroundBiome()
+                    && "minecraft:deep_dark".equals(config.getIdentitySettings().getVanillaBiome())) {
+                return underground.getSurfaceDepthReference() == SurfaceDepthReference.Vanilla;
+            }
+        }
+        return false;
     }
 
     /**

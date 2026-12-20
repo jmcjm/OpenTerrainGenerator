@@ -4,6 +4,7 @@ import com.pg85.otg.config.io.SettingsMap;
 import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.config.settingtype.Settings;
 import com.pg85.otg.config.settings.ConfigSection;
+import com.pg85.otg.constants.settings.SurfaceDepthReference;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import lombok.Builder;
@@ -46,6 +47,7 @@ public class UndergroundBiomeSettings extends ConfigSection {
     private final float climateBlend;
     private final int minSurfaceDepth;
     private final int maxSurfaceDepth;
+    private final SurfaceDepthReference surfaceDepthReference;
 
     private final int undergroundBiomeStartOffset;
     private final List<String> allowedUndergroundBiomes;
@@ -334,6 +336,18 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "4096 = no limit (default)."
     );
 
+    public static final Setting<SurfaceDepthReference> SURFACE_DEPTH_REFERENCE = Settings.enumSetting(
+            "SurfaceDepthReference", SurfaceDepthReference.SolidSurface,
+            t -> ((UndergroundBiomeSettings) t).getSurfaceDepthReference(),
+            "What MinSurfaceDepth and MaxSurfaceDepth are measured from. Only used with UndergroundBiomePlacement: Climate.",
+            "SolidSurface - blocks below OTG's solid surface. Default.",
+            "Vanilla - vanilla's depth parameter, as vanilla's biome source computes it: a gradient over Y plus vanilla's",
+            "  terrain offset for the column (128 blocks = depth 1). The biome then lies where vanilla puts it, whatever",
+            "  OTG's terrain above it. Vanilla's low erosion comes with high terrain, so a deep box such as the deep dark's",
+            "  (141..141) reaches the heights it has in vanilla; measured from OTG's solid surface it would not.",
+            "  It is never placed at or above OTG's solid surface."
+    );
+
     public static final Setting<Integer> UNDERGROUND_BIOME_START_OFFSET = Settings.intSetting(
             "UndergroundBiomeStartOffset", 8, 0, 256,
             t -> ((UndergroundBiomeSettings) t).getUndergroundBiomeStartOffset(),
@@ -413,6 +427,7 @@ public class UndergroundBiomeSettings extends ConfigSection {
         }
         builder.minSurfaceDepth(minDepth);
         builder.maxSurfaceDepth(maxDepth);
+        builder.surfaceDepthReference(reader.getSetting(SURFACE_DEPTH_REFERENCE));
         builder.undergroundBiomeStartOffset(reader.getSetting(UNDERGROUND_BIOME_START_OFFSET));
         builder.allowedUndergroundBiomes(reader.getSetting(ALLOWED_UNDERGROUND_BIOMES));
         builder.disallowedUndergroundBiomes(reader.getSetting(DISALLOWED_UNDERGROUND_BIOMES));

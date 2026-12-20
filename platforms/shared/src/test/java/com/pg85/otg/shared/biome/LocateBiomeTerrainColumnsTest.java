@@ -98,6 +98,8 @@ class LocateBiomeTerrainColumnsTest {
             @Override public double continentalness(int x, int z) { return 0.0; }
             @Override public double erosion(int x, int z) { return -0.5; }
             @Override public double weirdness(int x, int z) { return 0.0; }
+            // Vanilla's terrain high enough that Deep Dark, on vanilla's depth, reaches the search's Y 0.
+            @Override public double offset(int x, int z) { return 0.3; }
         };
         TestProvider provider = new TestProvider(holders);
         provider.possibleBiomes();

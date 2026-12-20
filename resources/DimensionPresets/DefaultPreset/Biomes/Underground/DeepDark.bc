@@ -36,10 +36,11 @@ MaxSurfaceWetness: 1.0
 
 # Placement (UndergroundBiomePlacement: Climate in DimensionPresetConfig.ini): vanilla 26.4.1's box
 # for this biome, copied 1:1 from OverworldBiomeBuilder.addUndergroundBiomes. A parameter that vanilla
-# leaves at its full range is written as -1..1, as in vanilla. Depth is in blocks below the solid surface,
-# 128 blocks = vanilla depth 1. UndergroundBiomeRarity, UndergroundRegionSize and
-# UndergroundVerticalScale are not used in this placement.
-# Vanilla: erosion -1.0..-0.375, depth 1.1 (a point: 141 blocks).
+# leaves at its full range is written as -1..1, as in vanilla. 128 blocks = vanilla depth 1.
+# UndergroundBiomeRarity, UndergroundRegionSize and UndergroundVerticalScale are not used in this placement.
+# SurfaceDepthReference: Vanilla measures the depth as vanilla does (Y gradient plus vanilla's terrain offset),
+# not from OTG's solid surface: vanilla's low erosion comes with high terrain, so this box reaches the ancient
+# city height (Y -27..-51) only on vanilla's depth. The other cave biomes stay on the solid surface.
 MinClimateTemperature: -1.0
 MaxClimateTemperature: 1.0
 MinClimateHumidity: -1.0
@@ -52,6 +53,7 @@ MinClimateWeirdness: -1.0
 MaxClimateWeirdness: 1.0
 MinSurfaceDepth: 141
 MaxSurfaceDepth: 141
+SurfaceDepthReference: Vanilla
 
 #######################################################################
 # +-----------------------------------------------------------------+ #
