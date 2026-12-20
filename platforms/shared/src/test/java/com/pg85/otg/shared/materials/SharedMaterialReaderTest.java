@@ -34,6 +34,7 @@ class SharedMaterialReaderTest {
     void preRenameShortGrassIdIsRefusedAndLegacyGrassIsTheGrassBlock() throws Exception {
         assertThrows(AmbiguousMaterialException.class, () -> read("minecraft:grass"));
         assertThrows(AmbiguousMaterialException.class, () -> read("Minecraft:Grass"));
+        assertThrows(AmbiguousMaterialException.class, () -> read("minecraft:grass[snowy=false]"));
         assertSame(Blocks.SHORT_GRASS, read("LONG_GRASS:1"));
         assertSame(Blocks.GRASS_BLOCK, read("GRASS"));
         assertSame(Blocks.GRASS_BLOCK, read("GRASS:0"));

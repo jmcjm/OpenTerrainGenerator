@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Ambiguous block ids with properties**
+
+- **Fixed: `minecraft:grass` with block properties (`minecraft:grass[snowy=false]`) was reported as an unknown id with the advice to install a mod.** It is reported as ambiguous, like `minecraft:grass` alone, with the advice to write `minecraft:short_grass` or `minecraft:grass_block`.
+
 **2026-12-20 — Editor saves**
 
 - **Fixed: a second save in the editor brought back the text from before the first one.** The World Settings, Biome Editor and Biome Groups screens wrote every save over the lines they had read when they opened, so after "edit A, save, edit B, save" A had its old value again; Biome Groups and World Settings, which write the same preset ini, also undid each other's saves. Each save now edits the file as it is on disk at that moment. A save to a file that was moved or deleted while the screen was open is refused instead of writing a stub with only the changed keys, and every save writes a temporary file and moves it over the old one, so a save that fails partway leaves the old file whole.

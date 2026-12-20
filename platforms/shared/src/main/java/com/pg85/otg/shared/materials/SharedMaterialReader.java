@@ -75,7 +75,9 @@ public class SharedMaterialReader implements IMaterialReader {
         {
             throw reported(unresolved, report);
         }
-        String ambiguousHint = AMBIGUOUS_IDS.get(material.trim().toLowerCase(Locale.ROOT));
+        String ambiguousId = material.trim().toLowerCase(Locale.ROOT);
+        int bracket = ambiguousId.indexOf('[');
+        String ambiguousHint = AMBIGUOUS_IDS.get(bracket > 0 ? ambiguousId.substring(0, bracket) : ambiguousId);
         if(ambiguousHint != null)
         {
             unresolved = new AmbiguousMaterialException(material.trim(), ambiguousHint);
