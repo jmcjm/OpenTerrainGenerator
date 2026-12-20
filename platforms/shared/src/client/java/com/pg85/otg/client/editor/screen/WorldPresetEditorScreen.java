@@ -10,6 +10,7 @@ import com.pg85.otg.client.editor.widget.GameRulesListWidget;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import com.pg85.otg.presets.DimensionPreset;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -36,6 +37,8 @@ public class WorldPresetEditorScreen extends Screen {
     private static final int TAB_GAMERULES = 6;
     private static final int BAR_GAP = 5;
 
+    private static final int DIMENSION_SCROLL_STEP = 20;
+
     private static final List<String> TAB_NAMES = List.of(
         "Metadata", "Overworld", "Nether", "End", "Dimensions", "Settings", "GameRules"
     );
@@ -60,6 +63,9 @@ public class WorldPresetEditorScreen extends Screen {
     private DimensionSlotWidget slotWidget;
     private final List<DimensionAccordionCard> dimensionCards = new ArrayList<>();
     private final BitSet expandedDimensions = new BitSet();
+    /** Pixels the Dimensions tab is scrolled down; widgets not wholly inside the content area are left out. */
+    private int dimensionScroll;
+    private int dimensionContentHeight;
     private GameRulesListWidget gameRulesList;
     private final List<EditBox> registeredRuleEditBoxes = new ArrayList<>();
 
@@ -227,7 +233,7 @@ public class WorldPresetEditorScreen extends Screen {
         dimensionCards.clear();
 
         int x = 10;
-        int y = contentTop;
+        List<DimensionAccordionCard> cards = new ArrayList<>();
 
         for (int i = 0; i < working.Dimensions.size(); i++) {
             final int idx = i;
@@ -262,10 +268,23 @@ public class WorldPresetEditorScreen extends Screen {
                 rebuildWidgets();
             };
 
-            var card = new DimensionAccordionCard(
+            cards.add(new DimensionAccordionCard(
                 dim, expanded, onRemove, onOpenGameRules, onToggleExpand, otgPresetFolders, this::markDirty, this::rebuildWidgets
-            );
-            card.init(x, y, width - 20, contentBottom() - contentTop, this::addRenderableWidget, this::addRenderableWidget);
+            ));
+        }
+
+        // A dry run measures the cards, so the scroll can be clamped before the widgets are placed
+        int viewH = contentBottom() - contentTop;
+        dimensionContentHeight = 0;
+        for (var card : cards) {
+            card.init(x, 0, width - 20, viewH, b -> {}, e -> {});
+            dimensionContentHeight += card.getHeight() + 4;
+        }
+        dimensionScroll = Math.max(0, Math.min(dimensionScroll, dimensionContentHeight - viewH));
+
+        int y = contentTop - dimensionScroll;
+        for (var card : cards) {
+            card.init(x, y, width - 20, viewH, this::addIfInContent, this::addIfInContent);
             dimensionCards.add(card);
             y += card.getHeight() + 4;
         }
@@ -280,11 +299,18 @@ public class WorldPresetEditorScreen extends Screen {
                 var newDim = new WorldPresetConfig.OTGDimension(
                     otgPresetFolders.isEmpty() ? null : otgPresetFolders.get(0), 0);
                 working.Dimensions.add(newDim);
+                dimensionScroll = Integer.MAX_VALUE;
                 markDirty();
                 rebuildWidgets();
             }
         ).bounds(addX, height - 30, addW, 20).build();
         addRenderableWidget(addBtn);
+    }
+
+    private <T extends AbstractWidget> void addIfInContent(T widget) {
+        if (widget.getY() >= contentTop && widget.getY() + widget.getHeight() <= contentBottom()) {
+            addRenderableWidget(widget);
+        }
     }
 
     private void buildGameRulesTab() {
@@ -349,7 +375,16 @@ public class WorldPresetEditorScreen extends Screen {
         // EditBoxes and buttons (registered as screen widgets) must come after them
         switch (activeTab) {
             case TAB_DIMENSIONS -> {
+                g.enableScissor(0, contentTop, width, contentBottom());
                 for (var card : dimensionCards) card.render(g, mouseX, mouseY);
+                g.disableScissor();
+                int viewH = contentBottom() - contentTop;
+                if (dimensionContentHeight > viewH) {
+                    int barH = Math.max(10, viewH * viewH / dimensionContentHeight);
+                    int barY = contentTop + (viewH - barH) * dimensionScroll / (dimensionContentHeight - viewH);
+                    g.fill(width - 8, contentTop, width - 5, contentBottom(), 0xFF2A2A2A);
+                    g.fill(width - 8, barY, width - 5, barY + barH, 0xFF888888);
+                }
             }
             case TAB_GAMERULES -> {
                 if (gameRulesList != null) gameRulesList.render(g, mouseX, mouseY);
@@ -425,6 +460,12 @@ public class WorldPresetEditorScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
         if (activeTab == TAB_GAMERULES && gameRulesList != null
             && gameRulesList.mouseScrolled(mouseX, mouseY, dy)) {
+            return true;
+        }
+        if (activeTab == TAB_DIMENSIONS && mouseY >= contentTop && mouseY < contentBottom()
+            && dimensionContentHeight > contentBottom() - contentTop) {
+            dimensionScroll = Math.max(0, dimensionScroll - (int) Math.signum(dy) * DIMENSION_SCROLL_STEP);
+            rebuildWidgets();
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, dx, dy);
