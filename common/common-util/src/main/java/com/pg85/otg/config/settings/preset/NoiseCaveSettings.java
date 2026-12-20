@@ -171,10 +171,11 @@ public class NoiseCaveSettings extends ConfigSection {
     public static final Setting<Boolean> VANILLA_EVALUATION = Settings.booleanSetting(
             "NoiseCaveVanillaEvaluation", false,
             t -> ((NoiseCaveSettings) t).isVanillaEvaluation(),
-            "Near the surface, cave entrances are combined with the terrain density at each lattice corner and",
-            "interpolated, as vanilla does, and the height query that places structures sees the noise caves, as",
-            "vanilla's does. Gives vanilla's number of cave entrances on terrain like vanilla's, but lowers the surface of presets",
-            "whose terrain density rises steeply under it. Default false (entrances are decided per block)."
+            "Evaluates noise caves as vanilla does: near the surface the entrance term is combined with the terrain",
+            "density at each lattice corner and interpolated, noodle caves are combined per block from their separately",
+            "interpolated noises, and the height query that places structures sees the noise caves. Gives vanilla's cave",
+            "entrances on terrain like vanilla's, but lowers the surface of presets whose terrain density rises steeply",
+            "under it. Default false (entrances decided per block, noodle caves interpolated from the corners)."
     );
 
     public static final Setting<Boolean> BEARDIFIER = Settings.booleanSetting(

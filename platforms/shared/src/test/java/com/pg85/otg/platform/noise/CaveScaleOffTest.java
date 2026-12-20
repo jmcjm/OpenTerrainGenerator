@@ -8,6 +8,8 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.levelgen.densityfunction.ScopedDensityBuffer;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -29,13 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CaveScaleOffTest {
 
     private static HolderGetter<NormalNoise> noises;
+    private static HolderLookup.Provider lookup;
     private static RandomState vanillaState;
 
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        HolderLookup.Provider lookup = VanillaRegistries.createWorldLookup();
+        lookup = VanillaRegistries.createWorldLookup();
         noises = lookup.lookupOrThrow(Registries.NOISE);
         vanillaState = RandomState.createForTesting(lookup.lookupOrThrow(Registries.NOISE), 1L,
                 lookup.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value());
@@ -77,6 +81,24 @@ class CaveScaleOffTest {
                 assertEquals(cheeseOn.get(i), cheeseOff.get(i), where + ": cheese at " + i);
             }
             assertTrue(carves, where + ": the 2D spaghetti carves nowhere");
+        }
+    }
+
+    // NoiseCaveVanillaEvaluation samples the noodle component at every block, so its sub-noises interpolate on their own.
+    @Test
+    void theNoodleSampledPerBlockIsVanillasNoodle() {
+        DensityFunction otg = OTGNoiseRouterData.caveDensityComponentsForCarving(noises,
+                settings().finalDensityOffset(0.0).build(), "test", -64, 320, false).noodle();
+        DensityFunction vanilla = lookup.lookupOrThrow(Registries.DENSITY_FUNCTION)
+                .getOrThrow(ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.withDefaultNamespace("overworld/caves/noodle"))).value();
+        DensityVolume volume = new DensityVolume(16, 64, 16, 3, -40, -21);
+        try (ScopedDensityBuffer a = sample(otg, volume); ScopedDensityBuffer b = sample(vanilla, volume)) {
+            int open = 0;
+            for (int i = 0; i < volume.size(); i++) {
+                assertEquals(b.get(i), a.get(i), 1e-6, "noodle at " + i);
+                open += a.get(i) < 0 ? 1 : 0;
+            }
+            assertTrue(open > 0, "no noodle in the volume");
         }
     }
 

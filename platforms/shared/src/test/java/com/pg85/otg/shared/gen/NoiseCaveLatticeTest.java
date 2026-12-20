@@ -53,7 +53,7 @@ class NoiseCaveLatticeTest {
 
         boolean carved(int lx, int ly, int lz, boolean entrancesPerCorner, boolean noSurfaceCaves) {
             return new NoiseCaveLattice(this.volume, 4, 8, this.terrain, this.cheese, this.spaghetti, this.pillars,
-                    this.entrances, this.noodle, 1.0, false, entrancesPerCorner).density(lx, ly, lz, noSurfaceCaves) <= 0;
+                    this.entrances, this.noodle, 1.0, false, entrancesPerCorner, null, null).density(lx, ly, lz, noSurfaceCaves) <= 0;
         }
 
         private static float[] filled(int size, double value) {

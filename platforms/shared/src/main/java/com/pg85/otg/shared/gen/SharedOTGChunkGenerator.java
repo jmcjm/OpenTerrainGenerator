@@ -1152,7 +1152,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         boolean noiseCaves = caveCfg.isCavesEnabled();
         boolean debugComponents = debugCaveTypes && noiseCaves;
         NoiseCaveLattice lattice = noiseCaves
-                ? sampleNoiseCaveLattice(caveState, cornerVolume, targetChunk.getPos().x() * 4, targetChunk.getPos().z() * 4)
+                ? sampleNoiseCaveLattice(caveState, cornerVolume, targetChunk.getPos().x() * 4, targetChunk.getPos().z() * 4,
+                        new DensityVolume(Constants.CHUNK_SIZE, cellsY * cellY, Constants.CHUNK_SIZE, minX, minY, minZ))
                 : null;
 
         // Vanilla places its large ore veins in the material pass, on the stone left after noise
@@ -1366,29 +1367,36 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         return placer;
     }
 
-    /** The noise cave lattice over a corner volume whose first corner is OTG's noise column noiseX, noiseZ. */
-    private NoiseCaveLattice sampleNoiseCaveLattice(CaveState caveState, DensityVolume cornerVolume, int noiseX, int noiseZ) {
+    /**
+     * The noise cave lattice over a corner volume whose first corner is OTG's noise column noiseX, noiseZ. With
+     * {@code NoiseCaveVanillaEvaluation} the noodle caves are sampled at every block of blockVolume: their
+     * sub-noises are interpolated separately and combined per block, as vanilla's are.
+     */
+    private NoiseCaveLattice sampleNoiseCaveLattice(CaveState caveState, DensityVolume cornerVolume, int noiseX, int noiseZ,
+                                                    DensityVolume blockVolume) {
         NoiseCaveSettings caveCfg = this.preset.getConfig().getNoiseCaveSettings();
         OTGNoiseRouterData.CaveDensityComponents components = caveState.components();
         RandomState caveRandomState = caveState.randomState();
         DensityBufferPool bufferPool = caveRandomState.acquireDensityBufferPool();
         try {
             SamplerContext samplerContext = SamplerContext.builder().useBufferArena(bufferPool).enableCaches().build();
-            float[] spaghetti = sampleCaveCorners(caveRandomState, components.spaghetti(), samplerContext, cornerVolume);
-            float[] cheese = sampleCaveCorners(caveRandomState, components.cheese(), samplerContext, cornerVolume);
-            float[] noodle = sampleCaveCorners(caveRandomState, components.noodle(), samplerContext, cornerVolume);
-            float[] entrances = sampleCaveCorners(caveRandomState, components.entrances(), samplerContext, cornerVolume);
-            float[] pillars = sampleCaveCorners(caveRandomState, components.pillars(), samplerContext, cornerVolume);
+            float[] spaghetti = sampleCaveFunction(caveRandomState, components.spaghetti(), samplerContext, cornerVolume);
+            float[] cheese = sampleCaveFunction(caveRandomState, components.cheese(), samplerContext, cornerVolume);
+            float[] noodle = sampleCaveFunction(caveRandomState, components.noodle(), samplerContext, cornerVolume);
+            float[] entrances = sampleCaveFunction(caveRandomState, components.entrances(), samplerContext, cornerVolume);
+            float[] pillars = sampleCaveFunction(caveRandomState, components.pillars(), samplerContext, cornerVolume);
+            boolean vanilla = caveCfg.isVanillaEvaluation();
+            float[] blockNoodle = vanilla ? sampleCaveFunction(caveRandomState, components.noodle(), samplerContext, blockVolume) : null;
             return new NoiseCaveLattice(cornerVolume, cornerVolume.stepBlockX(), cornerVolume.stepBlockY(),
                     terrainCorners(noiseX, noiseZ, cornerVolume), cheese, spaghetti, pillars, entrances, noodle,
-                    caveCfg.getFinalDensityScale(), caveCfg.isBottomSlide(), caveCfg.isVanillaEvaluation());
+                    caveCfg.getFinalDensityScale(), caveCfg.isBottomSlide(), vanilla, vanilla ? blockVolume : null, blockNoodle);
         } finally {
             caveRandomState.releaseDensityBufferPool(bufferPool);
         }
     }
 
-    /** Samples one cave function on the corner lattice, copied out of the pooled buffer. */
-    private float[] sampleCaveCorners(RandomState caveRandomState, DensityFunction function, SamplerContext samplerContext, DensityVolume cornerVolume) {
+    /** Samples one cave function on a volume (the corner lattice or blocks), copied out of the pooled buffer. */
+    private float[] sampleCaveFunction(RandomState caveRandomState, DensityFunction function, SamplerContext samplerContext, DensityVolume cornerVolume) {
         try (ScopedDensityBuffer buffer = caveRandomState.getSampler(function).bind(samplerContext).sampleVolume(cornerVolume)) {
             float[] values = new float[cornerVolume.size()];
             for (int i = 0; i < values.length; i++) {
@@ -1463,7 +1471,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 int noiseX = Math.floorDiv(i, 4);
                 int noiseZ = Math.floorDiv(j, 4);
                 caves = sampleNoiseCaveLattice(caveState,
-                        new DensityVolume(2, height / 8 + 1, 2, noiseX * 4, minY, noiseZ * 4, 4, 8, 4), noiseX, noiseZ);
+                        new DensityVolume(2, height / 8 + 1, 2, noiseX * 4, minY, noiseZ * 4, 4, 8, 4), noiseX, noiseZ,
+                        new DensityVolume(1, height, 1, i, minY, j));
                 if (caveCfg.getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla && this.getCarverNoiseSettings().aquifers().isPresent()) {
                     aquiferChunk = new NoiseChunk(randomState, new DensityVolume(1, height, 1, i, minY, j), ContextMap.EMPTY,
                             DensityFunctions.constant(1.0F), this.getCarverNoiseSettings().aquifers().get(), this.globalFluidPicker);

@@ -9,7 +9,8 @@ import org.jspecify.annotations.Nullable;
  * combined at each lattice corner and interpolated, and the noodle caves join it per block, as in vanilla's final
  * density. Which of vanilla's two zones a block is in, and the entrance term {@code min(sloped_cheese, 5 * entrances)},
  * are decided per block from the terrain density the fill interpolated, so the zone stays where the terrain puts it;
- * with {@code NoiseCaveVanillaEvaluation} they are decided at each corner and interpolated with the rest, as in vanilla.
+ * with {@code NoiseCaveVanillaEvaluation} they are decided at each corner and interpolated with the rest, and the noodle
+ * caves are sampled per block, as in vanilla.
  */
 final class NoiseCaveLattice {
 
@@ -27,6 +28,9 @@ final class NoiseCaveLattice {
     private final float[] noodle;
     /** Vanilla's per-corner cave term, entrances included; null when entrances are decided per block. */
     private final float @Nullable [] caves;
+    /** The noodle caves at each block of {@link #blockVolume}; null when they are interpolated from the corners. */
+    private final float @Nullable [] blockNoodle;
+    private final @Nullable DensityVolume blockVolume;
 
     /**
      * @param terrain           OTG's terrain density at each corner, in sloped_cheese units
@@ -34,10 +38,12 @@ final class NoiseCaveLattice {
      * @param finalDensityScale the preset's final density scale, which the components already carry
      * @param bottomSlide       whether {@code NoiseCaveBottomSlide} blends the cave term towards solid near the bottom
      * @param entrancesPerCorner whether the zone and the entrance term are decided at each corner, as in vanilla
+     * @param blockVolume       blocks whose noodle value is given in blockNoodle, inside the lattice; null to interpolate
+     *                          the noodle corners
      */
     NoiseCaveLattice(DensityVolume volume, int cellXZ, int cellY, float[] terrain, float[] cheese, float[] spaghetti,
                      float[] pillars, float[] entrances, float[] noodle, double finalDensityScale, boolean bottomSlide,
-                     boolean entrancesPerCorner) {
+                     boolean entrancesPerCorner, @Nullable DensityVolume blockVolume, float @Nullable [] blockNoodle) {
         this.volume = volume;
         this.cellXZ = cellXZ;
         this.cellY = cellY;
@@ -45,6 +51,8 @@ final class NoiseCaveLattice {
         this.spaghetti = spaghetti;
         this.entrances = entrances;
         this.noodle = noodle;
+        this.blockVolume = blockVolume;
+        this.blockNoodle = blockNoodle;
         this.cheese = new float[terrain.length];
         this.underground = new float[terrain.length];
         this.caves = entrancesPerCorner ? new float[terrain.length] : null;
@@ -82,15 +90,15 @@ final class NoiseCaveLattice {
         if (noSurfaceCaves) {
             // A column under terrain water keeps the per-block path, so no corner in the entrance zone can drag a
             // hole into the solid layer under the water.
-            return t >= ENTRANCE_ZONE ? Math.min(lerp(this.underground, lx, ly, lz), lerp(this.noodle, lx, ly, lz)) : t;
+            return t >= ENTRANCE_ZONE ? Math.min(lerp(this.underground, lx, ly, lz), noodle(lx, ly, lz)) : t;
         }
         if (this.caves != null) {
-            return Math.min(lerp(this.caves, lx, ly, lz), lerp(this.noodle, lx, ly, lz));
+            return Math.min(lerp(this.caves, lx, ly, lz), noodle(lx, ly, lz));
         }
         if (t >= ENTRANCE_ZONE) {
-            return Math.min(lerp(this.underground, lx, ly, lz), lerp(this.noodle, lx, ly, lz));
+            return Math.min(lerp(this.underground, lx, ly, lz), noodle(lx, ly, lz));
         }
-        return Math.min(Math.min(t, 5.0 * lerp(this.entrances, lx, ly, lz)), lerp(this.noodle, lx, ly, lz));
+        return Math.min(Math.min(t, 5.0 * lerp(this.entrances, lx, ly, lz)), noodle(lx, ly, lz));
     }
 
     double terrain(int lx, int ly, int lz) {
@@ -111,7 +119,12 @@ final class NoiseCaveLattice {
     }
 
     double noodle(int lx, int ly, int lz) {
-        return lerp(this.noodle, lx, ly, lz);
+        if (this.blockNoodle == null) {
+            return lerp(this.noodle, lx, ly, lz);
+        }
+        DensityVolume blocks = this.blockVolume;
+        return this.blockNoodle[blocks.indexUnchecked(lx - (blocks.minBlockX() - this.volume.minBlockX()), ly,
+                lz - (blocks.minBlockZ() - this.volume.minBlockZ()))];
     }
 
     private double lerp(float[] corners, int lx, int ly, int lz) {
