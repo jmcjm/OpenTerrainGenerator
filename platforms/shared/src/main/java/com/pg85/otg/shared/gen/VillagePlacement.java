@@ -15,6 +15,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -77,10 +79,11 @@ public final class VillagePlacement {
      * villages through holders resolved against the shared registry (a vanilla exclusion zone, a mod placement's
      * tag or list), and every such check ends in {@link ChunkGeneratorStructureState#hasStructureChunkInRange};
      * answering it with the dimension's own set makes all of them, and chains of them, see the preset's grid.
+     * The dimension origin ({@code minecraft:dimension_origin} placement) is taken from {@code origin} when asked.
      */
     public static ChunkGeneratorStructureState withSpacing(ChunkGeneratorStructureState state, HolderLookup<StructureSet> lookup,
-            BiomeSource biomeSource, long seed) {
-        return lookup instanceof Lookup wrapped ? new State(state, biomeSource, seed, wrapped.replaced()) : state;
+            BiomeSource biomeSource, long seed, Supplier<ChunkPos> origin) {
+        return new State(state, biomeSource, seed, lookup instanceof Lookup wrapped ? wrapped.replaced() : Map.of(), origin);
     }
 
     private static Optional<JsonElement> encode(StructurePlacement placement, RegistryOps<JsonElement> ops, ResourceKey<StructureSet> set) {
@@ -129,11 +132,19 @@ public final class VillagePlacement {
 
     private static final class State extends ChunkGeneratorStructureState {
         private final Map<ResourceKey<StructureSet>, Holder.Reference<StructureSet>> replaced;
+        private final Supplier<ChunkPos> origin;
 
         // Concentric rings are seeded with the level seed, as in createForNormal.
-        State(ChunkGeneratorStructureState state, BiomeSource biomeSource, long seed, Map<ResourceKey<StructureSet>, Holder.Reference<StructureSet>> replaced) {
+        State(ChunkGeneratorStructureState state, BiomeSource biomeSource, long seed,
+              Map<ResourceKey<StructureSet>, Holder.Reference<StructureSet>> replaced, Supplier<ChunkPos> origin) {
             super(state.randomState(), biomeSource, seed, state.getDimensionOrigin(), seed, state.possibleStructureSets());
             this.replaced = replaced;
+            this.origin = origin;
+        }
+
+        @Override
+        public ChunkPos getDimensionOrigin() {
+            return origin.get();
         }
 
         @Override

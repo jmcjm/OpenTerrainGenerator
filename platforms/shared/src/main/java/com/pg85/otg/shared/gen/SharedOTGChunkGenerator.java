@@ -19,6 +19,7 @@ import com.pg85.otg.platform.noise.OTGSurfaceLevelFunction;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.biome.IOTGBiomeProvider;
 import com.pg85.otg.shared.biome.SharedBiome;
+import com.pg85.otg.shared.biome.SharedOTGBiomeProvider;
 import com.pg85.otg.shared.biome.VanillaClimateSampler;
 import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.gen.biome.UndergroundBiomeMap;
@@ -120,6 +121,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     /** Noise cave state, published as one immutable object so readers never see a partly built state. */
     private record CaveState(RandomState randomState, OTGNoiseRouterData.CaveDensityComponents components) {}
     private volatile @Nullable CaveState caveState = null;
+    /** Start of vanilla's spawn search; fixed by the seed, so found once. */
+    private volatile @Nullable ChunkPos origin;
+    private final Object originLock = new Object();
     // Biome features are fixed once the world is loaded, so the snow/ice skip is resolved once per biome.
     private final Map<Holder<Biome>, Boolean> skipOTGFreezing = new ConcurrentHashMap<>();
     private static final ResourceKey<PlacedFeature> FREEZE_TOP_LAYER =
@@ -197,7 +201,35 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         initCaveComponents(randomState);
         StructureSettings structures = this.preset.getConfig().getStructureSettings();
         HolderLookup<StructureSet> sets = VillagePlacement.withSpacing(structureSetLookup, structures.getVillageSpacing(), structures.getVillageSeparation());
-        return VillagePlacement.withSpacing(super.createState(sets, randomState, seed), sets, this.getBiomeSource(), seed);
+        // Vanilla hands getOrigin to the state eagerly; asked lazily, an existing world, whose spawn is already
+        // set, searches only if a dimension_origin structure set asks where to generate.
+        ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForNormal(randomState, seed, ChunkPos.ZERO,
+                this.getBiomeSource(), sets);
+        return VillagePlacement.withSpacing(state, sets, this.getBiomeSource(), seed, () -> getOrigin(randomState));
+    }
+
+    @Override
+    public ChunkPos getOrigin(RandomState randomState) {
+        ChunkPos found = this.origin;
+        if (found != null) {
+            return found;
+        }
+        if (this.seed == 0L) {
+            return super.getOrigin(randomState);
+        }
+        synchronized (this.originLock) {
+            if (this.origin == null) {
+                long start = System.nanoTime();
+                Set<ResourceKey<Biome>> oceans = LandSpawnOrigin.oceanBiomes(this.preset.getConfig().getGenerationSettings(),
+                        OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.preset.getFolderName()));
+                ChunkPos origin = LandSpawnOrigin.find((SharedOTGBiomeProvider) this.biomeSource, oceans);
+                OTGLog.info(LogCategory.MAIN, "Spawn search origin for {}: chunk {}, {}, {} ocean biomes excluded ({} ms)",
+                        this.preset.getFolderName(), origin.x(), origin.z(), oceans.size(),
+                        (System.nanoTime() - start) / 1_000_000);
+                this.origin = origin;
+            }
+            return this.origin;
+        }
     }
 
     /**

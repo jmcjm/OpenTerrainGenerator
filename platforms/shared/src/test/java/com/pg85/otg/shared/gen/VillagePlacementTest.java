@@ -67,7 +67,7 @@ class VillagePlacementTest {
 
         lookup = VillagePlacement.withSpacing(sets, 64, 8);
         vanillaState = ChunkGeneratorStructureState.createForFlat(null, SEED, new ChunkPos(0, 0), null, Stream.empty());
-        presetState = VillagePlacement.withSpacing(vanillaState, lookup, null, SEED);
+        presetState = VillagePlacement.withSpacing(vanillaState, lookup, null, SEED, vanillaState::getDimensionOrigin);
     }
 
     private static StructureSet spread(int salt, Holder<StructureSet> avoid, int chunks, int spacing, int separation,
