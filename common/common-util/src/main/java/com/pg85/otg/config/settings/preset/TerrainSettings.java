@@ -112,9 +112,9 @@ public class TerrainSettings extends ConfigSection {
     public static final Setting<Double> BASE_HEIGHT_FRACTION = Settings.doubleSetting(
             "BaseHeightFraction", 0.46875, 0.0, 1.0,
             t -> ((TerrainSettings) t).getBaseHeightFraction(),
-            "Where the terrain surface sits as a fraction of world height when biome height is 0.",
-            "0.47 = surface roughly at half world height (default).",
-            "0.25 = low surface with lots of sky, 0.75 = high surface with deep underground."
+            "Column centre at BiomeHeight 0, as a fraction of the height scale (WorldHeightScaleBits),",
+            "counted from block 0 as in OTG: the centre sits 8 * (2^bits / 8 + 1) * value blocks above Y 0.",
+            "The default 0.46875 puts it at Y 123.75 with 8 bits and at Y 63.75 with 7 bits."
     );
     public static final Setting<Double> BIOME_HEIGHT_WEIGHT = Settings.doubleSetting(
             "BiomeHeightWeight", 0.125, 0.0, 1.0,

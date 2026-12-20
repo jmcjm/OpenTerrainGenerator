@@ -19,6 +19,7 @@ public record TerrainNoisePipeline(
         OctavePerlinNoiseSampler depthNoise,
         int noiseSizeY,
         double surfaceSections,
+        double cellsBelowBlockZero,
         double continentalScale,
         double continentalBias,
         double baseHeightFraction,
@@ -39,12 +40,12 @@ public record TerrainNoisePipeline(
     public TerrainNoisePipeline(
             OctavePerlinNoiseSampler interpolationNoise, OctavePerlinNoiseSampler lowerNoise,
             OctavePerlinNoiseSampler upperNoise, OctavePerlinNoiseSampler depthNoise,
-            int noiseSizeY, double surfaceSections, double continentalScale, double continentalBias,
+            int noiseSizeY, double surfaceSections, double cellsBelowBlockZero, double continentalScale, double continentalBias,
             double baseHeightFraction, double biomeHeightWeight, double continentalHeightWeight,
             double falloffSteepness, double noiseAmplitude, JaggednessNoise jaggednessNoise
     ) {
         this(interpolationNoise, lowerNoise, upperNoise, depthNoise, noiseSizeY, surfaceSections,
-                continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
+                cellsBelowBlockZero, continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
                 continentalHeightWeight, falloffSteepness, noiseAmplitude, jaggednessNoise, ContinentalCurve.Linear);
     }
 
@@ -52,12 +53,12 @@ public record TerrainNoisePipeline(
     public TerrainNoisePipeline(
             OctavePerlinNoiseSampler interpolationNoise, OctavePerlinNoiseSampler lowerNoise,
             OctavePerlinNoiseSampler upperNoise, OctavePerlinNoiseSampler depthNoise,
-            int noiseSizeY, double surfaceSections, double continentalScale, double continentalBias,
+            int noiseSizeY, double surfaceSections, double cellsBelowBlockZero, double continentalScale, double continentalBias,
             double baseHeightFraction, double biomeHeightWeight, double continentalHeightWeight,
             double falloffSteepness, double noiseAmplitude
     ) {
         this(interpolationNoise, lowerNoise, upperNoise, depthNoise, noiseSizeY, surfaceSections,
-                continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
+                cellsBelowBlockZero, continentalScale, continentalBias, baseHeightFraction, biomeHeightWeight,
                 continentalHeightWeight, falloffSteepness, noiseAmplitude, null, ContinentalCurve.Linear);
     }
 
@@ -202,8 +203,17 @@ public record TerrainNoisePipeline(
         return worldHeightScale / Constants.PIECE_Y_SIZE + 1;
     }
 
+    /**
+     * Noise cells between the bottom of the world and block 0. OTG 1.12 and upstream count the column height from
+     * block 0, while 26.4's noise column starts at MinY; {@link #computeColumnHeight} adds this to stay on OTG's Y.
+     */
+    public static double anchorCells(int minY) {
+        return -minY / (double) Constants.PIECE_Y_SIZE;
+    }
+
+    /** Column centre in noise cells from the bottom of the world (MinY); OTG's formula counts from block 0. */
     public double computeColumnHeight(float height, float extraHeight) {
-        return this.surfaceSections * (this.baseHeightFraction + height * this.biomeHeightWeight + extraHeight * this.continentalHeightWeight);
+        return this.cellsBelowBlockZero + this.surfaceSections * (this.baseHeightFraction + height * this.biomeHeightWeight + extraHeight * this.continentalHeightWeight);
     }
 
     // Ridged lift of the column center, in noise cells (8 blocks): sharp crests only where biomes ask for it.
@@ -235,7 +245,7 @@ public record TerrainNoisePipeline(
         );
     }
 
-    /** Column centre in noise cells from the bottom: biome height, continental extra height and jaggedness. */
+    /** Column centre in noise cells from the bottom of the world (MinY): biome height, continental extra height and jaggedness. */
     public double centerHeight(int noiseX, int noiseZ, BlendedBiomeParams params) {
         float extraHeight = (float) (computeExtraHeight(noiseX, noiseZ, params.valleyFactor(), params.peakFactor()) * this.continentalScale);
         double centerHeight = computeColumnHeight(params.height(), extraHeight);

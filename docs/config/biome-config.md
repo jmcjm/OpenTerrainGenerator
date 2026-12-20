@@ -220,7 +220,7 @@ Controls how the heightmap is shaped for this biome — base elevation, noise la
 
 ### BiomeHeight
 
-Controls the base elevation added during terrain generation. Value `0.0` is roughly half map height with all other settings at defaults. Negative values push terrain below sea level.
+Controls the base elevation added during terrain generation, as in OTG 1.12: each `1.0` moves the column centre by `BiomeHeightWeight × (2^WorldHeightScaleBits / 8 + 1)` noise cells (33 blocks at 8 bits with the default weight 0.125). With all world settings at their defaults, `0.0` puts the centre at Y 123.75 at 8 bits and Y 63.75 at 7 bits, both counted from Y 0. Negative values push terrain below sea level. Neighbouring biomes blend with weight `1 / (BiomeHeight + 2)`, as in OTG.
 
 | Property | Value |
 |----------|-------|
@@ -402,11 +402,11 @@ When `true`, disables all noise except `Volatility1` and `Volatility2`, and remo
 
 ### CustomHeightControl
 
-A list of 17 doubles, one per vertical segment (each segment is roughly 7 blocks tall, starting at the world bottom). Positive values increase the chance of solid blocks in that layer; negative values decrease it. Values can be very large depending on the desired effect.
+A list of doubles, one per noise cell of 8 blocks, starting at the bottom of the world: entry 0 is `MinY` (Y -64 in the overworld), not Y 0. Positive values increase the chance of solid blocks in that layer; negative values decrease it. Values can be very large depending on the desired effect. Unlike the column centre, which counts from Y 0 as in OTG 1.12, this index counts from `MinY`; a list written for OTG 1.12, where entry 0 is Y 0, needs 8 zeros in front of it to act at the same heights in a world with `MinY` -64.
 
 | Property | Value |
 |----------|-------|
-| Type | `double[]` (17 entries) |
+| Type | `double[]` (one entry per noise cell; 49 in a 384-block world) |
 | Default | *(all zeros — no effect)* |
 
 ```properties

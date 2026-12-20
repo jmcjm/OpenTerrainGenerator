@@ -496,9 +496,9 @@ Vertical offset for the map origin.
 
 ### WorldHeightScaleBits
 
-Terrain height scale, as in OTG 1.12. The column height formula spans `2^value / 8 + 1` noise cells of 8 blocks, counted from the bottom of the world, so each +1 roughly doubles terrain height. `8` (33 cells) is the scale of a 1.12 world and the usual value for 1.18+ worlds; DefaultPreset and Biome Bundle use it.
+Terrain height scale, as in OTG 1.12. The column height formula spans `2^value / 8 + 1` noise cells of 8 blocks, counted from block 0 (Y 0) as in OTG 1.12 and upstream, whatever the world's `MinY`; each +1 roughly doubles the height above Y 0. With `BaseHeightFraction` 0.46875 and `BiomeHeight` 0 the column centre sits at Y 123.75 with `8`, Y 63.75 with `7`, Y 33.75 with `6` and Y 18.75 with `5`, the heights OTG 1.12 gives. `8` (33 cells) is the scale of a 256-block 1.12 world; DefaultPreset and Biome Bundle use it.
 
-Before 26.4 OTG wrote the power of two under this key. `256` and `512` read as `8`: a file written twice reached `512` from `8`. `9` was never a valid value and reads as `8` too.
+Before 26.4 OTG wrote the power of two under this key. Powers of two from `32` to `512` read as their exponent: `32`, `64` and `128` as `5`, `6` and `7`, `256` as `8`, and `512` as `8` as well (a file written twice reached `512` from `8`). `9`, which this fork accepted before 26.4 but neither OTG 1.12 nor upstream did, reads as `8`.
 
 | Property | Value |
 |----------|-------|
@@ -573,7 +573,7 @@ Shifts the balance between valleys and peaks in the continental noise (`Continen
 
 ### BaseHeightFraction
 
-Where the terrain surface sits when a biome's `BiomeHeight` is `0`, as a fraction of the column span set by `WorldHeightScaleBits` (`2^bits / 8 + 1` noise cells from the bottom of the world). At 8 bits `0.46875` (the default) places the surface near sea level of a 1.18+ world. Lower values sink the surface (more sky, shallower ground); higher values raise it (higher surface, deeper underground).
+Where the column centre sits when a biome's `BiomeHeight` is `0`, as a fraction of the column span set by `WorldHeightScaleBits` (`2^bits / 8 + 1` noise cells, counted from Y 0): the centre is at `8 × (2^bits / 8 + 1) × value` blocks above Y 0. With `0.46875` (the default, OTG's value) that is Y 123.75 at 8 bits and Y 63.75 at 7 bits. A value of `0` puts the centre at Y 0. Lower values sink the surface (more sky, shallower ground); higher values raise it (higher surface, deeper underground).
 
 | Property | Value |
 |----------|-------|

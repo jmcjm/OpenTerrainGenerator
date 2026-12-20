@@ -177,6 +177,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 samplers.interpolation(), samplers.lower(), samplers.upper(), samplers.depth(),
                 this.noiseSizeY,
                 TerrainNoisePipeline.surfaceSections(terrainSettings.getWorldHeightScale()),
+                TerrainNoisePipeline.anchorCells(this.otgWorldInfo.minY()),
                 terrainSettings.getContinentalScale(),
                 terrainSettings.getContinentalBias(),
                 terrainSettings.getBaseHeightFraction(),
@@ -685,6 +686,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
 
                     // [0, 8] -> y noise pieces
                     for (int pieceY = 8 - 1; pieceY >= 0; --pieceY) {
+                        // Noise cells and CHC entries count from MinY; only the column centre is anchored at block 0.
                         realY = worldHeight.minY() + noiseY * 8 + pieceY;
 
                         // progress within loop

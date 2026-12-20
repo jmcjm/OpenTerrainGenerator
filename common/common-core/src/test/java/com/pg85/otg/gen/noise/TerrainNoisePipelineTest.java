@@ -15,7 +15,7 @@ class TerrainNoisePipelineTest {
         return new TerrainNoisePipeline(
                 s.interpolation(), s.lower(), s.upper(), s.depth(),
                 48,                                            // noiseSizeY (384/8)
-                33.5,
+                33.5, 0.0,                                     // surfaceSections, cellsBelowBlockZero
                 0.2, -0.05,                                    // continentalScale, continentalBias
                 0.46875, 0.125, 0.25,                          // baseHeightFraction, biomeHeightWeight, continentalHeightWeight
                 6.0, 1.0                                       // falloffSteepness, noiseAmplitude
@@ -34,6 +34,27 @@ class TerrainNoisePipelineTest {
         }
     }
 
+    // OTG 1.12 (ChunkProviderOTG) and upstream 1.20.1 put the BiomeHeight-0 column centre at
+    // 8 * (2^bits / 8 + 1) * 0.46875 blocks above block 0, whatever the world's MinY.
+    @ParameterizedTest
+    @CsvSource({
+            "8, -64, 123.75",
+            "7, -64, 63.75",
+            "6, -64, 33.75",
+            "5, -64, 18.75",
+            "8,   0, 123.75",
+            "7,   0, 63.75",
+            "7, -128, 63.75",
+    })
+    void columnCentreSitsWhereOtgPutsIt(int bits, int minY, double expectedY) {
+        var s = TerrainNoisePipeline.createNoiseSamplers(new Random(12345L));
+        var p = new TerrainNoisePipeline(s.interpolation(), s.lower(), s.upper(), s.depth(),
+                48, TerrainNoisePipeline.surfaceSections(1 << bits), TerrainNoisePipeline.anchorCells(minY),
+                0.2, -0.05, 0.46875, 0.125, 0.25, 6.0, 1.0);
+        // The noise column starts at MinY: cell c is block minY + 8c.
+        assertEquals(expectedY, minY + 8.0 * p.computeColumnHeight(0.0f, 0.0f), 1e-9);
+    }
+
     @Test
     void falloffAsymmetric() {
         TerrainNoisePipeline p = defaultPipeline();
@@ -48,11 +69,11 @@ class TerrainNoisePipelineTest {
         var s = TerrainNoisePipeline.createNoiseSamplers(new Random(1L));
         // bias +10 forces the peak branch and saturates the clamp: result == peakFactor exactly
         var peakForced = new TerrainNoisePipeline(s.interpolation(), s.lower(), s.upper(), s.depth(),
-                48, 33.5, 0.2, 10.0, 0.46875, 0.125, 0.25, 6.0, 1.0);
+                48, 33.5, 0.0, 0.2, 10.0, 0.46875, 0.125, 0.25, 6.0, 1.0);
         assertEquals(2.5, peakForced.computeExtraHeight(7, -3, 9.9, 2.5), 1e-9);
         // bias -10 forces the valley branch: result == -valleyFactor exactly
         var valleyForced = new TerrainNoisePipeline(s.interpolation(), s.lower(), s.upper(), s.depth(),
-                48, 33.5, 0.2, -10.0, 0.46875, 0.125, 0.25, 6.0, 1.0);
+                48, 33.5, 0.0, 0.2, -10.0, 0.46875, 0.125, 0.25, 6.0, 1.0);
         assertEquals(-1.5, valleyForced.computeExtraHeight(7, -3, 1.5, 9.9), 1e-9);
     }
 
@@ -73,7 +94,7 @@ class TerrainNoisePipelineTest {
         var s = TerrainNoisePipeline.createNoiseSamplers(new Random(12345L));
         // Bias +10 would saturate the linear curve; the legacy curve must ignore it.
         var p = new TerrainNoisePipeline(s.interpolation(), s.lower(), s.upper(), s.depth(),
-                48, 33.5, 0.2, 10.0, 0.46875, 0.125, 0.25, 6.0, 1.0, null, ContinentalCurve.Legacy);
+                48, 33.5, 0.0, 0.2, 10.0, 0.46875, 0.125, 0.25, 6.0, 1.0, null, ContinentalCurve.Legacy);
         assertEquals(expected, p.computeExtraHeight(x, z, valleyFactor, peakFactor), 1e-12);
     }
 
@@ -90,7 +111,7 @@ class TerrainNoisePipelineTest {
     void zeroAmplitudeColumnIsPureFalloffShape() {
         var s = TerrainNoisePipeline.createNoiseSamplers(new Random(7L));
         var p = new TerrainNoisePipeline(s.interpolation(), s.lower(), s.upper(), s.depth(),
-                48, 33.5, 0.0, -0.05, 0.46875, 0.125, 0.25, 6.0, 0.0); // continentalScale=0, noiseAmplitude=0
+                48, 33.5, 0.0, 0.0, -0.05, 0.46875, 0.125, 0.25, 6.0, 0.0); // continentalScale=0, noiseAmplitude=0
         BlendedBiomeParams params = new BlendedBiomeParams(
                 0.1f, 0.3f, 1.0, 1.0, 1.0, 1.0, 0.45, 0.5, 1.0, 1.0);
         double[] column = new double[49];

@@ -26,6 +26,8 @@ public class BiomeHeightmapGenerator {
 
     private static final int NOISE_SECTION_HEIGHT = 8;
     private static final int NOISE_SIZE_Y = 48;
+    // The preview world has the overworld's height (-64..319); noise cell 0 sits at its bottom, as in worldgen.
+    private static final int MIN_Y = -64;
     private static final int NOISE_GRID_SPACING = 4;
 
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
@@ -112,6 +114,7 @@ public class BiomeHeightmapGenerator {
             samplers.interpolation(), samplers.lower(), samplers.upper(), samplers.depth(),
             NOISE_SIZE_Y,
             TerrainNoisePipeline.surfaceSections(1 << getSetting(presetProperties, TerrainSettings.WORLD_HEIGHT_SCALE_BITS)),
+            TerrainNoisePipeline.anchorCells(MIN_Y),
             getFloat(presetProperties, "ContinentalScale", 0.2f),
             getFloat(presetProperties, "ContinentalBias", -0.05f),
             getFloat(presetProperties, "BaseHeightFraction", 0.46875f),
@@ -172,7 +175,7 @@ public class BiomeHeightmapGenerator {
         int noiseCountZ = size / NOISE_GRID_SPACING + 1;
 
         int[] heightmap = new int[size * size];
-        int minSurfaceY = 999, maxSurfaceY = 0;
+        int minSurfaceY = Integer.MAX_VALUE, maxSurfaceY = Integer.MIN_VALUE;
 
         for (int bx = 0; bx < size; bx++) {
             for (int bz = 0; bz < size; bz++) {
@@ -191,7 +194,7 @@ public class BiomeHeightmapGenerator {
 
                 int surfaceY = findSurfaceY(col00, col10, col01, col11, fracX, fracZ);
 
-                surfaceY = Math.max(1, Math.min(319, surfaceY));
+                surfaceY = Math.max(MIN_Y + 1, Math.min(MIN_Y + NOISE_SIZE_Y * NOISE_SECTION_HEIGHT - 1, surfaceY));
                 heightmap[bx * size + bz] = surfaceY;
                 if (surfaceY < minSurfaceY) minSurfaceY = surfaceY;
                 if (surfaceY > maxSurfaceY) maxSurfaceY = surfaceY;
@@ -228,20 +231,20 @@ public class BiomeHeightmapGenerator {
                 density = density / 2.0 - density * density * density / 24.0;
 
                 if (density > 0) {
-                    return y * NOISE_SECTION_HEIGHT + subY;
+                    return MIN_Y + y * NOISE_SECTION_HEIGHT + subY;
                 }
             }
         }
-        return 0;
+        return MIN_Y;
     }
 
     private static void placeColumnBlocks(PreviewWorld world, int bx, int bz,
                                             int surfaceY, int waterLevel) {
-        world.setBlockState(new BlockPos(bx, 0, bz), BEDROCK);
-        for (int y = 1; y < surfaceY - 3; y++) {
+        world.setBlockState(new BlockPos(bx, MIN_Y, bz), BEDROCK);
+        for (int y = MIN_Y + 1; y < surfaceY - 3; y++) {
             world.setBlockState(new BlockPos(bx, y, bz), STONE);
         }
-        for (int y = Math.max(1, surfaceY - 3); y < surfaceY; y++) {
+        for (int y = Math.max(MIN_Y + 1, surfaceY - 3); y < surfaceY; y++) {
             world.setBlockState(new BlockPos(bx, y, bz), DIRT);
         }
         if (surfaceY <= waterLevel + 2) {
