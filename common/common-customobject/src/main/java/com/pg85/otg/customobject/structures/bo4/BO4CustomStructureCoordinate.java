@@ -120,7 +120,8 @@ public class BO4CustomStructureCoordinate extends CustomStructureCoordinate
 
 	/**
 	 * Same as getRotatedBO3Coords except it assumes that the minX=-8 maxX=7 minZ=-7 maxZ=8 coordinates have been
-	 * centered and justified inside chunk (aligned to fit between 0,0 and 15,15).
+	 * centered and justified inside chunk (aligned to fit between 0,0 and 15,15). Turns counterclockwise like
+	 * BO4.trySpawnAt places the blocks.
 	 */
 	public static BO4CustomStructureCoordinate getRotatedBO3CoordsJustified(int x, int y, int z, Rotation newRotation)
 	{
@@ -134,8 +135,8 @@ public class BO4CustomStructureCoordinate extends CustomStructureCoordinate
 
 		for(int i = 0; i < rotations; i++)
 		{
-			newX = 15 - rotatedZ;
-			newZ = rotatedX;
+			newX = rotatedZ;
+			newZ = 15 - rotatedX;
 
 			rotatedX = newX;
 			rotatedZ = newZ;
