@@ -1,5 +1,6 @@
 package com.pg85.otg.gen.noise;
 
+import com.pg85.otg.constants.Constants;
 import com.pg85.otg.util.helpers.MathHelper;
 
 import java.util.Random;
@@ -10,9 +11,6 @@ import java.util.stream.IntStream;
  * falloff gradient and volatility-blended 3D noise. Shared by OTGChunkGenerator
  * (world gen) and the editor's BiomeHeightmapGenerator (terrain preview) so the
  * preview always matches the real generator.
- *
- * Deliberate divergence from upstream PG85/OTG: surfaceSections is a fixed 33.5 (256-block-world
- * scale) so base heights stay stable on taller worlds.
  */
 public record TerrainNoisePipeline(
         OctavePerlinNoiseSampler interpolationNoise,
@@ -65,9 +63,6 @@ public record TerrainNoisePipeline(
 
     // Vanilla Minecraft base frequency for terrain noise coordinate scaling.
     public static final double WORLD_GEN_CONSTANT = 684.412;
-    // Column-height reference frozen at old 256-block-world scale (33.5 sections)
-    // so BiomeHeight means the same thing regardless of actual world height.
-    public static final double REFERENCE_SURFACE_SECTIONS = 33.5;
     private static final int INTERPOLATION_OCTAVES = 8;
     private static final int TERRAIN_OCTAVES = 16;
     private static final double LEGACY_NOISE_SCALE = 128.0D;
@@ -200,6 +195,11 @@ public record TerrainNoisePipeline(
             noiseHeight /= 8.0D;
         }
         return noiseHeight;
+    }
+
+    /** Noise cells the column formula spans, from the preset's WorldHeightScale (1 << WorldHeightScaleBits), as in OTG 1.12 and upstream. */
+    public static int surfaceSections(int worldHeightScale) {
+        return worldHeightScale / Constants.PIECE_Y_SIZE + 1;
     }
 
     public double computeColumnHeight(float height, float extraHeight) {

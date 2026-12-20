@@ -335,13 +335,12 @@ public class DimensionPresetWriter {
         );
 
         writer.putSetting(TerrainSettings.WORLD_HEIGHT_SCALE_BITS, Integer.numberOfTrailingZeros(presetConfig.getTerrainSettings().getWorldHeightScale()),
-                "The height scale of the world. Increasing this by one doubles the terrain height of the world, substracting one halves the terrain height.",
-                "Values must be between 5 and 9, inclusive. For 1.18+ worlds with 384 height, use 8 (256) or 9 (512)."
+                "The height scale of the terrain: the column height formula spans 2^value / 8 + 1 noise cells of 8 blocks.",
+                "Increasing this by one doubles the terrain height, subtracting one halves it. Values must be between 5 and 8; 8 fits 1.18+ worlds."
         );
 
         writer.putSetting(TerrainSettings.WORLD_HEIGHT_CAP_BITS, Integer.numberOfTrailingZeros(presetConfig.getTerrainSettings().getWorldHeightCap()),
-                "The height cap of the world. A cap of 7 will make sure that there is no terrain above 128 (y=2^7). Near this cap less and less terrain generates with no terrain above this cap.",
-                "Values must be between 5 and 9 (inclusive), and may not be lower that WorldHeightScaleBits. For 1.18+ worlds with 384 height, use 9 (512)."
+                "Kept for OTG 1.12 configs; the generator does not use it. Values must be between 5 and 8."
         );
 
         writer.putSetting(TerrainSettings.FRACTURE_HORIZONTAL, presetConfig.getTerrainSettings().getFractureHorizontal(),

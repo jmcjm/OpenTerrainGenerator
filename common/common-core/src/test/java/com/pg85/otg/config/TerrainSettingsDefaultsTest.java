@@ -26,16 +26,18 @@ class TerrainSettingsDefaultsTest {
         assertEquals(1.0, t.getNoiseAmplitude(), 1e-9);
     }
 
-    // Before 26.4 the writer stored 1 << bits under the ...Bits keys.
+    // Before 26.4 the writer stored 1 << bits under the ...Bits keys; 8 is the OTG 1.12 maximum.
     @ParameterizedTest
     @CsvSource({
+            "7,    7",
             "8,    8",
-            "9,    9",
-            "512,  9",
+            "9,    8",
+            "512,  8",
             "256,  8",
             "4,    5",
-            "1024, 9",
-            "300,  9",
+            "1024, 8",
+            "300,  8",
+            "16,   8",
     })
     void heightBitsReadBitCountsAndWrittenPowersOfTwo(String written, int expectedBits) {
         SimpleSettingsMap map = new SimpleSettingsMap("test", Path.of("test.ini"));

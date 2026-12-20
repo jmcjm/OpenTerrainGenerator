@@ -496,25 +496,25 @@ Vertical offset for the map origin.
 
 ### WorldHeightScaleBits
 
-Terrain height scale. Each +1 doubles terrain height. 8 = 256 blocks of usable terrain height.
+Terrain height scale, as in OTG 1.12. The column height formula spans `2^value / 8 + 1` noise cells of 8 blocks, counted from the bottom of the world, so each +1 roughly doubles terrain height. `8` (33 cells) is the scale of a 1.12 world and the usual value for 1.18+ worlds; DefaultPreset and Biome Bundle use it.
+
+Before 26.4 OTG wrote the power of two under this key. `256` and `512` read as `8`: a file written twice reached `512` from `8`. `9` was never a valid value and reads as `8` too.
+
+| Property | Value |
+|----------|-------|
+| Type | `int` |
+| Default | `7` |
+| Range | `5` – `8` |
+
+### WorldHeightCapBits
+
+Kept so that OTG 1.12 configs load; the generator does not use it. Old files that hold `256` or `512` read as `8`.
 
 | Property | Value |
 |----------|-------|
 | Type | `int` |
 | Default | `8` |
-| Range | `5` – `9` |
-
-### WorldHeightCapBits
-
-Maximum terrain height cap. No terrain generates above 2^value blocks. For 1.18+ (384-block world height), use 9.
-
-Both `...Bits` settings hold the exponent. Before 26.4 OTG wrote the power of two under these keys (`512`, `256`); such a value is read as its exponent (`9`, `8`) and written back as the exponent.
-
-| Property | Value |
-|----------|-------|
-| Type | `int` |
-| Default | `9` |
-| Range | `5` – `9` |
+| Range | `5` – `8` |
 
 ### FractureHorizontal
 
@@ -573,7 +573,7 @@ Shifts the balance between valleys and peaks in the continental noise (`Continen
 
 ### BaseHeightFraction
 
-Where the terrain surface sits, as a fraction of world height, when a biome's `BiomeHeight` is `0`. `0.46875` places the surface at roughly half the world height (the default). Lower values sink the surface (more sky, shallower ground); higher values raise it (higher surface, deeper underground).
+Where the terrain surface sits when a biome's `BiomeHeight` is `0`, as a fraction of the column span set by `WorldHeightScaleBits` (`2^bits / 8 + 1` noise cells from the bottom of the world). At 8 bits `0.46875` (the default) places the surface near sea level of a 1.18+ world. Lower values sink the surface (more sky, shallower ground); higher values raise it (higher surface, deeper underground).
 
 | Property | Value |
 |----------|-------|

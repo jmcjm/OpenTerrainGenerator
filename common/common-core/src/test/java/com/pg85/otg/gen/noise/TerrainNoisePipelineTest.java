@@ -15,7 +15,7 @@ class TerrainNoisePipelineTest {
         return new TerrainNoisePipeline(
                 s.interpolation(), s.lower(), s.upper(), s.depth(),
                 48,                                            // noiseSizeY (384/8)
-                TerrainNoisePipeline.REFERENCE_SURFACE_SECTIONS,
+                33.5,
                 0.2, -0.05,                                    // continentalScale, continentalBias
                 0.46875, 0.125, 0.25,                          // baseHeightFraction, biomeHeightWeight, continentalHeightWeight
                 6.0, 1.0                                       // falloffSteepness, noiseAmplitude

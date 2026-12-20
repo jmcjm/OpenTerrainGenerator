@@ -111,7 +111,7 @@ public class BiomeHeightmapGenerator {
         TerrainNoisePipeline pipeline = new TerrainNoisePipeline(
             samplers.interpolation(), samplers.lower(), samplers.upper(), samplers.depth(),
             NOISE_SIZE_Y,
-            TerrainNoisePipeline.REFERENCE_SURFACE_SECTIONS,
+            TerrainNoisePipeline.surfaceSections(1 << getSetting(presetProperties, TerrainSettings.WORLD_HEIGHT_SCALE_BITS)),
             getFloat(presetProperties, "ContinentalScale", 0.2f),
             getFloat(presetProperties, "ContinentalBias", -0.05f),
             getFloat(presetProperties, "BaseHeightFraction", 0.46875f),

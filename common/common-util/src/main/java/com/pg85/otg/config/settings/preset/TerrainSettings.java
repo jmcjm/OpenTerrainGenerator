@@ -43,18 +43,16 @@ public class TerrainSettings extends ConfigSection {
             "Also causes snow to fall through leaves, leaves can carry 3 layers while the rest falls through."
     );
     public static final Setting<Integer> WORLD_HEIGHT_SCALE_BITS = new BitCountSetting(
-            "WorldHeightScaleBits", 8, 5, 9,
+            "WorldHeightScaleBits", 7, 5, 8,
             t -> Integer.numberOfTrailingZeros(((TerrainSettings) t).getWorldHeightScale()),
-            "The height scale of the world. Increasing this by one doubles the terrain height of the world,",
-            "substracting one halves the terrain height. Values must be between 5 and 9, inclusive.",
-            "For 1.18+ worlds with 384 height, use 8 (256) or 9 (512)."
+            "The height scale of the terrain: the column height formula spans 2^value / 8 + 1 noise cells of 8 blocks.",
+            "Increasing this by one doubles the terrain height, subtracting one halves it. Values must be between 5 and 8,",
+            "as in OTG 1.12; 8 is the scale of a 256-block 1.12 world and fits 1.18+ worlds."
     );
     public static final Setting<Integer> WORLD_HEIGHT_CAP_BITS = new BitCountSetting(
-            "WorldHeightCapBits", 9, 5, 9,
+            "WorldHeightCapBits", 8, 5, 8,
             t -> Integer.numberOfTrailingZeros(((TerrainSettings) t).getWorldHeightCap()),
-            "The height cap of the world. A cap of 7 will make sure that there is no terrain above 128 (y=2^7). Near this cap less and less terrain generates with no terrain above this cap.",
-            "Values must be between 5 and 9 (inclusive), and may not be lower that WorldHeightScaleBits.",
-            "For 1.18+ worlds with 384 height, use 9 (512)."
+            "Kept for OTG 1.12 configs; the generator does not use it. Values must be between 5 and 8."
     );
     public static final Setting<Integer> WATER_LEVEL_MAX = Settings.intSetting(
             "WaterLevelMax", 63, Constants.WORLD_START_MIN_Y, Constants.WORLD_END_MAX_Y,

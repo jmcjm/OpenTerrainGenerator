@@ -7,8 +7,9 @@ import com.pg85.otg.util.helpers.StringHelper;
 import java.util.function.Function;
 
 /**
- * An integer bit count. A power of two above the maximum is read as its exponent, because
- * DimensionPresetWriter wrote {@code 1 << bits} under these keys before 26.4 (512 means 9).
+ * An integer bit count. Before 26.4 DimensionPresetWriter wrote {@code 1 << bits} under these keys; a power of two
+ * above the maximum is read as its exponent and then clamped, so 256 and 512 both read as 8: a file written twice
+ * went 8 -> 256 -> clamped to 9 -> 512, and 8 is the most OTG 1.12 allowed.
  */
 public class BitCountSetting extends IntSetting
 {
@@ -21,7 +22,8 @@ public class BitCountSetting extends IntSetting
 	public Integer read(String string) throws InvalidConfigException
 	{
 		int value = StringHelper.readInt(string, getMinValue(), Integer.MAX_VALUE);
-		if (value > getMaxValue() && Integer.bitCount(value) == 1)
+		// The old writer wrote only 32..512.
+		if (value >= 32 && value <= 512 && Integer.bitCount(value) == 1)
 		{
 			value = Integer.numberOfTrailingZeros(value);
 		}

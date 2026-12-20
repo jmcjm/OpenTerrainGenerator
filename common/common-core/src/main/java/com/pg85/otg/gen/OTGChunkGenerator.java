@@ -176,7 +176,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         this.noisePipeline = new TerrainNoisePipeline(
                 samplers.interpolation(), samplers.lower(), samplers.upper(), samplers.depth(),
                 this.noiseSizeY,
-                TerrainNoisePipeline.REFERENCE_SURFACE_SECTIONS,
+                TerrainNoisePipeline.surfaceSections(terrainSettings.getWorldHeightScale()),
                 terrainSettings.getContinentalScale(),
                 terrainSettings.getContinentalBias(),
                 terrainSettings.getBaseHeightFraction(),
