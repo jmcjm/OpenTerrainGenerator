@@ -531,7 +531,12 @@ public class GroupSettingsScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(new EditorHubScreen(hubPresetIndex));
+        Runnable leave = () -> minecraft.gui.setScreen(new EditorHubScreen(hubPresetIndex));
+        if (hasDirtyState()) {
+            UnsavedChangesPrompt.confirmLeave(this, "the biome groups", leave);
+        } else {
+            leave.run();
+        }
     }
 
     @Override

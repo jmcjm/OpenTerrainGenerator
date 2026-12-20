@@ -45,9 +45,13 @@ public class BiomeSelectDialog extends Screen {
             }
         }).bounds(width / 2 - 60, height - 35, 50, 20).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> {
-            minecraft.gui.setScreen(parent);
-        }).bounds(width / 2 + 10, height - 35, 50, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
+            .bounds(width / 2 + 10, height - 35, 50, 20).build());
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
     }
 
     @Override

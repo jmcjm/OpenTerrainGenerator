@@ -488,7 +488,12 @@ public class BiomeEditorScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(new EditorHubScreen(hubPresetIndex));
+        Runnable leave = () -> minecraft.gui.setScreen(new EditorHubScreen(hubPresetIndex));
+        if (hasUnsavedChanges()) {
+            UnsavedChangesPrompt.confirmLeave(this, "this biome", leave);
+        } else {
+            leave.run();
+        }
     }
 
     @Override

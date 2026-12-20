@@ -12,7 +12,6 @@ import com.pg85.otg.presets.DimensionPreset;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -434,19 +433,7 @@ public class WorldPresetEditorScreen extends Screen {
     @Override
     public void onClose() {
         if (dirty) {
-            minecraft.gui.setScreen(new ConfirmScreen(
-                confirmed -> {
-                    if (confirmed) {
-                        minecraft.gui.setScreen(parent);
-                    } else {
-                        minecraft.gui.setScreen(this);
-                    }
-                },
-                Component.literal("Discard unsaved changes?"),
-                Component.literal("You have unsaved changes in this WorldPreset. Discard them?"),
-                Component.literal("Discard"),
-                Component.literal("Keep editing")
-            ));
+            UnsavedChangesPrompt.confirmLeave(this, "this WorldPreset", () -> minecraft.gui.setScreen(parent));
         } else {
             minecraft.gui.setScreen(parent);
         }

@@ -98,9 +98,13 @@ public class ResourceQueueScreen extends Screen {
             minecraft.gui.setScreen(parent);
         }).bounds(width - 60, btnY, 50, 20).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> {
-            minecraft.gui.setScreen(parent);
-        }).bounds(width - 120, btnY, 50, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
+            .bounds(width - 120, btnY, 50, 20).build());
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
     }
 
     private void swap(int a, int b) {

@@ -178,6 +178,14 @@ public class WorldSettingsScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (hasDirtyProperties()) {
+            UnsavedChangesPrompt.confirmLeave(this, "the world settings", this::leave);
+        } else {
+            leave();
+        }
+    }
+
+    private void leave() {
         if (returnTo != null) {
             // Returning to the Manage list (e.g. straight after the create wizard):
             // refresh happens in its init(); also pre-select the preset we just edited.
