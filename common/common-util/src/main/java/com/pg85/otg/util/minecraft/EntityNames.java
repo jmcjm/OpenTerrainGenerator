@@ -64,7 +64,7 @@ public enum EntityNames
 	WOLF("wolf", "wolf"),
 	ZOMBIE("zombie", "zombie"),
 	ZOMBIE_HORSE("zombie_horse", "zombiehorse", "horsezombie"),
-	ZOMBIE_PIGMAN("zombie_piglin", "zombie_pigman", "zombiepigman", "pigzombie"),
+	ZOMBIE_PIGMAN("zombie_pigman", "zombiepigman", "pigzombie"),
 	ZOMBIE_VILLAGER("zombie_villager", "zombievillager", "villagerzombie"),
 
 	// Projectiles

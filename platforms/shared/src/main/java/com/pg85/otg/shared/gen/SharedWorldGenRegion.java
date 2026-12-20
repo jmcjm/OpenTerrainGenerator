@@ -16,6 +16,7 @@ import com.pg85.otg.util.gen.LocalWorldGenRegion;
 import com.pg85.otg.util.gen.OTGWorldInfo;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.shared.materials.SharedMaterialData;
+import com.pg85.otg.shared.util.EntityTypeResolver;
 import com.pg85.otg.shared.util.SharedNBTHelper;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.LocalMaterials;
@@ -622,8 +623,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             return;
         }
 
-        Identifier typeId = Identifier.tryParse(entityData.getResourceLocation());
-        Optional<EntityType<?>> type = typeId == null ? Optional.empty() : BuiltInRegistries.ENTITY_TYPE.getOptional(typeId);
+        Optional<EntityType<?>> type = EntityTypeResolver.resolve(entityData.getResourceLocation());
         if (type.isEmpty()) {
             if (REPORTED_ENTITY_ERRORS.add("type " + entityData.getResourceLocation())) {
                 OTGLog.error(LogCategory.CUSTOM_OBJECTS,
@@ -650,7 +650,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                     return;
                 }
                 // Specify which type of entity to spawn
-                nbtTagCompound.putString("id", entityData.getResourceLocation());
+                nbtTagCompound.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(type.get()).toString());
             } else if (entityData.getNBTTag() != null) {
                 nbtTagCompound = convertNBT(entityData.getNBTTag());
             }

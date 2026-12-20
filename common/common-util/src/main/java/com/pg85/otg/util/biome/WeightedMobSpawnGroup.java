@@ -31,7 +31,8 @@ public class WeightedMobSpawnGroup
 	@JsonCreator
 	public WeightedMobSpawnGroup(@JsonProperty String mob, @JsonProperty int weight, @JsonProperty int min, @JsonProperty int max)
 	{
-		this.mob = EntityNames.toInternalName(mob);
+		// Kept as written; the platform resolves it, so a save never turns a current id into an old one.
+		this.mob = mob;
 		this.weight = weight;
 		this.min = Math.max(1, min);
 		this.max = max;
@@ -40,11 +41,6 @@ public class WeightedMobSpawnGroup
 	public WeightedMobSpawnGroup(EntityNames mobName, int weight, int min, int max)
 	{
 		this(mobName.getInternalName(), weight, min, max);
-	}
-
-	public String internalName()
-	{
-		return EntityNames.toInternalName(this.getMob());
 	}
 
     public static List<WeightedMobSpawnGroup> fromJson(String originalJson) throws InvalidConfigException
@@ -164,7 +160,7 @@ public class WeightedMobSpawnGroup
 	private void toJson(StringBuilder json)
 	{
 		json.append("{\"mob\": \"");			 
-		json.append(internalName());
+		json.append(this.mob);
 		json.append("\", \"weight\": ");
 		json.append(getWeight());
 		json.append(", \"min\": ");

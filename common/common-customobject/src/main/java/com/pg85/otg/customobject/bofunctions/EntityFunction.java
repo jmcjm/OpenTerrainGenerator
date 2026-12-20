@@ -8,7 +8,6 @@ import com.pg85.otg.interfaces.IMaterialReader;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.nbt.NamedBinaryTag;
 import com.pg85.otg.util.logging.LogCategory;
-import com.pg85.otg.util.minecraft.EntityNames;
 
 import java.io.*;
 import java.util.List;
@@ -84,20 +83,13 @@ public abstract class EntityFunction<T extends CustomObjectConfigFile> extends C
 
 	public void processEntityName(String name)
 	{
-		// When loading from file, it will contain either a mob name or a resource location.
-		// If a mob name, we get the mob's vanilla resource location
-		// If a resource location, we store it and extract a mob name from it
+		// Kept as written: the platform resolves it against the game's registry and OTG's old names when
+		// spawning, so writing the object back never turns a current id into an old one.
 		if (name == null)
 		{
 			return;
 		}
-		if (name.contains(":"))
-		{
-			this.resourceLocation = name.toLowerCase().trim();
-		} else {
-			// A name the table does not know stays as written; spawning reports it once.
-			this.resourceLocation = EntityNames.toInternalName(name);
-		}
+		this.resourceLocation = name.trim();
 		this.name = this.resourceLocation.substring(this.resourceLocation.indexOf(':') + 1);
 	}
 

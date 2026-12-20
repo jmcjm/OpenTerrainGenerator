@@ -17,6 +17,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import com.pg85.otg.shared.util.EntityTypeResolver;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -767,8 +768,7 @@ public final class BiomeFactory {
 
     private static void addMobGroup(MobCategory entityClassification, MobSpawnSettings.Builder mobSpawnInfoBuilder, List<WeightedMobSpawnGroup> mobSpawnGroupList, String biomeName) {
         for (WeightedMobSpawnGroup mobSpawnGroup : mobSpawnGroupList) {
-            Identifier entityId = Identifier.tryParse(mobSpawnGroup.internalName());
-            Optional<EntityType<?>> entityType = entityId == null ? Optional.empty() : BuiltInRegistries.ENTITY_TYPE.getOptional(entityId);
+            Optional<EntityType<?>> entityType = EntityTypeResolver.resolve(mobSpawnGroup.getMob());
             if (entityType.isPresent()) {
                 IntProvider count = mobSpawnGroup.getMin() == mobSpawnGroup.getMax()
                         ? ConstantInt.of(mobSpawnGroup.getMin())
