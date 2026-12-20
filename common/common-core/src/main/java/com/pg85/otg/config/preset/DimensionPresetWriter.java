@@ -319,7 +319,8 @@ public class DimensionPresetWriter {
         );
 
         writer.putSetting(ImageSettings.IMAGE_FILL_BIOME, presetConfig.getImageSettings().getImageFillBiome(),
-                "Biome name for filling outside image boundaries with FillEmpty mode."
+                "Biome that surrounds the image with ImageMode FillEmpty. In FillEmpty, Repeat and Mirror it also takes",
+                "every pixel whose color no biome has. A name that is not a biome of this preset means the default ocean."
         );
 
         writer.putSetting(ImageSettings.IMAGE_X_OFFSET, presetConfig.getImageSettings().getImageXOffset(),

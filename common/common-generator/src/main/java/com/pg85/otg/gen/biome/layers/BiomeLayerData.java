@@ -44,7 +44,6 @@ public class BiomeLayerData
 	// FromImageMode
 	public HashMap<Integer, Integer> biomeColorMap;
 
-	// TODO: imageFillBiome is not currently using its setting - always 0
 	public int imageFillBiome;
 
 
@@ -123,6 +122,8 @@ public class BiomeLayerData
 		}
 
 		this.biomeColorMap = biomeColorMap;
+		// Id 0 is the default ocean, which is what ImageFillBiome falls back to.
+		this.imageFillBiome = Math.max(0, getFirstBiomeId(biomeIdsByName, this.imageSettings.getImageFillBiome()));
 		this.riverBiomes = new int[biomes.length];
 		for(int i = 0; i < biomes.length; i++)
 		{

@@ -465,7 +465,7 @@ Image rotation. North = no rotation, East = 90° CCW, South = 180°, West = 270�
 
 ### ImageFillBiome
 
-Biome used outside image boundaries when `ImageMode: FillEmpty`.
+Biome that surrounds the image when `ImageMode: FillEmpty`. In `FillEmpty`, `Repeat` and `Mirror` it also takes every pixel whose color no biome has. A name that is not a biome of the preset means the default ocean (`DefaultOceanBiome`).
 
 | Property | Value |
 |----------|-------|

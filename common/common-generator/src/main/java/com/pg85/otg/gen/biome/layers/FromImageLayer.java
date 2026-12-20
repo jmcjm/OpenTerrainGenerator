@@ -3,10 +3,10 @@ package com.pg85.otg.gen.biome.layers;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.imageio.ImageIO;
 
-import com.pg85.otg.constants.settings.ImageMode;
 import com.pg85.otg.constants.settings.ImageOrientation;
 import com.pg85.otg.gen.biome.layers.type.ParentedLayer;
 import com.pg85.otg.gen.biome.layers.util.LayerSampleContext;
@@ -17,192 +17,154 @@ import com.pg85.otg.util.logging.LogCategory;
 
 public class FromImageLayer implements ParentedLayer
 {
-	private static final Object cacheLock = new Object();
-	private static final ConcurrentHashMap<File, ProcessedImageData> processedCache = new ConcurrentHashMap<>();
-
-	private static class ProcessedImageData
+	/** The picture as biome ids, shared by the layer stacks of all threads. */
+	static final class BiomeMap
 	{
-		// short[] halves memory vs int[] — biome IDs fit in short range
-		final short[] biomeMap;
-		final int imageWidth;
-		final int imageHeight;
-		final ImageOrientation orientation;
+		// A colour no biome has; a short per pixel halves the memory of an int.
+		static final short NO_BIOME = -1;
 
-		ProcessedImageData(short[] biomeMap, int imageWidth, int imageHeight, ImageOrientation orientation)
+		private final short[] biomes;
+		private final int imageWidth;
+		private final int imageHeight;
+		private final ImageOrientation orientation;
+
+		private BiomeMap(short[] biomes, int imageWidth, int imageHeight, ImageOrientation orientation)
 		{
-			this.biomeMap = biomeMap;
+			this.biomes = biomes;
 			this.imageWidth = imageWidth;
 			this.imageHeight = imageHeight;
 			this.orientation = orientation;
 		}
 
-		// Logical dimensions after rotation
-		int mapWidth()
+		static BiomeMap read(File image, Map<Integer, Integer> biomeColorMap, ImageOrientation orientation, ILogger logger)
 		{
-			return (orientation == ImageOrientation.West || orientation == ImageOrientation.East)
-					? imageHeight : imageWidth;
+			final BufferedImage map;
+			try
+			{
+				map = ImageIO.read(image);
+			} catch (IOException e) {
+				logger.fatal(LogCategory.CONFIGS, "FromImageLayer could not read {}: {}", image.getAbsolutePath(), e.getMessage());
+				throw new RuntimeException("FromImageLayer could not read " + image.getAbsolutePath(), e);
+			}
+			if (map == null)
+			{
+				logger.fatal(LogCategory.CONFIGS, "FromImageLayer could not read {}: not an image Java can decode", image.getAbsolutePath());
+				throw new RuntimeException("FromImageLayer could not read " + image.getAbsolutePath() + ": not an image Java can decode");
+			}
+
+			int width = map.getWidth();
+			int height = map.getHeight();
+			short[] biomes = new short[height * width];
+			int[] row = new int[width];
+			for (int z = 0; z < height; z++)
+			{
+				map.getRGB(0, z, width, 1, row, 0, width);
+				for (int x = 0; x < width; x++)
+				{
+					Integer biomeId = biomeColorMap.get(row[x] & 0x00FFFFFF);
+					biomes[z * width + x] = biomeId != null ? (short) biomeId.intValue() : NO_BIOME;
+				}
+			}
+			return new BiomeMap(biomes, width, height, orientation);
 		}
 
-		int mapHeight()
+		int width()
 		{
-			return (orientation == ImageOrientation.West || orientation == ImageOrientation.East)
-					? imageWidth : imageHeight;
+			return this.orientation == ImageOrientation.West || this.orientation == ImageOrientation.East ? this.imageHeight : this.imageWidth;
 		}
 
-		// Sample with rotation applied at read time — no rotated copy needed
-		int getBiome(int mapX, int mapZ)
+		int height()
 		{
-			int ix, iz;
-			switch (orientation)
+			return this.orientation == ImageOrientation.West || this.orientation == ImageOrientation.East ? this.imageWidth : this.imageHeight;
+		}
+
+		/** The picture is turned here, at read time, so no turned copy is kept. */
+		int get(int mapX, int mapZ)
+		{
+			int x, z;
+			switch (this.orientation)
 			{
 				case South:
-					ix = imageWidth - 1 - mapX;
-					iz = imageHeight - 1 - mapZ;
+					x = this.imageWidth - 1 - mapX;
+					z = this.imageHeight - 1 - mapZ;
 					break;
 				case West:
-					// CW rotation: logical (mapX, mapZ) -> image (mapZ, imageHeight-1-mapX)
-					ix = mapZ;
-					iz = imageHeight - 1 - mapX;
+					x = mapZ;
+					z = this.imageHeight - 1 - mapX;
 					break;
 				case East:
-					// CCW rotation: logical (mapX, mapZ) -> image (imageWidth-1-mapZ, mapX)
-					ix = imageWidth - 1 - mapZ;
-					iz = mapX;
+					x = this.imageWidth - 1 - mapZ;
+					z = mapX;
 					break;
-				default: // North
-					ix = mapX;
-					iz = mapZ;
+				default:
+					x = mapX;
+					z = mapZ;
 					break;
 			}
-			return biomeMap[iz * imageWidth + ix];
+			return this.biomes[z * this.imageWidth + x];
 		}
 	}
 
-	private final BiomeLayerData data;
+	private static final ConcurrentHashMap<File, BiomeMap> CACHE = new ConcurrentHashMap<>();
+
 	private final ImageSettings imageSettings;
-	private final ProcessedImageData imageData;
+	private final BiomeMap map;
 	private final int mapWidth;
 	private final int mapHeight;
+	private final int fillBiome;
 
 	FromImageLayer(BiomeLayerData data, ILogger logger)
 	{
-		this.data = data;
 		this.imageSettings = data.imageSettings;
-
-		final File image = new File(data.presetDir.toFile(), imageSettings.getImageFile());
-		if (!image.exists())
-		{
-			logger.fatal(LogCategory.CONFIGS, "FromImageLayer encountered a critical error: {} does not exist", image.getAbsolutePath());
-			throw new RuntimeException("FromImageLayer encountered a critical error: File does not exist");
-		}
-
-		ProcessedImageData cached = processedCache.get(image);
-		if (cached == null)
-		{
-			synchronized (cacheLock)
-			{
-				cached = processedCache.get(image);
-				if (cached == null)
-				{
-					cached = processImage(image, data, logger);
-					processedCache.put(image, cached);
-				}
-			}
-		}
-
-		this.imageData = cached;
-		this.mapWidth = cached.mapWidth();
-		this.mapHeight = cached.mapHeight();
-	}
-
-	private static ProcessedImageData processImage(File image, BiomeLayerData data, ILogger logger)
-	{
-		final BufferedImage map;
-		try
-		{
-			map = ImageIO.read(image);
-		} catch (IOException e)
-		{
-			logger.error(LogCategory.CONFIGS, "FromImageLayer encountered a critical error", e);
-			throw new RuntimeException("FromImageLayer encountered a critical error", e);
-		}
-
-		int width = map.getWidth(null);
-		int height = map.getHeight(null);
-		boolean continueNormal = data.imageSettings.getImageMode() == ImageMode.ContinueNormal;
-		short fillBiome = (short) data.imageFillBiome;
-
-		// Rotation is handled at sample time, not here.
-		short[] biomeMap = new short[height * width];
-		int[] rowBuffer = new int[width];
-		for (int z = 0; z < height; z++)
-		{
-			map.getRGB(0, z, width, 1, rowBuffer, 0, width);
-			for (int x = 0; x < width; x++)
-			{
-				int color = rowBuffer[x] & 0x00FFFFFF;
-				Integer biomeId = data.biomeColorMap.get(color);
-				if (biomeId != null)
-				{
-					biomeMap[z * width + x] = (short) biomeId.intValue();
-				} else
-				{
-					biomeMap[z * width + x] = continueNormal ? (short) -1 : fillBiome;
-				}
-			}
-		}
-
-		return new ProcessedImageData(biomeMap, width, height, data.imageSettings.getImageOrientation());
+		this.fillBiome = data.imageFillBiome;
+		File image = new File(data.presetDir.toFile(), this.imageSettings.getImageFile());
+		this.map = CACHE.computeIfAbsent(image, file -> BiomeMap.read(file, data.biomeColorMap, this.imageSettings.getImageOrientation(), logger));
+		this.mapWidth = this.map.width();
+		this.mapHeight = this.map.height();
 	}
 
 	@Override
 	public int sample(LayerSampleContext<?> context, ILayerSampler parent, int x, int z)
 	{
-		int bufX, bufZ;
+		int mapX = x - this.imageSettings.getImageXOffset();
+		int mapZ = z - this.imageSettings.getImageZOffset();
+		int biome = BiomeMap.NO_BIOME;
 		switch (this.imageSettings.getImageMode())
 		{
 			case Repeat:
-				bufX = (x - this.imageSettings.getImageXOffset()) % this.mapWidth;
-				bufZ = (z - this.imageSettings.getImageZOffset()) % this.mapHeight;
-				if (bufX < 0) bufX += this.mapWidth;
-				if (bufZ < 0) bufZ += this.mapHeight;
-				return this.imageData.getBiome(bufX, bufZ);
-
+				biome = this.map.get(Math.floorMod(mapX, this.mapWidth), Math.floorMod(mapZ, this.mapHeight));
+				break;
 			case Mirror:
-				int bxq = (x - this.imageSettings.getImageXOffset()) % (2 * this.mapWidth);
-				int bzq = (z - this.imageSettings.getImageZOffset()) % (2 * this.mapHeight);
-				if (bxq < 0) bxq += 2 * this.mapWidth;
-				if (bzq < 0) bzq += 2 * this.mapHeight;
-				bufX = bxq % this.mapWidth;
-				bufZ = bzq % this.mapHeight;
-				if (bxq >= this.mapWidth) bufX = this.mapWidth - 1 - bufX;
-				if (bzq >= this.mapHeight) bufZ = this.mapHeight - 1 - bufZ;
-				return this.imageData.getBiome(bufX, bufZ);
-
+				biome = this.map.get(mirror(mapX, this.mapWidth), mirror(mapZ, this.mapHeight));
+				break;
 			case ContinueNormal:
-				bufX = x - this.imageSettings.getImageXOffset();
-				bufZ = z - this.imageSettings.getImageZOffset();
-				if (bufX < 0 || bufX >= this.mapWidth || bufZ < 0 || bufZ >= this.mapHeight)
+				if (inside(mapX, mapZ))
 				{
-					return (parent != null) ? parent.sample(x, z) : this.data.imageFillBiome;
+					biome = this.map.get(mapX, mapZ);
 				}
-				int biomeId = this.imageData.getBiome(bufX, bufZ);
-				if (biomeId == -1)
+				if (biome == BiomeMap.NO_BIOME && parent != null)
 				{
-					return (parent != null) ? parent.sample(x, z) : this.data.imageFillBiome;
+					return parent.sample(x, z);
 				}
-				return biomeId;
-
+				break;
 			case FillEmpty:
-				bufX = x - this.imageSettings.getImageXOffset();
-				bufZ = z - this.imageSettings.getImageZOffset();
-				if (bufX < 0 || bufX >= this.mapWidth || bufZ < 0 || bufZ >= this.mapHeight)
+				if (inside(mapX, mapZ))
 				{
-					return this.data.imageFillBiome;
+					biome = this.map.get(mapX, mapZ);
 				}
-				return this.imageData.getBiome(bufX, bufZ);
+				break;
 		}
+		return biome == BiomeMap.NO_BIOME ? this.fillBiome : biome;
+	}
 
-		return parent.sample(x, z);
+	private boolean inside(int mapX, int mapZ)
+	{
+		return mapX >= 0 && mapX < this.mapWidth && mapZ >= 0 && mapZ < this.mapHeight;
+	}
+
+	private static int mirror(int position, int size)
+	{
+		int doubled = Math.floorMod(position, 2 * size);
+		return doubled < size ? doubled : 2 * size - 1 - doubled;
 	}
 }

@@ -25,7 +25,8 @@ public class ImageSettings extends ConfigSection {
     public static final Setting<String> IMAGE_FILL_BIOME = Settings.stringSetting(
             "ImageFillBiome", "Ocean",
             t -> ((ImageSettings) t).getImageFillBiome(),
-            "Biome name for filling outside image boundaries with FillEmpty mode."
+            "Biome that surrounds the image with ImageMode FillEmpty. In FillEmpty, Repeat and Mirror it also takes",
+            "every pixel whose color no biome has. A name that is not a biome of this preset means the default ocean."
     );
     public static final Setting<ImageMode> IMAGE_MODE = Settings.enumSetting(
             "ImageMode", ImageMode.Mirror,
