@@ -39,7 +39,6 @@ public class BiomeEditorScreen extends Screen {
 
     private PropertyGridWidget propertyGrid;
     private List<PropertyValue> properties = List.of();
-    private List<String> rawLines = List.of();
     private List<ResourceEntry> resourceEntries = List.of();
     private Path currentBiomePath;
     private Map<String, PropertyDefinition> biomeDefinitions;
@@ -195,7 +194,6 @@ public class BiomeEditorScreen extends Screen {
         }
 
         properties = result.properties();
-        rawLines = result.rawLines();
         resourceEntries = result.resourceQueueLines().stream()
             .map(ResourceEntry::new)
             .collect(Collectors.toList());
@@ -228,7 +226,7 @@ public class BiomeEditorScreen extends Screen {
             toWrite = properties;
         }
 
-        boolean success = ConfigWriter.saveWithResources(currentBiomePath, rawLines, toWrite, resourceEntries);
+        boolean success = ConfigWriter.saveWithResources(currentBiomePath, toWrite, resourceEntries);
         if (success) {
             properties.forEach(PropertyValue::clearDirty);
             PresetReloader.reload();

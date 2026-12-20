@@ -42,7 +42,6 @@ public class GroupSettingsScreen extends Screen {
     private Map<String, Map<String, GroupOverrideStore.GroupPropertyOverride>> allOverrides;
     private Map<String, PropertyDefinition> biomeDefinitions;
 
-    private List<String> rawLines;
     private Path iniPath;
     private String statusMessage;
     private String errorMessage;
@@ -187,6 +186,7 @@ public class GroupSettingsScreen extends Screen {
     private void loadData() {
         iniPath = WorldSettingsScreen.resolveConfigPath(preset.getFolder());
 
+        List<String> rawLines;
         try {
             rawLines = java.nio.file.Files.readAllLines(iniPath);
         } catch (Exception e) {
@@ -317,7 +317,10 @@ public class GroupSettingsScreen extends Screen {
             collectOverridesFromGrid(group.getName());
         }
 
-        rawLines = ConfigWriter.saveBiomeGroups(iniPath, rawLines, groups);
+        if (!ConfigWriter.saveBiomeGroups(iniPath, groups)) {
+            statusMessage = "Save failed!";
+            return;
+        }
 
         GroupOverrideStore.save(preset.getFolder(), allOverrides);
 

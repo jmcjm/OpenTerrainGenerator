@@ -29,7 +29,6 @@ public class WorldSettingsScreen extends Screen {
     private final Screen returnTo;
     private PropertyGridWidget propertyGrid;
     private List<PropertyValue> properties = List.of();
-    private List<String> rawLines = List.of();
     private Path configPath;
     private String errorMessage;
 
@@ -79,7 +78,6 @@ public class WorldSettingsScreen extends Screen {
             }
 
             properties = result.properties();
-            rawLines = result.rawLines();
         }
 
         int gridX = 10;
@@ -116,7 +114,7 @@ public class WorldSettingsScreen extends Screen {
 
     private void save() {
         if (configPath == null || properties.isEmpty()) return;
-        boolean success = ConfigWriter.save(configPath, rawLines, properties);
+        boolean success = ConfigWriter.save(configPath, properties);
         if (success) {
             properties.forEach(PropertyValue::clearDirty);
             PresetReloader.reload();

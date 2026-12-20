@@ -12,7 +12,28 @@ public class ConfigWriter {
 
     private static final Logger LOG = LoggerFactory.getLogger(ConfigWriter.class);
 
-    public static boolean save(Path iniPath, List<String> rawLines, List<PropertyValue> properties) {
+    // Every save edits the file as it is on disk now: a screen stays open across saves, and another screen or a preset
+    // reload may have written the same file since it was loaded. A file that is gone is not recreated from the few
+    // changed keys: without the rest, and without ConfigVersion, it would read as a different config.
+    private static List<String> currentLines(Path path) throws IOException {
+        if (!Files.exists(path)) {
+            throw new NoSuchFileException(path.toString(), null, "the file was moved or deleted since the screen opened");
+        }
+        return Files.readAllLines(path);
+    }
+
+    // A save that fails partway must leave the old file whole, because the next save starts from what is on disk.
+    private static void writeReplacing(Path path, List<String> lines) throws IOException {
+        Path temp = Files.createTempFile(path.toAbsolutePath().getParent(), path.getFileName().toString(), ".tmp");
+        try {
+            Files.write(temp, lines);
+            Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    public static boolean save(Path iniPath, List<PropertyValue> properties) {
         Map<String, String> changes = new HashMap<>();
         for (PropertyValue pv : properties) {
             if (pv.isDirty()) {
@@ -25,6 +46,13 @@ public class ConfigWriter {
             return true;
         }
 
+        List<String> rawLines;
+        try {
+            rawLines = currentLines(iniPath);
+        } catch (IOException e) {
+            LOG.error("Failed to read config file: {}", iniPath, e);
+            return false;
+        }
         List<String> output = new ArrayList<>(rawLines.size());
         for (String line : rawLines) {
             String trimmed = line.trim();
@@ -54,7 +82,7 @@ public class ConfigWriter {
         }
 
         try {
-            Files.write(iniPath, output);
+            writeReplacing(iniPath, output);
             LOG.info("Saved {} changes to {}", properties.stream().filter(PropertyValue::isDirty).count(), iniPath.getFileName());
             return true;
         } catch (IOException e) {
@@ -95,9 +123,8 @@ public class ConfigWriter {
         }
     }
 
-    /** Like save(), but also replaces the resource queue lines in rawLines with the entries list. */
-    public static boolean saveWithResources(Path iniPath, List<String> rawLines,
-                                             List<PropertyValue> properties,
+    /** Like save(), but also replaces the resource queue lines with the entries list. */
+    public static boolean saveWithResources(Path iniPath, List<PropertyValue> properties,
                                              List<ResourceEntry> resources) {
         Map<String, String> changes = new HashMap<>();
         for (PropertyValue pv : properties) {
@@ -106,6 +133,13 @@ public class ConfigWriter {
             }
         }
 
+        List<String> rawLines;
+        try {
+            rawLines = currentLines(iniPath);
+        } catch (IOException e) {
+            LOG.error("Failed to read config file: {}", iniPath, e);
+            return false;
+        }
         List<String> output = new ArrayList<>(rawLines.size());
         boolean resourcesInserted = false;
 
@@ -160,7 +194,7 @@ public class ConfigWriter {
         }
 
         try {
-            Files.write(iniPath, output);
+            writeReplacing(iniPath, output);
             LOG.info("Saved properties + {} resources to {}",
                 resources.stream().filter(r -> !r.isDeleted()).count(), iniPath.getFileName());
             return true;
@@ -170,8 +204,15 @@ public class ConfigWriter {
         }
     }
 
-    /** Rewrites, removes and appends BiomeGroup() lines; returns the updated rawLines for session reuse. */
-    public static List<String> saveBiomeGroups(Path iniPath, List<String> rawLines, List<BiomeGroupData> groups) {
+    /** Rewrites, removes and appends BiomeGroup() lines. */
+    public static boolean saveBiomeGroups(Path iniPath, List<BiomeGroupData> groups) {
+        List<String> rawLines;
+        try {
+            rawLines = currentLines(iniPath);
+        } catch (IOException e) {
+            LOG.error("Failed to read config file: {}", iniPath, e);
+            return false;
+        }
         Set<String> processedNames = new HashSet<>();
         List<String> output = new ArrayList<>(rawLines.size());
         int lastGroupLineIndex = -1;
@@ -220,12 +261,12 @@ public class ConfigWriter {
         }
 
         try {
-            Files.write(iniPath, output);
+            writeReplacing(iniPath, output);
             LOG.info("Saved {} biome groups to {}", groups.stream().filter(g -> !g.isDeleted()).count(), iniPath.getFileName());
+            return true;
         } catch (IOException e) {
             LOG.error("Failed to write biome groups to {}", iniPath, e);
+            return false;
         }
-
-        return output;
     }
 }

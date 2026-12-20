@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Editor saves**
+
+- **Fixed: a second save in the editor brought back the text from before the first one.** The World Settings, Biome Editor and Biome Groups screens wrote every save over the lines they had read when they opened, so after "edit A, save, edit B, save" A had its old value again; Biome Groups and World Settings, which write the same preset ini, also undid each other's saves. Each save now edits the file as it is on disk at that moment. A save to a file that was moved or deleted while the screen was open is refused instead of writing a stub with only the changed keys, and every save writes a temporary file and moves it over the old one, so a save that fails partway leaves the old file whole.
+
 **2026-12-20 — 1.12 block names**
 
 - **Fixed: `MOB_SPAWNER` (and `minecraft:mob_spawner`) placed infested stone** with a silverfish instead of a spawner; it is `minecraft:spawner`, as in 1.12.
