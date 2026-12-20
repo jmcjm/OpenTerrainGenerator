@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Title screen editor button**
+
+- **Fixed: the "OTG Editor" title-screen button hung below the bottom edge and covered the copyright line.** It sat at a fixed offset under the Options/Quit row, which 26.4 lays out lower. It now joins the row of small icon buttons (friends, language, accessibility and whatever the loader or other mods add there), and that row is centred again; if the row is missing or there is no free room beside it, the button goes to the top-right corner.
+
 **2026-12-20 — Rotated objects**
 
 - **Fixed: blocks in rotated custom objects faced the wrong way in rotations 1 and 3.** A BO3, BO2 or BO4 turns its coordinates counterclockwise (north to west) for each rotation step, as in OTG 1.12, but 26.4 turned the blocks clockwise (north to east), a mistake inherited from the upstream 1.20.1 Fabric port (1.12 and upstream 1.16.4/1.20.1 Forge turn both the same way). Rotation 2 cancelled out; in rotations 1 and 3 every block with a direction stood 180° off: stairs climbed the wrong way, doors and beds were reversed, wall torches, ladders, vines and signs hung away from their wall, fences, walls and panes connected to the wrong side, rails pointed backwards. Blocks now turn with their coordinates through vanilla's block rotation, which covers stairs, doors, fences, walls, vines, logs, rails, torches, signs and banners, beds, chests, buttons, panes, mushroom blocks, multi-face blocks and redstone wire; side names in a rotated `BlockCheck` (`north=true`) turn the same way. The unused `BO4BlockFunction.rotate` no longer swaps rotations 1 and 3 to make up for the old block turn. Presets need no change: Biome Bundle, Traveler's Dream and Dregora were made for 1.12's rotation, so their rotated objects and branches now look as they did there.
