@@ -130,24 +130,14 @@ public class BO4RandomBlockFunction extends BO4BlockFunction
 
 		rotatedBlock.blocks = blocks;
 		
-		// TODO: This makes no sense, why is rotation inverted??? Should be: NORTH:0,WEST:1,SOUTH:2,EAST:3
 		LocalMaterialData[] rotatedBlockBlocks = new LocalMaterialData[blockCount];
 		for (int a = 0; a < blockCount; a++)
 		{
 			rotatedBlockBlocks[a] = rotatedBlock.blocks[a];
 
-			// Apply rotation
-			if(rotation.getRotationId() == 3)
+			if(rotation.getRotationId() > 0)
 			{
-				rotatedBlockBlocks[a] = rotatedBlockBlocks[a].rotate(1);
-			}
-			if(rotation.getRotationId() == 2)
-			{
-				rotatedBlockBlocks[a] = rotatedBlockBlocks[a].rotate(2);
-			}
-			if(rotation.getRotationId() == 1)
-			{
-				rotatedBlockBlocks[a] = rotatedBlockBlocks[a].rotate(3);
+				rotatedBlockBlocks[a] = rotatedBlockBlocks[a].rotate(rotation.getRotationId());
 			}
 		}
 		rotatedBlock.blocks = rotatedBlockBlocks;

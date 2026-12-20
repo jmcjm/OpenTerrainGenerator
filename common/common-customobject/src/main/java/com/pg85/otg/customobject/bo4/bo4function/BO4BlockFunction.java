@@ -49,20 +49,9 @@ public class BO4BlockFunction extends BlockFunction<BO4Config>
 		rotatedBlock.y = rotatedCoords.getY();
 		rotatedBlock.z = rotatedCoords.getZ();
 		
-		// TODO: This makes no sense, why is rotation inverted??? Should be: NORTH:0,WEST:1,SOUTH:2,EAST:3
-		
-		// Apply rotation
-		if(rotation.getRotationId() == 3)
+		if(rotation.getRotationId() > 0)
 		{
-			rotatedBlock.material = rotatedBlock.material.rotate(1);
-		}
-		if(rotation.getRotationId() == 2)
-		{
-			rotatedBlock.material = rotatedBlock.material.rotate(2);
-		}
-		if(rotation.getRotationId() == 1)
-		{
-			rotatedBlock.material = rotatedBlock.material.rotate(3);
+			rotatedBlock.material = rotatedBlock.material.rotate(rotation.getRotationId());
 		}
 		
 		rotatedBlock.nbt = nbt;

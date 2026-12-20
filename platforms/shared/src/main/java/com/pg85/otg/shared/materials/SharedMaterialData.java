@@ -246,7 +246,7 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
 
         // Get the rotation if we haven't stored the rotation yet
         if (rotated == null) {
-            this.rotated = SharedMaterialData.ofBlockState(state.rotate(Rotation.CLOCKWISE_90));
+            this.rotated = SharedMaterialData.ofBlockState(state.rotate(Rotation.COUNTERCLOCKWISE_90));
         }
 
         if (rotateTimes > 1) {

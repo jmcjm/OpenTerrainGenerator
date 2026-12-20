@@ -89,15 +89,15 @@ public class MaterialSet
 		}
 	}
 
-	// The same turn as LocalMaterialData.rotate(): a block state rotated clockwise, north to east.
+	// The same turn as LocalMaterialData.rotate(): counterclockwise, north to west.
 	private static String rotateSideName(String name)
 	{
 		return switch (name)
 		{
-			case "north" -> "east";
-			case "east" -> "south";
-			case "south" -> "west";
-			case "west" -> "north";
+			case "north" -> "west";
+			case "west" -> "south";
+			case "south" -> "east";
+			case "east" -> "north";
 			default -> name;
 		};
 	}

@@ -119,13 +119,13 @@ class MaterialSetMatchingTest {
     void rotatedListTurnsSideNamesAndSideValues() throws Exception {
         BlockState fence = Blocks.OAK_FENCE.defaultBlockState();
         MaterialSet fenceNorth = set("minecraft:oak_fence[north=true]").rotate();
-        assertTrue(fenceNorth.contains(m(fence.setValue(CrossCollisionBlock.EAST, true))));
+        assertTrue(fenceNorth.contains(m(fence.setValue(CrossCollisionBlock.WEST, true))));
         assertFalse(fenceNorth.contains(m(fence)));
         assertFalse(fenceNorth.contains(m(fence.setValue(CrossCollisionBlock.NORTH, true))));
 
         BlockState stairs = Blocks.OAK_STAIRS.defaultBlockState();
         MaterialSet stairsNorth = set("minecraft:oak_stairs[facing=north]").rotate();
-        assertTrue(stairsNorth.contains(m(stairs.setValue(StairBlock.FACING, Direction.EAST))));
+        assertTrue(stairsNorth.contains(m(stairs.setValue(StairBlock.FACING, Direction.WEST))));
         assertFalse(stairsNorth.contains(m(stairs.setValue(StairBlock.FACING, Direction.NORTH))));
 
         MaterialSet logX = set("LOG:4").rotate();
