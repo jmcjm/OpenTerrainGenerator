@@ -76,29 +76,55 @@ final class NoiseCaveLattice {
 
     /**
      * The cave density of one block, carved where it is 0 or less. lx, ly, lz are block offsets from the lattice
-     * origin.
+     * origin. With {@code NoiseCaveVanillaEvaluation} it is on the scale of vanilla's final density, otherwise the
+     * unscaled cave term; {@link #finalDensity} maps either to vanilla's final density.
      *
      * @param noSurfaceCaves no entrances and no noodle caves in the entrance zone (a column under terrain water)
      */
     double density(int lx, int ly, int lz, boolean noSurfaceCaves) {
+        boolean vanilla = this.caves != null;
         double t = terrain(lx, ly, lz);
         if (t <= 0) {
             // Solid above OTG's noise surface: raised by a structure's terrain adaptation in the fill, which vanilla
             // keeps solid through its beardifier.
-            return 1.0;
+            return vanilla ? squeeze(1.0) : 1.0;
         }
         if (noSurfaceCaves) {
             // A column under terrain water keeps the per-block path, so no corner in the entrance zone can drag a
             // hole into the solid layer under the water.
-            return t >= ENTRANCE_ZONE ? Math.min(lerp(this.underground, lx, ly, lz), noodle(lx, ly, lz)) : t;
+            if (t < ENTRANCE_ZONE) {
+                return vanilla ? squeeze(t) : t;
+            }
+            double underground = lerp(this.underground, lx, ly, lz);
+            return Math.min(vanilla ? squeeze(underground) : underground, noodle(lx, ly, lz));
         }
-        if (this.caves != null) {
-            return Math.min(lerp(this.caves, lx, ly, lz), noodle(lx, ly, lz));
+        if (vanilla) {
+            // Vanilla's final density: the noodle caves join after the 0.64 scale and the squeeze.
+            return Math.min(squeeze(lerp(this.caves, lx, ly, lz)), noodle(lx, ly, lz));
         }
         if (t >= ENTRANCE_ZONE) {
             return Math.min(lerp(this.underground, lx, ly, lz), noodle(lx, ly, lz));
         }
         return Math.min(Math.min(t, 5.0 * lerp(this.entrances, lx, ly, lz)), noodle(lx, ly, lz));
+    }
+
+    /** Vanilla's final density for a value of {@link #density}. */
+    double finalDensity(double density) {
+        return this.caves != null ? density : squeeze(density);
+    }
+
+    /** A cave term (not the noodle) on the scale of {@link #density}. */
+    double caveScale(double caveTerm) {
+        return this.caves != null ? squeeze(caveTerm) : caveTerm;
+    }
+
+    /**
+     * Vanilla's {@code squeeze(0.64 * caves)}, the scale its aquifer and beardifier work on. The sign, and so what is
+     * carved, does not change.
+     */
+    static double squeeze(double caveDensity) {
+        double d = Math.clamp(caveDensity * 0.64, -1.0, 1.0);
+        return d / 2.0 - d * d * d / 24.0;
     }
 
     double terrain(int lx, int ly, int lz) {

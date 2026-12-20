@@ -52,8 +52,12 @@ class NoiseCaveLatticeTest {
         }
 
         boolean carved(int lx, int ly, int lz, boolean entrancesPerCorner, boolean noSurfaceCaves) {
+            return lattice(entrancesPerCorner).density(lx, ly, lz, noSurfaceCaves) <= 0;
+        }
+
+        NoiseCaveLattice lattice(boolean vanilla) {
             return new NoiseCaveLattice(this.volume, 4, 8, this.terrain, this.cheese, this.spaghetti, this.pillars,
-                    this.entrances, this.noodle, 1.0, false, entrancesPerCorner, null, null).density(lx, ly, lz, noSurfaceCaves) <= 0;
+                    this.entrances, this.noodle, 1.0, false, vanilla, null, null);
         }
 
         private static float[] filled(int size, double value) {
@@ -151,5 +155,15 @@ class NoiseCaveLatticeTest {
         }
         assertEquals(false, corners.carved(1, ly, 2, true, true), name + ": a column without surface caves");
         assertEquals(true, corners.carved(1, ly, 2, true, false), name + ": a column with surface caves");
+    }
+
+    @Test
+    void aNoodleReachesVanillasFinalDensityUnscaled() {
+        Corners corners = new Corners(1, 3.0, CLOSED, CLOSED, CLOSED);
+        Arrays.fill(corners.noodle, -0.3F);
+        NoiseCaveLattice vanilla = corners.lattice(true);
+        assertEquals(-0.3, vanilla.finalDensity(vanilla.density(1, 4, 2, false)), 1e-6, "vanilla: min(squeeze(0.64 * caves), noodle)");
+        NoiseCaveLattice old = corners.lattice(false);
+        assertEquals(NoiseCaveLattice.squeeze(-0.3), old.finalDensity(old.density(1, 4, 2, false)), 1e-6, "off: squeeze(0.64 * min(caves, noodle))");
     }
 }

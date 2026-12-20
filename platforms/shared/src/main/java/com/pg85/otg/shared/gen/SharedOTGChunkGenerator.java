@@ -1227,12 +1227,12 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
                         // Vanilla adds the beardifier to its final density per block, outside the interpolation.
                         double beard = beardifier != null ? beardifier.sampleValue(null, worldX, worldY, worldZ) : 0.0;
-                        boolean carve = beard == 0.0 ? density <= 0 : vanillaFinalDensity(density) + beard <= 0;
+                        boolean carve = beard == 0.0 ? density <= 0 : finalDensity(lattice, density) + beard <= 0;
 
                         // The aquifer may keep a carved block as rock (a barrier between two fluid levels).
                         BlockState carvedState = air;
                         if (carve && aquifer != null && worldY >= aquiferMinY && worldY < aquiferMaxY) {
-                            carvedState = aquifer.computeSubstance(worldX, worldY, worldZ, vanillaFinalDensity(density) + beard);
+                            carvedState = aquifer.computeSubstance(worldX, worldY, worldZ, finalDensity(lattice, density) + beard);
                         }
 
                         if (carve && carvedState != NoiseColumn.SOLID) {
@@ -1255,8 +1255,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                                 int ly = worldY - minY;
                                 boolean entranceZone = lattice.terrain(x, ly, z) < NoiseCaveLattice.ENTRANCE_ZONE;
                                 // Entrances belong to the spaghetti component; cheese does not carve in the entrance zone.
-                                double spaghettiD = entranceZone ? 5.0 * lattice.entrances(x, ly, z) : lattice.spaghetti(x, ly, z);
-                                double cheeseD = entranceZone ? Double.MAX_VALUE : lattice.cheese(x, ly, z);
+                                // On the scale the noodle is compared at, so the colour follows the decision.
+                                double spaghettiD = lattice.caveScale(entranceZone ? 5.0 * lattice.entrances(x, ly, z) : lattice.spaghetti(x, ly, z));
+                                double cheeseD = entranceZone ? Double.MAX_VALUE : lattice.caveScale(lattice.cheese(x, ly, z));
                                 double noodleD = lattice.noodle(x, ly, z);
 
                                 BlockState debugBlock;
@@ -1302,13 +1303,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Vanilla hands its aquifer the final density, {@code squeeze(0.64 * caves)} underground, and the
-     * aquifer's rock barriers compare against that scale. OTG's cave density is the unscaled cave
-     * term, so it is mapped the same way; the sign, and so what is carved, does not change.
+     * Vanilla hands its aquifer and adds its beardifier to the final density, and the aquifer's rock barriers
+     * compare against that scale; the density of a block is mapped to it. Without noise caves it is the solid 1.0.
      */
-    private static double vanillaFinalDensity(double caveDensity) {
-        double d = Math.clamp(caveDensity * 0.64, -1.0, 1.0);
-        return d / 2.0 - d * d * d / 24.0;
+    private static double finalDensity(@Nullable NoiseCaveLattice lattice, double density) {
+        return lattice == null ? NoiseCaveLattice.squeeze(density) : lattice.finalDensity(density);
     }
 
     /**
@@ -1494,7 +1493,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 if (density > 0.0) {
                     column.setSolid(blockY);
                 } else if (aquiferChunk != null) {
-                    BlockState substance = aquiferChunk.aquifer().computeSubstance(i, blockY, j, vanillaFinalDensity(density));
+                    BlockState substance = aquiferChunk.aquifer().computeSubstance(i, blockY, j, caves.finalDensity(density));
                     if (substance == NoiseColumn.SOLID) {
                         column.setSolid(blockY);
                     } else if (!substance.isAir()) {
