@@ -22,9 +22,9 @@ VanillaBiome: minecraft:desert
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeSize: 4
+BiomeSize: 3
 
-BiomeRarity: 100
+BiomeRarity: 46
 
 BiomeColor: 0xFA9418
 
@@ -43,7 +43,7 @@ BiomeRarityWhenIsle: 97
 # Border biomes #
 #################
 
-BiomeIsBorder: Badlands
+BiomeIsBorder: 
 
 OnlyBorderNear:
 

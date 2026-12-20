@@ -22,9 +22,9 @@ VanillaBiome: minecraft:swamp
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeSize: 4
+BiomeSize: 2
 
-BiomeRarity: 100
+BiomeRarity: 40
 
 BiomeColor: 0x07F9B2
 

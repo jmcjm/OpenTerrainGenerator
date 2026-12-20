@@ -24,7 +24,7 @@ VanillaBiome: minecraft:wooded_badlands
 
 BiomeSize: 4
 
-BiomeRarity: 100
+BiomeRarity: 18
 
 BiomeColor: 0xB09765
 
@@ -37,7 +37,7 @@ IsleInBiome: Badlands
 
 BiomeSizeWhenIsle: 6
 
-BiomeRarityWhenIsle: 100
+BiomeRarityWhenIsle: 99
 
 #################
 # Border biomes #

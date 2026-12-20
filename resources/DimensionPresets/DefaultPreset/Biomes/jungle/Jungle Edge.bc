@@ -24,7 +24,7 @@ VanillaBiome: minecraft:sparse_jungle
 
 BiomeSize: 4
 
-BiomeRarity: 100
+BiomeRarity: 50
 
 BiomeColor: 0x628B17
 
@@ -43,7 +43,7 @@ BiomeRarityWhenIsle: 97
 # Border biomes #
 #################
 
-BiomeIsBorder: Jungle
+BiomeIsBorder: 
 
 OnlyBorderNear: 
 

@@ -22,9 +22,9 @@ VanillaBiome: minecraft:mangrove_swamp
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeSize: 4
+BiomeSize: 2
 
-BiomeRarity: 100
+BiomeRarity: 13
 
 BiomeColor: 0x6A7039
 

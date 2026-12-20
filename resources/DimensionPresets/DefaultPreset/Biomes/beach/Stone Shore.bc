@@ -47,7 +47,7 @@ BiomeIsBorder: Ocean, Lukewarm Ocean, Warm Ocean, Cold Ocean, Frozen Ocean
 
 OnlyBorderNear: 
 
-NotBorderNear: Deep Ocean, Deep Lukewarm Ocean, Deep Warm Ocean, Deep Cold Ocean, Deep Frozen Ocean, Desert Lakes, Desert, Flower Forest, Forest, Tall Birch Forest, Ice Spikes, Snowy Tundra, Bamboo Jungle, Jungle Edge, Jungle, Modified Jungle Edge, Modified Jungle, Badlands, Eroded Badlands, Modified Badlands Plateau, Modified Wooded Badlands Plateau, Wooded Badlands Plateau, Mushroom Fields, Plains, Sunflower Plains, Savanna, Swamp, Swamp Hills, Giant Spruce Taiga, Giant Tree Taiga, Snowy Taiga, Beach, Snowy Beach
+NotBorderNear: Deep Ocean, Deep Lukewarm Ocean, Deep Warm Ocean, Deep Cold Ocean, Deep Frozen Ocean, Desert Lakes, Desert, Flower Forest, Forest, Tall Birch Forest, Ice Spikes, Snowy Tundra, Bamboo Jungle, Jungle Edge, Jungle, Modified Jungle Edge, Modified Jungle, Badlands, Eroded Badlands, Modified Badlands Plateau, Modified Wooded Badlands Plateau, Wooded Badlands Plateau, Mushroom Fields, Plains, Sunflower Plains, Savanna, Swamp, Swamp Hills, Giant Spruce Taiga, Giant Tree Taiga, Snowy Taiga, Beach, Snowy Beach, Mangrove Swamp
 
 BiomeSizeWhenBorder: 7
 
