@@ -19,27 +19,19 @@ public class DungeonResource extends FrequencyResourceBase
         super(biomeConfig, args);
         assureSize(3, args);
 
-        // Support legacy format with 4 args: Dungeon(Frequency, Rarity, MinAltitude, MaxAltitude)
-        // New format has 3 args: Dungeon(Rarity, MinAltitude, MaxAltitude) with frequency=1
-        if (args.size() >= 4) {
-            this.frequency = 1;
-            this.rarity = readRarity(args.get(1));
-            Pair<Integer, Integer> elevations = readElevations(args.get(2), args.get(3));
-            this.minAltitude = elevations.getFirst();
-            this.maxAltitude = elevations.getSecond();
-        } else {
-            this.frequency = 1;
-            this.rarity = readRarity(args.get(0));
-            Pair<Integer, Integer> elevations = readElevations(args.get(1), args.get(2));
-            this.minAltitude = elevations.getFirst();
-            this.maxAltitude = elevations.getSecond();
-        }
+        // 1.12 form: Dungeon(Frequency, Rarity, MinAltitude, MaxAltitude); 1.16+ form: Dungeon(Rarity, MinAltitude, MaxAltitude).
+        int offset = args.size() >= 4 ? 1 : 0;
+        this.frequency = offset == 1 ? readInt(args.get(0), 1, 100) : 1;
+        this.rarity = readRarity(args.get(offset));
+        Pair<Integer, Integer> elevations = readElevations(args.get(offset + 1), args.get(offset + 2));
+        this.minAltitude = elevations.getFirst();
+        this.maxAltitude = elevations.getSecond();
     }
 
     @Override
     public String toString()
     {
-        return "Dungeon(" + this.rarity + "," + this.minAltitude + "," + this.maxAltitude + ")";
+        return "Dungeon(" + (this.frequency == 1 ? "" : this.frequency + ",") + this.rarity + "," + this.minAltitude + "," + this.maxAltitude + ")";
     }
 
     @Override

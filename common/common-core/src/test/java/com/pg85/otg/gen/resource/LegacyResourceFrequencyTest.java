@@ -60,4 +60,11 @@ class LegacyResourceFrequencyTest
         assertEquals(List.of(WORLD.maxY()), placementHeights(fossil, "placeFossil"));
         assertEquals("Fossil(100.0)", fossil.toString());
     }
+
+    @Test
+    void dungeonFrequencyOfTheFourArgumentFormIsKept() throws Exception
+    {
+        assertEquals(8, placements(new DungeonResource(null, List.of("8", "100", "0", "128")), "placeDungeon"));
+        assertEquals(1, placements(new DungeonResource(null, List.of("100", "0", "128")), "placeDungeon"));
+    }
 }
