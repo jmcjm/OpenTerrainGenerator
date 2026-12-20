@@ -35,10 +35,11 @@ public class BiomeEditorScreen extends Screen {
 
     private List<BiomeFileScanner.BiomeEntry> biomeEntries = List.of();
     private ScrollableListWidget biomeList;
-    private EditBox biomeSearchBox;
     private List<BiomeFileScanner.BiomeEntry> filteredBiomeEntries = List.of();
     private List<String> filteredBiomeNames = List.of();
-    private int selectedBiomeIndex = -1;
+    /** The biome is kept by its file, not by its row: the search filter moves rows around. */
+    private Path selectedBiomePath;
+    private String searchText = "";
     private boolean confirmingDelete = false;
 
     private PropertyGridWidget propertyGrid;
@@ -90,8 +91,8 @@ public class BiomeEditorScreen extends Screen {
 
         // Only load from disk when no biome is loaded yet: init() runs again on every resize and
         // on return from Terrain 3D or the resource queue, and reloading drops unsaved edits.
-        if (properties.isEmpty() && selectedBiomeIndex >= 0 && selectedBiomeIndex < filteredBiomeEntries.size()) {
-            loadBiome(selectedBiomeIndex);
+        if (properties.isEmpty() && selectedBiomePath != null) {
+            loadBiome();
         }
 
         // The bar first: its row count decides how tall the list and the grid can be
@@ -119,17 +120,17 @@ public class BiomeEditorScreen extends Screen {
 
     private void initBiomeList() {
         biomeList = null;
-        biomeSearchBox = null;
         if (!showsBiomeList()) return;
         int panelW = listPanelWidth();
-        biomeSearchBox = new EditBox(font, 6, 26, panelW - 12, 16, Component.literal("Search"));
+        EditBox biomeSearchBox = new EditBox(font, 6, 26, panelW - 12, 16, Component.literal("Search"));
         biomeSearchBox.setHint(Component.literal("Search biomes..."));
+        biomeSearchBox.setValue(searchText);
         biomeSearchBox.setResponder(this::updateFilteredBiomes);
         addRenderableWidget(biomeSearchBox);
 
         biomeList = new ScrollableListWidget(4, 46, panelW - 8, height - 120 - extraBarHeight(), 16);
         biomeList.setItems(filteredBiomeNames);
-        biomeList.setSelectedIndex(selectedBiomeIndex);
+        biomeList.setSelectedIndex(selectedFilteredIndex());
         biomeList.setOnSelect(this::onBiomeSelected);
 
         int btnY = height - 68 - extraBarHeight();
@@ -164,8 +165,9 @@ public class BiomeEditorScreen extends Screen {
             minecraft.gui.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null))
         ).size(60, 20).build();
         Button terrainButton = Button.builder(Component.literal("Terrain 3D"), btn -> {
-            if (!properties.isEmpty() && selectedBiomeIndex >= 0) {
-                String name = filteredBiomeEntries.get(selectedBiomeIndex).name();
+            BiomeFileScanner.BiomeEntry selected = selectedEntry();
+            if (!properties.isEmpty() && selected != null) {
+                String name = selected.name();
                 minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetTerrain, name));
             }
         }).size(70, 20).build();
@@ -175,7 +177,7 @@ public class BiomeEditorScreen extends Screen {
         Button resourcesButton = Button.builder(
             Component.literal("Resources (" + resourceEntries.stream().filter(e -> !e.isDeleted()).count() + ")"),
             btn -> {
-                if (selectedBiomeIndex >= 0) {
+                if (selectedBiomePath != null) {
                     minecraft.gui.setScreen(new ResourceQueueScreen(this, resourceEntries, updated -> {
                         resourceEntries = updated;
                         statusMessage = null;
@@ -201,7 +203,21 @@ public class BiomeEditorScreen extends Screen {
         return (barRows - 1) * ButtonRows.ROW_STEP;
     }
 
+    private BiomeFileScanner.BiomeEntry selectedEntry() {
+        if (selectedBiomePath == null) return null;
+        return biomeEntries.stream().filter(e -> e.path().equals(selectedBiomePath)).findFirst().orElse(null);
+    }
+
+    /** Row of the selected biome in the filtered list, or -1 when the filter hides it. */
+    private int selectedFilteredIndex() {
+        for (int i = 0; i < filteredBiomeEntries.size(); i++) {
+            if (filteredBiomeEntries.get(i).path().equals(selectedBiomePath)) return i;
+        }
+        return -1;
+    }
+
     private void updateFilteredBiomes(String filter) {
+        searchText = filter == null ? "" : filter;
         List<BiomeFileScanner.BiomeEntry> filtered;
         if (filter == null || filter.isBlank()) {
             filtered = new ArrayList<>(biomeEntries);
@@ -215,7 +231,7 @@ public class BiomeEditorScreen extends Screen {
         filteredBiomeNames = filtered.stream().map(BiomeFileScanner.BiomeEntry::name).collect(Collectors.toList());
         if (biomeList != null) {
             biomeList.setItems(filteredBiomeNames);
-            biomeList.setSelectedIndex(selectedBiomeIndex < filteredBiomeNames.size() ? selectedBiomeIndex : -1);
+            biomeList.setSelectedIndex(selectedFilteredIndex());
         }
     }
 
@@ -223,15 +239,15 @@ public class BiomeEditorScreen extends Screen {
         if (index < 0 || index >= filteredBiomeEntries.size()) return;
         if (blockedByUnsavedChanges("switching biomes")) return;
         confirmingDelete = false;
-        selectedBiomeIndex = index;
+        selectedBiomePath = filteredBiomeEntries.get(index).path();
         properties = List.of();
         showBiomeList = false;
         rebuildWidgets();
     }
 
-    private void loadBiome(int index) {
-        if (index < 0 || index >= filteredBiomeEntries.size()) return;
-        BiomeFileScanner.BiomeEntry entry = filteredBiomeEntries.get(index);
+    private void loadBiome() {
+        BiomeFileScanner.BiomeEntry entry = selectedEntry();
+        if (entry == null) return;
         currentBiomePath = entry.path();
         ConfigLoader.LoadResult result = ConfigLoader.load(currentBiomePath, biomeDefinitions);
         if (result == null) {
@@ -264,8 +280,8 @@ public class BiomeEditorScreen extends Screen {
         }
         var groups = BiomeGroupParser.parse(iniLines);
 
-        String biomeName = (selectedBiomeIndex >= 0 && selectedBiomeIndex < filteredBiomeEntries.size())
-            ? filteredBiomeEntries.get(selectedBiomeIndex).name() : null;
+        BiomeFileScanner.BiomeEntry selected = selectedEntry();
+        String biomeName = selected != null ? selected.name() : null;
 
         List<PropertyValue> toWrite;
         if (biomeName != null && !groups.isEmpty() && !overrides.isEmpty()) {
@@ -314,9 +330,8 @@ public class BiomeEditorScreen extends Screen {
 
         if (ConfigWriter.createFromDefaults(newPath, biomeDefinitions)) {
             biomeEntries = BiomeFileScanner.scan(preset.getFolder());
-            updateFilteredBiomes(biomeSearchBox != null ? biomeSearchBox.getValue() : "");
-            String finalName = name;
-            selectedBiomeIndex = filteredBiomeNames.indexOf(finalName);
+            updateFilteredBiomes(searchText);
+            selectedBiomePath = newPath;
             properties = List.of();
             showBiomeList = false;
             rebuildWidgets();
@@ -325,9 +340,9 @@ public class BiomeEditorScreen extends Screen {
 
     private void cloneBiome() {
         confirmingDelete = false;
-        if (selectedBiomeIndex < 0 || selectedBiomeIndex >= filteredBiomeEntries.size()) return;
+        BiomeFileScanner.BiomeEntry source = selectedEntry();
+        if (source == null) return;
         if (blockedByUnsavedChanges("cloning")) return;
-        BiomeFileScanner.BiomeEntry source = filteredBiomeEntries.get(selectedBiomeIndex);
         String sourceName = source.name();
 
         String cloneName = sourceName + "_copy";
@@ -342,9 +357,8 @@ public class BiomeEditorScreen extends Screen {
         try {
             Files.copy(source.path(), clonePath);
             biomeEntries = BiomeFileScanner.scan(preset.getFolder());
-            updateFilteredBiomes(biomeSearchBox != null ? biomeSearchBox.getValue() : "");
-            String finalCloneName = cloneName;
-            selectedBiomeIndex = filteredBiomeNames.indexOf(finalCloneName);
+            updateFilteredBiomes(searchText);
+            selectedBiomePath = clonePath;
             properties = List.of();
             showBiomeList = false;
             rebuildWidgets();
@@ -355,20 +369,23 @@ public class BiomeEditorScreen extends Screen {
     }
 
     private void deleteBiome() {
-        if (selectedBiomeIndex < 0 || selectedBiomeIndex >= filteredBiomeEntries.size()) return;
+        BiomeFileScanner.BiomeEntry entry = selectedEntry();
+        if (entry == null) return;
         if (!confirmingDelete) {
             confirmingDelete = true;
             statusMessage = "Click Delete again to confirm";
             return;
         }
         confirmingDelete = false;
-        BiomeFileScanner.BiomeEntry entry = filteredBiomeEntries.get(selectedBiomeIndex);
+        int row = selectedFilteredIndex();
 
         try {
             Files.deleteIfExists(entry.path());
             biomeEntries = BiomeFileScanner.scan(preset.getFolder());
-            updateFilteredBiomes(biomeSearchBox != null ? biomeSearchBox.getValue() : "");
-            selectedBiomeIndex = Math.min(selectedBiomeIndex, filteredBiomeNames.size() - 1);
+            updateFilteredBiomes(searchText);
+            // The next biome in the list takes the deleted one's place
+            selectedBiomePath = row >= 0 && !filteredBiomeEntries.isEmpty()
+                ? filteredBiomeEntries.get(Math.min(row, filteredBiomeEntries.size() - 1)).path() : null;
             properties = List.of();
             resourceEntries = List.of();
             savedResourceLines = List.of();
@@ -411,7 +428,7 @@ public class BiomeEditorScreen extends Screen {
 
         if (showGrid) {
             propertyGrid.renderOverlay(graphics, mouseX, mouseY);
-        } else if (selectedBiomeIndex < 0 && !isNarrow()) {
+        } else if (selectedBiomePath == null && !isNarrow()) {
             graphics.centeredText(font, "Select a biome to edit",
                 LEFT_PANEL_WIDTH + (width - LEFT_PANEL_WIDTH) / 2, height / 2, 0xFF666666);
         }
@@ -425,7 +442,7 @@ public class BiomeEditorScreen extends Screen {
             graphics.text(font, EditorText.clip(font, statusMessage, lineW), lineX, lineY, 0xFFAAAA44);
         } else if (errorMessage != null) {
             graphics.text(font, EditorText.clip(font, errorMessage, lineW), lineX, lineY, 0xFFFF4444);
-        } else if (!resourceEntries.isEmpty() && selectedBiomeIndex >= 0) {
+        } else if (!resourceEntries.isEmpty() && selectedBiomePath != null) {
             long count = resourceEntries.stream().filter(e -> !e.isDeleted()).count();
             graphics.text(font, "Resources: " + count, lineX, lineY, 0xFF888888);
         }
