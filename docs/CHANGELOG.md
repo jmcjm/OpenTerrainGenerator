@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Blocks of installed mods**
+
+- **Fixed: block ids of installed mods were unknown in presets.** OTG read its presets when it started: in its NeoForge mod constructor, before any mod registers its blocks, and in its Fabric initializer, before the blocks of every mod that initializes after OTG. A `SurfaceBlock`, resource or other setting naming such a block was reported as an unknown id and skipped for the whole session, although the mod was installed (objects, read later during generation, were not affected). Presets are now read on first use, which is when the game loads its data pack registries (biomes, dimensions, world presets): on both loaders after every mod has registered its blocks. A first read that fails is retried on the next use, and the loader never keeps the presets read before the failure. The documented promise holds: a preset that uses a mod's blocks works whenever the mod is installed.
+
 **2026-12-20 — Ambiguous block ids with properties**
 
 - **Fixed: `minecraft:grass` with block properties (`minecraft:grass[snowy=false]`) was reported as an unknown id with the advice to install a mod.** It is reported as ambiguous, like `minecraft:grass` alone, with the advice to write `minecraft:short_grass` or `minecraft:grass_block`.

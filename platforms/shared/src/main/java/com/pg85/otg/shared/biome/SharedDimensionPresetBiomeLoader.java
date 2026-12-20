@@ -82,6 +82,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
     }
 
     public void reloadPresetFromDisk(String presetFolderName, WritableRegistry<Biome> biomeRegistry) {
+        ensureLoaded();
         clearBiomeData();
         this.biomesByPresetFolderName = new LinkedHashMap<>();
         structureTagConfigs.clear();
@@ -117,6 +118,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
     }
 
     public void registerBiomes(WritableRegistry<Biome> biomeRegistry) {
+        ensureLoaded();
         for (DimensionPreset preset : this.presets.values()) {
             registerBiomesForPreset(preset, biomeRegistry);
         }

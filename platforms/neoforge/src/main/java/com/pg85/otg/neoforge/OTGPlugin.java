@@ -30,7 +30,7 @@ public class OTGPlugin {
         NeoForge.EVENT_BUS.register(NeoForgeEventHandler.class);
         NeoForge.EVENT_BUS.register(PortalIgnitionHandler.class);
 
-        OTGLog.info("OTG Engine started, presets loaded");
+        OTGLog.info("OTG Engine started");
     }
 
     public static NeoForgeEventHandler getEventHandler() {

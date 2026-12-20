@@ -31,10 +31,12 @@ import com.pg85.otg.util.logging.LogCategory;
 public class LocalDimensionPresetLoader {
     private static final int MAX_INHERITANCE_DEPTH = 15;
     protected final File presetsDir;
-    protected final HashMap<String, DimensionPreset> presets = new HashMap<>();
-    protected final HashMap<String, String> aliasMap = new HashMap<>();
+    // Replaced whole after a load succeeds, so a reader never sees a half-filled map.
+    protected volatile Map<String, DimensionPreset> presets = new HashMap<>();
+    protected volatile Map<String, String> aliasMap = new HashMap<>();
     private Map<String, IBiome[]> globalIdMapping = new java.util.concurrent.ConcurrentHashMap<>();
     private Map<String, BiomeLayerData> presetGenerationData = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile boolean loaded;
 
     public LocalDimensionPresetLoader(Path otgRootFolder) {
         this.presetsDir = getPresetsDir(otgRootFolder).toFile();
@@ -49,7 +51,21 @@ public class LocalDimensionPresetLoader {
     }
 
 
+    // Presets are read on first use, not at mod start: their block ids resolve only against a complete block registry,
+    // and other mods register their blocks after OTG starts (NeoForge after every mod constructor, Fabric in mod order).
+    // The first use is the data pack registry load, which both loaders run after block registration.
+    protected void ensureLoaded() {
+        if (!this.loaded) {
+            synchronized (this) {
+                if (!this.loaded) {
+                    loadDimensionPresetsFromDisk();
+                }
+            }
+        }
+    }
+
     public DimensionPreset getDimensionPresetByShortNameOrFolderName(String name) {
+        ensureLoaded();
         // Example: preset is stored as "Biome Bundle v7", but also accepts "Biome Bundle"
         if (aliasMap.containsKey(name)) {
             return this.presets.get(aliasMap.get(name));
@@ -58,29 +74,32 @@ public class LocalDimensionPresetLoader {
     }
 
     public DimensionPreset getDimensionPresetByFolderName(String name) {
+        ensureLoaded();
         return this.presets.get(name);
     }
 
     public ArrayList<DimensionPreset> getAllDimensionPresets() {
+        ensureLoaded();
         return new ArrayList<DimensionPreset>(presets.values());
     }
 
     public Set<String> getAllDimensionPresetFolderNames() {
+        ensureLoaded();
         return presets.keySet();
     }
 
     public String getDefaultDimensionPresetFolderName() {
+        ensureLoaded();
         return this.presets.keySet().isEmpty() ? Constants.DEFAULT_PRESET_NAME
                 : this.presets.containsKey(Constants.DEFAULT_PRESET_NAME)
                 ? Constants.DEFAULT_PRESET_NAME
                 : (String) this.presets.keySet().toArray()[0];
     }
 
-    public void loadDimensionPresetsFromDisk() {
+    public synchronized void loadDimensionPresetsFromDisk() {
         ConfigReadLocation.resetReports();
-        // Clear existing presets and aliases before reloading (important for developer mode reload)
-        this.presets.clear();
-        this.aliasMap.clear();
+        HashMap<String, DimensionPreset> loadedPresets = new HashMap<>();
+        HashMap<String, String> loadedAliases = new HashMap<>();
 
         if (this.presetsDir.exists() && this.presetsDir.isDirectory()) {
             OTGLog.info(LogCategory.CONFIGS, "Loading presets from {}", this.presetsDir);
@@ -89,14 +108,14 @@ public class LocalDimensionPresetLoader {
                     for (File file : Objects.requireNonNull(presetDir.listFiles())) {
                         if (file.getName().equals(Constants.DIMENSION_PRESET_CONFIG_FILE) || file.getName().equals(Constants.LEGACY_WORLD_CONFIG_FILE)) {
                             DimensionPreset preset = loadPreset(presetDir.toPath());
-                            if (this.aliasMap.containsKey(preset.getRegistryName())) {
+                            if (loadedAliases.containsKey(preset.getRegistryName())) {
                                 OTGLog.error(LogCategory.MAIN,
                                         "Duplicate preset registry name found: {}. DimensionPreset {} will be ignored.",
                                         preset.getRegistryName(), preset.getFolderName());
                                 continue;
                             } else {
-                                this.presets.put(preset.getFolderName(), preset);
-                                this.aliasMap.put(preset.getRegistryName(), preset.getFolderName());
+                                loadedPresets.put(preset.getFolderName(), preset);
+                                loadedAliases.put(preset.getRegistryName(), preset.getFolderName());
                             }
                             break;
                         }
@@ -106,6 +125,10 @@ public class LocalDimensionPresetLoader {
         } else {
             OTGLog.info(LogCategory.CONFIGS, "No presets found in {}", this.presetsDir);
         }
+
+        this.presets = loadedPresets;
+        this.aliasMap = loadedAliases;
+        this.loaded = true;
     }
 
     public static DimensionPreset loadPreset(Path presetDir) {

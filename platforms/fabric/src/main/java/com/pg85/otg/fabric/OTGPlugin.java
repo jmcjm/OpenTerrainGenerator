@@ -39,7 +39,7 @@ public class OTGPlugin implements ModInitializer {
 		registerServerEvents();
 		registerPortals();
 
-		OTGLog.info("OTG Engine started, presets loaded");
+		OTGLog.info("OTG Engine started");
 	}
 
 	void registerWorldSave() {

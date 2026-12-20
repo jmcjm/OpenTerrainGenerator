@@ -31,8 +31,8 @@ import java.util.jar.JarFile;
  * Constructor parameters are platform-specific implementations of wrapper classes, such as a logger, material reader, 
  * preset loader etc. Implement these to provide support for a platform (Forge, Spigot etc).
  *  
- * OTGEngine.onStart() should be called on mod/plugin start, creates all OTG files and folders and registers all presets 
- * and biomes via the platform-specific preset loader provided as a constructor parameter. 
+ * OTGEngine.onStart() should be called on mod/plugin start and creates all OTG files and folders. Presets are read by
+ * the platform-specific preset loader provided as a constructor parameter when they are first used.
  */
 public abstract class OTGEngine
 {
@@ -145,10 +145,7 @@ public abstract class OTGEngine
 			getPresetsDirectory(), 
 			this.customObjectResourcesManager
 		);
-
-		// Load presets
-
-		this.dimensionPresetLoader.loadDimensionPresetsFromDisk();
+		// Presets are loaded on first use, see LocalDimensionPresetLoader.ensureLoaded().
 	}
 
 	private JarFile getJarFile() {
