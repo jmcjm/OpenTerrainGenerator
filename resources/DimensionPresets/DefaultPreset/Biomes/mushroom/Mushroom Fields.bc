@@ -33,11 +33,11 @@ BiomeColor: 0xFF00FF
 # |                           Isle biomes                           | #
 #######################################################################
 
-IsleInBiome: Ocean, Deep Ocean
+IsleInBiome: Deep Ocean
 
-BiomeSizeWhenIsle: 5
+BiomeSizeWhenIsle: 4
 
-BiomeRarityWhenIsle: 1
+BiomeRarityWhenIsle: 80
 
 #################
 # Border biomes #

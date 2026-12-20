@@ -2,6 +2,14 @@
 
 **2026-12-20 — DefaultPreset biomes against vanilla 26.4.1**
 
+- **Fixed: DefaultPreset ocean temperatures, Mushroom Fields, Stone Shore and four rare biomes against vanilla 26.4.1.** Measured headless with the real biome layers on 20 world seeds, 16384 blocks square each, with the seed passed through `BiomeManager.obfuscateSeed` as in game, against vanilla's own multi-noise layout of the same area. The settings were tuned on 30 other seeds. Changed, with existing preset settings only:
+  - `OceanBiomeSize` 1 → 4. The ocean temperature regions were 6–11 times vanilla's area-weighted size (warm seas of about 18 km² against 1.6 km²), so across the 20 worlds warm ocean covered 0–18 % of the map and cold ocean up to 21 %. They are now 1.1–1.4 times vanilla's size, and warm ocean covers 0.4–5.4 % of a world (vanilla 0.2–4.2 %).
+  - `WarmOceanThreshold` 0.36 → 0.40, `LukewarmOceanThreshold` 0.18 → 0.145, `ColdOceanThreshold` -0.06 → -0.13, `FrozenOceanThreshold` -0.32 → -0.355. Every ocean variant is now at 0.66–1.27 times its vanilla share (warm ocean 1.59 → 1.27, frozen ocean 1.47 → 1.10, plain ocean 0.79 → 1.02).
+  - Mushroom Fields is an isle in Deep Ocean only, at `BiomeSizeWhenIsle` 4 and `BiomeRarityWhenIsle` 80 (was Ocean and Deep Ocean, size 5, rarity 1), and Deep Ocean starts one depth earlier (`BiomeSizeWhenIsle` 4 → 3) so the isle finds it. The islands now border deep oceans (92 %, vanilla 97 %), not shallow and warm water. Share 0.49 → 1.41 times vanilla. Islands are 0.08 km² area-weighted, against vanilla's 0.14 km²: OTG cannot place a larger isle inside the deep ocean.
+  - Stone Shore also borders coasts next to hills, plateaus, birch and dark forests and taiga, which Beach leaves to it, at `BiomeSizeWhenBorder` 8 → 7. Beach no longer borders Stone Shore, so the stone shore meets the sea instead of sitting behind a strip of beach. It takes 31 % of the land side of the coast (11.9 % before, vanilla 17.3 %).
+  - `BiomeRarityWhenIsle` raised for Frozen Peaks 80 → 100 (0.01 → 0.29 times vanilla), Eroded Badlands 90 → 99 (0.15 → 0.89), Pale Garden 95 → 99 (0.34 → 1.08) and Wooded Badlands Plateau 99 → 100.
+
+  The ocean temperature map of every seed is redrawn, so existing DefaultPreset worlds get seams in their oceans where old and new chunks meet. `MinorVersion` 22 → 23.
 - **Deep Dark inherits its mobs from vanilla `deep_dark`**, like every other DefaultPreset biome. Vanilla spawns nothing there, so nothing changes in game.
 
 **2026-12-20 — Resource fixes**

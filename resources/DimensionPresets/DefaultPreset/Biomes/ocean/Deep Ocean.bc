@@ -35,7 +35,7 @@ BiomeColor: 0x000030
 
 IsleInBiome: Ocean
 
-BiomeSizeWhenIsle: 4
+BiomeSizeWhenIsle: 3
 
 BiomeRarityWhenIsle: 100
 

@@ -315,7 +315,7 @@ Replaces `DefaultDeepOceanBiome` where the ocean temperature is frozen. Leave em
 
 The ocean temperature is a noise value, roughly from `-1` to `1`. Above this threshold the ocean becomes `DefaultWarmOceanBiome`. Lower values make warm oceans more common.
 
-The four thresholds split the noise into five bands, from warm to frozen, and must keep the order `WarmOceanThreshold` ≥ `LukewarmOceanThreshold` ≥ `ColdOceanThreshold` ≥ `FrozenOceanThreshold`. Out of order, a band becomes unreachable (for example a `FrozenOceanThreshold` above `ColdOceanThreshold` leaves no room for cold oceans), and a warning is logged. The DefaultPreset uses `0.36`, `0.18`, `-0.06` and `-0.32`, which gives roughly the share of each ocean type of a vanilla 26.3 world.
+The four thresholds split the noise into five bands, from warm to frozen, and must keep the order `WarmOceanThreshold` ≥ `LukewarmOceanThreshold` ≥ `ColdOceanThreshold` ≥ `FrozenOceanThreshold`. Out of order, a band becomes unreachable (for example a `FrozenOceanThreshold` above `ColdOceanThreshold` leaves no room for cold oceans), and a warning is logged. The DefaultPreset uses `0.40`, `0.145`, `-0.13` and `-0.355` with `OceanBiomeSize: 4`. Over 20 seeds this gives each ocean type 0.67–1.32 times its share of a vanilla 26.4.1 world. The noise varies slowly, so a single world can still have two or three times the average of one type, or almost none: across those 20 worlds warm ocean covers 0.4–6 % of the map, against 0.2–4.2 % in vanilla.
 
 | Property | Value |
 |----------|-------|
