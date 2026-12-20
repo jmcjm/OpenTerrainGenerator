@@ -48,6 +48,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -744,9 +745,20 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             entityData.getX() + 0.5D,
             entityData.getY(),
             entityData.getZ() + 0.5D,
-            fromNbt ? entity.getYRot() : this.worldGenLevel.getRandom().nextFloat() * 360.0F,
+            fromNbt ? turnWithObject(entity, entityData.getRotation()) : this.worldGenLevel.getRandom().nextFloat() * 360.0F,
             fromNbt ? entity.getXRot() : 0.0F
         );
+    }
+
+    // Indexed by the counterclockwise quarter turns of the object (IEntityFunction.getRotation()).
+    private static final Rotation[] OBJECT_TURN = {
+        Rotation.NONE, Rotation.COUNTERCLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.CLOCKWISE_90
+    };
+
+    // An entity read from NBT turns with its object like the object's blocks (a hanging entity's side, any facing).
+    // OTG 1.12 added a half turn on top; files written for 1.12 carry that half turn in the preset instead.
+    private static float turnWithObject(Entity entity, int rotation) {
+        return entity.rotate(OBJECT_TURN[Math.floorMod(rotation, 4)]);
     }
 
     private static void prepareNbt(CompoundTag nbt, EntityType<?> type, BlockPos blockPos, String entityLine) {

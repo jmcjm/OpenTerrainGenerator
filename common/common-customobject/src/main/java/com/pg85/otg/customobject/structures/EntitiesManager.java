@@ -50,7 +50,7 @@ public class EntitiesManager
                 newEntityData.groupSize = entityFunction.groupSize;
                 newEntityData.nameTagOrNBTFileName = entityFunction.nameTagOrNBTFileName;
                 newEntityData.namedBinaryTag = entityFunction.namedBinaryTag;
-                newEntityData.rotation = rotations;
+                newEntityData.rotation = (rotations + entityFunction.rotation) % 4;
 
                 worldGenRegion.spawnEntity(newEntityData);
             } else {
@@ -65,7 +65,7 @@ public class EntitiesManager
                 newEntityData.groupSize = entityFunction.groupSize;
                 newEntityData.nameTagOrNBTFileName = entityFunction.nameTagOrNBTFileName;
                 newEntityData.namedBinaryTag = entityFunction.namedBinaryTag;
-                newEntityData.rotation = 0;
+                newEntityData.rotation = entityFunction.rotation;
 
                 worldGenRegion.spawnEntity(newEntityData);
             }

@@ -12,5 +12,7 @@ public interface IEntityFunction
 	public String getResourceLocation();
 	public String getMetaData();
 	NamedBinaryTag getNBTTag();
+	/** Counterclockwise quarter turns of the object the entity belongs to. */
+	public int getRotation();
 	public String makeString();
 }

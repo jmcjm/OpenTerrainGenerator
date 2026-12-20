@@ -62,6 +62,11 @@ public abstract class EntityFunction<T extends CustomObjectConfigFile> extends C
 	{
 		return this.namedBinaryTag;
 	}
+	@Override
+	public int getRotation()
+	{
+		return this.rotation;
+	}
 
 	@Override
 	public void load(List<String> args,  IMaterialReader materialReader) throws InvalidConfigException
