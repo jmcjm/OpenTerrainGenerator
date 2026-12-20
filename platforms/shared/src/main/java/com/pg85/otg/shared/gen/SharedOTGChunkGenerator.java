@@ -282,14 +282,19 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
         Path worldSaveFolder = worldGenLevel.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).getParent();
 
+        // Vanilla's steps up to the last one with a structure piece in this chunk, OTG's resources, then the rest.
+        long tSuper = System.nanoTime();
+        SplitBiomeDecoration vanillaDecoration = new SplitBiomeDecoration(this, worldGenLevel, chunkAccess, structureManager);
+        vanillaDecoration.placeSteps(0, vanillaDecoration.lastStructureStep());
+        long superElapsed = System.nanoTime() - tSuper;
         UndergroundBiomeMap undergroundMap =
                 this.internalGenerator.buildUndergroundBiomeMap(chunkBeingDecorated, this.otgWorldInfo);
         this.chunkDecorator.decorate(chunkBeingDecorated, worldGenRegion, biome.getBiomeSettings(), getStructureCache(worldSaveFolder), undergroundMap);
-        long tSuper = System.nanoTime();
-        super.applyBiomeDecoration(worldGenLevel, chunkAccess, structureManager);
-        long superElapsed = System.nanoTime() - tSuper;
+        tSuper = System.nanoTime();
+        vanillaDecoration.placeSteps(vanillaDecoration.lastStructureStep() + 1, vanillaDecoration.stepCount() - 1);
+        superElapsed += System.nanoTime() - tSuper;
         superDecorationTotalNs.addAndGet(superElapsed);
-        // OTG's resources above ran before vanilla placed the structures; drop plants their paths stranded.
+        // Neighbouring chunks decorated before this one placed its structures can leave plants on its paths.
         StructurePathPlantCleaner.clearChunk(worldGenLevel, chunkAccess.getPos(), structureManager);
 
         // OTG's own snow/ice pass is skipped where vanilla's minecraft:freeze_top_layer ran above, or OTG's

@@ -20,10 +20,10 @@ import java.util.List;
 /**
  * Removes plants left standing on paths that structures lay over decorated ground.
  * <p>
- * OTG places its biome resources before vanilla places structures in the same chunk, so a village street
- * turns the grass under an already placed plant into {@code dirt_path} and leaves the plant on top (vanilla
- * places vegetation after the village). Only plants that cannot survive on the path are removed, so plants
- * a structure placed itself (crops on farmland, flowers on grass) are kept.
+ * A chunk places its structures only when it is decorated itself, but the decoration of its neighbours (OTG
+ * resources and vanilla features alike) already reaches into it. A village street then turns the grass under such
+ * a plant into {@code dirt_path} and leaves the plant on top. Only plants that cannot survive on the path are
+ * removed, so plants a structure placed itself (crops on farmland, flowers on grass) are kept.
  */
 final class StructurePathPlantCleaner {
     // Paths lie on the surface; terrain-matching pieces (streets) follow the terrain instead of their
