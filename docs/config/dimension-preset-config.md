@@ -434,7 +434,7 @@ Used when `BiomeMode: FromImage`. The biome layout is read from a picture in the
 - **Colours.** Only red, green and blue count; alpha is ignored. Two biomes must not share a `BiomeMapColor`. A pixel whose colour no biome has is a gap: `ImageFillBiome` in `FillEmpty`, `Repeat` and `Mirror`, random generation in `ContinueNormal`. Save the picture without anti-aliasing, or the blended colours along edges become gaps.
 - **What the picture does not get.** Rivers, isle biomes and border biomes are not generated inside the picture; paint them. They are generated in the `ContinueNormal` area around it and in its gaps.
 - **Terrain.** Height, volatility, `CustomHeightControl`, water level and smoothing of a column come from the biome painted there and its painted neighbours, exactly as in `BiomeMode: Normal`.
-- **Memory.** The picture is decoded once per preset load and kept as 2 bytes per pixel, shared by all threads: 200 MB for 10000×10000 pixels, plus about 4 bytes per pixel while it is being decoded.
+- **Memory.** The picture is decoded once per world load of the preset and kept as 2 bytes per pixel, shared by all threads: 200 MB for 10000×10000 pixels. It stays in memory until the next world load. While it is being decoded the picture itself is in memory too; how much that is depends on its format (4 bytes per pixel for 8-bit RGBA, 8 for 16-bit).
 - **Missing file.** If `ImageFile` does not exist, an error is logged and the preset runs in `BiomeMode: Normal`.
 
 ### ImageFile
