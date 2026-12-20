@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — DefaultPreset biomes against vanilla 26.4.1**
+
+- **Deep Dark inherits its mobs from vanilla `deep_dark`**, like every other DefaultPreset biome. Vanilla spawns nothing there, so nothing changes in game.
+
 **2026-12-20 — Resource fixes**
 
 - **Fixed: `Fossil()` never spawned.** `FossilResource` declared its own `rarity` field, which hid the one `FrequencyResourceBase` checks, so every attempt saw rarity 0 and was skipped (the same mistake is in upstream 1.20.1; 1.16.4 left fossils unimplemented). The inherited field is set now, and rarity is read as a percentage as in OTG 1.12 (`Fossil(1.156)` from a 1.12 preset no longer fails as a non-integer). No other resource hides an inherited field. The one-argument 1.12 form `Fossil(Rarity)` places its fossil 15–24 blocks below the surface, as 1.12 did, instead of below a fixed Y of 30–60, which put fossils 40 blocks deeper under desert mountains; it is written back in its one-argument form.
