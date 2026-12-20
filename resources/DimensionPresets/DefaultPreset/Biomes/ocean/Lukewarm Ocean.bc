@@ -47,7 +47,7 @@ BiomeIsBorder: Warm Ocean
 
 OnlyBorderNear: 
 
-NotBorderNear: Deep Warm Ocean
+NotBorderNear: 
 
 BiomeSizeWhenBorder: 8
 
