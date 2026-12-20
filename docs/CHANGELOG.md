@@ -13,6 +13,7 @@
   - An NBT file without a position (every 1.12 file) gets the `Entity()` position, so item frames and paintings no longer fail with "Block-attached entity at invalid position". An item frame without `Facing` hangs on its south side, as in 1.12. A `UUID` in the file is dropped, so every copy of the object keeps its entity.
   - OTG reads entity NBT in 26.4's format. Files from 1.12 or 1.16 (`HandItems`, `ArmorItems`, `Count`, numeric professions) lose what 26.4 no longer reads and have to be converted with the preset.
   - Not carried over from 1.12: turning the `Facing`/`Rotation` NBT of an entity with a rotated object (1.16.4 did not do it either).
+- **Fixed: a broken `Entity()` stopped world generation.** An entity name without a namespace that OTG's name table does not know (`Entity(0,1,0,NotAMob,1)`) threw out of the object's loading. An entity `.txt` file that does not parse as NBT threw out of chunk generation; upstream 1.16.4 skipped that entity. Each is now logged once, with the `Entity()` line or the file, the entity is skipped, and generation goes on. The name stays as written.
 
 **2026-12-20 — Vanilla trees after `/otg exportbo4data`**
 

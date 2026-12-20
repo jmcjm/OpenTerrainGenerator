@@ -95,13 +95,10 @@ public abstract class EntityFunction<T extends CustomObjectConfigFile> extends C
 		{
 			this.resourceLocation = name.toLowerCase().trim();
 		} else {
+			// A name the table does not know stays as written; spawning reports it once.
 			this.resourceLocation = EntityNames.toInternalName(name);
-			if (!this.resourceLocation.contains(":"))
-			{
-				OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Could not find entity '{}', are you sure you spelled it correctly?", name);
-			}
 		}
-		this.name = this.resourceLocation.split(":")[1];
+		this.name = this.resourceLocation.substring(this.resourceLocation.indexOf(':') + 1);
 	}
 
 	public void processNameTagOrFileName(String s)

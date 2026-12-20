@@ -62,9 +62,14 @@ import org.slf4j.Logger;
 
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
     private static final Logger LOGGER = LogUtils.getLogger();
+    // Entity() runs for every copy of an object, so a broken one is reported once, not once per chunk.
+    private static final Set<String> REPORTED_ENTITY_ERRORS = ConcurrentHashMap.newKeySet();
+
     // MonsterRoomFeature is a stateless record, so one instance serves every placement.
     private static final Feature MONSTER_ROOM = new MonsterRoomFeature();
 
@@ -617,10 +622,13 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             return;
         }
 
-        Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(entityData.getResourceLocation()));
+        Identifier typeId = Identifier.tryParse(entityData.getResourceLocation());
+        Optional<EntityType<?>> type = typeId == null ? Optional.empty() : BuiltInRegistries.ENTITY_TYPE.getOptional(typeId);
         if (type.isEmpty()) {
-            OTGLog.error(LogCategory.CUSTOM_OBJECTS,
-                "Could not parse mob for Entity() {}, mob type could not be found.", entityData.makeString());
+            if (REPORTED_ENTITY_ERRORS.add("type " + entityData.getResourceLocation())) {
+                OTGLog.error(LogCategory.CUSTOM_OBJECTS,
+                    "Could not parse mob for Entity() {}, mob type could not be found.", entityData.makeString());
+            }
             return;
         }
 
@@ -634,15 +642,12 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                 try {
                     nbtTagCompound = TagParser.parseCompoundFully(entityData.getMetaData());
                 } catch (Exception e) {
-                    OTGLog.error(LogCategory.CUSTOM_OBJECTS,
-                        "Could not parse nbt for Entity() {}, file: {}",
-                        entityData.makeString(), fileName);
-                    throw new RuntimeException(
-                        "Could not parse nbt for Entity() "
-                        + entityData.makeString()
-                        + ", file: "
-                        + fileName, e
-                    );
+                    if (REPORTED_ENTITY_ERRORS.add("nbt " + fileName)) {
+                        OTGLog.error(LogCategory.CUSTOM_OBJECTS,
+                            "Could not parse nbt for Entity() {}, file: {}: {}",
+                            entityData.makeString(), fileName, e.getMessage());
+                    }
+                    return;
                 }
                 // Specify which type of entity to spawn
                 nbtTagCompound.putString("id", entityData.getResourceLocation());
