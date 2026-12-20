@@ -105,9 +105,10 @@ public class OverrideResolver {
     }
 
     private static List<PropertyValue> deepCopy(List<PropertyValue> properties) {
+        // The copies keep their dirty flag: ConfigWriter writes only dirty values, so the user's edits must stay marked
         List<PropertyValue> copy = new ArrayList<>(properties.size());
         for (PropertyValue pv : properties) {
-            copy.add(new PropertyValue(pv.getDefinition(), pv.getValue()));
+            copy.add(pv.copy());
         }
         return copy;
     }

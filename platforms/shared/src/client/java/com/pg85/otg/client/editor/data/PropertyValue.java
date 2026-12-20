@@ -15,6 +15,16 @@ public class PropertyValue {
         this.value = value;
     }
 
+    /** A copy with the same value and flags, including whether it is dirty. */
+    public PropertyValue copy() {
+        PropertyValue copy = new PropertyValue(definition, value);
+        copy.override = override;
+        copy.merge = merge;
+        copy.opv = opv;
+        copy.dirty = dirty;
+        return copy;
+    }
+
     public PropertyDefinition getDefinition() { return definition; }
     public String getValue() { return value; }
     public boolean isOverride() { return override; }
