@@ -1,6 +1,6 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
-**2026-12-20 — Block ids that do not resolve**
+**2026-12-20 — Block ids that do not resolve, BiomeTags**
 
 - **Changed: a block id OTG cannot resolve is skipped and kept as written, never placed or saved as air.** Until now an unknown id (a block of a mod that is not installed, a typo, a removed block) became air: `Ore` dug air pockets, a BO3 `Block` placed air, and the next save wrote `minecraft:air` into the file, so the preset stayed broken after the mod came back. `minecraft:grass` is refused the same way rather than translated: it was short grass in 1.13–1.20.2 and no longer exists, while OTG's 1.12 name `GRASS` is the grass block. A registered block written with properties it does not have (`minecraft:oak_log[axis=q]`) is refused the same way and logged as an invalid block state. Each such id logs one error per file and id in the main log category (always on), with the file, the line and what to do. What is skipped:
   - a resource or object line that places the id (`Grass`, `Ore`, `SurfacePatch`, `Block`, a whole `RandomBlock`) places nothing and is written back under an `## INVALID ... ##` comment;
@@ -13,6 +13,7 @@
   - a 1.12 flower pot or skull whose content OTG has no block for keeps the block written in the line.
   An id that really is air (`AIR`, `minecraft:air`, `0`) stays air. Legacy ids 253 and 254, which 1.12 did not have, are now refused too. Bare 1.12 names (`GRASS`, `GRASS:0`, `LONG_GRASS:1`) and numeric ids keep working as before. See "Updating an Older Preset" in the docs.
 - **Fixed: re-saving a BO3 or BO4 deleted lines that failed to parse.** They are now written back under an `## INVALID ... ##` comment, as biome configs already did.
+- **Fixed: every biome counted as plains, and `BiomeTags` grew on every load.** Reading a biome appended the default of the old `BiomeCategory` setting, `plains`, to `BiomeTags`, and the list was written back, so Biome Bundle carried up to 880 `plains` entries per biome and every OTG biome was bound to `c:is_plains`. `BiomeTags` are now read as written, without duplicates and without an implicit tag. A `BiomeCategory` the file writes still counts as a tag (DefaultPreset writes one in 81 of its biomes) and is written back as its own setting instead of joining `BiomeTags`. Only `c:is_plains` depended on the false tag: no vanilla tag, structure or mob spawn of OTG biomes uses it, but mods that add features or mobs to `c:is_plains` biomes reached every OTG biome. In Biome Bundle 13 biomes keep `PLAINS` (their 1.12 tags have it); in DefaultPreset the five cave biomes and the `tag*` templates, which write no `BiomeCategory`, are no longer plains. Presets saved by earlier builds keep the duplicated entries until they are cleaned.
 
 **2026-12-20 — BiomeMode FromImage**
 

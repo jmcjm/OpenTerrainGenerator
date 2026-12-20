@@ -11,7 +11,9 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Builder
 @Getter
@@ -43,6 +45,8 @@ public class BiomeTagSettings extends ConfigSection {
 
     private final BiomeType biomeType;
     private final List<String> biomeTags;
+    // BiomeCategory as written in the file, or null. It counts as one more tag but is kept apart from BiomeTags.
+    private final String biomeCategory;
 
     // biome properties
     private final boolean aquatic;
@@ -113,12 +117,24 @@ public class BiomeTagSettings extends ConfigSection {
         BiomeTagSettingsBuilder builder = builder();
 
         builder.biomeType(reader.getSetting(BiomeTagSettings.BIOME_TYPE));
-        ArrayList<String> tags = new ArrayList<>(reader.getSetting(BiomeTagSettings.BIOME_TAGS));
-        builder.biomeTags(tags);
-        tags.add(reader.getSetting(OutdatedSettings.BIOME_CATEGORY));
+        // Duplicates are dropped: earlier builds appended BiomeCategory here on every load, so lists grew.
+        Map<String, String> tags = new LinkedHashMap<>();
+        for (String tag : reader.getSetting(BiomeTagSettings.BIOME_TAGS)) {
+            if (!tag.isBlank()) {
+                tags.putIfAbsent(tag.trim().toLowerCase(), tag.trim());
+            }
+        }
+        builder.biomeTags(new ArrayList<>(tags.values()));
+
+        // Only a BiomeCategory the file writes counts; the setting's default is not a category of the biome.
+        String category = reader.hasSetting(OutdatedSettings.BIOME_CATEGORY) ? reader.getSetting(OutdatedSettings.BIOME_CATEGORY).trim() : null;
+        builder.biomeCategory(category == null || category.isEmpty() ? null : category);
 
         for (String dictTag : builder.biomeTags) {
             handleDictTag(dictTag, builder);
+        }
+        if (builder.biomeCategory != null) {
+            handleDictTag(builder.biomeCategory, builder);
         }
 
         return builder.build();
@@ -218,6 +234,13 @@ public class BiomeTagSettings extends ConfigSection {
     public void writeConfig(SettingsMap writer) {
         for (Setting<?> s : this.getSettingsList()) {
             writer.putSetting(s, this);
+        }
+        writeBiomeCategory(writer);
+    }
+
+    public void writeBiomeCategory(SettingsMap writer) {
+        if (this.biomeCategory != null) {
+            writer.putSetting(OutdatedSettings.BIOME_CATEGORY, this.biomeCategory);
         }
     }
 }

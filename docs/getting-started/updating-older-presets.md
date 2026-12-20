@@ -63,3 +63,14 @@ Replace each `minecraft:grass` with the id you mean:
 
 Legacy 1.12 names without a namespace (`GRASS`, `LONG_GRASS:1`, numeric ids such as `2` or `31:1`) are
 unambiguous and keep working: `GRASS` is the grass block and `LONG_GRASS:1` short grass, as in 1.12.
+
+## BiomeTags and BiomeCategory
+
+Earlier OTG builds added the default of the old `BiomeCategory` setting, `plains`, to `BiomeTags` each
+time they loaded a biome, and wrote it back. A preset that went through many loads has lists such as
+`BiomeTags: FOREST, plains, plains, plains, ...`, and every biome counted as plains (the convention tag
+`c:is_plains`).
+
+OTG now reads `BiomeTags` as written, drops duplicates, and adds nothing. A `BiomeCategory` the file
+writes still counts as a tag and is written back as its own setting. To clean such a preset, remove the
+`plains` entries OTG added and keep the ones the biome's original tags had.

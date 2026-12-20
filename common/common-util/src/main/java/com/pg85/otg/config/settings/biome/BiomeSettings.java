@@ -201,6 +201,7 @@ public abstract class BiomeSettings implements ConfigFile {
             writeConfigSection(writer, mobSettings);
         if (biomeTagSettings != null) {
             writeConfigSection(writer, biomeTagSettings);
+            biomeTagSettings.writeBiomeCategory(writer);
         }
         if (biomeStructureTagConfig != null) {
             if (biomeStructureTagConfig.isDisplayAllStructureTags()) {
