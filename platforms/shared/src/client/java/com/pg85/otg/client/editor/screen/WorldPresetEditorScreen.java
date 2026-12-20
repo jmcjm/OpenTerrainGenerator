@@ -35,7 +35,7 @@ public class WorldPresetEditorScreen extends Screen {
     private static final int TAB_DIMENSIONS = 4;
     private static final int TAB_SETTINGS = 5;
     private static final int TAB_GAMERULES = 6;
-    private static final int CONTENT_TOP = 56;
+    private static final int BAR_GAP = 5;
 
     private static final List<String> TAB_NAMES = List.of(
         "Metadata", "Overworld", "Nether", "End", "Dimensions", "Settings", "GameRules"
@@ -53,6 +53,9 @@ public class WorldPresetEditorScreen extends Screen {
     private int activeTab = 0;
 
     private List<String> otgPresetFolders;
+
+    /** Top of the tab content, below however many rows the tabs wrap onto. */
+    private int contentTop = 56;
 
     // Active tab widgets (kept for mouse delegation)
     private DimensionSlotWidget slotWidget;
@@ -95,13 +98,15 @@ public class WorldPresetEditorScreen extends Screen {
             activeTab = idx;
             rebuildWidgets();
         });
+        contentTop = Math.max(56, 24 + tabs.getRenderedHeight() + 10);
 
+        int barW = barButtonWidth();
         addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
-            .bounds(10, height - 30, 80, 20).build());
+            .bounds(10, height - 30, barW, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Revert"), b -> revert())
-            .bounds(95, height - 30, 80, 20).build());
+            .bounds(10 + barW + BAR_GAP, height - 30, barW, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose())
-            .bounds(width - 90, height - 30, 80, 20).build());
+            .bounds(width - 10 - barW, height - 30, barW, 20).build());
 
         slotWidget = null;
         dimensionCards.clear();
@@ -123,9 +128,14 @@ public class WorldPresetEditorScreen extends Screen {
         }
     }
 
+    /** Save, Revert and Back are 80 wide; on narrow screens they share the row with + Add Dimension. */
+    private int barButtonWidth() {
+        return Math.min(80, (width - 20 - 3 * BAR_GAP) / 4);
+    }
+
     private void buildMetadataTab() {
         int x = 20;
-        int y = 56;
+        int y = contentTop;
         int labelW = 110;
         int fieldW = Math.min(300, width - 40 - labelW);
 
@@ -153,7 +163,7 @@ public class WorldPresetEditorScreen extends Screen {
         var settings = working.Settings;
 
         int x = 20;
-        int y = 56;
+        int y = contentTop;
 
         Button generateStructuresBtn = Button.builder(
             Component.literal((settings.GenerateStructures ? "[✓] " : "[ ] ") + "GenerateStructures"),
@@ -186,8 +196,8 @@ public class WorldPresetEditorScreen extends Screen {
     }
 
     private void initSlotWidget() {
-        slotWidget.setCompact(slotWidget.contentHeight(false) > contentBottom() - CONTENT_TOP);
-        slotWidget.init(20, CONTENT_TOP, width - 40, this::addRenderableWidget, this::addRenderableWidget);
+        slotWidget.setCompact(slotWidget.contentHeight(false) > contentBottom() - contentTop);
+        slotWidget.init(20, contentTop, width - 40, this::addRenderableWidget, this::addRenderableWidget);
     }
 
     /** Lowest y tab content may use: the Save/Revert/Back row starts 30 above the bottom. */
@@ -218,7 +228,7 @@ public class WorldPresetEditorScreen extends Screen {
         dimensionCards.clear();
 
         int x = 10;
-        int y = 56;
+        int y = contentTop;
 
         for (int i = 0; i < working.Dimensions.size(); i++) {
             final int idx = i;
@@ -256,13 +266,17 @@ public class WorldPresetEditorScreen extends Screen {
             var card = new DimensionAccordionCard(
                 dim, expanded, onRemove, onOpenGameRules, onToggleExpand, otgPresetFolders, this::markDirty, this::rebuildWidgets
             );
-            card.init(x, y, width - 20, contentBottom() - CONTENT_TOP, this::addRenderableWidget, this::addRenderableWidget);
+            card.init(x, y, width - 20, contentBottom() - contentTop, this::addRenderableWidget, this::addRenderableWidget);
             dimensionCards.add(card);
             y += card.getHeight() + 4;
         }
 
+        int barW = barButtonWidth();
+        int addX = 10 + 2 * (barW + BAR_GAP);
+        int addW = Math.min(160, width - 10 - barW - BAR_GAP - addX);
+        String addLabel = font.width("+ Add Dimension") + 8 <= addW ? "+ Add Dimension" : "+ Add";
         Button addBtn = Button.builder(
-            Component.literal("+ Add Dimension"),
+            Component.literal(addLabel),
             b -> {
                 var newDim = new WorldPresetConfig.OTGDimension(
                     otgPresetFolders.isEmpty() ? null : otgPresetFolders.get(0), 0);
@@ -270,7 +284,7 @@ public class WorldPresetEditorScreen extends Screen {
                 markDirty();
                 rebuildWidgets();
             }
-        ).bounds(180, height - 30, Math.min(160, width - 90 - 4 - 180), 20).build();
+        ).bounds(addX, height - 30, addW, 20).build();
         addRenderableWidget(addBtn);
     }
 
@@ -278,7 +292,7 @@ public class WorldPresetEditorScreen extends Screen {
         if (working.GameRules == null) working.GameRules = new WorldPresetConfig.GameRules();
         // Scroll and filter changes only swap the numeric EditBoxes: a full rebuildWidgets()
         // would recreate the list (losing scroll position and search text) and drop focus.
-        gameRulesList = new GameRulesListWidget(10, 56, width - 20, height - 96, working.GameRules, this::syncRuleEditBoxes);
+        gameRulesList = new GameRulesListWidget(10, contentTop, width - 20, height - 40 - contentTop, working.GameRules, this::syncRuleEditBoxes);
         addRenderableWidget(gameRulesList.getSearchEditBox());
         syncRuleEditBoxes();
     }
@@ -355,7 +369,7 @@ public class WorldPresetEditorScreen extends Screen {
 
         switch (activeTab) {
             case TAB_METADATA -> {
-                int x = 20; int y = 56;
+                int x = 20; int y = contentTop;
                 g.text(font, "Display Name:", x, y + 5, 0xFFAAAAAA);
                 g.text(font, "Description:",  x, y + 29, 0xFFAAAAAA);
                 g.text(font, "Modpack Name:", x, y + 53, 0xFFAAAAAA);
@@ -366,7 +380,7 @@ public class WorldPresetEditorScreen extends Screen {
             case TAB_DIMENSIONS -> {
                 if (dimensionCards.isEmpty()) {
                     g.centeredText(font, "No custom dimensions. Click + Add Dimension.",
-                        width / 2, 80, 0xFF888888);
+                        width / 2, contentTop + 24, 0xFF888888);
                 }
             }
             default -> {}

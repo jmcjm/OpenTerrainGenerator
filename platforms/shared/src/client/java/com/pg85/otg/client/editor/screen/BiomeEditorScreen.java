@@ -27,6 +27,8 @@ public class BiomeEditorScreen extends Screen {
 
     private static final Logger LOG = LoggerFactory.getLogger(BiomeEditorScreen.class);
     private static final int LEFT_PANEL_WIDTH = 160;
+    /** Below this the property grid has no room beside the biome list, so the two take turns. */
+    private static final int MIN_GRID_WIDTH = 200;
 
     private final DimensionPreset preset;
     private final int hubPresetIndex;
@@ -52,6 +54,8 @@ public class BiomeEditorScreen extends Screen {
 
     private final List<EditBox> registeredPropertyEditBoxes = new ArrayList<>();
     private int barRows = 1;
+    /** Narrow screens show the biome list or the property grid, not both; this picks the list. */
+    private boolean showBiomeList = true;
 
     public BiomeEditorScreen(DimensionPreset preset, int hubPresetIndex) {
         super(Component.literal("OTG Editor — Biome Editor — " +
@@ -90,23 +94,45 @@ public class BiomeEditorScreen extends Screen {
             loadBiome(selectedBiomeIndex);
         }
 
-        initBiomeList();
+        // The bar first: its row count decides how tall the list and the grid can be
         initBottomBar();
+        initBiomeList();
         initPropertyGrid();
     }
 
+    private boolean isNarrow() {
+        return width - LEFT_PANEL_WIDTH - 8 < MIN_GRID_WIDTH;
+    }
+
+    private boolean showsBiomeList() {
+        return !isNarrow() || showBiomeList || properties.isEmpty();
+    }
+
+    private boolean showsGrid() {
+        return !isNarrow() || !showsBiomeList();
+    }
+
+    /** Width of the biome list panel: the whole screen when it takes turns with the grid. */
+    private int listPanelWidth() {
+        return isNarrow() ? width : LEFT_PANEL_WIDTH;
+    }
+
     private void initBiomeList() {
-        biomeSearchBox = new EditBox(font, 6, 26, LEFT_PANEL_WIDTH - 12, 16, Component.literal("Search"));
+        biomeList = null;
+        biomeSearchBox = null;
+        if (!showsBiomeList()) return;
+        int panelW = listPanelWidth();
+        biomeSearchBox = new EditBox(font, 6, 26, panelW - 12, 16, Component.literal("Search"));
         biomeSearchBox.setHint(Component.literal("Search biomes..."));
         biomeSearchBox.setResponder(this::updateFilteredBiomes);
         addRenderableWidget(biomeSearchBox);
 
-        biomeList = new ScrollableListWidget(4, 46, LEFT_PANEL_WIDTH - 8, height - 120, 16);
+        biomeList = new ScrollableListWidget(4, 46, panelW - 8, height - 120 - extraBarHeight(), 16);
         biomeList.setItems(filteredBiomeNames);
         biomeList.setSelectedIndex(selectedBiomeIndex);
         biomeList.setOnSelect(this::onBiomeSelected);
 
-        int btnY = height - 68;
+        int btnY = height - 68 - extraBarHeight();
         addRenderableWidget(Button.builder(Component.literal("New"), btn -> newBiome())
             .bounds(4, btnY, 48, 16).build());
         addRenderableWidget(Button.builder(Component.literal("Clone"), btn -> cloneBiome())
@@ -116,7 +142,9 @@ public class BiomeEditorScreen extends Screen {
     }
 
     private void initPropertyGrid() {
-        int gridX = LEFT_PANEL_WIDTH + 4;
+        propertyGrid = null;
+        if (!showsGrid()) return;
+        int gridX = isNarrow() ? 4 : LEFT_PANEL_WIDTH + 4;
         int gridW = width - gridX - 4;
         int gridH = height - 70 - extraBarHeight();
         propertyGrid = new PropertyGridWidget(gridX, 14, gridW, gridH, PropertyGridMode.BIOME_EDITOR);
@@ -155,8 +183,14 @@ public class BiomeEditorScreen extends Screen {
                 }
             }
         ).size(90, 20).build();
-        List<Button> bar = List.of(saveButton, previewButton, terrainButton, browseButton, resourcesButton);
-        barRows = ButtonRows.place(bar, LEFT_PANEL_WIDTH + 4, btnBarY, width - 54 - ButtonRows.GAP);
+        List<Button> bar = new ArrayList<>(List.of(saveButton, previewButton, terrainButton, browseButton, resourcesButton));
+        if (isNarrow() && !properties.isEmpty()) {
+            bar.add(Button.builder(Component.literal(showsBiomeList() ? "Properties \u25B6" : "\u25C0 Biomes"), btn -> {
+                showBiomeList = !showBiomeList;
+                rebuildWidgets();
+            }).size(70, 20).build());
+        }
+        barRows = ButtonRows.place(bar, isNarrow() ? 4 : LEFT_PANEL_WIDTH + 4, btnBarY, width - 54 - ButtonRows.GAP);
         bar.forEach(this::addRenderableWidget);
         addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())
             .bounds(width - 54, btnBarY, 50, 20).build());
@@ -191,6 +225,7 @@ public class BiomeEditorScreen extends Screen {
         confirmingDelete = false;
         selectedBiomeIndex = index;
         properties = List.of();
+        showBiomeList = false;
         rebuildWidgets();
     }
 
@@ -283,6 +318,7 @@ public class BiomeEditorScreen extends Screen {
             String finalName = name;
             selectedBiomeIndex = filteredBiomeNames.indexOf(finalName);
             properties = List.of();
+            showBiomeList = false;
             rebuildWidgets();
         }
     }
@@ -310,6 +346,7 @@ public class BiomeEditorScreen extends Screen {
             String finalCloneName = cloneName;
             selectedBiomeIndex = filteredBiomeNames.indexOf(finalCloneName);
             properties = List.of();
+            showBiomeList = false;
             rebuildWidgets();
         } catch (IOException e) {
             LOG.error("Failed to clone biome", e);
@@ -352,7 +389,9 @@ public class BiomeEditorScreen extends Screen {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         // Panels first: 26.3 draws in submission order, so the widgets must come after them
-        graphics.fill(LEFT_PANEL_WIDTH, 0, LEFT_PANEL_WIDTH + 1, height, 0xFF333333);
+        if (!isNarrow()) {
+            graphics.fill(LEFT_PANEL_WIDTH, 0, LEFT_PANEL_WIDTH + 1, height, 0xFF333333);
+        }
 
         if (biomeList != null) {
             biomeList.render(graphics);
@@ -366,18 +405,20 @@ public class BiomeEditorScreen extends Screen {
         super.extractRenderState(graphics);
 
         graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
-        graphics.text(font, "Biomes (" + biomeEntries.size() + ")", 6, 16, 0xFF888888);
+        if (biomeList != null) {
+            graphics.text(font, "Biomes (" + biomeEntries.size() + ")", 6, 16, 0xFF888888);
+        }
 
         if (showGrid) {
             propertyGrid.renderOverlay(graphics, mouseX, mouseY);
-        } else if (selectedBiomeIndex < 0) {
+        } else if (selectedBiomeIndex < 0 && !isNarrow()) {
             graphics.centeredText(font, "Select a biome to edit",
                 LEFT_PANEL_WIDTH + (width - LEFT_PANEL_WIDTH) / 2, height / 2, 0xFF666666);
         }
 
         // One line between the grid and the buttons: the newest message wins over the resource count
         int lineY = height - 48 - extraBarHeight();
-        int lineX = LEFT_PANEL_WIDTH + 4;
+        int lineX = isNarrow() ? 4 : LEFT_PANEL_WIDTH + 4;
         String unsaved = hasUnsavedChanges() ? "\u25CF Unsaved" : null;
         int lineW = width - lineX - 4 - (unsaved != null ? font.width(unsaved) + 8 : 0);
         if (statusMessage != null) {

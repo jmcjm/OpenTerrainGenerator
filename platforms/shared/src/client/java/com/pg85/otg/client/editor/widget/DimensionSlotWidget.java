@@ -121,7 +121,7 @@ public class DimensionSlotWidget {
 
             // NonOTGGeneratorSettings text field (optional JSON for flat)
             var ow = (WorldPresetConfig.OTGOverWorld) dim;
-            EditBox settingsBox = new EditBox(font, x + 160, row, 200, 16, Component.empty());
+            EditBox settingsBox = new EditBox(font, x + 160, row, Math.min(200, width - 160), 16, Component.empty());
             settingsBox.setMaxLength(4096);
             settingsBox.setValue(ow.NonOTGGeneratorSettings == null ? "" : ow.NonOTGGeneratorSettings);
             settingsBox.setResponder(v -> { ow.NonOTGGeneratorSettings = v.isEmpty() ? null : v; onChanged.run(); });
@@ -143,7 +143,7 @@ public class DimensionSlotWidget {
             row += rowStep();
         }
 
-        EditBox seedBox = new EditBox(font, x + 60, row, 180, 16, Component.empty());
+        EditBox seedBox = new EditBox(font, x + 60, row, Math.min(180, width - 60), 16, Component.empty());
         seedBox.setMaxLength(32);
         seedBox.setValue(String.valueOf(dim.Seed));
         seedBox.setResponder(val -> {
@@ -178,7 +178,7 @@ public class DimensionSlotWidget {
     private void portalField(net.minecraft.client.gui.Font font, int index, int top,
                              String value, Consumer<String> setter, Consumer<EditBox> addEditBox) {
         int labelW = compact ? COMPACT_PORTAL_LABEL_WIDTH : PORTAL_LABEL_WIDTH;
-        int boxW = compact ? width / 2 - labelW - 6 : 220;
+        int boxW = compact ? width / 2 - labelW - 6 : Math.min(220, width - labelW);
         EditBox box = new EditBox(font, portalX(index) + labelW, portalY(index, top), boxW, 16, Component.empty());
         box.setMaxLength(128);
         box.setValue(value == null ? "" : value);

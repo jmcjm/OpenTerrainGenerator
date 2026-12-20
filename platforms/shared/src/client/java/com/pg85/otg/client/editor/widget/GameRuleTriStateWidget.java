@@ -20,12 +20,16 @@ public class GameRuleTriStateWidget {
     private static final int NAME_W = 170;
     private static final int RADIO_DEFAULT_W = 60;
     private static final int RADIO_BOOL_W = 50;
+    private static final int MIN_NAME_W = 60;
+    /** Room right of the radios: the "false" radio, or the INT value box. */
+    private static final int TAIL_W = 70;
 
     private final String ruleName;
     private final PropertyType type;
     private final Consumer<Object> onChange;
 
     private int x, y, width;
+    private int nameW = NAME_W;
     private @Nullable Object currentValue;
 
     private @Nullable EditBox intEditBox;
@@ -43,9 +47,11 @@ public class GameRuleTriStateWidget {
         this.x = x;
         this.y = y;
         this.width = width;
+        // Narrow lists give up name width first, so the radios and the value box stay on screen
+        nameW = Math.max(MIN_NAME_W, Math.min(NAME_W, width - RADIO_DEFAULT_W - RADIO_BOOL_W - TAIL_W));
 
         if (type == PropertyType.INT) {
-            int ebX = x + NAME_W + RADIO_DEFAULT_W + RADIO_BOOL_W + 10;
+            int ebX = x + nameW + RADIO_DEFAULT_W + RADIO_BOOL_W + 10;
             if (intEditBox == null) {
                 var font = Minecraft.getInstance().font;
                 intEditBox = new EditBox(font, ebX, y, 60, 14, Component.empty());
@@ -78,9 +84,9 @@ public class GameRuleTriStateWidget {
 
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         var font = Minecraft.getInstance().font;
-        g.text(font, EditorText.clip(font, ruleName, NAME_W - 4), x, y + 5, 0xFFCCCCCC);
+        g.text(font, EditorText.clip(font, ruleName, nameW - 4), x, y + 5, 0xFFCCCCCC);
 
-        int rx = x + NAME_W;
+        int rx = x + nameW;
         renderRadio(g, rx, y, currentValue == null, "default");
 
         if (type == PropertyType.BOOLEAN) {
@@ -107,7 +113,7 @@ public class GameRuleTriStateWidget {
 
     public boolean mouseClicked(double mx, double my) {
         if (my < y || my > y + ROW_HEIGHT) return false;
-        int rx = x + NAME_W;
+        int rx = x + nameW;
 
         if (clickInRadio(mx, rx)) { setValue(null); return true; }
 
