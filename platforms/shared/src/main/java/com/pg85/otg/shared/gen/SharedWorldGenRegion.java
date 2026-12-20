@@ -37,7 +37,9 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.monster.Guardian;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.animal.AgeableWaterCreature;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.core.Direction;
@@ -615,13 +617,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             return;
         }
 
-        // Fetch entity type for Entity() mob name
-        Entity entity = null;
-        Optional<EntityType<?>> type1 = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(entityData.getResourceLocation()));
-        EntityType<?> type2;
-        if (type1.isPresent()) {
-            type2 = type1.get();
-        } else {
+        Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(entityData.getResourceLocation()));
+        if (type.isEmpty()) {
             OTGLog.error(LogCategory.CUSTOM_OBJECTS,
                 "Could not parse mob for Entity() {}, mob type could not be found.", entityData.makeString());
             return;
@@ -629,26 +626,22 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
         // Check for any .txt or .nbt file containing nbt data for the entity
         CompoundTag nbtTagCompound = null;
-        if (
-            entityData.getNameTagOrNBTFileName() != null &&
-            (
-                entityData.getNameTagOrNBTFileName().toLowerCase().trim().endsWith(".txt")
-                || entityData.getNameTagOrNBTFileName().toLowerCase().trim().endsWith(".nbt")
-            )
-        ) {
-            nbtTagCompound = new CompoundTag();
-            if (entityData.getNameTagOrNBTFileName().toLowerCase().trim().endsWith(".txt")) {
+        String fileName = entityData.getNameTagOrNBTFileName();
+        boolean hasNbtFile = fileName != null
+            && (fileName.toLowerCase().trim().endsWith(".txt") || fileName.toLowerCase().trim().endsWith(".nbt"));
+        if (hasNbtFile) {
+            if (fileName.toLowerCase().trim().endsWith(".txt")) {
                 try {
                     nbtTagCompound = TagParser.parseCompoundFully(entityData.getMetaData());
                 } catch (Exception e) {
                     OTGLog.error(LogCategory.CUSTOM_OBJECTS,
                         "Could not parse nbt for Entity() {}, file: {}",
-                        entityData.makeString(), entityData.getNameTagOrNBTFileName());
+                        entityData.makeString(), fileName);
                     throw new RuntimeException(
                         "Could not parse nbt for Entity() "
                         + entityData.makeString()
                         + ", file: "
-                        + entityData.getNameTagOrNBTFileName(), e
+                        + fileName, e
                     );
                 }
                 // Specify which type of entity to spawn
@@ -658,143 +651,126 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             }
         }
 
-        if (nbtTagCompound == null) {
-            // Create entity without nbt data
-            try {
-                entity = type2.create(worldGenLevel.getLevel(), EntitySpawnReason.CHUNK_GENERATION);
-            } catch (Exception exception) {
-                OTGLog.error(LogCategory.CUSTOM_OBJECTS,
-                    "Could not create entity for Entity() {}, exception: {}",
-                    entityData.makeString(), exception.getMessage());
-                return;
-            }
-            if (entity == null) {
-                OTGLog.error(LogCategory.CUSTOM_OBJECTS,
-                    "Could not create entity for Entity() {}, MC returned null.", entityData.makeString());
-                return;
-            } else {
-                entity.snapTo(
-                    entityData.getX(),
-                    entityData.getY(),
-                    entityData.getZ(),
-                    this.worldGenLevel.getRandom().nextFloat() * 360.0F,
-                    0.0F
-                );
-            }
-        } else {
-            // Create entity with nbt data
-            try {
-                entity = EntityType.loadEntityRecursive(
-                    nbtTagCompound, this.worldGenLevel.getLevel(), new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, false), (entity1) ->
-                    {
-                        entity1.snapTo(
-                            entityData.getX(),
-                            entityData.getY(),
-                            entityData.getZ(),
-                            this.worldGenLevel.getRandom().nextFloat() * 360.0F,
-                            0.0F
-                        );
-                        return entity1;
-                    }
-                );
-            } catch (Exception ignored) {
-                OTGLog.warn(LogCategory.CUSTOM_OBJECTS, "Failed to load entity from NBT: {}", ignored.getMessage());
-            }
-            if (entity == null) {
-                OTGLog.error(LogCategory.CUSTOM_OBJECTS,
-                    "Could not create entity for Entity() {}, MC returned null.", entityData.makeString());
-                return;
-            }
+        BlockPos blockPos = new BlockPos((int) entityData.getX(), entityData.getY(), (int) entityData.getZ());
+        // Entity() offsets reach past the object's blocks; as in 1.12, an entity outside the chunks being
+        // decorated is left out (the region cannot hold it).
+        if (!this.decorationArea.isInAreaBeingDecorated(blockPos.getX(), blockPos.getZ())) {
+            return;
         }
-        // Create and spawn entities according to group size
+        if (nbtTagCompound != null) {
+            prepareNbt(nbtTagCompound, type.get(), blockPos);
+        }
         for (int r = 0; r < entityData.getGroupSize(); r++) {
-            if (r != 0) {
-                if (nbtTagCompound == null) {
-                    // Create entity without nbt data
-                    try {
-                        entity = type2.create(this.worldGenLevel.getLevel(), EntitySpawnReason.CHUNK_GENERATION);
-                    } catch (Exception exception) {
-                        return;
-                    }
-                    if (entity == null) {
-                        return;
-                    } else {
-                        entity.snapTo(
-                            entityData.getX(),
-                            entityData.getY(),
-                            entityData.getZ(),
-                            this.worldGenLevel.getRandom().nextFloat() * 360.0F,
-                            0.0F
-                        );
-                    }
-                } else {
-                    // Create entity with nbt data
-                    entity = EntityType.loadEntityRecursive(
-                        nbtTagCompound, this.worldGenLevel.getLevel(), new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, false), (entity1) -> {
-                            entity1.snapTo(
-                                entityData.getX(),
-                                entityData.getY(),
-                                entityData.getZ(),
-                                this.worldGenLevel.getRandom().nextFloat() * 360.0F,
-                                0.0F
-                            );
-                            return entity1;
-                        }
-                    );
-                }
-                if (entity == null) {
-                    return;
-                }
+            Entity entity = createEntity(entityData, type.get(), nbtTagCompound);
+            if (entity == null) {
+                return;
             }
 
-            // TODO: Non-mob entities, aren't those handled via Block(nbt), chests, armor stands etc?
-            if (entity instanceof Monster monster) {
-                // If the block is a solid block or entity is a fish out of water, cancel
-                LocalMaterialData block = fromBlockState(this.worldGenLevel.getBlockState(new BlockPos(
-                    (int) entityData.getX(),
-                    entityData.getY(),
-                    (int) entityData.getZ()
-                )));
-                if (
-                    block.isSolid() ||
-                    (
-                        (
-                            monster.canBreatheUnderwater()
-                            || monster instanceof Guardian
-                        )
-                        && !block.isLiquid()
-                    )
-                ) {
-                    OTGLog.error(LogCategory.CUSTOM_OBJECTS,
-                        "Could not spawn entity at {} {} {} for Entity() {}, a solid block was found or a water mob tried to spawn outside of water.",
-                        entityData.getX(), entityData.getY(), entityData.getZ(), entityData.makeString());
-                    continue;
-                }
+            // As in 1.12: never inside a solid block, and water animals (1.12's EntityWaterMob) and guardians
+            // only in water. Asking whether a mob breathes under water would also refuse undead and armour stands.
+            BlockState blockState = this.worldGenLevel.getBlockState(blockPos);
+            boolean needsWater = entity instanceof WaterAnimal || entity instanceof AgeableWaterCreature || entity instanceof Guardian;
+            if (fromBlockState(blockState).isSolid() || (needsWater && !blockState.getFluidState().is(FluidTags.WATER))) {
+                OTGLog.error(LogCategory.CUSTOM_OBJECTS,
+                    "Could not spawn entity at {} {} {} for Entity() {}, a solid block was found or a water mob tried to spawn outside of water.",
+                    entityData.getX(), entityData.getY(), entityData.getZ(), entityData.makeString());
+                continue;
+            }
 
+            // 1.12 treats every EntityLiving (Mob here) this way; other entities (armour stands, item frames,
+            // minecarts) are added exactly as their NBT describes them.
+            if (entity instanceof Mob mob) {
                 // Attach nametag if one was provided via Entity()
-                String nameTag = entityData.getNameTagOrNBTFileName();
-                if (nameTag != null && !nameTag.toLowerCase().trim().endsWith(".txt") && !nameTag.toLowerCase()
-                                                                                                 .trim()
-                                                                                                 .endsWith(".nbt")) {
-                    entity.setCustomName(Component.literal(nameTag));
+                if (fileName != null && !fileName.isEmpty() && !hasNbtFile) {
+                    mob.setCustomName(Component.literal(fileName));
                 }
                 // Make sure Entity() mobs don't de-spawn, regardless of nbt data
-                monster.setPersistenceRequired();
-
-                SpawnGroupData spawnGroupData =
-                    monster.finalizeSpawn(
+                mob.setPersistenceRequired();
+                // As in 1.12, only a mob without NBT is finalized: finalizeSpawn re-rolls what the NBT sets
+                // (villager age, equipment, handedness).
+                if (nbtTagCompound == null) {
+                    mob.finalizeSpawn(
                         this.worldGenLevel,
-                        this.worldGenLevel.getCurrentDifficultyAt(new BlockPos(
-                            (int) entityData.getX(),
-                            entityData.getY(),
-                            (int) entityData.getZ()
-                        )),
+                        this.worldGenLevel.getCurrentDifficultyAt(blockPos),
                         EntitySpawnReason.CHUNK_GENERATION,
-                        null // TODO: Missing functionality in EntityFunction
+                        null
                     );
-                this.worldGenLevel.addFreshEntity(monster);
+                }
             }
+            this.worldGenLevel.addFreshEntityWithPassengers(entity);
         }
+    }
+
+    private Entity createEntity(IEntityFunction entityData, EntityType<?> type, CompoundTag nbtTagCompound) {
+        Entity entity = null;
+        try {
+            if (nbtTagCompound == null) {
+                entity = type.create(this.worldGenLevel.getLevel(), EntitySpawnReason.CHUNK_GENERATION);
+            } else {
+                // Every entity of the tree is placed here: a passenger keeps no position of its own, and the
+                // region adds each one by its position.
+                entity = EntityType.loadEntityRecursive(
+                    nbtTagCompound, this.worldGenLevel.getLevel(),
+                    new EntitySpawnRequest(EntitySpawnReason.CHUNK_GENERATION, false), loaded -> {
+                        placeEntity(entityData, loaded, true);
+                        return loaded;
+                    }
+                );
+            }
+        } catch (Exception exception) {
+            OTGLog.error(LogCategory.CUSTOM_OBJECTS,
+                "Could not create entity for Entity() {}, exception: {}",
+                entityData.makeString(), exception.getMessage());
+            return null;
+        }
+        if (entity == null) {
+            OTGLog.error(LogCategory.CUSTOM_OBJECTS,
+                "Could not create entity for Entity() {}, MC returned null.", entityData.makeString());
+            return null;
+        }
+        if (nbtTagCompound == null) {
+            placeEntity(entityData, entity, false);
+        }
+        return entity;
+    }
+
+    // 1.12 centres the entity on its block (the integer corner pushes it into the walls around it) and keeps the
+    // rotation an NBT file gives, so armour stands face the way their file says.
+    private void placeEntity(IEntityFunction entityData, Entity entity, boolean fromNbt) {
+        entity.snapTo(
+            entityData.getX() + 0.5D,
+            entityData.getY(),
+            entityData.getZ() + 0.5D,
+            fromNbt ? entity.getYRot() : this.worldGenLevel.getRandom().nextFloat() * 360.0F,
+            fromNbt ? entity.getXRot() : 0.0F
+        );
+    }
+
+    private static void prepareNbt(CompoundTag nbt, EntityType<?> type, BlockPos blockPos) {
+        // 1.12 files leave out the position, which the game reads before OTG moves the entity: an item frame or
+        // painting whose block lies more than 16 blocks from Pos is dropped while loading.
+        if (!nbt.contains("Pos")) {
+            nbt.store("Pos", net.minecraft.world.phys.Vec3.CODEC, net.minecraft.world.phys.Vec3.atBottomCenterOf(blockPos));
+        }
+        if (!nbt.contains("block_pos")) {
+            nbt.store("block_pos", BlockPos.CODEC, blockPos);
+        }
+        // 1.12 hung a frame without Facing on its south side; 26.4 would hang it from the block above.
+        String path = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+        if ((path.equals("item_frame") || path.equals("glow_item_frame")) && !nbt.contains("Facing")) {
+            nbt.putByte("Facing", (byte) Direction.SOUTH.get3DDataValue());
+        }
+        removeUuids(nbt);
+    }
+
+    // One file is loaded for every copy; a shared UUID makes the game keep only one of them.
+    private static void removeUuids(CompoundTag nbt) {
+        nbt.remove("UUID");
+        nbt.getList("Passengers").ifPresent(passengers -> {
+            for (int i = 0; i < passengers.size(); i++) {
+                passengers.getCompound(i).ifPresent(SharedWorldGenRegion::removeUuids);
+            }
+        });
     }
 
     @Override

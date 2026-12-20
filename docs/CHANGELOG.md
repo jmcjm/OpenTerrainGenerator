@@ -1,5 +1,19 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Entity() and mob names**
+
+- **Fixed: `Entity()` in BO3/BO4 objects placed only monsters.** Every other entity was created and dropped, so villages had no villagers, iron golems, animals, armour stands or item frames. Every entity type is placed now, with its NBT file and its passengers, following OTG 1.12's rules:
+  - Mobs are made persistent and take the name tag, as in 1.12 and upstream 1.16.4, so they do not despawn.
+  - Entities without NBT get the game's spawn setup and a random facing, as before.
+  - Entities from an NBT file keep the file's rotation and do not get the spawn setup, as in 1.12. The setup would roll age and equipment again; 1.16.4 ran it on these too.
+  - Other entities (armour stands, item frames, minecarts) are added as their NBT describes them, as in 1.12; 1.16.4 dropped them.
+  - Entities and their passengers stand in the middle of their block, as in 1.12. 1.16.4 and 26.4 put them on its corner, inside the walls around them.
+  - An entity is refused inside a solid block, and water animals (fish, squid, dolphins) and guardians are refused outside water, as in 1.12. Monsters used to be refused outside any liquid whenever they could breathe under water, which in 26.4 covers every undead mob, so zombies and skeletons placed in air never appeared.
+  - An entity outside the chunks being decorated is left out, as in 1.12, instead of failing the chunk.
+  - An NBT file without a position (every 1.12 file) gets the `Entity()` position, so item frames and paintings no longer fail with "Block-attached entity at invalid position". An item frame without `Facing` hangs on its south side, as in 1.12. A `UUID` in the file is dropped, so every copy of the object keeps its entity.
+  - OTG reads entity NBT in 26.4's format. Files from 1.12 or 1.16 (`HandItems`, `ArmorItems`, `Count`, numeric professions) lose what 26.4 no longer reads and have to be converted with the preset.
+  - Not carried over from 1.12: turning the `Facing`/`Rotation` NBT of an entity with a rotated object (1.16.4 did not do it either).
+
 **2026-12-20 — Vanilla trees after `/otg exportbo4data`**
 
 - **Fixed: `Tree()` entries naming vanilla trees placed nothing after `/otg exportbo4data` until the server restarted.** The export unloads all loaded custom objects after each structure, and that also dropped the built-in tree objects (`Tree`, `BigTree`, `Birch`, `Acacia` …). They are only added when the GlobalObjects folder is indexed, and the folder index survives the unload, so they never came back and every such line logged "Could not find BO2/BO3". The unload now adds them back. Inherited from 1.12 and 1.16.4. `/otg flushcache` and the developer-mode reload were not affected: they drop the folder index too, so the next lookup re-indexes and re-adds the trees.
