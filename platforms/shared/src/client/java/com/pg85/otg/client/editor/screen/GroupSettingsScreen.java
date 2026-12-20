@@ -45,6 +45,8 @@ public class GroupSettingsScreen extends Screen {
     private PropertyGridWidget propertyGrid;
     private List<PropertyValue> overrideProperties = List.of();
     private Map<String, Map<String, GroupOverrideStore.GroupPropertyOverride>> allOverrides;
+    /** Override edits of groups that are no longer shown in the grid, kept in allOverrides until Save. */
+    private boolean overridesChanged;
     private Map<String, PropertyDefinition> biomeDefinitions;
 
     private Path iniPath;
@@ -260,6 +262,7 @@ public class GroupSettingsScreen extends Screen {
         List<BiomeGroupData> visible = groups.stream().filter(g -> !g.isDeleted()).collect(Collectors.toList());
         if (index < 0 || index >= visible.size()) return;
 
+        keepGridOverrides();
         selectedGroupIndex = index;
         statusMessage = null;
 
@@ -295,7 +298,17 @@ public class GroupSettingsScreen extends Screen {
         return visible.get(selectedGroupIndex);
     }
 
+    /** The grid shows one group's overrides; its edits move to allOverrides before another group replaces it. */
+    private void keepGridOverrides() {
+        BiomeGroupData group = getSelectedGroup();
+        if (group != null && overrideProperties.stream().anyMatch(PropertyValue::isDirty)) {
+            collectOverridesFromGrid(group.getName());
+            overridesChanged = true;
+        }
+    }
+
     private void newGroup() {
+        keepGridOverrides();
         String name = "NewGroup";
         int counter = 1;
         Set<String> names = groups.stream().map(BiomeGroupData::getName).collect(Collectors.toSet());
@@ -373,6 +386,7 @@ public class GroupSettingsScreen extends Screen {
 
         for (BiomeGroupData g : groups) g.clearDirty();
         overrideProperties.forEach(PropertyValue::clearDirty);
+        overridesChanged = false;
 
         PresetReloader.reload();
         statusMessage = "Saved!";
@@ -397,7 +411,7 @@ public class GroupSettingsScreen extends Screen {
 
     private boolean hasDirtyState() {
         if (groups != null && groups.stream().anyMatch(BiomeGroupData::isDirty)) return true;
-        return overrideProperties.stream().anyMatch(PropertyValue::isDirty);
+        return overridesChanged || overrideProperties.stream().anyMatch(PropertyValue::isDirty);
     }
 
     private void refreshPropertyEditBoxes() {
