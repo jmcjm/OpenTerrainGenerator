@@ -139,6 +139,19 @@ class FromImageLayerTest {
     }
 
     @Test
+    void reloadedPresetUsesItsNewColours() throws IOException {
+        assertEquals("Red", load("FillEmpty", "North", "Fill", COLOURS).biomeAt(X_OFFSET, Z_OFFSET));
+
+        Map<Character, Integer> swapped = new HashMap<>(COLOURS);
+        swapped.put('R', COLOURS.get('G'));
+        swapped.put('G', COLOURS.get('R'));
+        Layout reloaded = load("FillEmpty", "North", "Fill", swapped);
+
+        assertEquals("Green", reloaded.biomeAt(X_OFFSET, Z_OFFSET));
+        assertEquals("Red", reloaded.biomeAt(X_OFFSET + 1, Z_OFFSET));
+    }
+
+    @Test
     void everyThreadSeesTheSameLayout() throws Exception {
         Layout layout = load("ContinueNormal", "North", "Fill", COLOURS);
         Callable<List<String>> sampleArea = () -> {

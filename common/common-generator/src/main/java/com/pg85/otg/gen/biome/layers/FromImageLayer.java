@@ -4,7 +4,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.imageio.ImageIO;
 
 import com.pg85.otg.constants.settings.ImageOrientation;
@@ -105,8 +104,6 @@ public class FromImageLayer implements ParentedLayer
 		}
 	}
 
-	private static final ConcurrentHashMap<File, BiomeMap> CACHE = new ConcurrentHashMap<>();
-
 	private final ImageSettings imageSettings;
 	private final BiomeMap map;
 	private final int mapWidth;
@@ -117,8 +114,7 @@ public class FromImageLayer implements ParentedLayer
 	{
 		this.imageSettings = data.imageSettings;
 		this.fillBiome = data.imageFillBiome;
-		File image = new File(data.presetDir.toFile(), this.imageSettings.getImageFile());
-		this.map = CACHE.computeIfAbsent(image, file -> BiomeMap.read(file, data.biomeColorMap, this.imageSettings.getImageOrientation(), logger));
+		this.map = data.imageBiomeMap(logger);
 		this.mapWidth = this.map.width();
 		this.mapHeight = this.map.height();
 	}

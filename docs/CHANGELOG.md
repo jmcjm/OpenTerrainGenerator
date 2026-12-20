@@ -3,6 +3,7 @@
 **2026-12-20 — BiomeMode FromImage**
 
 - **Fixed: `ImageFillBiome` was ignored.** The fill was always the default ocean (biome id 0), whatever the setting named; upstream 1.16.4 has the same gap, OTG 1.12 resolved the name. With `ImageMode: FillEmpty` the named biome now surrounds the picture, and in `FillEmpty`, `Repeat` and `Mirror` it also takes every pixel whose colour no biome has, as in 1.12. A name that is not a biome of the preset still falls back to the default ocean. `ContinueNormal` is unchanged: there such pixels and everything outside the picture are generated as in `BiomeMode: Normal`.
+- **Fixed: a reloaded preset kept the biome map of its first load.** The decoded picture sat in a cache keyed by the file path alone for the life of the game, together with the biome ids of that load. After a change to a biome's `BiomeMapColor`, to the set of biomes, to `ImageOrientation` or to the picture itself (in the editor, or between two worlds in one session) the world was still generated from the old map, with ids that could now mean other biomes. The map now belongs to the preset's generation data: it is decoded once per preset load, shared by all threads, and released with it.
 
 **2026-12-20 — Terrain computed as in OTG**
 

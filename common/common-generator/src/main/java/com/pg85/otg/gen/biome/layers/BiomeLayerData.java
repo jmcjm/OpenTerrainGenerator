@@ -1,5 +1,6 @@
 package com.pg85.otg.gen.biome.layers;
 
+import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,6 +13,7 @@ import com.google.common.collect.ImmutableList;
 import com.pg85.otg.config.settings.preset.GenerationSettings;
 import com.pg85.otg.gen.biome.BiomeData;
 import com.pg85.otg.interfaces.IBiome;
+import com.pg85.otg.interfaces.ILogger;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.preset.DimensionPresetSettings;
 import com.pg85.otg.config.settings.preset.ImageSettings;
@@ -45,6 +47,7 @@ public class BiomeLayerData
 	public HashMap<Integer, Integer> biomeColorMap;
 
 	public int imageFillBiome;
+	private FromImageLayer.BiomeMap imageBiomeMap;
 
 
 	public BiomeLayerData(Path presetDir,
@@ -221,6 +224,17 @@ public class BiomeLayerData
 				}
 			}
 		}
+	}
+
+	/** Decoded on first use; lives as long as this preset load, so a reloaded preset reads its picture again. */
+	synchronized FromImageLayer.BiomeMap imageBiomeMap(ILogger logger)
+	{
+		if (this.imageBiomeMap == null)
+		{
+			File image = new File(this.presetDir.toFile(), this.imageSettings.getImageFile());
+			this.imageBiomeMap = FromImageLayer.BiomeMap.read(image, this.biomeColorMap, this.imageSettings.getImageOrientation(), logger);
+		}
+		return this.imageBiomeMap;
 	}
 
 	private static int getFirstBiomeId(Map<String, List<Integer>> biomeIdsByName, String biomeName)
