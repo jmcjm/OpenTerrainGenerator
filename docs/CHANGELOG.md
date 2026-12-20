@@ -12,6 +12,7 @@
   - Manage screens and both wizards: details and summary lines ran off the right edge; they are cut to fit, and the preset list narrows on small screens.
   - Preview World: the side panel ran past the bottom and its size buttons cut their labels ("6x16"). Terrain/Full and Load BO/Clear share rows, and the title shows before a preview exists.
   - Game rule names no longer run into the default/true/false column.
+- **Fixed: grass tops were invisible in Terrain 3D and the Preview World for biomes with a fixed `GrassColor` or `FoliageColor`** (Badlands in DefaultPreset showed only the sides of its terrain). The preview passed the biome colour on without alpha, and its view is drawn with premultiplied alpha, so those faces came out transparent. The colour is now opaque, as the game's own blended biome colours are.
 
 **2026-12-20 — Noise caves meet the terrain by vanilla's rule**
 

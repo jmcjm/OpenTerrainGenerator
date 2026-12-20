@@ -3,6 +3,7 @@ package com.pg85.otg.client.preview.world;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
@@ -165,6 +166,8 @@ public class PreviewWorld implements BlockAndTintGetter {
         if (chunk == null) return -1;
         Holder<Biome> biome = chunk.getBiome(pos.getX() & 15, pos.getY(), pos.getZ() & 15);
         if (biome == null) return -1;
-        return colorResolver.getColor(biome.value(), pos.getX(), pos.getZ());
+        // A biome's fixed colours (GrassColor, FoliageColor) carry no alpha; the preview blits its
+        // target with premultiplied alpha, so a zero alpha made those faces invisible
+        return ARGB.opaque(colorResolver.getColor(biome.value(), pos.getX(), pos.getZ()));
     }
 }
