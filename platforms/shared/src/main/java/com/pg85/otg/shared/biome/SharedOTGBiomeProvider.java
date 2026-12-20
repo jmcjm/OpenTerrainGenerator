@@ -15,9 +15,12 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -28,8 +31,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.ToIntBiFunction;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Getter
@@ -130,22 +135,86 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
     }
 
     /**
+     * Vanilla's search and answer, but a position that cannot resolve to a searched biome skips the solid surface
+     * estimate, a terrain noise column: /locate runs on the server thread.
+     */
+    @Override
+    public @Nullable Pair<BlockPos, Holder<Biome>> findClosestBiome3d(BlockPos origin, int searchRadius,
+                                                                      int sampleResolutionHorizontal,
+                                                                      int sampleResolutionVertical,
+                                                                      Predicate<Holder<Biome>> allowed,
+                                                                      RandomState randomState, LevelReader level) {
+        Set<Holder<Biome>> targets = this.possibleBiomes().stream().filter(allowed).collect(Collectors.toUnmodifiableSet());
+        if (targets.isEmpty()) {
+            return null;
+        }
+        UndergroundBiomeResolver resolver = this.undergroundResolver;
+        boolean underground = resolver != null && resolver.hasUndergroundBiomes();
+        IntPredicate isTarget = id -> {
+            Holder<Biome> biome = keyLookup.get(id);
+            return biome != null && targets.contains(biome);
+        };
+        IntPredicate notTarget = isTarget.negate();
+        ILayerSampler surfaceLayer = this.getLayer().get();
+
+        int radius = Math.floorDiv(searchRadius, sampleResolutionHorizontal);
+        int[] ys = Mth.outFromOrigin(origin.getY(), level.getMinY() + 1, level.getMaxY() + 1, sampleResolutionVertical).toArray();
+        for (BlockPos.MutableBlockPos offset : BlockPos.spiralAround(BlockPos.ZERO, radius, Direction.EAST, Direction.SOUTH)) {
+            int x = origin.getX() + offset.getX() * sampleResolutionHorizontal;
+            int z = origin.getZ() + offset.getZ() * sampleResolutionHorizontal;
+            int noiseX = QuartPos.fromBlock(x);
+            int noiseZ = QuartPos.fromBlock(z);
+            int surfaceBiomeId = surfaceLayer.sample(noiseX, noiseZ);
+            boolean surfaceIsTarget = isTarget.test(surfaceBiomeId);
+            if (!underground && !surfaceIsTarget) {
+                continue;
+            }
+            UndergroundBiomeResolver.Column column = underground ? column(resolver, noiseX, noiseZ) : null;
+            for (int y : ys) {
+                int noiseY = QuartPos.fromBlock(y);
+                if (!surfaceIsTarget && resolver.canOnlyResolveTo(surfaceBiomeId, noiseX << 2, noiseY << 2, noiseZ << 2,
+                        column, notTarget)) {
+                    continue;
+                }
+                Holder<Biome> biome = resolveNoiseBiome(surfaceBiomeId, resolver, column, noiseX, noiseY, noiseZ, null);
+                if (targets.contains(biome)) {
+                    return Pair.of(new BlockPos(x, y, z), biome);
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * @param known when not null, the biome may be answered with any biome of this set that the position
      *              can resolve to, as long as that answer cannot change the set
      */
     private Holder<Biome> resolveNoiseBiome(int noiseX, int noiseY, int noiseZ, @Nullable Set<Holder<Biome>> known) {
         int surfaceBiomeId = this.getLayer().get().sample(noiseX, noiseZ);
-
         UndergroundBiomeResolver resolver = this.undergroundResolver;
-        if (resolver != null && resolver.hasUndergroundBiomes()) {
+        UndergroundBiomeResolver.Column column = resolver != null && resolver.hasUndergroundBiomes()
+                ? column(resolver, noiseX, noiseZ) : null;
+        return resolveNoiseBiome(surfaceBiomeId, resolver, column, noiseX, noiseY, noiseZ, known);
+    }
+
+    private UndergroundBiomeResolver.Column column(UndergroundBiomeResolver resolver, int noiseX, int noiseZ) {
+        int worldX = noiseX << 2;
+        int worldZ = noiseZ << 2;
+        int solidEpoch = solidSurfaceEpoch;
+        ToIntBiFunction<Integer, Integer> solidEstimator = solidSurfaceHeightEstimator;
+        return resolver.column(worldX, worldZ, solidEstimator != null ? solidEpoch : 0,
+                () -> solidEstimator != null ? solidEstimator.applyAsInt(worldX, worldZ) : 64,
+                solidEstimator != null ? this.solidSurfaceCeilingY : 64);
+    }
+
+    /** @param column null when the resolver places no underground biome */
+    private Holder<Biome> resolveNoiseBiome(int surfaceBiomeId, @Nullable UndergroundBiomeResolver resolver,
+                                            @Nullable UndergroundBiomeResolver.Column column,
+                                            int noiseX, int noiseY, int noiseZ, @Nullable Set<Holder<Biome>> known) {
+        if (column != null) {
             int worldY = noiseY << 2;
             int worldX = noiseX << 2;
             int worldZ = noiseZ << 2;
-            int solidEpoch = solidSurfaceEpoch;
-            ToIntBiFunction<Integer, Integer> solidEstimator = solidSurfaceHeightEstimator;
-            UndergroundBiomeResolver.Column column = resolver.column(worldX, worldZ, solidEstimator != null ? solidEpoch : 0,
-                    () -> solidEstimator != null ? solidEstimator.applyAsInt(worldX, worldZ) : 64,
-                    solidEstimator != null ? this.solidSurfaceCeilingY : 64);
 
             if (known != null) {
                 Holder<Biome> surface = keyLookup.get(surfaceBiomeId);
