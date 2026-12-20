@@ -14,6 +14,7 @@ import com.pg85.otg.util.logging.LogCategory;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -78,12 +79,84 @@ public abstract class SharedOTGBiomeProvider extends BiomeSource implements ILay
         return Stream.of(iBiomes).map(iBiome -> ((SharedBiome) iBiome).getBiomeHolder());
     }
 
+    /**
+     * Vanilla's search, draws and answer, but a position whose match does not depend on the surface height skips
+     * the solid surface estimate, a terrain noise column: stronghold rings sample about 400k positions.
+     */
     @Override
-    public @Nullable Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int i, int j, int k, int l, int m, Predicate<Holder<Biome>> predicate, RandomSource randomSource, boolean bl, RandomState randomState) {
+    public @Nullable Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int x, int y, int z, int radius, int step,
+                                                                       Predicate<Holder<Biome>> allowed,
+                                                                       RandomSource random, boolean findClosest,
+                                                                       RandomState randomState) {
         if (this.getLayer() == null) {
             throw new IllegalStateException("Layer is null. Seed was not set properly.");
         }
-        return super.findBiomeHorizontal(i, j, k, l, m, predicate, randomSource, bl, randomState);
+        UndergroundBiomeResolver resolver = this.undergroundResolver;
+        if (resolver == null || !resolver.hasUndergroundBiomes()) {
+            return super.findBiomeHorizontal(x, y, z, radius, step, allowed, random, findClosest, randomState);
+        }
+        byte[] acceptedById = new byte[keyLookup.size()];
+        IntPredicate accepted = id -> {
+            if (id < 0 || id >= acceptedById.length) {
+                Holder<Biome> biome = keyLookup.get(id);
+                return biome != null && allowed.test(biome);
+            }
+            if (acceptedById[id] == 0) {
+                Holder<Biome> biome = keyLookup.get(id);
+                acceptedById[id] = (byte) (biome != null && allowed.test(biome) ? 1 : 2);
+            }
+            return acceptedById[id] == 1;
+        };
+        ILayerSampler surfaceLayer = this.getLayer().get();
+
+        int quartX = QuartPos.fromBlock(x);
+        int quartZ = QuartPos.fromBlock(z);
+        int quartRadius = QuartPos.fromBlock(radius);
+        int quartY = QuartPos.fromBlock(y);
+        Pair<BlockPos, Holder<Biome>> result = null;
+        int found = 0;
+        for (int r = findClosest ? 0 : quartRadius; r <= quartRadius; r += step) {
+            int dzStart = SharedConstants.DEBUG_ONLY_GENERATE_HALF_THE_WORLD
+                    || SharedConstants.debugGenerateSquareTerrainWithoutNoise ? 0 : -r;
+            for (int dz = dzStart; dz <= r; dz += step) {
+                boolean zEdge = Math.abs(dz) == r;
+                for (int dx = -r; dx <= r; dx += step) {
+                    if (findClosest && Math.abs(dx) != r && !zEdge) {
+                        continue;
+                    }
+                    int noiseX = quartX + dx;
+                    int noiseZ = quartZ + dz;
+                    int surfaceBiomeId = surfaceLayer.sample(noiseX, noiseZ);
+                    UndergroundBiomeResolver.Column column = column(resolver, noiseX, noiseZ);
+                    Holder<Biome> biome = null;
+                    boolean match;
+                    boolean surfaceAccepted = accepted.test(surfaceBiomeId);
+                    // An underground id without a holder resolves to the surface biome.
+                    if (keyLookup.get(surfaceBiomeId) != null && resolver.canOnlyResolveTo(surfaceBiomeId,
+                            noiseX << 2, quartY << 2, noiseZ << 2, column,
+                            id -> keyLookup.get(id) == null || accepted.test(id) == surfaceAccepted)) {
+                        match = surfaceAccepted;
+                    } else {
+                        biome = resolveNoiseBiome(surfaceBiomeId, resolver, column, noiseX, quartY, noiseZ, null);
+                        match = allowed.test(biome);
+                    }
+                    if (match) {
+                        if (result == null || random.nextInt(found + 1) == 0) {
+                            if (biome == null) {
+                                biome = resolveNoiseBiome(surfaceBiomeId, resolver, column, noiseX, quartY, noiseZ, null);
+                            }
+                            BlockPos pos = new BlockPos(QuartPos.toBlock(noiseX), y, QuartPos.toBlock(noiseZ));
+                            if (findClosest) {
+                                return Pair.of(pos, biome);
+                            }
+                            result = Pair.of(pos, biome);
+                        }
+                        found++;
+                    }
+                }
+            }
+        }
+        return result;
     }
 
     @Override

@@ -23,6 +23,7 @@ import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -43,11 +44,12 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * /locate biome runs on the server thread. Under UndergroundBiomePlacement: Climate every sampled column used to
- * build a terrain noise column for the depth check, even for a surface biome, which froze the server for minutes
- * in a large preset.
+ * /locate biome runs on the server thread, and the server waits for the stronghold rings. Under
+ * UndergroundBiomePlacement: Climate every sampled column used to build a terrain noise column for the depth check,
+ * even where the answer could not depend on it, which froze the server for minutes in a large preset.
  */
 class LocateBiomeTerrainColumnsTest {
 
@@ -66,7 +68,7 @@ class LocateBiomeTerrainColumnsTest {
     }
 
     @Test
-    void searchForAMissingSurfaceBiomeBuildsNoTerrainColumn() throws Exception {
+    void searchesWhoseAnswerDoesNotDependOnTheSurfaceBuildNoTerrainColumn() throws Exception {
         DimensionPreset preset = LocalDimensionPresetLoader.loadDimensionPresetsFromDisk(otgRoot()).stream()
                 .filter(p -> p.getFolderName().equals("DefaultPreset")).findFirst().orElseThrow();
         List<BiomeConfig> configs = new ArrayList<>();
@@ -128,6 +130,18 @@ class LocateBiomeTerrainColumnsTest {
         BlockPos at = found.getFirst();
         assertEquals(cave, provider.getNoiseBiome(QuartPos.fromBlock(at.getX()), QuartPos.fromBlock(at.getY()),
                 QuartPos.fromBlock(at.getZ())));
+
+        // A stronghold ring: every quart of a 57x57 square at Y 0, surface and cave biome both allowed.
+        terrainColumns.set(0);
+        Holder<Biome> surface = holders.get(plains);
+        Pair<BlockPos, Holder<Biome>> ring = provider.findBiomeHorizontal(0, 0, 0, 112,
+                biome -> biome.equals(surface) || biome.equals(cave), RandomSource.create(7L), randomState);
+        // Only the positions the draw keeps (about ln 3249) are resolved in full, for the biome they return.
+        assertTrue(terrainColumns.get() < 57 * 57 / 100, terrainColumns.get() + " terrain columns");
+        assertNotNull(ring);
+        at = ring.getFirst();
+        assertEquals(provider.getNoiseBiome(QuartPos.fromBlock(at.getX()), 0, QuartPos.fromBlock(at.getZ())),
+                ring.getSecond());
     }
 
     private static int idOf(List<BiomeConfig> configs, String name) {
