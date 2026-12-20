@@ -294,8 +294,8 @@ public class DimensionPresetWriter {
         );
 
         writer.header1("Settings For BiomeMode:FromImage",
-                "In each of the BiomeConfigs there is a BiomeColor variable, this variable is the hexadecimal color of the biome.",
-                "These colors are used to define the biome layout in the input image (as well as the colour of the biome when using the /otg map command). Two biomes must not have the same color.",
+                "Each BiomeConfig has a BiomeMapColor, the hexadecimal color that stands for the biome in the input image.",
+                "Two biomes must not have the same color.",
                 "The settings in this section are for FromImage mode only."
         );
 
@@ -303,12 +303,13 @@ public class DimensionPresetWriter {
                 "Defines what to do when terrain is generated outside the boundaries of the image:",
                 "Repeat - repeats the image",
                 "Mirror - repeats and mirrors the image",
-                "ContinueNormal - continues with random generation, using settings for BiomeMode: Normal",
+                "ContinueNormal - random generation with the settings for BiomeMode: Normal, also on pixels whose color no biome has",
                 "FillEmpty - fills the space with one biome (defined below)"
         );
 
         writer.putSetting(ImageSettings.IMAGE_FILE, presetConfig.getImageSettings().getImageFile(),
-                "The image which will provide the Biomes must be a PNG file without transparency, once placed in the same folder as DimensionPresetConfig.ini OTG will use it as a reference for the Biomes generation.",
+                "The image that paints the biome layout, in the same folder as DimensionPresetConfig.ini. One pixel is one biome cell",
+                "of 4x4 blocks; a pixel takes the biome whose BiomeMapColor it has (alpha is ignored).",
                 "Source png file name for FromImage biome mode."
         );
 
@@ -324,11 +325,13 @@ public class DimensionPresetWriter {
         );
 
         writer.putSetting(ImageSettings.IMAGE_X_OFFSET, presetConfig.getImageSettings().getImageXOffset(),
-                "Translates the map origin. This number needs to be multiplied by -1 when using FillEmpty."
+                "Biome cell (4 blocks) on the X axis where the west edge of the turned image starts: block X = 4 * ImageXOffset.",
+                "To centre an image of width w on X 0 use -w/2. The same in every ImageMode."
         );
 
         writer.putSetting(ImageSettings.IMAGE_Z_OFFSET, presetConfig.getImageSettings().getImageZOffset(),
-                "Translates the map origin. This number needs to be multiplied by -1 when using FillEmpty."
+                "Biome cell (4 blocks) on the Z axis where the north edge of the turned image starts: block Z = 4 * ImageZOffset.",
+                "To centre an image of height h on Z 0 use -h/2. The same in every ImageMode."
         );
 
         writer.header1("Terrain Height and Volatility",

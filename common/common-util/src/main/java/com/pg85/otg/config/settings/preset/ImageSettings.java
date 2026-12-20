@@ -34,7 +34,7 @@ public class ImageSettings extends ConfigSection {
             "Defines what to do when terrain is generated outside the boundaries of the image:",
             "Repeat - repeats the image",
             "Mirror - repeats and mirrors the image",
-            "ContinueNormal - continues with random generation, using settings for BiomeMode: Normal",
+            "ContinueNormal - random generation with the settings for BiomeMode: Normal, also on pixels whose color no biome has",
             "FillEmpty - fills the space with the Image Fill Biome"
     );
     public static final Setting<ImageOrientation> IMAGE_ORIENTATION = Settings.enumSetting(
@@ -47,18 +47,21 @@ public class ImageSettings extends ConfigSection {
     public static final Setting<String> IMAGE_FILE = Settings.stringSetting(
             "ImageFile", "map.png",
             t -> ((ImageSettings) t).getImageFile(),
-            "The image which will provide the Biomes must be a PNG file without transparency, once placed in the same folder as DimensionPresetConfig.ini OTG will use it as a reference for the Biomes generation.",
+            "The image that paints the biome layout, in the same folder as DimensionPresetConfig.ini. One pixel is one biome cell",
+            "of 4x4 blocks; a pixel takes the biome whose BiomeMapColor it has (alpha is ignored).",
             "Source png file name for FromImage biome mode."
     );
     public static final Setting<Integer> IMAGE_X_OFFSET = Settings.intSetting(
             "ImageXOffset", 0, Integer.MIN_VALUE, Integer.MAX_VALUE,
             t -> ((ImageSettings) t).getImageXOffset(),
-            "Translates the map origin. This number needs to be multiplied by -1 when using FillEmpty."
+            "Biome cell (4 blocks) on the X axis where the west edge of the turned image starts: block X = 4 * ImageXOffset.",
+            "To centre an image of width w on X 0 use -w/2. The same in every ImageMode."
     );
     public static final Setting<Integer> IMAGE_Z_OFFSET = Settings.intSetting(
             "ImageZOffset", 0, Integer.MIN_VALUE, Integer.MAX_VALUE,
             t -> ((ImageSettings) t).getImageZOffset(),
-            "Translates the map origin. This number needs to be multiplied by -1 when using FillEmpty."
+            "Biome cell (4 blocks) on the Z axis where the north edge of the turned image starts: block Z = 4 * ImageZOffset.",
+            "To centre an image of height h on Z 0 use -h/2. The same in every ImageMode."
     );
 
     public static ImageSettings getImageSettings(SettingsMap reader, List<String> biomes) {

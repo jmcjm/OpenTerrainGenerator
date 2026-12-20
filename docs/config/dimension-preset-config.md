@@ -427,11 +427,19 @@ Higher = wider rivers.
 
 ## Image Settings
 
-Used when `BiomeMode: FromImage`. Biomes are read from a PNG file where each pixel color maps to a biome.
+Used when `BiomeMode: FromImage`. The biome layout is read from a picture in the preset folder: the colour of a pixel names the biome whose `BiomeMapColor` it equals.
+
+- **Scale.** One pixel is one biome cell of 4×4 blocks, as in OTG 1.12 and 1.16. A 1000×1000 picture covers 4000×4000 blocks. The edges between two colours are roughened at block level by the same zoom every biome layout gets, so borders do not run in straight 4-block steps.
+- **Position.** Pixel (0, 0) of the turned picture sits at cell `ImageXOffset`, `ImageZOffset`, that is at block `4 × ImageXOffset`, `4 × ImageZOffset`, and the picture extends towards positive X (east) and positive Z (south). To centre a picture of width `w` and height `h` on block 0, 0 use `ImageXOffset: -w/2` and `ImageZOffset: -h/2`.
+- **Colours.** Only red, green and blue count; alpha is ignored. Two biomes must not share a `BiomeMapColor`. A pixel whose colour no biome has is a gap: `ImageFillBiome` in `FillEmpty`, `Repeat` and `Mirror`, random generation in `ContinueNormal`. Save the picture without anti-aliasing, or the blended colours along edges become gaps.
+- **What the picture does not get.** Rivers, isle biomes and border biomes are not generated inside the picture; paint them. They are generated in the `ContinueNormal` area around it and in its gaps.
+- **Terrain.** Height, volatility, `CustomHeightControl`, water level and smoothing of a column come from the biome painted there and its painted neighbours, exactly as in `BiomeMode: Normal`.
+- **Memory.** The picture is decoded once per preset load and kept as 2 bytes per pixel, shared by all threads: 200 MB for 10000×10000 pixels, plus about 4 bytes per pixel while it is being decoded.
+- **Missing file.** If `ImageFile` does not exist, an error is logged and the preset runs in `BiomeMode: Normal`.
 
 ### ImageFile
 
-PNG file (no transparency) in the preset folder.
+Picture file in the preset folder, next to `DimensionPresetConfig.ini`. PNG is the usual choice; any format Java's ImageIO reads works.
 
 | Property | Value |
 |----------|-------|
@@ -440,7 +448,7 @@ PNG file (no transparency) in the preset folder.
 
 ### ImageMode
 
-What happens outside the image boundaries.
+What is generated outside the picture.
 
 | Property | Value |
 |----------|-------|
@@ -448,14 +456,14 @@ What happens outside the image boundaries.
 | Default | `Mirror` |
 | Options | `Repeat`, `Mirror`, `ContinueNormal`, `FillEmpty` |
 
-- **Repeat** — tiles the image
-- **Mirror** — mirrors at edges
-- **ContinueNormal** — switches to Normal biome mode outside the image
-- **FillEmpty** — fills with a single biome (see ImageFillBiome)
+- **Repeat** — tiles the picture in every direction
+- **Mirror** — tiles it, every second tile mirrored, so that the edges match
+- **ContinueNormal** — generates as `BiomeMode: Normal` does (biome groups, land and ocean, isles, borders, rivers) outside the picture and in its gaps
+- **FillEmpty** — fills with `ImageFillBiome`
 
 ### ImageOrientation
 
-Image rotation. North = no rotation, East = 90° CCW, South = 180°, West = 270° CCW.
+Which edge of the picture faces north. `North` uses the picture as it is: its top is north, its left is west. `East` turns it 90° counter-clockwise, so its right edge faces north; `South` turns it by 180°; `West` turns it 90° clockwise, so its left edge faces north. The offsets apply to the turned picture.
 
 | Property | Value |
 |----------|-------|
@@ -474,7 +482,7 @@ Biome that surrounds the image when `ImageMode: FillEmpty`. In `FillEmpty`, `Rep
 
 ### ImageXOffset
 
-Horizontal offset for the map origin.
+Cell (4 blocks) on the X axis where the west edge of the turned picture starts. The same in every `ImageMode`.
 
 | Property | Value |
 |----------|-------|
@@ -483,7 +491,7 @@ Horizontal offset for the map origin.
 
 ### ImageZOffset
 
-Vertical offset for the map origin.
+Cell (4 blocks) on the Z axis where the north edge of the turned picture starts. The same in every `ImageMode`.
 
 | Property | Value |
 |----------|-------|
