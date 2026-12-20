@@ -189,6 +189,24 @@ public class TerrainSettings extends ConfigSection {
         return raw < 0.0D ? 1.0D / Math.abs(raw) : raw;
     }
 
+    /** Upstream 1.16+ presets carry the scale itself as {@code WorldHeightScale}; it counts when the Bits key is absent. */
+    private static int readWorldHeightScaleBits(SettingsMap reader) {
+        if (!reader.hasSetting(WORLD_HEIGHT_SCALE_BITS)) {
+            // Not a static field: ConfigSection collects those, and the writer must not write this key back.
+            Setting<Integer> upstreamScale = Settings.intSetting("WorldHeightScale", 128, 16, 2032);
+            if (reader.hasSetting(upstreamScale)) {
+                return worldHeightScaleBits(reader.getSetting(upstreamScale));
+            }
+        }
+        return reader.getSetting(WORLD_HEIGHT_SCALE_BITS);
+    }
+
+    /** Upstream's WorldHeightScale as a bit count: rounded down to a power of two and clamped to 5..8. */
+    public static int worldHeightScaleBits(int worldHeightScale) {
+        int bits = 31 - Integer.numberOfLeadingZeros(Math.max(1, worldHeightScale));
+        return Math.max(5, Math.min(8, bits));
+    }
+
     public static TerrainSettings getTerrainSettings(SettingsMap reader) {
         var builder = builder();
 
@@ -196,7 +214,7 @@ public class TerrainSettings extends ConfigSection {
         builder.fractureHorizontal(effectiveFracture(reader.getSetting(FRACTURE_HORIZONTAL), configVersion));
         builder.fractureVertical(effectiveFracture(reader.getSetting(FRACTURE_VERTICAL), configVersion));
         builder.worldHeightCap(1 << reader.getSetting(WORLD_HEIGHT_CAP_BITS));
-        builder.worldHeightScale(1 << reader.getSetting(WORLD_HEIGHT_SCALE_BITS));
+        builder.worldHeightScale(1 << readWorldHeightScaleBits(reader));
         builder.betterSnowFall(reader.getSetting(BETTER_SNOW_FALL));
         builder.waterLevelMax(reader.getSetting(WATER_LEVEL_MAX));
         builder.waterLevelMin(reader.getSetting(WATER_LEVEL_MIN));

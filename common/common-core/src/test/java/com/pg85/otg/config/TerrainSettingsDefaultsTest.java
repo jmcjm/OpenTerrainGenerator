@@ -48,4 +48,25 @@ class TerrainSettingsDefaultsTest {
         assertEquals(1 << expectedBits, t.getWorldHeightCap());
         assertEquals(String.valueOf(expectedBits), TerrainSettings.WORLD_HEIGHT_SCALE_BITS.fetch(t));
     }
+
+    // Upstream 1.16+ writes WorldHeightScale (the scale itself, 128 by default); the Bits key wins when both exist.
+    @ParameterizedTest
+    @CsvSource(value = {
+            "WorldHeightScale: 128 | 7",
+            "WorldHeightScale: 256 | 8",
+            "WorldHeightScale: 64  | 6",
+            "WorldHeightScale: 200 | 7",
+            "WorldHeightScale: 16  | 5",
+            "WorldHeightScale: 256, WorldHeightScaleBits: 6 | 6",
+            "''                    | 7",
+    }, delimiter = '|')
+    void upstreamWorldHeightScaleCountsWhenBitsAreAbsent(String lines, int expectedBits) {
+        SimpleSettingsMap map = new SimpleSettingsMap("test", Path.of("test.ini"));
+        for (String line : lines.split(",")) {
+            if (!line.isBlank()) {
+                map.addRawSetting(RawSettingValue.create(RawSettingValue.ValueType.PLAIN_SETTING, line.trim()));
+            }
+        }
+        assertEquals(1 << expectedBits, TerrainSettings.getTerrainSettings(map).getWorldHeightScale());
+    }
 }

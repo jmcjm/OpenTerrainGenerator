@@ -113,7 +113,7 @@ public class BiomeHeightmapGenerator {
         TerrainNoisePipeline pipeline = new TerrainNoisePipeline(
             samplers.interpolation(), samplers.lower(), samplers.upper(), samplers.depth(),
             NOISE_SIZE_Y,
-            TerrainNoisePipeline.surfaceSections(1 << getSetting(presetProperties, TerrainSettings.WORLD_HEIGHT_SCALE_BITS)),
+            TerrainNoisePipeline.surfaceSections(1 << worldHeightScaleBits(presetProperties)),
             TerrainNoisePipeline.anchorCells(MIN_Y),
             getFloat(presetProperties, "ContinentalScale", 0.2f),
             getFloat(presetProperties, "ContinentalBias", -0.05f),
@@ -286,6 +286,18 @@ public class BiomeHeightmapGenerator {
                 throw new IllegalArgumentException(e);
             }
         });
+    }
+
+    // As TerrainSettings reads it: upstream's WorldHeightScale counts when WorldHeightScaleBits is absent.
+    private static int worldHeightScaleBits(List<PropertyValue> presetProperties) {
+        Setting<Integer> bits = TerrainSettings.WORLD_HEIGHT_SCALE_BITS;
+        if (getProperty(presetProperties, bits.getName(), null, v -> v) == null) {
+            Integer upstreamScale = getProperty(presetProperties, "WorldHeightScale", null, v -> Integer.parseInt(v.trim()));
+            if (upstreamScale != null) {
+                return TerrainSettings.worldHeightScaleBits(upstreamScale);
+            }
+        }
+        return getSetting(presetProperties, bits);
     }
 
     private static int getInt(List<PropertyValue> p, String n, int d) {

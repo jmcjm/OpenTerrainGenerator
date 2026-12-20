@@ -500,6 +500,8 @@ Terrain height scale, as in OTG 1.12. The column height formula spans `2^value /
 
 Before 26.4 OTG wrote the power of two under this key. Powers of two from `32` to `512` read as their exponent: `32`, `64` and `128` as `5`, `6` and `7`, `256` as `8`, and `512` as `8` as well (a file written twice reached `512` from `8`). `9`, which this fork accepted before 26.4 but neither OTG 1.12 nor upstream did, reads as `8`.
 
+When the key is missing, the upstream 1.16+ key `WorldHeightScale` (the scale itself, `128` by default) is read instead, rounded down to a power of two and clamped to `32`–`256`.
+
 | Property | Value |
 |----------|-------|
 | Type | `int` |
