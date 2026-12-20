@@ -1,5 +1,6 @@
 package com.pg85.otg.shared.biome;
 
+import com.pg85.otg.shared.biome.colors.BiomeColorSync;
 import com.pg85.otg.biome.BiomePlan;
 import com.pg85.otg.config.biome.BiomeConfig;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
@@ -115,6 +116,7 @@ public final class BiomeRegistrar {
                 // decides both the inherited attributes and the inherited tags.
                 Biome vanillaBiome = biomeFactory.resolveVanillaBiome(presetConfig, biomeConfig);
                 biome = biomeFactory.createOTGBiome(presetConfig, biomeConfig, vanillaBiome);
+                BiomeColorSync.record(resourceLocation.toString(), biomeConfig.getVisualSettings());
                 ref = biomeRegistry.register(resourceKey, biome, RegistrationInfo.BUILT_IN);
 
                 if (biomeConfig.getBiomeStructureTagConfig() != null) {

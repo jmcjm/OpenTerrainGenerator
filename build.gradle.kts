@@ -67,46 +67,70 @@ val mergeJars = tasks.named("mergeJars") {
     dependsOn(":platforms:fabric:shadowJar", ":platforms:neoforge:shadowJar")
 }
 
-// A mixin config entry that resolves to no class would fail at boot. Shared mixins must compile to a
-// single top-level class (no enum switches, anonymous or local classes): Forgix appends the loader
-// suffix after the '$' of a nested class, which breaks Mixin's handling of mixin inner classes.
+// A class named by the loader metadata (a Fabric entrypoint, a mixin or mixin plugin) that is not in the jar
+// fails at boot, and only on the side that loads it. Shared mixins must compile to a single top-level class (no
+// enum switches, anonymous or local classes): Forgix appends the loader suffix after the '$' of a nested class,
+// which breaks Mixin's handling of mixin inner classes.
+fun verifyOtgJar(jar: File): String {
+    ZipFile(jar).use { zip ->
+        val names = zip.entries().asSequence().map { it.name }.toSet()
+        val required = listOf("fabric.mod.json", "META-INF/neoforge.mods.toml", "otg-fabric.mixins.json", "otg-neoforge.mixins.json")
+        val missing = required.filterNot { it in names }
+        if (missing.isNotEmpty()) error("${jar.name} is missing $missing")
+        fun classFile(className: String) = className.substringBefore("::").replace('.', '/') + ".class"
+
+        val problems = mutableListOf<String>()
+        @Suppress("UNCHECKED_CAST")
+        val fabricMod = JsonSlurper().parse(zip.getInputStream(zip.getEntry("fabric.mod.json"))) as Map<String, Any?>
+        var entrypointCount = 0
+        (fabricMod["entrypoints"] as? Map<*, *>)?.forEach { (kind, entries) ->
+            (entries as List<*>).forEach { entry ->
+                val className = (if (entry is Map<*, *>) entry["value"] else entry).toString()
+                entrypointCount++
+                if (classFile(className) !in names) problems += "fabric.mod.json: $kind entrypoint $className is not in the jar"
+            }
+        }
+
+        val mixinConfigs = names.filter { Regex("""[^/]+\.mixins(_[a-z]+)?\.json""").matches(it) }
+        for (cfgName in mixinConfigs) {
+            @Suppress("UNCHECKED_CAST")
+            val cfg = JsonSlurper().parse(zip.getInputStream(zip.getEntry(cfgName))) as Map<String, Any?>
+            val pkg = (cfg["package"] as String).trimEnd('.')
+            val pkgDir = pkg.replace('.', '/')
+            if (cfgName.startsWith("otg-shared")) {
+                names.filter { it.startsWith("$pkgDir/") && it.endsWith(".class") && it.contains('$') }
+                    .forEach { problems += "nested class in shared mixin package: $it" }
+            }
+            for (key in listOf("mixins", "client", "server")) {
+                (cfg[key] as? List<*>)?.forEach { entry ->
+                    if (classFile("$pkg.$entry") !in names) problems += "$cfgName: $key entry $entry resolves to no class"
+                }
+            }
+            (cfg["plugin"] as? String)?.let { plugin ->
+                if (classFile(plugin) !in names) problems += "$cfgName: plugin $plugin is not in the jar"
+            }
+        }
+        val referenced = Regex("""otg[a-z-]*\.mixins(_[a-z]+)?\.json""").let { re ->
+            listOf("fabric.mod.json", "META-INF/neoforge.mods.toml").flatMap { meta ->
+                re.findAll(zip.getInputStream(zip.getEntry(meta)).readBytes().decodeToString()).map { it.value }.toList()
+            }
+        }
+        referenced.filterNot { it in names }.forEach { problems += "loader metadata references missing $it" }
+        if (problems.isNotEmpty()) error("${jar.name} failed verification:\n  " + problems.distinct().joinToString("\n  "))
+        return "$entrypointCount entrypoints, ${mixinConfigs.size} mixin configs and ${referenced.size} metadata references verified in ${jar.name}"
+    }
+}
+
 val verifyMergedJar = tasks.register("verifyMergedJar") {
     val merged = mergeJars.map { (it as org.gradle.jvm.tasks.Jar).archiveFile.get().asFile }
     inputs.file(merged)
-    doLast {
-        ZipFile(merged.get()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toSet()
-            val required = listOf("fabric.mod.json", "META-INF/neoforge.mods.toml", "otg-fabric.mixins.json", "otg-neoforge.mixins.json")
-            val missing = required.filterNot { it in names }
-            if (missing.isNotEmpty()) error("Merged jar is missing $missing")
+    doLast { logger.lifecycle("verifyMergedJar: " + verifyOtgJar(merged.get())) }
+}
 
-            val mixinConfigs = names.filter { Regex("""[^/]+\.mixins(_[a-z]+)?\.json""").matches(it) }
-            val problems = mutableListOf<String>()
-            for (cfgName in mixinConfigs) {
-                @Suppress("UNCHECKED_CAST")
-                val cfg = JsonSlurper().parse(zip.getInputStream(zip.getEntry(cfgName))) as Map<String, Any?>
-                val pkgDir = (cfg["package"] as String).trimEnd('.').replace('.', '/')
-                if (cfgName.startsWith("otg-shared")) {
-                    names.filter { it.startsWith("$pkgDir/") && it.endsWith(".class") && it.contains('$') }
-                        .forEach { problems += "nested class in shared mixin package: $it" }
-                }
-                for (key in listOf("mixins", "client", "server")) {
-                    (cfg[key] as? List<*>)?.forEach { entry ->
-                        val cls = "$pkgDir/${entry.toString().replace('.', '/')}.class"
-                        if (cls !in names) problems += "$cfgName: $key entry $entry resolves to no class"
-                    }
-                }
-            }
-            val referenced = Regex("""otg[a-z-]*\.mixins(_[a-z]+)?\.json""").let { re ->
-                listOf("fabric.mod.json", "META-INF/neoforge.mods.toml").flatMap { meta ->
-                    re.findAll(zip.getInputStream(zip.getEntry(meta)).readBytes().decodeToString()).map { it.value }.toList()
-                }
-            }
-            referenced.filterNot { it in names }.forEach { problems += "loader metadata references missing $it" }
-            if (problems.isNotEmpty()) error("Merged jar failed verification:\n  " + problems.distinct().joinToString("\n  "))
-            logger.lifecycle("verifyMergedJar: ${mixinConfigs.size} mixin configs and ${referenced.size} metadata references verified in ${merged.get().name}")
-        }
-    }
+// Checks any built jar the same way: ./gradlew verifyJar -Pjar=/path/to/otg.jar
+tasks.register("verifyJar") {
+    val jar = providers.gradleProperty("jar")
+    doLast { logger.lifecycle("verifyJar: " + verifyOtgJar(File(jar.get()))) }
 }
 mergeJars.configure { finalizedBy(verifyMergedJar) }
 

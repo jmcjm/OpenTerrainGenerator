@@ -186,8 +186,10 @@ public abstract class BiomeSettings implements ConfigFile {
             writeConfigSection(writer, terrainSettings);
         if (surfaceSettings != null)
             writeConfigSection(writer, surfaceSettings);
-        if (visualSettings != null)
+        if (visualSettings != null) {
             writeConfigSection(writer, visualSettings);
+            visualSettings.writeLegacyColors(writer);
+        }
         if (resourceSettings != null) {
             writeConfigSection(writer, resourceSettings);
             writer.addConfigFunctions(resourceSettings.getResourceQueue());

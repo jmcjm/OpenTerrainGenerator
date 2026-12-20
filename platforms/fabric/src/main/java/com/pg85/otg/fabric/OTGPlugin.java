@@ -1,5 +1,10 @@
 package com.pg85.otg.fabric;
 
+import com.pg85.otg.shared.biome.colors.BiomeColorSync;
+import com.pg85.otg.shared.biome.colors.BiomeColorsPayload;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import com.pg85.otg.OTG;
 import com.pg85.otg.fabric.commands.FabricCommandWorldAccessor;
 import com.pg85.otg.fabric.dimensions.FabricDimensionHelper;
@@ -38,6 +43,7 @@ public class OTGPlugin implements ModInitializer {
 		registerCommands();
 		registerServerEvents();
 		registerPortals();
+		registerBiomeColors();
 
 		OTGLog.info("OTG Engine started");
 	}
@@ -74,7 +80,18 @@ public class OTGPlugin implements ModInitializer {
 			if (dimensionManager != null) {
 				dimensionManager.shutdown();
 			}
+			BiomeColorSync.clear();
 			OTGLog.info("Server stopping");
+		});
+	}
+
+	void registerBiomeColors() {
+		PayloadTypeRegistry.clientboundPlay().register(BiomeColorsPayload.TYPE, BiomeColorsPayload.CODEC);
+		// Only a client with OTG has the channel; a vanilla client gets nothing and keeps vanilla colours.
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			if (ServerPlayNetworking.canSend(handler, BiomeColorsPayload.TYPE)) {
+				sender.sendPacket(BiomeColorSync.payload());
+			}
 		});
 	}
 

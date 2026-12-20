@@ -4,8 +4,11 @@
   "package": "com.pg85.otg.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "BiomeColorsFoliageMixin",
+    "BiomeGrassColorMixin",
     "ClientTickMixin",
     "MinecraftClientAccessor",
+    "MinecraftInitMixin",
     "TitleScreenMixin"
   ],
   "injectors": {

@@ -79,6 +79,8 @@ tasks {
         // duplicating every shared class (and the shared mixin config) per loader.
         dependsOn(":platforms:shared:transformProductionFabric")
         from(zipTree(project(":platforms:shared").tasks.named("transformProductionFabric").map { it.outputs.files.singleFile }))
+        // Shadow packs only the main source set; splitEnvironmentSourceSets() puts the client entrypoint in "client".
+        from(sourceSets["client"].output)
         relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
         exclude("architectury.common.json")
         configurations = listOf(otg)

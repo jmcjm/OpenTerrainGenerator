@@ -6,17 +6,13 @@ import com.pg85.otg.config.settingtype.Settings;
 import com.pg85.otg.config.settings.ConfigSection;
 import com.pg85.otg.config.settings.preset.VisualSettings;
 import com.pg85.otg.constants.settings.GrassColorModifier;
-import com.pg85.otg.exceptions.InvalidConfigException;
 import com.pg85.otg.util.Color;
-import com.pg85.otg.util.OTGLog;
+import com.pg85.otg.util.biome.BiomeColorRule;
 import com.pg85.otg.util.biome.ColorSet;
-import com.pg85.otg.util.biome.SimpleColorSet;
-import com.pg85.otg.util.logging.LogCategory;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.util.Objects;
-import java.util.Optional;
 
 @Builder
 @Getter
@@ -30,6 +26,9 @@ public class BiomeVisualSettings extends ConfigSection {
     private final GrassColorModifier grassColorModifier;
     private final Color foliageColor;
     private final ColorSet foliageColorControl;
+    // GrassColor2 / FoliageColor2 exactly as the file writes them, or null when it does not.
+    private final String legacyGrassColor2;
+    private final String legacyFoliageColor2;
     private final Color fogColor;
     private final float fogDensity;
     private final Color waterFogColor;
@@ -251,29 +250,30 @@ public class BiomeVisualSettings extends ConfigSection {
         {
             builder.fogDensity = 0.0f;
         }
-        Setting<String> LEGACY_GRASS_COLOR2 = Settings.stringSetting("GrassColor2", "0xFFFFFF");
-        Setting<String> LEGACY_FOLIAGE_COLOR2 = Settings.stringSetting("FoliageColor2", "0xFFFFFF");
-        readLegacyColorSetting(reader, LEGACY_GRASS_COLOR2).ifPresent(set -> builder.grassColorControl = set);
-        readLegacyColorSetting(reader, LEGACY_FOLIAGE_COLOR2).ifPresent(set -> builder.foliageColorControl = set);
+        if (reader.hasSetting(OutdatedSettings.GRASS_COLOR_2)) {
+            builder.legacyGrassColor2(reader.getSetting(OutdatedSettings.GRASS_COLOR_2));
+        }
+        if (reader.hasSetting(OutdatedSettings.FOLIAGE_COLOR_2)) {
+            builder.legacyFoliageColor2(reader.getSetting(OutdatedSettings.FOLIAGE_COLOR_2));
+        }
 
         return builder.build();
     }
 
-    private static Optional<ColorSet> readLegacyColorSetting(SettingsMap reader, Setting<String> oldSetting) {
-        ColorSet colorSet = null;
-        if (reader.hasSetting(oldSetting)) {
-            String color = reader.getSetting(oldSetting);
-            if (!color.equals(oldSetting.getDefaultValue())) {
-                try {
-                    colorSet = new SimpleColorSet(new String[]
-                            { color, "-0.1" });
-                } catch (InvalidConfigException e) {
-                    OTGLog.error(LogCategory.CONFIGS,
-                            "Encountered an invalid value while reading legacy setting {} with value {}: {}",
-                            oldSetting.getName(), color, e.getMessage());
-                }
-            }
+    public void writeLegacyColors(SettingsMap writer) {
+        if (this.legacyGrassColor2 != null) {
+            writer.putSetting(OutdatedSettings.GRASS_COLOR_2, this.legacyGrassColor2);
         }
-        return Optional.ofNullable(colorSet);
+        if (this.legacyFoliageColor2 != null) {
+            writer.putSetting(OutdatedSettings.FOLIAGE_COLOR_2, this.legacyFoliageColor2);
+        }
+    }
+
+    public BiomeColorRule getGrassColorRule() {
+        return BiomeColorRule.of(this.grassColor, this.legacyGrassColor2, OutdatedSettings.GRASS_COLOR_2, this.grassColorControl);
+    }
+
+    public BiomeColorRule getFoliageColorRule() {
+        return BiomeColorRule.of(this.foliageColor, this.legacyFoliageColor2, OutdatedSettings.FOLIAGE_COLOR_2, this.foliageColorControl);
     }
 }

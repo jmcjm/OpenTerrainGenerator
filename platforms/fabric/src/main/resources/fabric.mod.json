@@ -22,6 +22,9 @@
     "main": [
       "com.pg85.otg.fabric.OTGPlugin"
     ],
+    "client": [
+      "com.pg85.otg.fabric.client.OTGClientPlugin"
+    ],
     "cardinal-components-entity": [
       "com.pg85.otg.fabric.portals.components.OTGComponents"
     ]

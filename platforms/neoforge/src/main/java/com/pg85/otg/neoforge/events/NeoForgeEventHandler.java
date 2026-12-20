@@ -1,5 +1,9 @@
 package com.pg85.otg.neoforge.events;
 
+import com.pg85.otg.shared.biome.colors.BiomeColorSync;
+import com.pg85.otg.shared.biome.colors.BiomeColorsPayload;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.pg85.otg.neoforge.commands.NeoForgeCommandWorldAccessor;
 import com.pg85.otg.neoforge.dimensions.NeoForgeDimensionHelper;
 import com.pg85.otg.shared.commands.OTGCommandRegistrar;
@@ -45,6 +49,7 @@ public class NeoForgeEventHandler {
         if (dimensionManager != null) {
             dimensionManager.shutdown();
         }
+        BiomeColorSync.clear();
         OTGLog.info("Server stopping");
     }
 
@@ -60,6 +65,13 @@ public class NeoForgeEventHandler {
                     "Saving structure cache for world " + otgGen.getPreset().getFolderName());
                 otgGen.saveStructureCache();
             }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.connection.hasChannel(BiomeColorsPayload.TYPE)) {
+            PacketDistributor.sendToPlayer(player, BiomeColorSync.payload());
         }
     }
 

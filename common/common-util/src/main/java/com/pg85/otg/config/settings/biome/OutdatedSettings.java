@@ -14,6 +14,10 @@ public class OutdatedSettings {
             "plains"
 
     );
+    // OTG 1.12's second grass and foliage colour. They keep 1.12's meaning, which differs from the 1.16
+    // GrassColorControl/FoliageColorControl, so they are written back under their own name.
+    public static final Setting<String> GRASS_COLOR_2 = Settings.stringSetting("GrassColor2", "0xFFFFFF");
+    public static final Setting<String> FOLIAGE_COLOR_2 = Settings.stringSetting("FoliageColor2", "0xFFFFFF");
     public static final Setting<Boolean> IS_TEMPLATE_FOR_BIOME = Settings.booleanSetting(
             "TemplateForBiome",
             false,

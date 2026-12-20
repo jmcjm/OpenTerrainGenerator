@@ -1,5 +1,15 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Grass and foliage colour patches**
+
+- **Fixed: `GrassColorControl`/`FoliageColorControl` and OTG 1.12's `GrassColor2`/`FoliageColor2` were read and never applied.** In 26.4 a biome reaches the client through registry sync, which holds one fixed grass and foliage colour. The server now sends each OTG biome's colour rule to clients that have OTG when they join, and the client applies it to grass and leaves through the biome info noise (seed 2345, scale 0.0225), the noise 1.12 and vanilla's swamp grass use. Each setting keeps the meaning of the version it comes from:
+  - `GrassColor2`/`FoliageColor2` (1.12): noise below -0.1 gives `GrassColor`/`FoliageColor`, any other noise the second colour. An unset first colour is the second one, as in 1.12. 26.4 does not read `GrassColorIsMultiplier`; it already treats `GrassColor` as a fixed colour, which is 1.12's behaviour with the multiplier off.
+  - `GrassColorControl`/`FoliageColorControl` (1.16): the first layer in the written order whose maximum noise is not below the noise; above every layer the biome's normal colour. This is upstream 1.16.4's rule, including its float comparison at a layer's exact limit.
+  - A biome that writes both uses the 1.12 setting, as 26.4 did when it read `GrassColor2` into the control setting.
+- **Fixed: saving a biome turned `GrassColor2`/`FoliageColor2` into `GrassColorControl`/`FoliageColorControl`.** On every start the biome file came back with `GrassColorControl: <colour>, -0.1`, so from then on it was read with 1.16.4's meaning, which puts the second colour on the other side of the noise. The 1.12 settings are now written back as written, under their own names.
+- A client without OTG, a server without OTG, or a biome without such a setting keeps vanilla's colour. The channel is optional, so a missing packet neither kicks nor crashes. The payload starts with a format version; a client that gets another version or a payload it cannot read keeps vanilla's colours and stays connected. If a later loader moves the foliage resolver, leaves keep vanilla's colour and the client still starts.
+- Build: the Fabric production jar packs the Fabric client source set, and `verifyMergedJar` fails when an entrypoint in `fabric.mod.json` or a mixin or mixin plugin in any mixin config is not in the jar. `./gradlew verifyJar -Pjar=<file>` runs the same check on any jar.
+
 **2026-12-20 — Entity() and mob names**
 
 - **Fixed: `Entity()` in BO3/BO4 objects placed only monsters.** Every other entity was created and dropped, so villages had no villagers, iron golems, animals, armour stands or item frames. Every entity type is placed now, with its NBT file and its passengers, following OTG 1.12's rules:
