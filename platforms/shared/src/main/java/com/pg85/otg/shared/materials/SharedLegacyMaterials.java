@@ -82,7 +82,9 @@ class SharedLegacyMaterials
             case "wool" -> Blocks.WOOL.white().defaultBlockState();
             case "wooden_button", "wood_button" -> Blocks.OAK_BUTTON.defaultBlockState();
             case "waterlily" -> Blocks.LILY_PAD.defaultBlockState();
-            case "log", "wood" -> Blocks.OAK_LOG.defaultBlockState();
+            case "log" -> Blocks.OAK_LOG.defaultBlockState();
+            // OTG 1.12's WOOD (Bukkit's name for id 5) is planks, as WOOD:0 is.
+            case "wood" -> Blocks.OAK_PLANKS.defaultBlockState();
             case "log_2" -> Blocks.ACACIA_LOG.defaultBlockState();
             case "magma" -> Blocks.MAGMA_BLOCK.defaultBlockState();
             case "tallgrass" -> Blocks.DEAD_BUSH.defaultBlockState();
@@ -90,7 +92,7 @@ class SharedLegacyMaterials
             case "iron_fence" -> Blocks.IRON_BARS.defaultBlockState();
             case "workbench" -> Blocks.CRAFTING_TABLE.defaultBlockState();
             case "enchantment_table" -> Blocks.ENCHANTING_TABLE.defaultBlockState();
-            case "mob_spawner" -> Blocks.INFESTED_STONE.defaultBlockState();
+            case "mob_spawner" -> Blocks.SPAWNER.defaultBlockState();
             case "double_step" ->
                     Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
             case "smooth_brick" -> Blocks.STONE_BRICKS.defaultBlockState();
@@ -457,7 +459,6 @@ class SharedLegacyMaterials
                     };
 				case "stained_glass_pane":
 				case "white_stained_glass_pane":
-				case "thin_glass":
                     return switch (data) {
                         default -> Blocks.STAINED_GLASS_PANE.white().defaultBlockState();
                         case 1 -> Blocks.STAINED_GLASS_PANE.orange().defaultBlockState();
@@ -638,8 +639,9 @@ class SharedLegacyMaterials
 				case "torch":
 					return getTorchWithData(0, data);
 				case "redstone_torch_off":
-				case "redstone_torch":
 					return getTorchWithData(1, data);
+				// 1.12's redstone_torch is the lit one.
+				case "redstone_torch":
 				case "redstone_torch_on":
 					return getTorchWithData(2, data);
 				case "rails":
