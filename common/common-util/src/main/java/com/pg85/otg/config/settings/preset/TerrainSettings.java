@@ -45,9 +45,9 @@ public class TerrainSettings extends ConfigSection {
     public static final Setting<Integer> WORLD_HEIGHT_SCALE_BITS = new BitCountSetting(
             "WorldHeightScaleBits", 7, 5, 8,
             t -> Integer.numberOfTrailingZeros(((TerrainSettings) t).getWorldHeightScale()),
-            "The height scale of the terrain: the column height formula spans 2^value / 8 + 1 noise cells of 8 blocks.",
-            "Increasing this by one doubles the terrain height, subtracting one halves it. Values must be between 5 and 8,",
-            "as in OTG 1.12; 8 is the scale of a 256-block 1.12 world and fits 1.18+ worlds."
+            "The height scale of the terrain: the column height formula spans 2^value / 8 + 1 noise cells of 8 blocks,",
+            "counted from Y 0 as in OTG. Increasing this by one doubles the height above Y 0, subtracting one halves it.",
+            "Values must be between 5 and 8, as in OTG 1.12; 8 is the scale of a 256-block 1.12 world."
     );
     public static final Setting<Integer> WORLD_HEIGHT_CAP_BITS = new BitCountSetting(
             "WorldHeightCapBits", 8, 5, 8,
@@ -189,7 +189,7 @@ public class TerrainSettings extends ConfigSection {
         return raw < 0.0D ? 1.0D / Math.abs(raw) : raw;
     }
 
-    /** Upstream 1.16+ presets carry the scale itself as {@code WorldHeightScale}; it counts when the Bits key is absent. */
+    /** Upstream 1.20.1 presets carry the scale itself as {@code WorldHeightScale}; it counts when the Bits key is absent. */
     private static int readWorldHeightScaleBits(SettingsMap reader) {
         if (!reader.hasSetting(WORLD_HEIGHT_SCALE_BITS)) {
             // Not a static field: ConfigSection collects those, and the writer must not write this key back.

@@ -49,7 +49,7 @@ class TerrainSettingsDefaultsTest {
         assertEquals(String.valueOf(expectedBits), TerrainSettings.WORLD_HEIGHT_SCALE_BITS.fetch(t));
     }
 
-    // Upstream 1.16+ writes WorldHeightScale (the scale itself, 128 by default); the Bits key wins when both exist.
+    // Upstream 1.20.1 writes WorldHeightScale (the scale itself, 128 by default); the Bits key wins when both exist.
     @ParameterizedTest
     @CsvSource(value = {
             "WorldHeightScale: 128 | 7",

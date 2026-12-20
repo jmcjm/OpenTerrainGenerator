@@ -103,7 +103,8 @@ public class BiomeConfigWriter {
         writer.putSetting(BiomeTerrainSettings.BIOME_HEIGHT, biomeConfig.getTerrainSettings().getBiomeHeight(),
                 "BiomeHeight defines how much height will be added during terrain generation",
                 "Must be between -10.0 and 10.0",
-                "Value 0.0 is equivalent to half of map height with all other settings at defaults.");
+                "With all other settings at their defaults, 0.0 puts the column centre at Y 123.75 with 8 height bits",
+                "(WorldHeightScaleBits) and at Y 63.75 with 7, counted from Y 0 as in OTG.");
 
         writer.putSetting(BiomeTerrainSettings.BIOME_VOLATILITY, biomeConfig.getTerrainSettings().getBiomeVolatility(), "Biome volatility.");
 
@@ -167,8 +168,8 @@ public class BiomeConfigWriter {
                 "Disable all noises except Volatility1 and Volatility2. Also disable default block chance from height.");
 
         writer.putSetting(BiomeTerrainSettings.CUSTOM_HEIGHT_CONTROL, biomeConfig.getTerrainSettings().getCustomHeightControl(),
-                "List of custom height factors, 17 double entries, each controls about 7",
-                "blocks height, starting at the bottom of the world. Positive entry - larger chance of spawn blocks, negative - smaller",
+                "List of custom height factors, one entry per 8 blocks, starting at the bottom of the world (MinY, Y -64 in the overworld),",
+                "not at Y 0 as in OTG 1.12: a 1.12 list needs 8 zeros in front. Positive entry - larger chance of spawn blocks, negative - smaller",
                 "Values which affect your configuration may be found only experimentally. Values may be very big, like ~3000.0 depends from height",
                 "Example:",
                 "  CustomHeightControl:0.0,-2500.0,0.0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0",

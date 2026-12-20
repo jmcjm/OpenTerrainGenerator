@@ -335,8 +335,9 @@ public class DimensionPresetWriter {
         );
 
         writer.putSetting(TerrainSettings.WORLD_HEIGHT_SCALE_BITS, Integer.numberOfTrailingZeros(presetConfig.getTerrainSettings().getWorldHeightScale()),
-                "The height scale of the terrain: the column height formula spans 2^value / 8 + 1 noise cells of 8 blocks.",
-                "Increasing this by one doubles the terrain height, subtracting one halves it. Values must be between 5 and 8; 8 fits 1.18+ worlds."
+                "The height scale of the terrain: the column height formula spans 2^value / 8 + 1 noise cells of 8 blocks,",
+                "counted from Y 0 as in OTG. Increasing this by one doubles the height above Y 0, subtracting one halves it.",
+                "Values must be between 5 and 8, as in OTG 1.12; 8 is the scale of a 256-block 1.12 world."
         );
 
         writer.putSetting(TerrainSettings.WORLD_HEIGHT_CAP_BITS, Integer.numberOfTrailingZeros(presetConfig.getTerrainSettings().getWorldHeightCap()),
