@@ -658,12 +658,14 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
         BlockPos blockPos = new BlockPos((int) entityData.getX(), entityData.getY(), (int) entityData.getZ());
         // Entity() offsets reach past the object's blocks; as in 1.12, an entity outside the chunks being
-        // decorated is left out (the region cannot hold it).
-        if (!this.decorationArea.isInAreaBeingDecorated(blockPos.getX(), blockPos.getZ())) {
+        // decorated is left out, since the generation region cannot hold it. /otg spawn works on the live
+        // level, which can.
+        if (this.worldGenLevel instanceof WorldGenRegion
+            && !this.decorationArea.isInAreaBeingDecorated(blockPos.getX(), blockPos.getZ())) {
             return;
         }
         if (nbtTagCompound != null) {
-            prepareNbt(nbtTagCompound, type.get(), blockPos);
+            prepareNbt(nbtTagCompound, type.get(), blockPos, entityData.makeString());
         }
         for (int r = 0; r < entityData.getGroupSize(); r++) {
             Entity entity = createEntity(entityData, type.get(), nbtTagCompound);
@@ -679,7 +681,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                 OTGLog.error(LogCategory.CUSTOM_OBJECTS,
                     "Could not spawn entity at {} {} {} for Entity() {}, a solid block was found or a water mob tried to spawn outside of water.",
                     entityData.getX(), entityData.getY(), entityData.getZ(), entityData.makeString());
-                continue;
+                // Every member of the group would stand on the same block.
+                return;
             }
 
             // 1.12 treats every EntityLiving (Mob here) this way; other entities (armour stands, item frames,
@@ -751,7 +754,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         );
     }
 
-    private static void prepareNbt(CompoundTag nbt, EntityType<?> type, BlockPos blockPos) {
+    private static void prepareNbt(CompoundTag nbt, EntityType<?> type, BlockPos blockPos, String entityLine) {
         // 1.12 files leave out the position, which the game reads before OTG moves the entity: an item frame or
         // painting whose block lies more than 16 blocks from Pos is dropped while loading.
         if (!nbt.contains("Pos")) {
@@ -765,15 +768,31 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         if ((path.equals("item_frame") || path.equals("glow_item_frame")) && !nbt.contains("Facing")) {
             nbt.putByte("Facing", (byte) Direction.SOUTH.get3DDataValue());
         }
-        removeUuids(nbt);
+        preparePassengers(nbt, entityLine);
     }
 
-    // One file is loaded for every copy; a shared UUID makes the game keep only one of them.
-    private static void removeUuids(CompoundTag nbt) {
+    // One file is loaded for every copy, and a shared UUID makes the game keep only one of them. A passenger
+    // id is resolved like the Entity() name; the game would drop an unknown one without a word.
+    private static void preparePassengers(CompoundTag nbt, String entityLine) {
         nbt.remove("UUID");
         nbt.getList("Passengers").ifPresent(passengers -> {
-            for (int i = 0; i < passengers.size(); i++) {
-                passengers.getCompound(i).ifPresent(SharedWorldGenRegion::removeUuids);
+            for (int i = passengers.size() - 1; i >= 0; i--) {
+                Optional<CompoundTag> passenger = passengers.getCompound(i);
+                if (passenger.isEmpty()) {
+                    continue;
+                }
+                String id = passenger.get().getStringOr("id", "");
+                Optional<EntityType<?>> passengerType = EntityTypeResolver.resolve(id);
+                if (passengerType.isEmpty()) {
+                    if (REPORTED_ENTITY_ERRORS.add("passenger " + id)) {
+                        OTGLog.error(LogCategory.CUSTOM_OBJECTS,
+                            "Could not find passenger {} for Entity() {}, it is left out.", id, entityLine);
+                    }
+                    passengers.remove(i);
+                    continue;
+                }
+                passenger.get().putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(passengerType.get()).toString());
+                preparePassengers(passenger.get(), entityLine);
             }
         });
     }
