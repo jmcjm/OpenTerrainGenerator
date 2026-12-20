@@ -77,6 +77,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
     private final DimensionPresetConfig presetConfig;
     private final OTGWorldInfo otgWorldInfo;
     protected final WorldGenLevel worldGenLevel;
+    private final PlacedShapes shapes;
     protected final ChunkGenerator chunkGenerator;
     private final int EMPTY;
 
@@ -106,6 +107,16 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         this.worldGenLevel = worldGenLevel;
         this.chunkGenerator = chunkGenerator;
         this.EMPTY = otgWorldInfo.getEmptyChunkIndex();
+        this.shapes = new PlacedShapes(worldGenLevel, this::neighboursInWriteZone);
+    }
+
+    /** Block shapes wait for {@link #finishShapes()}, so they do not depend on the order blocks are written in. */
+    public void deferShapes() {
+        this.shapes.deferUntilFinish();
+    }
+
+    public void finishShapes() {
+        this.shapes.finish();
     }
 
     protected LocalMaterialData fromBlockState(BlockState blockState) {
@@ -564,23 +575,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         this.worldGenLevel.setBlock(pos, placedState, 18);
 
         // Flag 18 skips neighbour updates, so connecting blocks (panes, bars, fences, walls) get their shape here.
-        BlockState updatedState = neighboursInWriteZone(pos)
-            ? updateShapeKeepingBlock(placedState, this.worldGenLevel, pos)
-            : placedState;
-        if (updatedState != placedState) {
-            this.worldGenLevel.setBlock(pos, updatedState, 18);
-            for (Direction dir : Direction.Plane.HORIZONTAL) {
-                BlockPos neighborPos = pos.relative(dir);
-                if (!neighboursInWriteZone(neighborPos)) {
-                    continue;
-                }
-                BlockState neighborState = this.worldGenLevel.getBlockState(neighborPos);
-                BlockState updatedNeighbor = updateShapeKeepingBlock(neighborState, this.worldGenLevel, neighborPos);
-                if (updatedNeighbor != neighborState) {
-                    this.worldGenLevel.setBlock(neighborPos, updatedNeighbor, 18);
-                }
-            }
-        }
+        this.shapes.placed(pos, placedState);
 
         if (material.isLiquid()) {
             // TODO: Do fluid ticks

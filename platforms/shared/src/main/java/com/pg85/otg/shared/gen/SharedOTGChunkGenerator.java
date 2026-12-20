@@ -289,7 +289,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         long superElapsed = System.nanoTime() - tSuper;
         UndergroundBiomeMap undergroundMap =
                 this.internalGenerator.buildUndergroundBiomeMap(chunkBeingDecorated, this.otgWorldInfo);
+        worldGenRegion.deferShapes();
         this.chunkDecorator.decorate(chunkBeingDecorated, worldGenRegion, biome.getBiomeSettings(), getStructureCache(worldSaveFolder), undergroundMap);
+        worldGenRegion.finishShapes();
         tSuper = System.nanoTime();
         vanillaDecoration.placeSteps(vanillaDecoration.lastStructureStep() + 1, vanillaDecoration.stepCount() - 1);
         superElapsed += System.nanoTime() - tSuper;
@@ -302,7 +304,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         // by the biome at the chunk origin (minimum x and z, bottom of the world), so the same biome decides here.
         BlockPos decorationOrigin = SectionPos.of(chunkAccess.getPos(), worldGenLevel.getMinSectionY()).origin();
         if (!skipOTGFreezing(worldGenLevel, worldGenLevel.getBiome(decorationOrigin))) {
+            worldGenRegion.deferShapes();
             this.chunkDecorator.doSnowAndIce(worldGenRegion, chunkBeingDecorated);
+            worldGenRegion.finishShapes();
         }
         long totalElapsed = System.nanoTime() - t0;
         decorationTotalNs.addAndGet(totalElapsed);
