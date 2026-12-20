@@ -201,6 +201,8 @@ class BO4ConfigWriter
 		writer.comment(" spawns the bottom part of an igloo.");
 
 		ArrayList<BO4EntityFunction> entitiesList = new ArrayList<>();
+		// Lines that failed to parse; written back as they were, so a save does not delete them.
+		ArrayList<CustomObjectConfigFunction<BO4Config>> invalidList = new ArrayList<>();
 
 		// Re-read the raw data, if no data was supplied. Don't save any loaded data, since it has been processed/transformed.
 		if(blocksList == null || branchesList == null)
@@ -221,6 +223,8 @@ class BO4ConfigWriter
 						default -> {
 						}
 					}
+				} else {
+					invalidList.add(res);
 				}
 			}
 		}
@@ -236,6 +240,10 @@ class BO4ConfigWriter
 		for(BlockFunction<?> block : blocksList)
 		{
 			writer.function(block);
+		}
+		for(CustomObjectConfigFunction<BO4Config> invalid : invalidList)
+		{
+			writer.function(invalid);
 		}
 
 		writer.bigTitle("Branches");

@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Ambiguous block ids**
+
+- **Fixed: re-saving a BO3 or BO4 deleted lines that failed to parse.** They are now written back under an `## INVALID ... ##` comment, as biome configs already did.
+
 **2026-12-20 — BiomeMode FromImage**
 
 - **Fixed: `ImageFillBiome` was ignored.** The fill was always the default ocean (biome id 0), whatever the setting named; upstream 1.16.4 has the same gap, OTG 1.12 resolved the name. With `ImageMode: FillEmpty` the named biome now surrounds the picture, and in `FillEmpty`, `Repeat` and `Mirror` it also takes every pixel whose colour no biome has, as in 1.12. A name that is not a biome of the preset fills with `DefaultOceanBiome` and is reported as an error in the log; the setting keeps the text the file gives (it used to be checked against the `.bc` file names before the biomes were loaded and replaced by `Ocean`, which lost biomes in files with another extension, and named a biome `Ocean` even where that is not the default ocean). `ContinueNormal` is unchanged: there such pixels and everything outside the picture are generated as in `BiomeMode: Normal`.

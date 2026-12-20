@@ -94,6 +94,8 @@ public class BO3Config extends CustomObjectConfigFile
 	//
 
 	final BO3Check[][] bo3Checks = new BO3Check[4][];
+	// Lines that failed to parse; written back as they were, so a save does not delete them.
+	private final List<CustomObjectConfigFunction<BO3Config>> invalidResources = new ArrayList<>();
 	int maxBranchDepth;
 	final BO3BranchFunction[][] branches = new BO3BranchFunction[4][];
 
@@ -194,6 +196,8 @@ public class BO3Config extends CustomObjectConfigFile
                         }
                     }
 				}
+			} else {
+				this.invalidResources.add(res);
 			}
 		}
 
@@ -510,6 +514,11 @@ public class BO3Config extends CustomObjectConfigFile
 			blockFunction.nbtName = this.blocksMetaDataName[i];
 
 			writer.function(blockFunction);
+		}
+
+		for (CustomObjectConfigFunction<BO3Config> invalid : this.invalidResources)
+		{
+			writer.function(invalid);
 		}
 
 		writer.bigTitle("BO3 checks");
