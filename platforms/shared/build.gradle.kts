@@ -38,6 +38,13 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }
 
+sourceSets {
+    test {
+        compileClasspath += sourceSets["client"].output
+        runtimeClasspath += sourceSets["client"].output
+    }
+}
+
 tasks {
     test {
         useJUnitPlatform()

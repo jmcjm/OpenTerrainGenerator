@@ -10,6 +10,7 @@
 
 **2026-12-20 — Legacy terrain migration and height bits**
 
+- **Fixed: a biome created in the in-game editor was migrated as an OTG 1.12 file on first load.** The new file had no `ConfigVersion`, so it read as version 1: its defaults went through the 1.12 conversion (`Volatility1`/`Volatility2` 1 → 2, `VolatilityWeight1` 0.45 → -1.2, `PeakFactor`/`ValleyFactor` + 1). The editor now writes the current `ConfigVersion`.
 - **Fixed: version-1 biome configs (OTG 1.12 format) got the wrong `Volatility1`/`Volatility2` and `VolatilityWeight2`.** The migration converted a negative volatility `v` to `1 / |v|` instead of OTG 1.12's `1 / (|v| + 1)`, three times the 1.12 amplitude for the common `-0.5`, and wrote `VolatilityWeight2` with the sign flipped (`(w - 0.5) * 24` instead of `(0.5 - w) * 24`). Both now follow 1.12's `BiomeConfig`. Biome Bundle for 1.20.1 went through the bad conversion: 432 of its 445 biomes carry the threefold or twofold volatility, which made its mountains steeper and up to 80 blocks taller than in 1.12. Files already converted (`ConfigVersion` 2 or 3) are not touched; they have to be corrected in the preset.
 - **Fixed: `WorldHeightScaleBits`/`WorldHeightCapBits` were written as `1 << bits`** (`512` under a key whose range is 5–9). The writer now writes the exponent. `256` in an existing file was clamped to 9 and is now read as 8; `512` was and is clamped to the maximum. Neither setting affected generation at this point (see the next entry).
 
