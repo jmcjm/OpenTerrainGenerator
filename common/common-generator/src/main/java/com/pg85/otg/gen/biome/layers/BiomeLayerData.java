@@ -131,7 +131,8 @@ public class BiomeLayerData
 		int fillBiome = getFirstBiomeId(biomeIdsByName, this.imageSettings.getImageFillBiome());
 		if (fillBiome < 0 && this.biomeSettings.getBiomeMode() == BiomeMode.FromImage && this.imageSettings.getImageMode() != ImageMode.ContinueNormal)
 		{
-			OTGLog.error(LogCategory.CONFIGS, "Preset {}: ImageFillBiome '{}' is not a biome of this preset; filling with DefaultOceanBiome instead",
+			// MAIN is always logged; CONFIGS is off by default.
+			OTGLog.error(LogCategory.MAIN, "Preset {}: ImageFillBiome '{}' is not a biome of this preset; filling with DefaultOceanBiome instead",
 				this.presetInfo.getDisplayName(), this.imageSettings.getImageFillBiome());
 		}
 		// Id 0 is the default ocean.
