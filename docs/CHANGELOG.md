@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Dry biomes**
+
+- **Fixed: it rained in every OTG biome without a `VanillaBiome`.** 26.4 took precipitation only from the vanilla counterpart, and the game's default for a new biome is to precipitate, so deserts, badlands and savannas of presets without `VanillaBiome` (Biome Bundle, Traveler's Dream, Dregora, DefaultPreset's Hell) had rain, snow layers from the weather, lightning and rain putting out fire. A biome without a counterpart and with `BiomeWetness` 0 (at most 0.0001) now has no precipitation, as in OTG 1.12 (`setRainDisabled`) and 1.16.4 (`RainType.NONE`). Like 1.16.4, and unlike 1.12, this holds for cold biomes too: 1.12 still let a biome with `BiomeTemperature` at most 0.15 snow, so a 1.12 preset whose cold biomes have `BiomeWetness` 0 needs a non-zero value to keep its snowfall. OTG's own snow and ice pass at generation still goes by `BiomeTemperature` alone, as in 1.12; only a biome that adds vanilla's `minecraft:freeze_top_layer` gets no snow layers from it, since vanilla's `shouldSnow` asks for precipitation. A biome with a `VanillaBiome` keeps the counterpart's precipitation, as documented. The `BiomeWetness` description says so. New test `BiomePrecipitationTest` (platforms/shared) builds DefaultPreset's Hell and Sky through `BiomeFactory`.
+
 **2026-12-20 — Title screen editor button**
 
 - **Fixed: the "OTG Editor" title-screen button hung below the bottom edge and covered the copyright line.** It sat at a fixed offset under the Options/Quit row, which 26.4 lays out lower. It now joins the row of small icon buttons (friends, language, accessibility and whatever the loader or other mods add there), and that row is centred again; if the row is missing or there is no free room beside it, the button goes to the top-right corner.

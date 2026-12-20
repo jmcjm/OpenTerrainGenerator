@@ -267,7 +267,7 @@ public class BiomeConfigWriter {
 
             writer.putSetting(BiomeVisualSettings.BIOME_WETNESS, biomeConfig.getVisualSettings().getBiomeWetness(),
                     "Biome wetness. Float value from 0.0 to 1.0.",
-                    "Affects rain and snow.");
+                    "Without VanillaBiome, 0.0 makes the biome dry: no rain or snow. With VanillaBiome, rain comes from the vanilla biome.");
 
             writer.putSetting(BiomeVisualSettings.SKY_COLOR, biomeConfig.getVisualSettings().getSkyColor(), "Biome sky color.");
 

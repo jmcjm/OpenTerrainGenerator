@@ -51,6 +51,8 @@ import static com.pg85.otg.util.logging.LogCategory.CONFIGS;
 public final class BiomeFactory {
 
     private static final int MAX_LOGGED_BIOMES = 10;
+    // OTG 1.12's threshold for disabling rain (BiomePropertiesCustom).
+    private static final float DRY_WETNESS = 0.0001f;
 
     private final HolderGetter<PlacedFeature> featureHolder;
     private final HolderGetter<WorldCarver> carverHolder;
@@ -535,11 +537,13 @@ public final class BiomeFactory {
         //      values survive where OTG is silent; OTG's legacy defaults are only used for
         //      attributes the counterpart does not set, or when there is no counterpart.
         // Climate works the same way: precipitation and the temperature modifier come from
-        // vanilla, temperature and downfall always come from the .bc file.
+        // vanilla, temperature and downfall always come from the .bc file. Without a counterpart a
+        // biome with BiomeWetness 0 is dry, as in OTG 1.12 and 1.16.
         if (vanillaBiome != null) {
             VanillaBiomeInheritance.copyAttributes(biomeBuilder, vanillaBiome);
             VanillaBiomeInheritance.applyClimate(biomeBuilder, vanillaBiome);
         } else {
+            biomeBuilder.hasPrecipitation(downfall > DRY_WETNESS);
             // Set per biome so a dimension-level value cannot override 1.21.1's fixed default of 0.1.
             biomeBuilder.setAttribute(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, MobSpawnSettings.DEFAULT_CREATURE_WORLD_GEN_SPAWN_PROBABILITY);
         }

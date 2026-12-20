@@ -170,7 +170,8 @@ public class BiomeVisualSettings extends ConfigSection {
     public static final Setting<Float> BIOME_WETNESS = Settings.floatSetting(
             "BiomeWetness", 0.5f, 0, 1,
             t -> ((BiomeVisualSettings) t).getBiomeWetness(),
-            "Biome wetness. Float value from 0.0 to 1.0. Affects rain and snow."
+            "Biome wetness. Float value from 0.0 to 1.0.",
+            "Without VanillaBiome, 0.0 makes the biome dry: no rain or snow. With VanillaBiome, rain comes from the vanilla biome."
     );
     public static final Setting<Float> PARTICLE_PROBABILITY = Settings.floatSetting(
             "ParticleProbability", 0f, 0, 1f,

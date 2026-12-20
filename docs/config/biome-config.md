@@ -727,7 +727,7 @@ Has no effect, like `ParticleType`. Kept so existing configs load.
 
 ### BiomeTemperature
 
-Controls precipitation type and snow placement. Values near `0.2` cause snow on mountain peaks above y≈90; values near `0.1` cover the whole biome in snow and ice.
+Controls whether precipitation falls as rain or snow, and snow placement. Values near `0.2` cause snow on mountain peaks above y≈90; values near `0.1` cover the whole biome in snow and ice.
 
 Negative values are colder than `0.0`, like vanilla's snowy biomes (frozen peaks `-0.7`, snowy taiga `-0.5`, snowy slopes `-0.3`, grove `-0.2`). Such a biome is permanently covered in snow and its water freezes.
 
@@ -739,7 +739,7 @@ Negative values are colder than `0.0`, like vanilla's snowy biomes (frozen peaks
 
 ### BiomeWetness
 
-Controls rain and snow occurrence in this biome.
+The biome's downfall. Without a [VanillaBiome](#vanillabiome), `0.0` makes the biome dry, as in OTG 1.12 and 1.16: no rain or snow falls, the weather does not lay snow or fill cauldrons, fire is not put out by rain and lightning does not strike there. Snow and ice laid at world generation still follow `BiomeTemperature`. Any other value lets it rain, or snow where `BiomeTemperature` is cold enough. With a `VanillaBiome`, whether it rains comes from that vanilla biome and this value does not change it.
 
 | Property | Value |
 |----------|-------|
