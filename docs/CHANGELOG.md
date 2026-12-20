@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-20 — Vanilla trees after `/otg exportbo4data`**
+
+- **Fixed: `Tree()` entries naming vanilla trees placed nothing after `/otg exportbo4data` until the server restarted.** The export unloads all loaded custom objects after each structure, and that also dropped the built-in tree objects (`Tree`, `BigTree`, `Birch`, `Acacia` …). They are only added when the GlobalObjects folder is indexed, and the folder index survives the unload, so they never came back and every such line logged "Could not find BO2/BO3". The unload now adds them back. Inherited from 1.12 and 1.16.4. `/otg flushcache` and the developer-mode reload were not affected: they drop the folder index too, so the next lookup re-indexes and re-adds the trees.
+
 **2026-12-20 — `/locate biome` under Climate placement**
 
 - **Fixed: `/locate biome` froze the server when the biome was rare or missing.** With `UndergroundBiomePlacement: Climate`, every position the search sampled asked for the solid surface height for the underground depth check, and each answer built a full OTG terrain noise column, even when the searched biome was a surface biome. The search runs on the server thread; a search for a biome that is not within the 6400-block radius took 60–109 s in Traveler's Dream and 79 s in DefaultPreset, past the 60 s watchdog of a default server. The search now skips the depth check at positions whose surface biome is not searched for and that cannot resolve to a searched underground biome whatever the surface height, and keeps vanilla's search order, so it returns the same position and biome as before. The same searches now take 1.5–1.8 s and 0.4 s. Biomes of generated chunks and the answer of `getNoiseBiome` do not change.

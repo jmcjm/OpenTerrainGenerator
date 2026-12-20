@@ -139,6 +139,11 @@ public class CustomObjectCollection {
             this.objectsPerPreset.clear();
             this.objectsByNamePerPreset.clear();
             this.objectsNotFoundPerPreset.clear();
+
+            // The file index survives, so indexGlobalObjectsFolder will not run again to re-add the vanilla trees.
+            if (this.customObjectFilesGlobalObjects != null) {
+                addVanillaTreeObjects();
+            }
         }
     }
 
@@ -244,12 +249,15 @@ public class CustomObjectCollection {
                 indexAllCustomObjectFilesInDir(globalObjectsDir, this.customObjectFilesGlobalObjects, this.globalTemplates);
             }
 
-            // Add vanilla custom objects
-            for (TreeType type : TreeType.values()) {
-                addLoadedGlobalObject(new TreeObject(type));
-            }
+            addVanillaTreeObjects();
 
             OTGLog.info(LogCategory.CUSTOM_OBJECTS, "GlobalObjects folder indexed.");
+        }
+    }
+
+    private void addVanillaTreeObjects() {
+        for (TreeType type : TreeType.values()) {
+            addLoadedGlobalObject(new TreeObject(type));
         }
     }
 
