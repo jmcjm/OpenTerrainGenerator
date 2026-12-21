@@ -4,6 +4,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Random;
 
 import com.pg85.otg.constants.Constants;
@@ -24,6 +25,7 @@ import com.pg85.otg.customobject.structures.StructuredCustomObject;
 import com.pg85.otg.customobject.structures.bo3.BO3CustomStructure;
 import com.pg85.otg.customobject.structures.bo3.BO3CustomStructureCoordinate;
 import com.pg85.otg.customobject.util.BoundingBox;
+import com.pg85.otg.customobject.util.ObjectSpacing;
 import com.pg85.otg.customobject.util.BO3Enums.OutsideSourceBlock;
 import com.pg85.otg.customobject.util.BO3Enums.SpawnHeightEnum;
 import com.pg85.otg.exceptions.InvalidConfigException;
@@ -254,6 +256,13 @@ public class BO3 implements StructuredCustomObject
 		int chunkMinX = world.getDecorationArea().getChunkBeingDecoratedMinX();
 		int chunkMinZ = world.getDecorationArea().getChunkBeingDecoratedMinZ();
 
+		// With MinDistance the object is limited to its candidate chunks, one placement each.
+		boolean spaced = this.settings.minDistance > 0;
+		if (spaced && !maySpawnSpaced(world, chunkMinX, chunkMinZ))
+		{
+			return false;
+		}
+
 		if (
 			this.settings.getSpawnHeight() != SpawnHeightEnum.surface
 			&& this.settings.getSpawnHeight() != SpawnHeightEnum.solidSurface
@@ -271,6 +280,11 @@ public class BO3 implements StructuredCustomObject
 						atLeastOneObjectHasSpawned = true;
 					}
 				}
+				if(spaced && spawned > 0)
+				{
+					world.getDecorationArea().markPlacedOnce(spacingKey());
+					break;
+				}
 				if(this.settings.maxSpawn > 0 && spawned == this.settings.maxSpawn)
 				{
 					break;
@@ -285,6 +299,11 @@ public class BO3 implements StructuredCustomObject
 					if (this.settings.rarity > random.nextDouble() * 100.0
 						&& spawn(structureCache, world, random, x, z, this.settings.minHeight, this.settings.maxHeight))
 					{
+						if (spaced)
+						{
+							world.getDecorationArea().markPlacedOnce(spacingKey());
+							return true;
+						}
 						atLeastOneObjectHasSpawned = true;
 					}
 				}
@@ -294,11 +313,32 @@ public class BO3 implements StructuredCustomObject
 		return atLeastOneObjectHasSpawned;
 	}
 
+	// The grid and the one placement per chunk go by the object's name, whatever resource asks.
+	private String spacingKey()
+	{
+		return this.getName().toLowerCase(Locale.ROOT);
+	}
+
+	// With MinDistance: true in the object's candidate chunk, until it has been placed there
+	// by any resource of the chunk's decoration.
+	private boolean maySpawnSpaced(IWorldGenRegion world, int x, int z)
+	{
+		String key = spacingKey();
+		return
+			ObjectSpacing.isCandidateChunk(world.getSeed(), key, this.settings.minDistance, x >> 4, z >> 4)
+			&& !world.getDecorationArea().isPlacedOnce(key);
+	}
+
 	// Used for trees during decoration
 	@Override
 	public boolean spawnAsTree(CustomStructureCache structureCache, IWorldGenRegion world,
 							   Random random, int x, int z, int minY, int maxY, MaterialSet sourceBlocks)
 	{
+		boolean spaced = this.settings.minDistance > 0;
+		if (spaced && !maySpawnSpaced(world, x, z))
+		{
+			return false;
+		}
 		// BO3 has its own sourceBlocks defined in config, so we ignore the passed sourceBlocks
 		// A bit ugly, but avoids having to create and implement another spawnAsTree method.
 		if(minY == -1)
@@ -309,7 +349,12 @@ public class BO3 implements StructuredCustomObject
 		{
 			maxY = this.getConfig().maxHeight;
 		}
-		return spawn(structureCache, world, random, x, z, minY, maxY);
+		boolean placed = spawn(structureCache, world, random, x, z, minY, maxY);
+		if (spaced && placed)
+		{
+			world.getDecorationArea().markPlacedOnce(spacingKey());
+		}
+		return placed;
 	}
 
 	// Used for customobject and trees during decoration

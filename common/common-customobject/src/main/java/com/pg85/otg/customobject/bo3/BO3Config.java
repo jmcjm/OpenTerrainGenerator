@@ -58,6 +58,7 @@ public class BO3Config extends CustomObjectConfigFile
 	int frequency;
 	double rarity;
 	int maxSpawn;
+	int minDistance;
 	protected boolean rotateRandomly;
 	private SpawnHeightEnum spawnHeight;
 	// Extra spawn height settings
@@ -132,6 +133,7 @@ public class BO3Config extends CustomObjectConfigFile
 		clone.frequency = frequency;
 		clone.rarity = rarity;
 		clone.maxSpawn = maxSpawn;
+		clone.minDistance = minDistance;
 		clone.rotateRandomly = rotateRandomly;
 		clone.spawnHeight = spawnHeight;
 
@@ -370,6 +372,19 @@ public class BO3Config extends CustomObjectConfigFile
 		writer.comment("0 by default, which means ignore this setting.");
 		writer.comment("Ignored by Tree(..), Sapling(..) and CustomStructure(..)");
 		writer.setting(BO3Settings.MAX_SPAWN, this.maxSpawn);	
+
+		writer.comment("The minimum distance in blocks between two placements of this BO3, measured between their origins.");
+		writer.comment("0 by default, which means no minimum distance.");
+		writer.comment("When set, the world is divided into a grid of square cells about twice this distance wide and the BO3");
+		writer.comment("can only spawn in one chunk of each cell, chosen from the world seed and the name of the BO3.");
+		writer.comment("In that chunk it is placed once at most, whichever CustomObject(..) or Tree(..) resources name it.");
+		writer.comment("The attempts in that chunk are made as usual: CustomObject(..) uses Frequency and Rarity of this BO3,");
+		writer.comment("Tree(..) uses its own frequency and chance and ignores Frequency and Rarity of this BO3.");
+		writer.comment("This makes the BO3 much rarer: with MinDistance: 200 it gets one chunk in every 432x432 blocks, and the");
+		writer.comment("attempt there can still fail. With CustomObject(..), raise Rarity towards 100 and let MinDistance set the density.");
+		writer.comment("Only CustomObject(..) and Tree(..) use this. Ignored by Sapling(..), CustomStructure(..) (the start and");
+		writer.comment("its branches), BO3AtSpawn and the /otg spawn commands.");
+		writer.setting(BO3Settings.MIN_DISTANCE, this.minDistance);
 		
 		writer.comment("If you set this to true, the BO3 will be placed with a random rotation.");
 		writer.setting(BO3Settings.ROTATE_RANDOMLY, this.rotateRandomly);
@@ -457,6 +472,7 @@ public class BO3Config extends CustomObjectConfigFile
 		this.frequency = readSettings(BO3Settings.FREQUENCY,  null, null);
 		this.rarity = readSettings(BO3Settings.RARITY,  null, null);
 		this.maxSpawn = readSettings(BO3Settings.MAX_SPAWN,  null, null);
+		this.minDistance = readSettings(BO3Settings.MIN_DISTANCE,  null, null);
 		this.rotateRandomly = readSettings(BO3Settings.ROTATE_RANDOMLY,  null, null);
 		this.spawnHeight = readSettings(BO3Settings.SPAWN_HEIGHT,  null, null);
 		this.spawnHeightOffset = readSettings(BO3Settings.SPAWN_HEIGHT_OFFSET,  null, null);

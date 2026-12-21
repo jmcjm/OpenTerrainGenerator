@@ -3,6 +3,9 @@ package com.pg85.otg.util.gen;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.util.ChunkCoordinate;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class DecorationArea
 {
 	// Anything that uses decoration bounds should be using the methods in this class.
@@ -34,6 +37,10 @@ public class DecorationArea
 	private final int width;
 	private final int height;
 	private final ChunkCoordinate chunkBeingDecorated;
+	// Names of the objects that may be placed once per chunk (BO3 MinDistance) and have been placed
+	// during this decoration. An area belongs to one decoration of one chunk, which runs on one
+	// thread, so this is neither saved nor shared.
+	private Set<String> objectsPlacedOnce;
 
 	public DecorationArea(ChunkCoordinate chunkBeingDecorated)
 	{
@@ -92,6 +99,21 @@ public class DecorationArea
 	public int getRight()
 	{
 		return this.minX + this.width;
+	}
+
+	/** True if markPlacedOnce was called with this name during this decoration. */
+	public boolean isPlacedOnce(String objectName)
+	{
+		return this.objectsPlacedOnce != null && this.objectsPlacedOnce.contains(objectName);
+	}
+
+	public void markPlacedOnce(String objectName)
+	{
+		if (this.objectsPlacedOnce == null)
+		{
+			this.objectsPlacedOnce = new HashSet<>();
+		}
+		this.objectsPlacedOnce.add(objectName);
 	}
 
 	public ChunkCoordinate getChunkBeingDecorated()
