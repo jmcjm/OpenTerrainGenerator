@@ -109,7 +109,7 @@ public class BiomeLayers
 				// If the depth is between landSize and landFuzzy, add islands to fuzz the ocean/land border.
 				if (depth < (generationSettings.getLandSize() + generationSettings.getLandFuzzy()))
 				{
-					factory = new AddIslandsLayer().create(contextProvider.apply(depth), factory);
+					factory = new AddIslandsLayer(generationSettings.isForceLandAtSpawn()).create(contextProvider.apply(depth), factory);
 				}
 
 				if(generationSettings.getBiomeMode() == BiomeMode.Normal || generationSettings.getBiomeMode() == BiomeMode.FromImage)

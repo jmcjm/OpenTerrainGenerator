@@ -17,6 +17,8 @@ class BiomeGroupLayer implements ParentedLayer
 	// The sorted map of rarities to biome groups
 	private final TreeMap<Integer, BiomeGroup> rarityMap = new TreeMap<>();
 	private final int maxRarity;
+	// ForceLandAtSpawn: the last group layer always gives the origin cell a group.
+	private final boolean forceGroupAtSpawn;
 
 	BiomeGroupLayer(BiomeLayerData data, int depth)
 	{
@@ -40,6 +42,16 @@ class BiomeGroupLayer implements ParentedLayer
 			cumulativeRarity += group.rarity;
 			this.rarityMap.put(cumulativeRarity, group);
 		}
+
+		int lastGroupDepth = depth;
+		for (int groupDepth : data.groups.keySet())
+		{
+			if (groupDepth <= data.biomeSettings.getGenerationDepth())
+			{
+				lastGroupDepth = Math.max(lastGroupDepth, groupDepth);
+			}
+		}
+		this.forceGroupAtSpawn = data.biomeSettings.isForceLandAtSpawn() && depth == lastGroupDepth && cumulativeRarity > 0;
 	}
 
 	@Override
@@ -54,6 +66,11 @@ class BiomeGroupLayer implements ParentedLayer
 		)
 		{
 			BiomeGroup biomeGroup = getGroup(context);
+			if (biomeGroup == null && this.forceGroupAtSpawn && x == 0 && z == 0)
+			{
+				// Land without a group becomes the default ocean, so pick one of this depth's groups by rarity.
+				biomeGroup = this.rarityMap.higherEntry(context.nextInt(this.rarityMap.lastKey())).getValue();
+			}
 			if(biomeGroup != null)
 			{
 				// Encode the biome group id into the sample for later use

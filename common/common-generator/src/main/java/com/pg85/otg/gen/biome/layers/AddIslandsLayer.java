@@ -10,9 +10,22 @@ import com.pg85.otg.gen.biome.layers.util.LayerSampleContext;
  */
 class AddIslandsLayer implements DiagonalCrossSamplingLayer
 {
+	private final boolean forceLandAtSpawn;
+
+	AddIslandsLayer(boolean forceLandAtSpawn)
+	{
+		this.forceLandAtSpawn = forceLandAtSpawn;
+	}
+
 	@Override
 	public int sample(LayerSampleContext<?> context, int x, int z, int sw, int se, int ne, int nw, int center)
 	{
+		// ForceLandAtSpawn: the origin cell is land since LandLayer and is never turned back into ocean.
+		if (this.forceLandAtSpawn && x == 0 && z == 0 && BiomeLayers.isLand(center))
+		{
+			return center;
+		}
+
 		// Initialize the sample as always land... for some reason.
 		int sample = center | LAND_BIT;
 
