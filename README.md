@@ -1,10 +1,57 @@
-##  OpenTerrainGenerator by Team OTG
+# OpenTerrainGenerator
 
-OpenTerrainGenerator for MC 1.21.1 (Fabric & NeoForge). Alpha builds are available in the dev-releases channel of the OTG Discord.
+A world generator for Minecraft that you control with config files: biomes, terrain shape, caves, ores, plants, custom structures and whole dimensions. A world is described by a *preset*, a folder you can edit, share and drop into any instance.
 
+This is an **unofficial** build for **Minecraft 26.4.1**. One jar works on both Fabric and NeoForge.
 
+**[Download](https://github.com/jmcjm/OpenTerrainGenerator/releases)** · [Changelog](docs/CHANGELOG.md) · [Discord](https://discord.com/invite/UXzdVTH)
 
-### Team OTG
+## Installation
+
+You need Java 25 and one of these loaders:
+
+- **NeoForge** 26.4.1. Nothing else is required.
+- **Fabric** Loader 0.20.1 or newer, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Cardinal Components API](https://modrinth.com/mod/cardinal-components-api) 8.2.0 or newer.
+
+Put the OTG jar in `mods/` and start the game. When you create a world, OTG presets are listed under **World Type**. On a server, set `level-type` in `server.properties`, for example `otg:otg_default`.
+
+OTG comes with DefaultPreset, which stays close to vanilla. To add another preset, copy its folder to `config/OpenTerrainGenerator/DimensionPresets/`. Presets made for older versions usually need some changes first: see [Updating an older preset](docs/getting-started/updating-older-presets.md).
+
+OTG runs alongside C2ME, Lithium, Distant Horizons, Sodium and Iris. C2ME is worth having on a server where players explore in different directions.
+
+## Making your own world
+
+The **OTG Editor** button on the title screen opens the in-game editor for presets and biomes. Everything it changes is also plain text, so a text editor works just as well.
+
+- [In-game editor](docs/editor/index.md)
+- [World settings](docs/config/dimension-preset-config.md) and [biome settings](docs/config/biome-config.md)
+- [Ores, plants and structures](docs/config/resource-queue.md)
+- [Custom objects: BO2, BO3 and BO4](docs/custom-objects/overview.md)
+- [Worlds with several dimensions](docs/config/world-presets.md) and [portals](docs/dimensions/index.md)
+
+## Commands
+
+| Command | What it does | Who |
+|---|---|---|
+| `/otg dimension create <preset>` | Adds a dimension made from a preset | operators |
+| `/otg dimension delete <name>` | Removes a dimension and keeps its files; add `--purge --confirm` to delete them too | operators |
+| `/otg dimension list` | Lists OTG dimensions | everyone |
+| `/otg dimension info <name>` | Shows a dimension's preset and seed | everyone |
+| `/otg tp <dimension>` | Takes you to a dimension | everyone |
+
+The commands for spawning and exporting custom objects are in the [command reference](docs/commands/index.md).
+
+## Building
+
+```bash
+./gradlew build
+```
+
+The jar ends up in `build/distributions/`. You need JDK 25.
+
+Every push to `26.4` publishes a [development build](https://github.com/jmcjm/OpenTerrainGenerator/releases/tag/dev-26.4). For a release, set the version in `gradle.properties`, add notes in `.github/release-notes/` and push a `26.4-<version>` tag.
+
+## Team OTG
 * <a href="https://github.com/PG85">PG85</a>
 * MCPitman
 * <a href="https://github.com/authvin">Authvin</a>
@@ -12,176 +59,7 @@ OpenTerrainGenerator for MC 1.21.1 (Fabric & NeoForge). Alpha builds are availab
 * <a href="https://github.com/SuperCoder7979">SuperCoder79</a>
 * <a href="https://github.com/SXRWahrheit">Wahrheit</a>
 
-We're always looking for people to contribute or collaborate with. OTG 1.21.1 supports both Fabric and NeoForge. If you'd like to contribute, collaborate or become part of Team OTG, join us on the OTG Discord!
-
-## Installation / building
-
-```bash
-# Build both platforms (Fabric + NeoForge)
-./gradlew build
-
-# Output:
-#   build/distributions/otg-fabric-0.2.0-dev1.jar
-#   build/distributions/otg-neoforge-0.2.0-dev1.jar
-```
-
-For IntelliJ: open the project folder, trust the Gradle project, done. For Eclipse: `./gradlew genEclipseRuns && ./gradlew eclipse`.
-
-If Gradle is being a bitch: `./gradlew clean --refresh-dependencies build`.
-
-## Commands
-
-### Dimension Management
-
-OTG supports creating custom dimensions from any preset:
-
-| Command | Permission | Description |
-|---------|------------|-------------|
-| `/otg dimension create <preset>` | OP (level 2) | Creates a new dimension using the specified preset. Requires server restart. |
-| `/otg dimension delete <name>` | OP (level 2) | Removes a dimension (keeps world data). |
-| `/otg dimension delete <name> --purge --confirm` | OP (level 2) | Removes a dimension and deletes all world data permanently. |
-| `/otg dimension list` | All players | Lists all OTG dimensions. |
-| `/otg dimension info <name>` | All players | Shows dimension details (preset, seed, creation date). |
-
-### Teleportation
-
-| Command | Permission | Description |
-|---------|------------|-------------|
-| `/otg tp <dimension>` | All players | Teleports to the specified dimension. Automatically finds safe spawn location. |
-
-Supported dimension names for `/otg tp`:
-- `overworld`, `the_nether`, `the_end` - vanilla dimensions
-- Any OTG dimension name (e.g., `void`, `biome_bundle`)
-
-## Known Issues (1.21.1)
-
-### Portals
-
-OTG supports nether-style portals with configurable colors and frame blocks. Current known issues:
-
-1. **Frame block on return to overworld** - Auto-created portals in overworld use the destination preset's frame block, not the source. If overworld is not an OTG dimension, it falls back to quartz instead of the configured block.
-2. **Portals teleport to 0,0 in overworld** - Return portals to the overworld land at coordinates 0,0 instead of near the original portal location.
-3. **Portal linking broken** - Portals often don't teleport back to the linked portal on return, instead creating a new portal.
-
-### Mod Compatibility
-
-| Mod | Status | Notes |
-|-----|--------|-------|
-| C2ME | Compatible | Tested on 1.21.1. |
-| Lithium | Compatible | No known issues. |
-| Sodium | Compatible | Client-side only. |
-| Iris | Compatible | Client-side only. |
-
-## Chunk Generation & Multithreading
-
-OTG's chunk generation is **thread-safe** and runs on vanilla's `ForkJoinPool` (`Util.backgroundExecutor()`). OTG does not manage its own worker threads — vanilla's chunk pipeline handles parallelism.
-
-### How it works
-
-Vanilla's chunk pipeline runs on a `ForkJoinPool` with `cores - 1` threads. Each worker thread processes one chunk at a time through status upgrades (EMPTY → STRUCTURE → NOISE → SURFACE → etc). When a worker calls `fillFromNoise()`, OTG runs `populateNoise()` **synchronously** on that worker thread and returns a `CompletableFuture.completedFuture()`. This gives natural per-chunk parallelism: on an 8-core CPU, up to 7 chunks generate in parallel with zero deadlock risk.
-
-This is the same approach [C2ME](https://github.com/RelativityMC/C2ME-fabric) uses (`Runnable::run` as executor).
-
-### Thread-safety guarantees
-
-| Component | Mechanism |
-|-----------|-----------|
-| Noise samplers | Immutable after `setSeed()` — safe to read from any thread |
-| Noise data buffer | `ThreadLocal<double[][][]>` — each worker has its own |
-| Biome cache | `ThreadSafeLRUCache` (Caffeine-backed) — concurrent reads/writes |
-| Block columns cache | `ThreadSafeLRUCache` — same |
-| Decoration | Per-chunk `Random` (deterministic from world seed + chunk coords) |
-| Chunk decorator | `AtomicInteger` counters, `volatile` flags, region-based locking |
-
-### Multiplayer scaling
-
-For servers with many players in different locations, install **C2ME** alongside OTG:
-
-- **C2ME** handles chunk pipeline scheduling (priority queue based on player distance, dedicated thread pool, async I/O)
-- **OTG** handles terrain generation (noise, surface, carvers, decoration)
-
-Without C2ME, vanilla's scheduler uses simple FIFO ordering with no player-distance priority. CPU-bound terrain generation (~13ms/chunk) is the bottleneck, not scheduling.
-
-### Shadow chunk generation
-
-`ShadowChunkGenerator` provides on-demand terrain generation for BO4 custom objects and `/otg mapterrain`. It generates base terrain for chunks **outside** vanilla's pipeline (no worker threads, no async). Used only when BO4 decoration needs height/material data from unloaded neighboring chunks.
-
-## Development
-
-### Terrain Snapshot Testing
-
-OTG includes a headless terrain generation testing system that allows verifying terrain generation without running Minecraft. This is useful for regression testing after code changes.
-
-**Generate a baseline snapshot:**
-```bash
-./gradlew :common:common-test:run --args="generate --seed 12345 --output baseline.json --preset DefaultPreset --otg-root /path/to/otg/resources"
-```
-
-**Verify generation hasn't changed:**
-```bash
-./gradlew :common:common-test:run --args="verify --seed 12345 --baseline baseline.json --preset DefaultPreset --otg-root /path/to/otg/resources"
-```
-
-**Compare two snapshots:**
-```bash
-./gradlew :common:common-test:run --args="compare --baseline old.json --current new.json"
-```
-
-The snapshot captures height values at regular intervals across multiple chunks, allowing detection of any changes to terrain generation algorithms.
-
-### Performance Benchmark
-
-Measure terrain generation performance:
-```bash
-./gradlew :common:common-test:run --args="benchmark --preset DefaultPreset --otg-root /path/to/otg/resources"
-```
-
-Options:
-- `--chunks <n>` - Chunks per iteration (default: 100)
-- `--warmup <n>` - Warmup iterations (default: 3)
-- `--iterations <n>` - Measurement iterations (default: 5)
-
-Example output:
-```
-=== RESULTS ===
-Average: 243.56 ms for 100 chunks
-Throughput: 410.6 chunks/sec
-Per chunk: 2.436 ms
-```
-
-## Recommended Mods (1.21.1)
-
-### Fabric
-
-| Mod | Description | Required |
-|-----|-------------|----------|
-| [Fabric API](https://modrinth.com/mod/fabric-api) | Core Fabric modding library | Yes |
-| [Cardinal Components API](https://modrinth.com/mod/cardinal-components-api) | Data attachment API (v6). Used by OTG for portal player data. | Yes |
-| [C2ME](https://modrinth.com/mod/c2me-fabric) | Chunk generation multithreading. Highly recommended for multiplayer. | No |
-| [Lithium](https://modrinth.com/mod/lithium) | Server-side optimization. | No |
-| [ScalableLux](https://modrinth.com/mod/scalablelux) | Multithreaded lighting engine (Starlight successor). | No |
-| [Sodium](https://modrinth.com/mod/sodium) | Client-side rendering optimization. | No (client only) |
-| [Iris](https://modrinth.com/mod/iris) | Shader support compatible with Sodium. | No (client only) |
-
-### NeoForge
-
-| Mod | Description | Required |
-|-----|-------------|----------|
-| NeoForge 21.1.x | Mod loader | Yes |
-| [C2ME](https://modrinth.com/mod/c2me-fabric) | Chunk generation multithreading. Highly recommended for multiplayer. | No |
-| [Sodium](https://modrinth.com/mod/sodium) | Client-side rendering optimization. | No (client only) |
-| [Iris](https://modrinth.com/mod/iris) | Shader support compatible with Sodium. | No (client only) |
-| [ScalableLux](https://modrinth.com/mod/scalablelux) | Multithreaded lighting engine (Starlight successor). | No |
-
-NeoForge has Data Attachments built-in (no CCA dependency needed).
-
-**Note:** Starlight is replaced by [ScalableLux](https://modrinth.com/mod/scalablelux) in 1.21.1.
-
-## Links
-* [CurseForge](https://minecraft.curseforge.com/projects/open-terrain-generator)
-* [Wiki](http://openterraingen.wikia.com/wiki/Open_Terrain_Generator_Wiki)
-* [Discord](https://discord.com/invite/UXzdVTH)
-* [Installation](https://openterraingen.fandom.com/wiki/Installing_OTG) for Spigot and Forge
+Want to help? Come and say hello on [Discord](https://discord.com/invite/UXzdVTH).
 
 ## Original developers
 
