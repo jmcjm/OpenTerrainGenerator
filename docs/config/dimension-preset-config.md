@@ -1305,7 +1305,14 @@ Enable/disable and configure spacing for vanilla structure generation.
 
 Spacing = size of the grid cell that holds one candidate (in chunks). Separation = minimum distance. Works like vanilla datapack structure settings.
 
-Only `VillageSpacing` and `VillageSeparation` are applied: they replace the placement of `minecraft:villages` in this dimension, and sets that keep clear of villages (pillager outposts) follow the new grid. The other settings in this table are read and written but not applied yet; those structures use their vanilla placement.
+The settings replace the placement of the vanilla structure set in this dimension only. Structures that keep clear of villages (pillager outposts) follow the new village grid. A pair that is left at its default keeps the placement that vanilla or a data pack gives the structure; the village pair is always applied. The separation has to be smaller than the spacing.
+
+- **Nether fortresses and bastions** share one grid in vanilla. If both pairs differ from their defaults, the fortress settings win.
+- **`StrongholdSpacing` and `StrongholdSeparation`** have no effect: strongholds lie in rings, see below.
+
+Changed values count for new chunks. In an existing world the structures in chunks that are already generated stay, and `/locate` and eyes of ender can point to places where nothing was built.
+
+Older versions of OTG wrote the separation of desert pyramids into `DesertPyramidSpacing` too. If OTG has rewritten your preset, both can be `8`. That is not a valid pair, so OTG logs a warning and keeps vanilla's placement. Set the spacing back to `32` or to your own value.
 
 | Structure | Spacing | Separation |
 |-----------|---------|------------|
@@ -1332,13 +1339,13 @@ Setting names follow the pattern `<Structure>Spacing` and `<Structure>Separation
 
 ### Stronghold-Specific Settings
 
-Read and written, but not applied. Strongholds use their vanilla placement.
+Strongholds lie in rings around 0, 0. These settings work as in vanilla's `concentric_rings` placement. With the defaults the strongholds stay where vanilla puts them.
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `StrongholdDistance` | `int` | `32` | Distance from world center (in chunks) |
-| `StrongholdSpread` | `int` | `3` | Spread factor |
-| `StrongholdCount` | `int` | `128` | Total strongholds in world |
+| `StrongholdDistance` | `int` | `32` | Distance of the rings, `0` to `1023`. The first ring lies about 4 times this value in chunks from the world center, the next ones 6 times further each |
+| `StrongholdSpread` | `int` | `3` | Strongholds in the first ring, `1` to `1023`. Outer rings hold more |
+| `StrongholdCount` | `int` | `128` | Strongholds in the dimension, `1` to `4095` |
 
 ---
 
@@ -1385,7 +1392,7 @@ Max radius (in chunks) for BO3 CustomStructure objects. Not used for BO4.
 
 ### DecorationBoundsCheck
 
-Has no effect: OTG reads the value but does not use it. Kept so existing configs load.
+Has no effect. In OTG 1.12 `false` let objects write outside the chunks that are being decorated. Minecraft does not allow that any more, and objects may already use the whole area of 3x3 chunks. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -1407,7 +1414,11 @@ Disable all `Ore()`, `UnderWaterOre()`, and `Vein()` biome resources that use or
 
 ### FixedSpawnPoint
 
-Use `SpawnPointX` and `SpawnPointZ` as the spawn chunk for `BO3AtSpawn` and for the search for BO4 structures. It does not move the point where players spawn.
+Use `SpawnPointX`, `SpawnPointY`, `SpawnPointZ` and `SpawnPointAngle` as the spawn point of the world. The setting also moves the spawn chunk for `BO3AtSpawn` and for the search for BO4 structures.
+
+- The spawn point is set when the world is created. Existing worlds keep theirs, and `/setworldspawn` can move it later.
+- As in vanilla, players appear on the surface at a random place around the point. For the exact column set the game rule `SpawnRadius: 0`.
+- In a dimension other than the overworld it is the place where players arrive with `/otg tp` and where they respawn with `RespawnInDimension`.
 
 | Property | Value |
 |----------|-------|
@@ -1423,7 +1434,7 @@ Use `SpawnPointX` and `SpawnPointZ` as the spawn chunk for `BO3AtSpawn` and for 
 
 ### SpawnPointY
 
-Has no effect. Kept so existing configs load.
+Height of the spawn point. Players appear on the surface of that column, not inside the ground or in the air.
 
 | Property | Value |
 |----------|-------|
@@ -1439,7 +1450,7 @@ Has no effect. Kept so existing configs load.
 
 ### SpawnPointAngle
 
-Has no effect. Kept so existing configs load.
+The direction in which players look when they spawn, in degrees: `0` south, `90` west, `180` north, `-90` east. Only used with `FixedSpawnPoint: true`.
 
 | Property | Value |
 |----------|-------|
@@ -1471,7 +1482,7 @@ Block(s) that form the portal frame.
 
 ### PortalMob
 
-Has no effect: zombified piglins spawn at every OTG portal. Kept so existing configs load.
+The mob that now and then steps out of a portal to this dimension, in place of the zombified piglin of a Nether portal. The chance grows with the difficulty; peaceful difficulty, `/gamerule spawn_mobs false` and `Natural: false` turn it off. An unknown mob logs a warning and leaves the zombified piglin.
 
 | Property | Value |
 |----------|-------|
@@ -1623,7 +1634,14 @@ Block travel ratio relative to other dimensions. `1.0` = normal (overworld). `8.
 
 ### CreateDragonFight
 
-Has no effect: OTG reads the value but does not use it. Kept so existing configs load.
+Starts vanilla's dragon fight in this dimension: the Ender Dragon, ten obsidian pillars with end crystals, the exit portal, a gateway for each of the first 20 dragons, and four end crystals on the exit portal to bring the dragon back. It works in the End slot of a WorldPreset and in every other OTG dimension, several at a time; each one has its own fight, which is saved with the world.
+
+- The fight takes place around 0, 0 and starts when a player comes near. The pillars reach up to Y 76 to 103 and the gateways are at Y 75, whatever the terrain looks like, so keep the terrain there below about Y 70.
+- The exit portal leads to the respawn point of the player, also from a dimension with `RespawnInDimension: true`. Outside the End slot there are no credits.
+- Every other End portal in the dimension, such as the one of a stronghold, leads to The End as in vanilla. In the End slot every End portal leads out, also as in vanilla.
+- A gateway leads about 700 to 1000 blocks away. If there is no end stone on the surface, vanilla places a small island of it as landing place. The first use of a gateway generates chunks on the way and can stop the server for some seconds.
+- The pillars are placed when the chunks generate. In chunks that exist already there are none. If an existing world was made from a preset with `CreateDragonFight: true`, the dragon and the exit portal appear at the next visit, without pillars.
+- Only for `DimensionType: OTG`. Presets with `DimensionType: END` use vanilla's dimension type, which always has the fight; `OVERWORLD` and `NETHER` never have it.
 
 | Property | Value |
 |----------|-------|

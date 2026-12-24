@@ -78,6 +78,16 @@ What differs from the mod:
 | `EntityPortalEvent` | the same for other entities, with portal type `CUSTOM` |
 | `PlayerTeleportEvent`, `EntityTeleportEvent` | the teleport itself; if it is cancelled, no exit portal is placed |
 
+## Saplings
+
+The [`Sapling()`](../config/resource-queue.md#sapling) entries of a biome work. Other plugins see the tree that OTG grows, not the one of Minecraft:
+
+- **`StructureGrowEvent`** has the blocks of OTG's tree or object. A plugin can cancel the event or remove blocks from it. OTG puts its blocks in at priority `LOWEST`. If OTG's tree finds no room, the list is empty and nothing grows.
+- **`BlockFertilizeEvent`** follows for bone meal, with the same blocks. Bone meal is used up as in Minecraft.
+- **Bamboo shoots** first cause the `BlockSpreadEvent` of Minecraft's bamboo. With bone meal, a `BlockFertilizeEvent` with OTG's blocks follows. When the shoot grows by itself, a `StructureGrowEvent` follows; its species is always `TREE`.
+
+Where the tree of Minecraft has no room, Paper does not ask, and OTG's tree does not grow either.
+
 ## Differences from the mod
 
 - **Portals look like Nether portals** and differ in a few more points, see [Portals](#portals).
