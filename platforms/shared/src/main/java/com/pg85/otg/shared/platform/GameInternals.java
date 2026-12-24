@@ -3,6 +3,7 @@ package com.pg85.otg.shared.platform;
 import com.pg85.otg.shared.biome.BiomeClimateAccess;
 import com.pg85.otg.shared.mixin.ChunkGeneratorAccessor;
 import com.pg85.otg.shared.mixin.MappedRegistryAccessor;
+import com.pg85.otg.shared.mixin.SpreadingPlacementAccessor;
 import com.pg85.otg.shared.mixin.TimelineAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.timeline.AttributeTrack;
 import net.minecraft.world.timeline.Timeline;
@@ -95,6 +97,13 @@ public final class GameInternals {
 
     public static <T> Map<Identifier, List<T>> buildTags(TagLoader<T> loader, Map<Identifier, List<TagLoader.EntryWithSource>> files) {
         return loader.build(files);
+    }
+
+    /** The same placement with other rings. */
+    public static ConcentricRingsStructurePlacement withRings(ConcentricRingsStructurePlacement placement, int distance, int spread, int count) {
+        SpreadingPlacementAccessor fields = (SpreadingPlacementAccessor) placement;
+        return new ConcentricRingsStructurePlacement(placement.locateOffset(), fields.otg$getFrequencyReductionMethod(), fields.otg$getFrequency(),
+                fields.otg$getSalt(), fields.otg$getExclusionZone(), distance, spread, count, placement.preferredBiomes());
     }
 
     /** Seeds {@code random} for one placed feature of a decoration step, as vanilla does. */

@@ -1,6 +1,6 @@
 package com.pg85.otg.shared.platform;
 
-import com.pg85.otg.shared.gen.VillagePlacement;
+import com.pg85.otg.shared.gen.PresetStructureSets;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceKey;
@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * The structure state of a dimension whose lookup came from {@link VillagePlacement#withSpacing}. Other sets keep clear of
+ * The structure state of a dimension whose lookup came from {@link PresetStructureSets#withPlacements}. Other sets keep clear of
  * villages through holders resolved against the shared registry (a vanilla exclusion zone, a mod placement's
  * tag or list), and every such check ends in {@link ChunkGeneratorStructureState#hasStructureChunkInRange};
  * answering it with the dimension's own set makes all of them, and chains of them, see the preset's grid.
@@ -27,7 +27,7 @@ public final class DimensionStructureState extends ChunkGeneratorStructureState 
     public DimensionStructureState(ChunkGeneratorStructureState state, HolderLookup<StructureSet> lookup, BiomeSource biomeSource,
                             long seed, Supplier<ChunkPos> origin) {
         super(state.randomState(), biomeSource, seed, state.getDimensionOrigin(), seed, state.possibleStructureSets());
-        this.replaced = VillagePlacement.replaced(lookup);
+        this.replaced = PresetStructureSets.replaced(lookup);
         this.origin = origin;
     }
 

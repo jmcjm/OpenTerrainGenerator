@@ -10,7 +10,6 @@ import com.pg85.otg.config.settings.biome.UndergroundBiomeSettings;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.constants.Constants;
-import com.pg85.otg.config.settings.preset.StructureSettings;
 import com.pg85.otg.constants.settings.structure.CustomStructureType;
 import com.pg85.otg.customobject.structures.CustomStructureCache;
 import com.pg85.otg.gen.OTGChunkDecorator;
@@ -219,8 +218,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             this.setSeed(BiomeManager.obfuscateSeed(seed), randomState);
         }
         initCaveComponents(randomState);
-        StructureSettings structures = this.preset.getConfig().getStructureSettings();
-        return VillagePlacement.withSpacing(structureSetLookup, structures.getVillageSpacing(), structures.getVillageSeparation());
+        return PresetStructureSets.withPlacements(structureSetLookup, this.preset.getConfig().getStructureSettings());
     }
 
     @Override

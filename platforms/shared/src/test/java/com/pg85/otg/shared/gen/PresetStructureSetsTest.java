@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class VillagePlacementTest {
+class PresetStructureSetsTest {
 
     private static final long SEED = -7368194302500908788L;
     private static final int VILLAGE_SALT = 10387312;
@@ -76,7 +76,7 @@ class VillagePlacementTest {
                 HolderSet.direct(vanilla.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS)))), RegistrationInfo.BUILT_IN);
         sets.freeze();
 
-        lookup = VillagePlacement.withSpacing(sets, 64, 8);
+        lookup = PresetStructureSets.withSpacing(sets, BuiltinStructureSets.VILLAGES, "Village", 64, 8);
         vanillaState = ChunkGeneratorStructureState.createForFlat(null, SEED, new ChunkPos(0, 0), null, Stream.empty());
         presetState = new DimensionStructureState(vanillaState, lookup, null, SEED, vanillaState::getDimensionOrigin);
     }
@@ -186,7 +186,7 @@ class VillagePlacementTest {
             default -> TOWERS;
         };
         AbstractSpreadingStructurePlacement rebuilt = (AbstractSpreadingStructurePlacement)
-                VillagePlacement.withExclusionZones(lookup, vanilla).getOrThrow(set).value().placement();
+                PresetStructureSets.withExclusionZones(lookup, vanilla).getOrThrow(set).value().placement();
         assertFalse(rebuilt.applyInteractionsWithOtherStructures(vanillaState, pos.x(), pos.z()));
     }
 }

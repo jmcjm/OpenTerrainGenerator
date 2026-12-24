@@ -17,6 +17,7 @@
     "RegistryLoadTaskAccessor",
     "ServerPlayerRespawnMixin",
     "ServerPlayerRestoreFromMixin",
+    "SpreadingPlacementAccessor",
     "TagLoaderMixin",
     "TimelineAccessor",
     "WorldPresetTagsMixin"

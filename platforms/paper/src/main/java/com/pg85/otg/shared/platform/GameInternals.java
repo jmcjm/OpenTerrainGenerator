@@ -24,6 +24,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.timeline.AttributeTrack;
 import net.minecraft.world.timeline.Timeline;
@@ -33,6 +35,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -46,6 +49,10 @@ public final class GameInternals {
     private static final MethodHandle NOISES = getter(RandomState.class, "noises");
     private static final MethodHandle FEATURES_PER_STEP = getter(ChunkGenerator.class, "featuresPerStep");
     private static final MethodHandle LEVEL_HEIGHT = getter(ChunkAccess.class, "levelHeightAccessor");
+    private static final MethodHandle PLACEMENT_REDUCTION = getter(AbstractSpreadingStructurePlacement.class, "frequencyReductionMethod");
+    private static final MethodHandle PLACEMENT_FREQUENCY = getter(AbstractSpreadingStructurePlacement.class, "frequency");
+    private static final MethodHandle PLACEMENT_SALT = getter(AbstractSpreadingStructurePlacement.class, "salt");
+    private static final MethodHandle PLACEMENT_ZONE = getter(AbstractSpreadingStructurePlacement.class, "exclusionZone");
     private static final MethodHandle BIND_HOLDER_VALUE;
 
     static {
@@ -140,6 +147,20 @@ public final class GameInternals {
 
     public static <T> Map<Identifier, List<T>> buildTags(TagLoader<T> loader, Map<Identifier, List<TagLoader.EntryWithSource>> files) {
         return loader.build(files, null);
+    }
+
+    /** The same placement with other rings. */
+    @SuppressWarnings("unchecked")
+    public static ConcentricRingsStructurePlacement withRings(ConcentricRingsStructurePlacement placement, int distance, int spread, int count) {
+        try {
+            return new ConcentricRingsStructurePlacement(placement.locateOffset(),
+                    (AbstractSpreadingStructurePlacement.FrequencyReductionMethod) PLACEMENT_REDUCTION.invoke(placement),
+                    (float) PLACEMENT_FREQUENCY.invoke(placement), (int) PLACEMENT_SALT.invoke(placement),
+                    (Optional<AbstractSpreadingStructurePlacement.ExclusionZone>) PLACEMENT_ZONE.invoke(placement),
+                    distance, spread, count, placement.preferredBiomes());
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Seeds {@code random} for one placed feature of a decoration step, with Paper's configurable feature seeds. */

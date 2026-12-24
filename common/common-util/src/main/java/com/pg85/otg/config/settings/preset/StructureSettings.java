@@ -80,7 +80,7 @@ public class StructureSettings extends ConfigSection {
     );
     public static final Setting<Integer> DESERTPYRAMID_SPACING = Settings.intSetting(
             "DesertPyramidSpacing", 32, Integer.MIN_VALUE, Integer.MAX_VALUE,
-            t -> ((StructureSettings) t).getDesertPyramidSeparation()
+            t -> ((StructureSettings) t).getDesertPyramidSpacing()
     );
     public static final Setting<Integer> DESERTPYRAMID_SEPARATION = Settings.intSetting(
             "DesertPyramidSeparation", 8, Integer.MIN_VALUE, Integer.MAX_VALUE,

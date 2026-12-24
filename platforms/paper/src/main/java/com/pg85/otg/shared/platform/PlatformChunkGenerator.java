@@ -1,6 +1,6 @@
 package com.pg85.otg.shared.platform;
 
-import com.pg85.otg.shared.gen.VillagePlacement;
+import com.pg85.otg.shared.gen.PresetStructureSets;
 import io.papermc.paper.configuration.WorldConfiguration;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
@@ -31,7 +31,7 @@ public abstract class PlatformChunkGenerator extends ChunkGenerator {
     // searched up front, both with the same result.
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState randomState, long seed, WorldConfiguration config) {
-        HolderLookup<StructureSet> sets = VillagePlacement.withExclusionZones(
+        HolderLookup<StructureSet> sets = PresetStructureSets.withExclusionZones(
                 prepareStructureSets(structureSets, randomState, seed), MinecraftServer.getServer().registryAccess());
         return ChunkGeneratorStructureState.createForNormal(randomState, seed, getOrigin(randomState), this.getBiomeSource(), sets, config);
     }
