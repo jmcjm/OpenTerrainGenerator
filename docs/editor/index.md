@@ -1,6 +1,6 @@
 # In-Game Editor
 
-OTG includes a built-in configuration editor accessible from Minecraft's title screen. Edit world settings, biome configs, biome groups, and browse custom objects — all without leaving the game.
+The mod for Fabric and NeoForge includes a built-in configuration editor accessible from Minecraft's title screen. Edit world settings, biome configs, biome groups, and browse custom objects — all without leaving the game.
 
 ## Opening the Editor
 
@@ -14,6 +14,7 @@ Click **OTG Editor** on the title screen. This opens the **Editor Hub** where yo
 The hub is your starting point. It shows:
 
 - **Preset selector** — cycle through available DimensionPresets with ◀/▶ arrows
+- **Manage DimensionPresets** / **Manage WorldPresets** — create, clone, edit and delete presets
 - **World Settings** — edit DimensionPresetConfig.ini
 - **Biome Editor** — edit individual biome .bc files
 - **Group Settings** — manage BiomeGroups and group property overrides
@@ -22,7 +23,7 @@ The hub is your starting point. It shows:
 
 ## World Settings
 
-Edit the DimensionPresetConfig.ini file for the selected preset. Properties are organized into 7 category tabs:
+Edit the DimensionPresetConfig.ini file for the selected preset. Properties are organized into 8 category tabs:
 
 | Tab | What it controls |
 |-----|-----------------|
@@ -33,10 +34,11 @@ Edit the DimensionPresetConfig.ini file for the selected preset. Properties are 
 | Structures | Vanilla structure toggles (strongholds, villages, etc.) |
 | Dimensions | Dimension-specific settings |
 | Game Rules | Per-dimension GameRule overrides |
+| Advanced | Settings for `BiomeMode: FromImage` |
 
 **Search** — type in the search box to filter properties by name.
 
-**Save** — click Save to write changes to disk. The unsaved indicator (orange dot) shows when you have pending changes.
+**Save** — click Save to write changes to disk. The "● Unsaved changes" text shows when you have pending changes.
 
 **Preview** — opens a 3D terrain preview of the preset. You must Save first — preview uses the on-disk config.
 
@@ -50,7 +52,7 @@ Edit individual biome .bc files. The screen has two panels:
 - **Search** — filter biomes by name
 - **New** — create a new biome with default settings
 - **Clone** — copy the selected biome
-- **Delete** — remove the selected biome (double-click to confirm)
+- **Delete** — remove the selected biome (click twice to confirm)
 
 ### Center Panel — Property Grid
 
@@ -60,7 +62,7 @@ Properties for the selected biome, organized by category:
 |-----|-----------------|
 | Biome Terrain | Height, volatility, surface/ground/stone blocks |
 | Placement | Biome size, rarity, isle/border biomes, map color |
-| Structures | Vanilla structure toggles per biome |
+| Biome Structures | Vanilla structure toggles per biome |
 | Mobs | Mob spawning lists |
 | Advanced | Visual settings (sky/water/grass colors), underground biomes |
 
@@ -70,21 +72,22 @@ Each property row shows:
 - **Override** toggle — marks this value as overriding the group default
 - **Merge** toggle — for list properties, append instead of replace
 
-### Resource Queue (Read-Only)
+### Resource Queue
 
-Below the property grid, the biome's resource queue entries (Ore, Tree, CustomObject, etc.) are displayed read-only. To edit them, modify the .bc file directly.
+The **Resources (N)** button opens the biome's resource queue (Ore, Tree, CustomObject, etc.). There you can edit, reorder, add and delete entries. **Done** keeps the changes for the next Save, **Cancel** drops them.
 
 ### Bottom Bar
 
 - **Save** — writes resolved values to the .bc file (applies group overrides automatically)
 - **Preview** — opens terrain preview
+- **Terrain 3D** — shows the terrain of this biome alone
 - **Browse BO3** — opens the BO Store to find custom objects
 
 ## Group Settings
 
 Manage BiomeGroups — groups control where biomes spawn geographically and can override biome properties.
 
-### Three-Column Layout
+### Layout
 
 **Left — Group List**
 
@@ -98,7 +101,9 @@ Manage BiomeGroups — groups control where biomes spawn geographically and can 
 - ▶ / ◀ buttons to move biomes between lists
 - Group parameters: **Depth**, **Rarity**, **MinTemp**, **MaxTemp**
 
-**Right — Property Overrides**
+**Property Overrides**
+
+Opened with **Overrides ▶**; **◀ Group** goes back.
 
 Set per-group property overrides that apply to all biomes in the group:
 
@@ -133,7 +138,6 @@ Select a file to see a 3D preview:
 
 - **Orbit** — drag to rotate the object
 - **Zoom** — scroll wheel
-- **Direction buttons** (N/S/E/W) — snap camera to cardinal directions
 
 Below the preview:
 
@@ -156,7 +160,8 @@ Options:
 
 - **Seed** — world seed for generation
 - **Size** — 4x4, 8x8, 16x16, or 32x32 chunks
-- **Gen Level** — Surface, Caves, or Full generation
+- **Gen Level** — Terrain (no decoration) or Full generation
+- **Load BO** — show a BO3/BO4 object by name
 
 ### Biome Terrain Preview
 

@@ -46,6 +46,7 @@ Note: BO2 coordinates are `x,z,y` (not `x,y,z` like BO3).
 | `needsFoundation` | `boolean` | `true` | Solid ground 5 blocks below |
 | `doReplaceBlocks` | `boolean` | `true` | Apply biome surface replacements |
 | `collisionPercentage` | `int` | `2` | Max % blocked blocks |
+| `collisionBlockType` | `block list` | `All` | Blocks that count as blocked |
 | `rarity` | `int` | `100` | Spawn chance (1–1,000,000) |
 | `spawnElevationMin` | `int` | `0` | Min Y |
 | `spawnElevationMax` | `int` | `128` | Max Y |

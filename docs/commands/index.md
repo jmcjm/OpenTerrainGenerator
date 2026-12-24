@@ -25,7 +25,7 @@ All OTG commands start with `/otg`. Most require operator permissions (level 2).
 
 ### /otg dimension create
 
-Creates a new OTG dimension at runtime — no restart required.
+Creates a new OTG dimension at runtime — no restart required. Not available on Paper, where [dimensions come from a WorldPreset or a datapack](../getting-started/paper.md#more-dimensions).
 
 ```
 /otg dimension create <preset>
@@ -41,7 +41,7 @@ The dimension is registered as `otg:<name>` with a random seed and is immediatel
 
 ### /otg dimension delete
 
-Removes an OTG dimension. Players in the dimension are teleported to the overworld.
+Removes an OTG dimension. Players in the dimension are teleported to the overworld. Not available on Paper.
 
 ```
 /otg dimension delete <dimension>
@@ -54,7 +54,7 @@ Without `--purge`, the dimension is unregistered but world data remains on disk.
 
 ### /otg dimension list
 
-Lists all OTG-managed dimensions with their preset and creation date.
+Lists all OTG-managed dimensions with their preset.
 
 ```
 /otg dimension list
@@ -128,14 +128,14 @@ Exports a WorldEdit selection as a BO3 or BO4 object.
 | `preset` | Target DimensionPreset folder (or `global`) |
 | `template` | Template BO3/BO4 for config defaults (or `default`) |
 
-**Flags:**
+**Flags** (after the template; use `default` for none):
 
 | Flag | Description |
 |------|-------------|
 | `-a` | Include air blocks |
 | `-o` | Overwrite existing file |
 | `-b` | Force as branching structure |
-| `-t` | Include tile entities |
+| `-t` | Has no effect |
 | `-bo4` | Export as BO4 instead of BO3 |
 | `-e <blocks>` | Exclude blocks (comma-separated, e.g. `-e stone,dirt`) |
 

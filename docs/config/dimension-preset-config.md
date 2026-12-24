@@ -366,7 +366,7 @@ A river that crosses such an area takes the `RiverBiome` of the ocean biome it w
 
 ### FrozenOcean
 
-Ocean water freezes near cold biomes.
+Has no effect: OTG reads the value but does not use it. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -375,7 +375,7 @@ Ocean water freezes near cold biomes.
 
 ### OceanFreezingTemperature
 
-Maximum biome temperature considered "cold" for ocean freezing. Below 0.15 = snow, 0.15–0.95 = rain, above 1.0 = dry.
+Has no effect, like `FrozenOcean`. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -822,7 +822,7 @@ Enable the 1.18+ noise cave pipeline and aquifers. When `false`, only legacy OTG
 
 ### LegacyCarversEnabled
 
-Allow legacy OTG carvers when modern caves are disabled.
+Has no effect; `CavesEnabled` and `RavinesEnabled` turn the legacy carvers off. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -1017,7 +1017,7 @@ Deprecated: has no effect. Noise caves are filled according to [`NoiseCaveAquife
 
 ### OreVeinsEnabled
 
-Generate large 1.18+ ore veins.
+Has no effect: OTG reads the value but does not use it. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -1226,22 +1226,22 @@ Each noise parameter has two settings: `FirstOctave` (int, -64 to 64) and `Ampli
 
 **Aquifer noise:**
 
-- `NoiseParamBarrierFirstOctave` / `NoiseParamBarrierAmplitudes`
-- `NoiseParamFloodednessFirstOctave` / `NoiseParamFloodednessAmplitudes`
-- `NoiseParamLavaFirstOctave` / `NoiseParamLavaAmplitudes`
-- `NoiseParamSpreadFirstOctave` / `NoiseParamSpreadAmplitudes`
+- `NoiseParamAquiferBarrierFirstOctave` / `NoiseParamAquiferBarrierAmplitudes`
+- `NoiseParamAquiferFloodednessFirstOctave` / `NoiseParamAquiferFloodednessAmplitudes`
+- `NoiseParamAquiferLavaFirstOctave` / `NoiseParamAquiferLavaAmplitudes`
+- `NoiseParamAquiferSpreadFirstOctave` / `NoiseParamAquiferSpreadAmplitudes`
 
 **Pillar noise:**
 
 - `NoiseParamPillarFirstOctave` / `NoiseParamPillarAmplitudes`
-- `NoiseParamRarenessFirstOctave` / `NoiseParamRarenessAmplitudes`
-- `NoiseParamThicknessFirstOctave` / `NoiseParamThicknessAmplitudes`
+- `NoiseParamPillarRarenessFirstOctave` / `NoiseParamPillarRarenessAmplitudes`
+- `NoiseParamPillarThicknessFirstOctave` / `NoiseParamPillarThicknessAmplitudes`
 
 **Spaghetti 2D noise:**
 
 - `NoiseParamSpaghetti2DFirstOctave` / `NoiseParamSpaghetti2DAmplitudes`
-- `NoiseParamElevationFirstOctave` / `NoiseParamElevationAmplitudes`
-- `NoiseParamModulatorFirstOctave` / `NoiseParamModulatorAmplitudes`
+- `NoiseParamSpaghetti2DElevationFirstOctave` / `NoiseParamSpaghetti2DElevationAmplitudes`
+- `NoiseParamSpaghetti2DModulatorFirstOctave` / `NoiseParamSpaghetti2DModulatorAmplitudes`
 - `NoiseParamSpaghetti2DThicknessFirstOctave` / `NoiseParamSpaghetti2DThicknessAmplitudes`
 
 **Spaghetti 3D noise:**
@@ -1250,8 +1250,8 @@ Each noise parameter has two settings: `FirstOctave` (int, -64 to 64) and `Ampli
 - `NoiseParamSpaghetti3D2FirstOctave` / `NoiseParamSpaghetti3D2Amplitudes`
 - `NoiseParamSpaghetti3DRarityFirstOctave` / `NoiseParamSpaghetti3DRarityAmplitudes`
 - `NoiseParamSpaghetti3DThicknessFirstOctave` / `NoiseParamSpaghetti3DThicknessAmplitudes`
-- `NoiseParamRoughnessFirstOctave` / `NoiseParamRoughnessAmplitudes`
-- `NoiseParamRoughnessModulatorFirstOctave` / `NoiseParamRoughnessModulatorAmplitudes`
+- `NoiseParamSpaghettiRoughnessFirstOctave` / `NoiseParamSpaghettiRoughnessAmplitudes`
+- `NoiseParamSpaghettiRoughnessModulatorFirstOctave` / `NoiseParamSpaghettiRoughnessModulatorAmplitudes`
 
 **General cave noise:**
 
@@ -1263,8 +1263,8 @@ Each noise parameter has two settings: `FirstOctave` (int, -64 to 64) and `Ampli
 
 - `NoiseParamNoodleFirstOctave` / `NoiseParamNoodleAmplitudes`
 - `NoiseParamNoodleThicknessFirstOctave` / `NoiseParamNoodleThicknessAmplitudes`
-- `NoiseParamRidgeAFirstOctave` / `NoiseParamRidgeAAmplitudes`
-- `NoiseParamRidgeBFirstOctave` / `NoiseParamRidgeBAmplitudes`
+- `NoiseParamNoodleRidgeAFirstOctave` / `NoiseParamNoodleRidgeAAmplitudes`
+- `NoiseParamNoodleRidgeBFirstOctave` / `NoiseParamNoodleRidgeBAmplitudes`
 
 **Ore vein noise:**
 
@@ -1330,6 +1330,8 @@ Setting names follow the pattern `<Structure>Spacing` and `<Structure>Separation
 
 ### Stronghold-Specific Settings
 
+Read and written, but not applied. Strongholds use their vanilla placement.
+
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
 | `StrongholdDistance` | `int` | `32` | Distance from world center (in chunks) |
@@ -1381,7 +1383,7 @@ Max radius (in chunks) for BO3 CustomStructure objects. Not used for BO4.
 
 ### DecorationBoundsCheck
 
-When `true`, limits objects to 32x32. When `false`, allows larger objects but makes generation direction-dependent.
+Has no effect: OTG reads the value but does not use it. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -1403,7 +1405,7 @@ Disable all `Ore()`, `UnderWaterOre()`, and `Vein()` biome resources that use or
 
 ### FixedSpawnPoint
 
-Enable fixed spawn coordinates instead of searching for a suitable location.
+Use `SpawnPointX` and `SpawnPointZ` as the spawn chunk for `BO3AtSpawn` and for the search for BO4 structures. It does not move the point where players spawn.
 
 | Property | Value |
 |----------|-------|
@@ -1419,6 +1421,8 @@ Enable fixed spawn coordinates instead of searching for a suitable location.
 
 ### SpawnPointY
 
+Has no effect. Kept so existing configs load.
+
 | Property | Value |
 |----------|-------|
 | Type | `int` |
@@ -1433,7 +1437,7 @@ Enable fixed spawn coordinates instead of searching for a suitable location.
 
 ### SpawnPointAngle
 
-Player look angle at spawn (degrees).
+Has no effect. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -1465,7 +1469,7 @@ Block(s) that form the portal frame.
 
 ### PortalMob
 
-Entity that spawns from the portal.
+Has no effect: zombified piglins spawn at every OTG portal. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -1617,7 +1621,7 @@ Block travel ratio relative to other dimensions. `1.0` = normal (overworld). `8.
 
 ### CreateDragonFight
 
-Enable the ender dragon fight in this dimension.
+Has no effect: OTG reads the value but does not use it. Kept so existing configs load.
 
 | Property | Value |
 |----------|-------|
@@ -1818,4 +1822,4 @@ These can also be overridden at the WorldPreset YAML level — see [WorldPreset 
 | `PlayersNetherPortalCreativeDelay` | `int` | `1` | Creative portal cooldown |
 | `PlayersSleepingPercentage` | `int` | `100` | % players to skip night |
 | `SnowAccumulationHeight` | `int` | `1` | Max snow layers |
-| `SpawnChunkRadius` | `int` | `2` | Spawn chunk radius |
+| `SpawnChunkRadius` | `int` | `2` | No longer exists in Minecraft; ignored |

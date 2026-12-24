@@ -350,7 +350,7 @@ Tree(5,MyCustomTree(MinHeight=60;MaxHeight=120),60)
 
 ### Sapling
 
-Defines what grows when a player (or bonemeal) triggers a sapling placed in this biome. The `SaplingType` determines which vanilla sapling block triggers this entry.
+Has no effect: OTG reads the entry, but saplings grow as in vanilla. Kept so existing configs load. It was meant to define what grows from a sapling in this biome.
 
 **Syntax (standard):** `Sapling(SaplingType,Object,Chance[,Object2,Chance2,...])`
 **Syntax (custom block):** `Sapling(Custom,BlockID,WideTrunk,Object,Chance[,Object2,Chance2,...])`
@@ -372,16 +372,16 @@ Sapling(Custom,minecraft:dark_oak_sapling,true,MyDarkOakBO3,100)
 
 ### CustomObject
 
-Spawns one or more global custom objects (BO2/BO3/BO4) during chunk decoration. Each named object runs its own internal placement logic (frequency, conditions, rotation) defined inside the object file. A blank name falls back to `UseWorld`.
+Spawns one or more global custom objects (BO2/BO3/BO4) during chunk decoration. Each named object runs its own internal placement logic (frequency, conditions, rotation) defined inside the object file. The old names `UseWorld` and `UseBiome` are ignored.
 
 **Syntax:** `CustomObject(ObjectName[,ObjectName2,...])`
 
 | Parameter | Meaning |
 |-----------|---------|
-| `ObjectName` | Name of a BO2/BO3/BO4 file (without extension) in the preset's `CustomObjects/` folder. Repeat to spawn multiple. |
+| `ObjectName` | Name of a BO2/BO3/BO4 file (without extension) in the preset's `Objects/` folder or in `GlobalObjects/`. Repeat to spawn multiple. |
 
 ```properties
-CustomObject(UseWorld)
+CustomObject(MyTree)
 CustomObject(MyRuins,MyTower)
 ```
 

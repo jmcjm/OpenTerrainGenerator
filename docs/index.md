@@ -1,10 +1,10 @@
 # OpenTerrainGenerator
 
-OpenTerrainGenerator (OTG) is a Minecraft terrain generation mod for **Fabric** and **NeoForge** (1.21.1). It gives you full control over world generation — biomes, terrain shape, caves, structures, and more.
+OpenTerrainGenerator (OTG) is a terrain generator for Minecraft 26.4.1: a mod for **Fabric** and **NeoForge**, and a plugin for **Paper**. It gives you full control over world generation — biomes, terrain shape, caves, structures, and more.
 
 ## In-Game Editor
 
-OTG includes a **built-in configuration editor** — edit world settings, biomes, groups, and browse custom objects without leaving Minecraft. [Read more](editor/index.md)
+The mod includes a **built-in configuration editor** — edit world settings, biomes, groups, and browse custom objects without leaving Minecraft. [Read more](editor/index.md)
 
 ## For Preset Creators
 

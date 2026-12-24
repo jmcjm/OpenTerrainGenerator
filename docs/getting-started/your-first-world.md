@@ -4,12 +4,12 @@ This guide walks you through creating your first OTG world using the built-in De
 
 ## Creating a World
 
-1. Launch Minecraft 1.21.1 with OTG installed
+1. Launch Minecraft with OTG installed
 2. Click **Singleplayer** → **Create New World**
-3. In the **World Type** selector, choose one of the installed OTG presets (e.g. **Default Preset**)
+3. In the **World Type** selector, choose one of the installed OTG presets (e.g. **OTG Default**)
 4. Click **Create New World**
 
-OTG registers world types at startup — every DimensionPreset and every `.yaml` file in `WorldPresets/` appears as a selectable world type in the GUI.
+OTG registers world types at startup — every `.yaml` file in `WorldPresets/` with a `DisplayName`, and every DimensionPreset with `SelectableInWorldCreation: true` (the default), appears as a world type in the GUI.
 
 ## What DefaultPreset Gives You
 

@@ -1,6 +1,6 @@
 # Dimensions
 
-OTG supports creating custom dimensions at runtime with their own terrain, portals, and GameRules. Dimensions can be added via commands, WorldPreset YAML, or DimensionPresetConfig.ini — no server restart required.
+OTG supports creating custom dimensions at runtime with their own terrain, portals, and GameRules. Dimensions can be added via commands, WorldPreset YAML, or DimensionPresetConfig.ini — with the mod, no server restart required. On Paper they have to exist before the server starts; see [OTG on Paper](../getting-started/paper.md#more-dimensions).
 
 ---
 
@@ -59,7 +59,6 @@ Each DimensionPreset defines its portal properties in `DimensionPresetConfig.ini
 | `PortalBlocks` | `minecraft:quartz_block` | Block(s) forming the portal frame |
 | `PortalColor` | `default` | Portal particle color |
 | `PortalIgnitionSource` | `minecraft:flint_and_steel` | Item used to light the portal |
-| `PortalMob` | `minecraft:zombified_piglin` | Entity that spawns from the portal |
 | `PortalMinWidth` | `2` | Minimum interior width |
 | `PortalMaxWidth` | `21` | Maximum interior width |
 | `PortalMinHeight` | `3` | Minimum interior height |
@@ -116,7 +115,7 @@ Dimensions:
 
 ### How It Works
 
-OTG uses a mixin on `Level.getGameRules()` to return dimension-specific rules instead of the world default. The `GameRuleManager` stores a separate `GameRules` instance per dimension in a static map. Rules are persisted in `otg_world_data.json` and restored on server restart.
+The mod uses a mixin on `Level.getGameRules()` to return dimension-specific rules instead of the world default. The `GameRuleManager` stores a separate `GameRules` instance per dimension in a static map. Rules are persisted in `otg_world_data.json` and restored on server restart. Paper keeps the rules of each world itself.
 
 ---
 
@@ -137,8 +136,8 @@ OTG stores dimension metadata in `otg_world_data.json` inside the world folder:
   },
   "gameRules": {
     "otg:customdim": {
-      "doFireTick": "true",
-      "keepInventory": "true"
+      "minecraft:fire_spread_radius_around_player": 128,
+      "minecraft:keep_inventory": true
     }
   },
   "worldPreset": "MyWorld"

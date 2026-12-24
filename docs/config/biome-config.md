@@ -110,7 +110,7 @@ Spawn weight for this biome relative to others in the same layer. A value of 100
 
 ### BiomeMapColor
 
-Hex colour used in the output of `/otg map` and as the pixel colour when `BiomeMode` is set to `FromImage`.
+Hex colour used as the pixel colour when `BiomeMode` is set to `FromImage`.
 
 | Property | Value |
 |----------|-------|
@@ -878,8 +878,6 @@ Which mobs spawn in this biome, grouped by category, plus an inheritance shortcu
 SpawnMonsters: [{"mob": "minecraft:spider", "weight": 100, "min": 4, "max": 4}, {"mob": "minecraft:zombie", "weight": 100, "min": 4, "max": 4}]
 ```
 
-Use `/otg entities` to list valid mob IDs and `/otg biome -m` to inspect a biome's registered mobs.
-
 ### SpawnMonsters
 
 Hostile mobs (zombies, skeletons, creepers, spiders, etc.).
@@ -1387,6 +1385,15 @@ Density multiplier for pillars (solid stone columns that block carving). `1.0` =
 | Type | `float` |
 | Default | `1.0` |
 | Range | `0.0` – `8.0` |
+
+### UndergroundMaterialRule
+
+Registry key of a material rule that decides this biome's rock, for example `minecraft:overworld/sulfur_cave_bands`. The rule runs on the stone and deepslate of every block in this biome, before noise caves are carved; where it returns no block, the stone or deepslate stays. Ore veins win over the rule. `above_preliminary_surface` is not supported.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
 
 ### MinSurfaceTemperature
 

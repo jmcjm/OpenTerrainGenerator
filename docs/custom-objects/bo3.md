@@ -40,11 +40,12 @@ BlockCheck(0,-1,0,GRASS_BLOCK,DIRT)
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `Tree` | `boolean` | `true` | Can spawn as `Tree()` resource / from saplings |
+| `Tree` | `boolean` | `true` | Can spawn as `Tree()` resource |
 | `RotateRandomly` | `boolean` | `false` | Random rotation (0/90/180/270) on spawn |
 | `Frequency` | `int` | `0` | Spawn attempts per chunk (for `CustomObject()`) |
 | `Rarity` | `double` | `100.0` | Chance per attempt, 0.000001–100 (for `CustomObject()`) |
 | `MaxSpawn` | `int` | `0` | Stop after N successful spawns (0 = unlimited) |
+| `MinDistance` | `int` | `0` | Minimum distance in blocks between two placements of this object, 0–100000 (0 = off). Lowers density; raise `Rarity` to compensate |
 
 ### Height
 

@@ -88,7 +88,7 @@ MustBeInside=StructA StructB,StructC
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
 | `DoReplaceBlocks` | `boolean` | `true` | Use replacement system |
-| `RemoveAir` | `boolean` | `false` | Strip air blocks from object |
+| `RemoveAir` | `boolean` | `true` | Strip air blocks from object |
 | `ReplaceAbove` | `string` | *(empty)* | Material to place above structure |
 | `ReplaceBelow` | `string` | *(empty)* | Material to fill below structure |
 | `ReplaceWithBiomeBlocks` | `boolean` | `true` | Replace with biome surface/ground blocks |

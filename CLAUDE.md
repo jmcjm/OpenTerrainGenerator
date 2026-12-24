@@ -66,7 +66,7 @@ Dependency flow: `common-core` → `common-generator` + `common-customobject` + 
 
 ### Platform Deduplication Pattern
 
-Most runtime logic lives in `platforms/shared/` (~22k LOC of Java). Fabric (~790 LOC, 18 files) and NeoForge (~710 LOC, 16 files) are thin wrappers (median ~40 LOC/file, max ~100). Two patterns:
+Most runtime logic lives in `platforms/shared/` (~30k LOC of Java). Fabric (~820 LOC, 19 files) and NeoForge (~720 LOC, 16 files) are thin wrappers (median ~40 LOC/file, max ~100). Two patterns:
 
 1. **Abstract shared base** — `SharedOTGChunkGenerator`, `SharedOTGBiomeProvider`, `SharedDimensionHelper`, `SharedNBTHelper`, `SharedWorldGenRegion` contain all logic; platform subclasses add only CODEC definitions
 2. **Composition** — `SharedDimensionPresetBiomeLoader` + `BiomePlatformAdapter` injected via constructor

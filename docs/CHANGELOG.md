@@ -1,5 +1,12 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — Cleanup of the repository and the docs**
+
+- **Removed code that nothing uses:** nine classes, among them `BiomeConfigWriter`, `FifoMap` and `SettingsSchemaGenerator`, and about 40 methods. Worlds, configs and commands do not change.
+- **Removed the terrain snapshot and benchmark CLI** in `common/common-test`. The module now only holds the fixtures of the JUnit tests.
+- **Removed working notes and leftovers:** old plans and benchmark results in `docs/`, the dead code audit, disabled Gradle files, the 1.21 biome tag generator in `tags/` and the issue templates of the Forge and Spigot versions.
+- **Docs checked against the code of 26.4:** versions, jar names, Paper, commands, editor and settings. Settings that OTG reads but does not use now say so. The site is deployed from the branch `26.4`.
+
 **2026-12-24 — Exit portals can be lit again**
 
 - **Fixed: the portal that OTG builds at the destination was one block too low.** Its fill was 2x2 instead of 2x3 with the default settings, so once it went out its frame was below `PortalMinHeight` and could not be lit again. The fill now has the height `PortalMinHeight`, on Fabric, NeoForge and Paper. `PortalMinHeight: 2` gives a fill of 2x2, as before.

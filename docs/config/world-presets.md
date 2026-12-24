@@ -56,7 +56,6 @@ Dimensions:
     Seed: 42
     PortalBlocks: "minecraft:emerald_block"
     PortalColor: "green"
-    PortalMob: "minecraft:zombified_piglin"
     PortalIgnitionSource: "minecraft:flint_and_steel"
     RespawnInDimension: true
     GameRules:                        # Per-dimension overrides
@@ -98,7 +97,7 @@ Used for `Overworld`, `Nether`, `End`, and each entry in `Dimensions`.
 | `Seed` | `long` | — | Per-dimension seed offset |
 | `PortalBlocks` | `string` | — | Portal frame block (custom dimensions only) |
 | `PortalColor` | `string` | — | Portal color name |
-| `PortalMob` | `string` | — | Entity spawned from portal |
+| `PortalMob` | `string` | — | Has no effect; zombified piglins spawn |
 | `PortalIgnitionSource` | `string` | — | Item to ignite portal |
 | `RespawnInDimension` | `boolean` | `false` | Players respawn in this dimension instead of overworld |
 | `GameRules` | `object` | — | Per-dimension GameRule overrides |
@@ -145,7 +144,9 @@ Dimensions:
 
 ### Available GameRules
 
-All 52 vanilla GameRules are supported. Boolean rules:
+The names are those from before Minecraft 26.1; OTG sets the matching rule of the current version. `DoFireTick: false` sets `fire_spread_radius_around_player` to 0. `SpawnChunkRadius` no longer exists in Minecraft and is ignored.
+
+Boolean rules:
 
 `DoFireTick`, `MobGriefing`, `KeepInventory`, `DoMobSpawning`, `DoMobLoot`, `DoTileDrops`, `DoEntityDrops`, `NaturalRegeneration`, `DoDaylightCycle`, `DoWeatherCycle`, `CommandBlockOutput`, `LogAdminCommands`, `SendCommandFeedback`, `ShowDeathMessages`, `AnnounceAdvancements`, `DisableElytraMovementCheck`, `SpectatorsGenerateChunks`, `DoLimitedCrafting`, `DrowningDamage`, `FallDamage`, `FireDamage`, `FreezeDamage`, `DoInsomnia`, `DoPatrolSpawning`, `DoTraderSpawning`, `ForgiveDeadPlayers`, `UniversalAnger`, `DisableRaids`, `DoWardenSpawning`, `BlockExplosionDropDecay`, `MobExplosionDropDecay`, `TntExplosionDropDecay`, `WaterSourceConversion`, `LavaSourceConversion`, `DoVinesSpread`, `ReducedDebugInfo`, `DoImmediateRespawn`, `ProjectilesCanBreakBlocks`, `EnderPearlsVanishOnDeath`, `GlobalSoundEvents`
 
@@ -165,8 +166,7 @@ Integer rules:
     - **`DoPatrolSpawning`, `DoTraderSpawning`, `DoInsomnia`** — the pillager-patrol,
       wandering-trader and phantom spawners only ever run on the overworld, so the rule is
       only read from the overworld's copy.
-    - **`SpawnRadius`, `SpawnChunkRadius`** — the world spawn and its spawn chunks live in
-      the overworld.
+    - **`SpawnRadius`** — the world spawn lives in the overworld.
     - **`MaxCommandChainLength`, `MaxCommandForkCount`, `LogAdminCommands`** — read from the
       server's (overworld) rules when running `/function` and command chains. Command
       *blocks* read `MaxCommandChainLength`, `CommandBlockOutput` and `SendCommandFeedback`
@@ -194,7 +194,6 @@ Dimensions:
   - PresetFolderName: "CrystalCaves"
     PortalBlocks: "minecraft:diamond_block"
     PortalColor: "crystalblue"
-    PortalMob: "minecraft:enderman"
     PortalIgnitionSource: "minecraft:flint_and_steel"
     RespawnInDimension: true
 ```

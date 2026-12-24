@@ -4,19 +4,19 @@ Custom objects are user-defined structures that OTG places in the world during t
 
 | Format | Use Case | Max Size | Branching | Collision Detection |
 |--------|----------|----------|-----------|---------------------|
-| [BO2](../custom-objects/bo3.md) | Legacy, simple structures | Unlimited | No | Basic % threshold |
+| [BO2](../custom-objects/bo2.md) | Legacy, simple structures | Unlimited | No | Basic % threshold |
 | [BO3](../custom-objects/bo3.md) | Trees, buildings, decorations | ~30x30 | Yes (simple) | No |
 | [BO4](../custom-objects/bo4.md) | Large structures, villages | 16x16 per piece | Yes (advanced tree) | Bounding box |
 
 ## Where to Place Object Files
 
-Custom objects go in the preset's `CustomObjects/` folder:
+Custom objects go in the preset's `Objects/` folder. Objects for all presets go in `GlobalObjects/`, next to `DimensionPresets/`.
 
 ```
 DimensionPresets/MyPreset/
 ├── DimensionPresetConfig.ini
 ├── Biomes/
-└── CustomObjects/
+└── Objects/
     ├── MyTree.bo3
     ├── Village_Center.bo4
     └── old_bush.bo2
@@ -46,7 +46,7 @@ Requires `CustomStructureType: BO3` or `CustomStructureType: BO4` in DimensionPr
 
 ### Tree
 
-Spawns as a tree — supports sapling growth.
+Spawns as a tree.
 
 ```
 Tree(10,MyOak,60,MySpruce,40,GRASS_BLOCK,DIRT)

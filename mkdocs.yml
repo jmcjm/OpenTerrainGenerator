@@ -1,4 +1,5 @@
 site_name: OpenTerrainGenerator
+site_description: Terrain generator for Minecraft - a mod for Fabric and NeoForge, and a plugin for Paper
 site_url: https://jmcjm.github.io/OpenTerrainGenerator/
 repo_url: https://github.com/jmcjm/OpenTerrainGenerator
 repo_name: OpenTerrainGenerator
@@ -69,7 +70,3 @@ nav:
   - Commands: commands/index.md
   - Dimensions: dimensions/index.md
   - Changelog: CHANGELOG.md
-
-exclude_docs: |
-  plans/
-  benchmarks/
