@@ -2,6 +2,7 @@ package com.pg85.otg.shared.platform;
 
 import com.pg85.otg.shared.biome.BiomeClimateAccess;
 import com.pg85.otg.shared.mixin.ChunkGeneratorAccessor;
+import com.pg85.otg.shared.mixin.DragonFightAccessor;
 import com.pg85.otg.shared.mixin.MappedRegistryAccessor;
 import com.pg85.otg.shared.mixin.SpreadingPlacementAccessor;
 import com.pg85.otg.shared.mixin.TimelineAccessor;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.dimension.end.EnderDragonFight;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -104,6 +106,11 @@ public final class GameInternals {
         SpreadingPlacementAccessor fields = (SpreadingPlacementAccessor) placement;
         return new ConcentricRingsStructurePlacement(placement.locateOffset(), fields.otg$getFrequencyReductionMethod(), fields.otg$getFrequency(),
                 fields.otg$getSalt(), fields.otg$getExclusionZone(), distance, spread, count, placement.preferredBiomes());
+    }
+
+    /** The middle of the exit portal of a dragon fight, or null before there is one. */
+    public static @Nullable BlockPos exitPortal(EnderDragonFight fight) {
+        return ((DragonFightAccessor) fight).otg$getExitPortalLocation();
     }
 
     /** Seeds {@code random} for one placed feature of a decoration step, as vanilla does. */

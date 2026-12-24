@@ -73,6 +73,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.ScopedDensityBuffer;
+import net.minecraft.world.level.levelgen.feature.EndSpikeFeature;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
@@ -142,6 +143,10 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     private final Object originLock = new Object();
     // Biome features are fixed once the world is loaded, so the snow/ice skip is resolved once per biome.
     private final Map<Holder<Biome>, Boolean> skipOTGFreezing = new ConcurrentHashMap<>();
+    private static final ResourceKey<PlacedFeature> END_SPIKE =
+            ResourceKey.create(Registries.PLACED_FEATURE, Identifier.withDefaultNamespace("end_spike"));
+    // Without a list of spikes it takes those of the level, which the fight counts the crystals on.
+    private static final EndSpikeFeature DRAGON_FIGHT_SPIKES = new EndSpikeFeature(List.of(), false, Optional.empty());
     private static final ResourceKey<PlacedFeature> FREEZE_TOP_LAYER =
             ResourceKey.create(Registries.PLACED_FEATURE, Identifier.withDefaultNamespace("freeze_top_layer"));
 
@@ -374,6 +379,9 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             this.chunkDecorator.doSnowAndIce(worldGenRegion, chunkBeingDecorated);
             worldGenRegion.finishShapes();
         }
+        if (this.preset.getConfig().getDimensionSettings().isCreateDragonFight()) {
+            placeDragonFightSpikes(worldGenLevel, chunkAccess.getPos(), worldGenLevel.getBiome(decorationOrigin));
+        }
         long totalElapsed = System.nanoTime() - t0;
         decorationTotalNs.addAndGet(totalElapsed);
         int count = decorationCount.incrementAndGet();
@@ -382,6 +390,18 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                     String.format("%.1f", decorationTotalNs.get() / 1_000_000.0 / count),
                     String.format("%.1f", superDecorationTotalNs.get() / 1_000_000.0 / count));
         }
+    }
+
+    /** The obsidian pillars with the end crystals, for {@code CreateDragonFight}; the fight itself builds everything else. */
+    private void placeDragonFightSpikes(WorldGenLevel worldGenLevel, ChunkPos chunk, Holder<Biome> originBiome) {
+        if (!worldGenLevel.dimensionType().hasEnderDragonFight()) {
+            return;
+        }
+        PlacedFeature vanillaSpikes = worldGenLevel.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE).getValue(END_SPIKE);
+        if (vanillaSpikes != null && getBiomeGenerationSettings(originBiome).hasFeature(vanillaSpikes)) {
+            return; // minecraft:the_end has placed them already
+        }
+        DRAGON_FIGHT_SPIKES.place(worldGenLevel, this, worldGenLevel.getRandom(), chunk.getWorldPosition());
     }
 
     /**

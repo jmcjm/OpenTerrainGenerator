@@ -16,6 +16,7 @@ import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.dimension.end.EnderDragonFight;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -161,6 +162,11 @@ public final class GameInternals {
         } catch (Throwable e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The middle of the exit portal of a dragon fight, or null before there is one. */
+    public static @Nullable BlockPos exitPortal(EnderDragonFight fight) {
+        return fight.exitPortalLocation;
     }
 
     /** Seeds {@code random} for one placed feature of a decoration step, with Paper's configurable feature seeds. */

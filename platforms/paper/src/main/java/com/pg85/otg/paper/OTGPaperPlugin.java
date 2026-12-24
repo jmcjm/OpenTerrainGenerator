@@ -1,6 +1,7 @@
 package com.pg85.otg.paper;
 
 import com.pg85.otg.paper.dimensions.PaperDimensionHelper;
+import com.pg85.otg.paper.portals.DragonFightPortals;
 import com.pg85.otg.paper.portals.PaperPortals;
 import com.pg85.otg.shared.commands.OTGCommandRegistrar;
 import com.pg85.otg.shared.dimensions.DimensionManager;
@@ -41,6 +42,7 @@ public final class OTGPaperPlugin extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new DragonFightPortals(this), this);
     }
 
     @EventHandler
@@ -118,7 +120,8 @@ public final class OTGPaperPlugin extends JavaPlugin implements Listener {
     public void onRespawn(PlayerRespawnEvent event) {
         ServerPlayer player = ((CraftPlayer) event.getPlayer()).getHandle();
         ServerLevel level = player.level();
-        if (player.getRespawnConfig() != null || !DimensionRespawn.staysIn(level)) {
+        // Every other reason, such as the exit portal of a dragon fight, leaves the dimension.
+        if (event.getRespawnReason() != PlayerRespawnEvent.RespawnReason.DEATH || player.getRespawnConfig() != null || !DimensionRespawn.staysIn(level)) {
             return;
         }
         LevelData.RespawnData respawn = FixedSpawnPoint.arrivalPoint(level);

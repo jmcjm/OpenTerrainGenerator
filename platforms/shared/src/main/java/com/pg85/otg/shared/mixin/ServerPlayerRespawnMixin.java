@@ -23,6 +23,9 @@ public abstract class ServerPlayerRespawnMixin {
             CallbackInfoReturnable<TeleportTransition> cir) {
         ServerPlayer self = (ServerPlayer) (Object) this;
 
+        // A living player comes here through the exit portal of a dragon fight, and that one leaves the dimension.
+        if (!self.isDeadOrDying()) return;
+
         // Only override if player has no explicit respawn point (no bed/anchor)
         if (self.getRespawnConfig() != null) return;
 

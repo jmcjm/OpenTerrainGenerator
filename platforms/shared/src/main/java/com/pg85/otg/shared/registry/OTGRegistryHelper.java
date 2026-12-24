@@ -210,7 +210,7 @@ public final class OTGRegistryHelper {
                 settings.getFixedTime().isPresent(),
                 settings.isHasSkyLight(),
                 settings.isHasCeiling(),
-                false,
+                settings.isCreateDragonFight(),
                 settings.getCoordinateScale(),
                 settings.getMinY(),
                 settings.getHeight(),
