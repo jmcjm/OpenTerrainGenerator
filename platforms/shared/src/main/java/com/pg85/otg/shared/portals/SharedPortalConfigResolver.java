@@ -67,9 +67,9 @@ public final class SharedPortalConfigResolver {
 
     public static int getPortalMinHeight(ServerLevel level, String portalColor) {
         return PortalTargetResolver.findByColor(portalColor)
-                .map(t -> Math.max(3, t.minHeight()))
+                .map(PortalTarget::minHeight)
                 .orElseGet(() -> level.getChunkSource().getGenerator() instanceof SharedOTGChunkGenerator gen
-                        ? Math.max(3, gen.getPortalMinHeight()) : 3);
+                        ? gen.getPortalMinHeight() : 3);
     }
 
     public static String normalizeColor(String color) {

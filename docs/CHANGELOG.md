@@ -1,5 +1,11 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — Exit portals can be lit again**
+
+- **Fixed: the portal that OTG builds at the destination was one block too low.** Its fill was 2x2 instead of 2x3 with the default settings, so once it went out its frame was below `PortalMinHeight` and could not be lit again. The fill now has the height `PortalMinHeight`, on Fabric, NeoForge and Paper. `PortalMinHeight: 2` gives a fill of 2x2, as before.
+- **At the top of the world** the exit is placed lower if its frame would not fit below the height limit.
+- **Existing exit portals** are not rebuilt and keep working in both directions. One that goes out has to be built one block higher before it can be lit.
+
 **2026-12-24 — Names of the release jars**
 
 - **The jars are now called `unofficial-otg-neoforge-fabric-<minecraft version>-<version>.jar`** (Fabric and NeoForge) and `unofficial-otg-paper-<minecraft version>-<version>.jar`, for example `unofficial-otg-neoforge-fabric-26.4.1-0.1.jar`. Before, they were `otg-<version>.jar` and `otg-paper-<version>.jar`. When you update, delete the old jar from `mods/` or `plugins/`.

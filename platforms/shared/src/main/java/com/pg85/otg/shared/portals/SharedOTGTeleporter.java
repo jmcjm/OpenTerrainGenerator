@@ -140,39 +140,42 @@ public class SharedOTGTeleporter {
 
     /**
      * Builds a portal along the X axis at a safe place near {@code pos}, with the frame that {@code portalColor} stands for.
+     * The fill has the PortalMinWidth and PortalMinHeight of that portal, so the frame can be lit again.
      * {@code target} receives the blocks: the level itself, or a buffer on top of it.
      */
     public static Fill buildPortal(ServerLevel level, BlockPos pos, String portalColor, BlockState fillBlock, LevelAccessor target) {
         BlockState frameBlock = SharedPortalConfigResolver.getFrameBlock(level, portalColor);
-        BlockPos portalPos = findSuitableLocation(level, pos, target);
-
         Direction.Axis axis = Direction.Axis.X;
         Direction facing = Direction.get(Direction.AxisDirection.POSITIVE, axis);
 
         int width = SharedPortalConfigResolver.getPortalMinWidth(level, portalColor);
         int height = SharedPortalConfigResolver.getPortalMinHeight(level, portalColor);
 
+        // The frame is two rows higher than the fill and has to end below the top of the world.
+        BlockPos portalPos = findSuitableLocation(level, pos, target);
+        portalPos = portalPos.atY(Math.min(portalPos.getY(), level.getMaxY() - height - 1));
+
         for (int i = -1; i <= width; i++) {
             target.setBlock(portalPos.relative(facing, i), frameBlock, Block.UPDATE_ALL);
         }
 
         for (int i = -1; i <= width; i++) {
-            target.setBlock(portalPos.relative(facing, i).above(height), frameBlock, Block.UPDATE_ALL);
+            target.setBlock(portalPos.relative(facing, i).above(height + 1), frameBlock, Block.UPDATE_ALL);
         }
 
-        for (int h = 0; h <= height; h++) {
+        for (int h = 0; h <= height + 1; h++) {
             target.setBlock(portalPos.relative(facing, -1).above(h), frameBlock, Block.UPDATE_ALL);
             target.setBlock(portalPos.relative(facing, width).above(h), frameBlock, Block.UPDATE_ALL);
         }
 
         BlockState portalState = fillBlock.setValue(NetherPortalBlock.AXIS, axis);
         for (int w = 0; w < width; w++) {
-            for (int h = 1; h < height; h++) {
+            for (int h = 1; h <= height; h++) {
                 target.setBlock(portalPos.relative(facing, w).above(h), portalState, Block.UPDATE_ALL);
             }
         }
 
-        return new Fill(portalPos.above(), width, height - 1);
+        return new Fill(portalPos.above(), width, height);
     }
 
     private static BlockPos findSuitableLocation(ServerLevel level, BlockPos searchPos, LevelAccessor target) {
