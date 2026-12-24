@@ -17,18 +17,6 @@ public final class WorldPresetOperations {
 
     private WorldPresetOperations() {}
 
-    /** Only DisplayName is set; returns null on failure. */
-    public static Path newBlank(Path otgRoot, String displayName) {
-        Path target = resolveUniquePath(otgRoot, displayName);
-        WorldPresetConfig config = new WorldPresetConfig();
-        config.Version = 1;
-        config.DisplayName = displayName;
-        if (WorldPresetYamlIO.save(target, config)) {
-            return target;
-        }
-        return null;
-    }
-
     /** Copies the YAML with a new DisplayName; returns null on failure. */
     public static Path cloneFrom(Path sourceYaml, Path otgRoot, String newDisplayName) {
         WorldPresetConfig sourceConfig = WorldPresetYamlIO.load(sourceYaml);

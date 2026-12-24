@@ -110,10 +110,4 @@ public class DropdownWidget {
         scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) delta));
         return true;
     }
-
-    public boolean isInside(double mouseX, double mouseY) {
-        int visibleCount = Math.min(values.size(), MAX_VISIBLE);
-        int totalH = visibleCount * ITEM_HEIGHT + PADDING * 2;
-        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + totalH;
-    }
 }

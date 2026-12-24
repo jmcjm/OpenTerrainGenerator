@@ -3,7 +3,7 @@ package com.pg85.otg.util;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** LRU cache: past maxSize the least recently accessed entry is evicted (FifoMap evicts the oldest). */
+/** LRU cache: past maxSize the least recently accessed entry is evicted. */
 public class LRUCache<K, V> extends LinkedHashMap<K, V>
 {
 	private static final long serialVersionUID = 1L;

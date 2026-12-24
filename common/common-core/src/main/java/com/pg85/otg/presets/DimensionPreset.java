@@ -99,10 +99,6 @@ public class DimensionPreset {
         return new ArrayList<>(this.biomeTemplateList);
     }
 
-    public ArrayList<String> getAllBiomeNames() {
-        return new ArrayList<>(this.biomeConfigs.keySet().stream().map(OTGBiomeID::biomeName).toList());
-    }
-
     @Override
     public String toString() {
         return this.folderName;

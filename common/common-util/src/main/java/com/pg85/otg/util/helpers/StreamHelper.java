@@ -1,8 +1,6 @@
 package com.pg85.otg.util.helpers;
 
-import java.io.DataInputStream;
 import java.io.DataOutput;
-import java.io.EOFException;
 import java.io.IOException;
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
@@ -19,28 +17,6 @@ public class StreamHelper
 			byte[] bytes = (value == null ? "" : value).getBytes(StandardCharsets.UTF_8);
 			stream.writeShort(bytes.length);
 			stream.write(bytes);
-		}
-	}
-
-	public static String readStringFromStream(DataInputStream stream) throws IOException
-	{
-		boolean isNull = stream.readBoolean();
-		if(isNull)
-		{
-			return null;
-		}
-		
-		short length = stream.readShort();
-		byte[] chars = new byte[length];
-		if(length > 0)
-		{
-			if (stream.read(chars, 0, chars.length) != chars.length)
-			{
-				throw new EOFException();
-			}
-			return new String(chars);
-		} else {
-			return "";
 		}
 	}
 	

@@ -99,6 +99,4 @@ public class DimensionAccordionCard {
             slotWidget.render(g, mouseX, mouseY);
         }
     }
-
-    public boolean isExpanded() { return expanded; }
 }

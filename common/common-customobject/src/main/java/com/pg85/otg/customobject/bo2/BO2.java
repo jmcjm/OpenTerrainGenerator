@@ -2,7 +2,6 @@ package com.pg85.otg.customobject.bo2;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map.Entry;
 import java.util.Random;
@@ -10,18 +9,13 @@ import java.util.Random;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.customobject.CustomObject;
 import com.pg85.otg.customobject.CustomObjectManager;
-import com.pg85.otg.customobject.bo3.BO3Config;
 import com.pg85.otg.customobject.bo3.bo3function.BO3BlockFunction;
 import com.pg85.otg.customobject.bofunctions.BlockFunction;
 import com.pg85.otg.customobject.config.CustomObjectConfigFile;
 import com.pg85.otg.customobject.config.CustomObjectResourcesManager;
-import com.pg85.otg.customobject.config.io.FileSettingsReaderBO4;
 import com.pg85.otg.customobject.config.io.SettingsReaderBO4;
 import com.pg85.otg.customobject.config.io.SettingsWriterBO4;
-import com.pg85.otg.customobject.creator.ObjectType;
 import com.pg85.otg.customobject.structures.CustomStructureCache;
-import com.pg85.otg.customobject.util.BoundingBox;
-import com.pg85.otg.exceptions.InvalidConfigException;
 import com.pg85.otg.config.io.ConfigReadLocation;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.interfaces.ICustomObjectManager;
@@ -132,36 +126,6 @@ public class BO2 extends CustomObjectConfigFile implements CustomObject
 			}
 		}
 		return true;
-	}
-
-	public BO3Config getConvertedConfig(String presetFolderName, Path otgRootFolder, 
-										CustomObjectManager customObjectManager, IMaterialReader materialReader,
-										CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) throws InvalidConfigException
-	{
-		BO3Config newConfig = new BO3Config(new FileSettingsReaderBO4(
-			this.getName(),
-			ObjectType.BO3.getObjectFilePathFromName(this.getName(), this.getFile().getParentFile().toPath()).toFile()
-			),
-			presetFolderName, otgRootFolder,  customObjectManager, materialReader, manager, modLoadedChecker);
-
-		// Convert the blocks
-		BoundingBox box = BoundingBox.newEmptyBox();
-		newConfig.extractBlocks(Arrays.asList(getBlockFunctions(presetFolderName, otgRootFolder,  customObjectManager, materialReader, manager, modLoadedChecker)));
-		newConfig.addBlockCheckFromBO2(this.spawnOnBlockType);
-		for (BlockFunction<?> res : newConfig.getBlockFunctions(presetFolderName, otgRootFolder,  customObjectManager, materialReader, manager, modLoadedChecker))
-		{
-			if (res instanceof BO3BlockFunction block)
-			{
-                box.expandToFit(block.x, block.y, block.z);
-			}
-		}
-		newConfig.setBoundingBox(box);
-		newConfig.rotateBlocksAndChecks(presetFolderName, otgRootFolder,  customObjectManager, materialReader, manager, modLoadedChecker);
-
-		// Convert settings
-		newConfig.getSettingsFromBO2(this);
-
-		return newConfig;
 	}
 
 	@Override

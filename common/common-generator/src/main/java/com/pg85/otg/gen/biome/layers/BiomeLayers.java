@@ -186,10 +186,6 @@ public class BiomeLayers
 				}
 			}
 
-			// Add ocean biomes. This only adds the regular ocean at the moment, soon it will add others.
-			// TODO: This does nothing atm, remove?
-			//factory = new ApplyOceanLayer(data).create(contextProvider.apply(3L), factory);
-
 			factory = new MergeOceanTemperatureLayer(data).create(contextProvider.apply(1L), factory, oceanTemperatureFactory);
 			
 			// Finalize the biome data

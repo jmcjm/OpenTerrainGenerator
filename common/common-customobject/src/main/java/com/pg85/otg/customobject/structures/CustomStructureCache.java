@@ -140,13 +140,6 @@ public class CustomStructureCache
 	}
 	
 	// BO3 methods
-	
-	// Only used for Bukkit
-	// TODO: Document this, remove if possible.
-	public void reloadBo3StructureCache()
-	{
-		this.bo3StructureCache.clear();
-	}
 
 	public BO3CustomStructure getBo3StructureStart(IWorldGenRegion worldGenRegion, Random worldRandom, int chunkX, int chunkZ, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker)
 	{
@@ -227,16 +220,6 @@ public class CustomStructureCache
 	{
 		this.plotter.addBo4ToStructureCache(chunkCoord, structure);		
 		addToWorldInfoChunks(chunkCoord, structure, true);
-	}
-
-	// Only used by other resources like lakes 
-	public boolean isBo4ChunkOccupied(ChunkCoordinate chunkCoord)
-	{
-		if(this.isBO4Enabled)
-		{
-			return this.worldInfoChunks.containsKey(chunkCoord);
-		}
-		return false;
 	}
 	
 	// Only used by ChunkDecorator during decoration

@@ -313,14 +313,6 @@ public class SharedShadowChunkGenerator {
     // resources used for worldgen or bo4 shadowgen, since the chunks aren't actually supposed to generate in the world.
     // We won't get any density based smoothing applied to noisegen for vanilla structures, but that's ok for /otg mapterrain.
 
-    public SharedChunkBuffer getChunkWithoutLoadingOrCaching(
-            ServerLevel serverLevel,
-            SharedOTGChunkGenerator otgChunkGenerator, OTGWorldInfo otgWorldInfo, Random random,
-            ChunkCoordinate chunkCoordinate
-    ) {
-        return getUnloadedChunk(serverLevel, otgChunkGenerator, otgWorldInfo, chunkCoordinate);
-    }
-
     // BO4's / Smoothing Areas
 
     // BO4's and smoothing areas may do material and height checks in unloaded chunks during decoration.

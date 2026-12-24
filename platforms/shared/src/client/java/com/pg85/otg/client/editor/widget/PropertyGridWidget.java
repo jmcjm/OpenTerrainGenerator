@@ -43,7 +43,6 @@ public class PropertyGridWidget {
     }
 
     public void setOnValueChanged(Consumer<PropertyValue> callback) { this.onValueChanged = callback; }
-    public List<EditBox> getActiveEditBoxes() { return activeEditBoxes; }
 
     /** Swaps the registered EditBoxes after a scroll or tab change. */
     public void syncEditBoxes(List<EditBox> registered,
@@ -184,8 +183,6 @@ public class PropertyGridWidget {
         activeDropdown = null;
         dropdownOwner = null;
     }
-
-    public boolean hasActiveDropdown() { return activeDropdown != null; }
 
     private int getFilteredCount() {
         PropertyCategory selectedCat = categories.isEmpty() ? null : categories.get(tabs.getSelectedIndex());

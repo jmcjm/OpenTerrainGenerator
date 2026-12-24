@@ -78,10 +78,6 @@ public class GameRuleTriStateWidget {
         return intEditBox;
     }
 
-    public String getRuleName() {
-        return ruleName;
-    }
-
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         var font = Minecraft.getInstance().font;
         g.text(font, EditorText.clip(font, ruleName, nameW - 4), x, y + 5, 0xFFCCCCCC);

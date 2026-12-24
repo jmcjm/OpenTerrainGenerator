@@ -11,7 +11,6 @@ import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.config.settingtype.Settings;
 import com.pg85.otg.constants.settings.ConfigMode;
 import com.pg85.otg.customobject.CustomObjectManager;
-import com.pg85.otg.customobject.bo2.BO2;
 import com.pg85.otg.customobject.bo3.bo3function.BO3BlockFunction;
 import com.pg85.otg.customobject.bo3.bo3function.BO3BranchFunction;
 import com.pg85.otg.customobject.bo3.bo3function.BO3EntityFunction;
@@ -318,11 +317,6 @@ public class BO3Config extends CustomObjectConfigFile
 	protected BO3BranchFunction[] getbranches()
 	{
 		return this.branches[0];
-	}
-
-	public BO3Check[] getBO3Checks()
-	{
-		return this.bo3Checks[0];
 	}
 
 	public BO3EntityFunction[] getEntityData()
@@ -728,33 +722,5 @@ public class BO3Config extends CustomObjectConfigFile
 	public void setBoundingBox(BoundingBox box)
 	{
 		this.boundingBoxes[0] = box;
-	}
-
-	public void getSettingsFromBO2(BO2 bo2)
-	{
-		if (bo2.spawnAboveGround && !bo2.spawnUnderGround)
-		{
-			this.spawnHeight = SpawnHeightEnum.highestSolidBlock;
-		}
-		else if (bo2.spawnUnderGround)
-		{
-			this.spawnHeight = SpawnHeightEnum.randomY;
-		}
-
-		this.tree = bo2.canSpawnAsTree();
-		this.rotateRandomly = bo2.canRotateRandomly();
-		this.minHeight = bo2.spawnElevationMin;
-		this.maxHeight = bo2.spawnElevationMax-1;
-		this.settingsMode = ConfigMode.WriteWithoutComments;
-		this.maxPercentageOutsideSourceBlock = (int) bo2.collisionPercentage;
-	}
-
-	// Used in updating a BO2 to a BO3; need to run rotateBlocksAndChecks after using.
-	public void addBlockCheckFromBO2(MaterialSet spawnOnBlockType)
-	{
-		int l = this.bo3Checks[0].length;
-		BO3Check[] checks = Arrays.copyOf(this.bo3Checks[0], l+1);
-		checks[l] = new BlockCheck(0, -1, 0, spawnOnBlockType);
-		this.bo3Checks[0] = checks;
 	}
 }

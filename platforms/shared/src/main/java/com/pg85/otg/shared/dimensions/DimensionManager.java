@@ -274,10 +274,6 @@ public class DimensionManager {
         }
     }
 
-    public PlatformDimensionHelper getHelper() {
-        return helper;
-    }
-
     public @Nullable WorldPresetConfig getActiveWorldPresetConfig() {
         return activeWorldPresetConfig;
     }

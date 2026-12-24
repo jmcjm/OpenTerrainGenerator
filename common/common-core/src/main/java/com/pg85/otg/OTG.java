@@ -33,10 +33,4 @@ public class OTG
 		return Engine;
 	}
 
-	public static void stopEngine()
-	{
-		Engine.onShutdown();
-		Engine = null;
-	}
-
 }

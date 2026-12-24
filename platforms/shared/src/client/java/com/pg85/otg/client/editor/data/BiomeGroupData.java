@@ -34,8 +34,6 @@ public class BiomeGroupData {
     public boolean isDirty() { return dirty; }
     public boolean isNew() { return isNew; }
     public boolean isDeleted() { return deleted; }
-
-    public void setName(String name) { this.name = name; this.dirty = true; }
     public void setGenerationDepth(int generationDepth) { this.generationDepth = generationDepth; this.dirty = true; }
     public void setRarity(int rarity) { this.rarity = rarity; this.dirty = true; }
     public void setMinTemp(double minTemp) { this.minTemp = minTemp; this.dirty = true; }

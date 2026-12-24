@@ -15,18 +15,6 @@ public class PortalColors {
         return COLORS.contains(color.toLowerCase());
     }
 
-    public static int getColorIndex(String color) {
-        int index = COLORS.indexOf(color.toLowerCase());
-        return index >= 0 ? index : 0;
-    }
-
-    public static String getColorName(int index) {
-        if (index < 0 || index >= COLORS.size()) {
-            return COLORS.get(0);
-        }
-        return COLORS.get(index);
-    }
-
     public static String getNextColor(String currentColor) {
         int index = COLORS.indexOf(currentColor.toLowerCase());
         if (index == -1 || index == COLORS.size() - 1) {

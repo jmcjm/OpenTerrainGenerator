@@ -15,11 +15,6 @@ public class AmbiguousMaterialException extends UnresolvedMaterialException
 		this.hint = hint;
 	}
 
-	public String getHint()
-	{
-		return this.hint;
-	}
-
 	@Override
 	public String getKind()
 	{

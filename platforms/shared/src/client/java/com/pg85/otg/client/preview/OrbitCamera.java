@@ -48,21 +48,12 @@ public class OrbitCamera {
         return new Matrix4f().lookAt(eye, target, new Vector3f(0, 1, 0));
     }
 
-    public Matrix4f getProjectionMatrix(float aspectRatio) {
-        return new Matrix4f().perspective(FOV, aspectRatio, 0.1f, 10000f);
-    }
-
     /**
      * Projection for MC 26.3's reversed-Z depth (depth cleared to 0, GREATER_THAN_OR_EQUAL test):
      * near/far are swapped exactly like net.minecraft.client.renderer.Projection#getMatrix.
-     * Visible frustum is identical to getProjectionMatrix.
      */
     public Matrix4f getProjectionMatrixReversedZ(float aspectRatio, boolean zZeroToOne) {
         return new Matrix4f().setPerspective(FOV, aspectRatio, 10000f, 0.1f, zZeroToOne);
-    }
-
-    public Matrix4f getViewProjectionMatrix(float aspectRatio) {
-        return getProjectionMatrix(aspectRatio).mul(getViewMatrix());
     }
 
     public void setTheta(float theta) { this.theta = theta; }

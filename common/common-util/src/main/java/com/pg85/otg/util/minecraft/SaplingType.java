@@ -50,18 +50,6 @@ public enum SaplingType
 	}
 
 	/**
-	 * Gets whether this sapling requires four saplings (three neighbour
-	 * saplings) to grow a tree. If yes, the saplings must be placed in a 2x2
-	 * square.
-	 *
-	 * @return True if four sapling
-	 */
-	public boolean requiresFourSaplings()
-	{
-		return this == BigJungle || this == DarkOak || this == HugeRedwood;
-	}
-
-	/**
 	 * Gets the sapling type by its name. Name is case insensitive.
 	 * 
 	 * @param name

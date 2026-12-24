@@ -2,7 +2,6 @@ package com.pg85.otg.constants;
 
 import com.pg85.otg.config.settingtype.Setting;
 import com.pg85.otg.config.settingtype.Settings;
-import com.pg85.otg.util.gen.OTGWorldInfo;
 
 import java.io.File;
 
@@ -16,7 +15,6 @@ public class Constants
 
 	// Main Plugin Config
 	public static final String PluginConfigFilename = "OTG.ini";
-	public static final String MODPACK_CONFIG_NAME = "Modpack";
 	
 	// Folders
 	
@@ -40,7 +38,6 @@ public class Constants
 	// Plugin Defaults
 	
 	public static final String MOD_ID = "OpenTerrainGenerator";
-	public static final String MOD_ID_LOWER_CASE = "openterraingenerator";
 	public static final String MOD_ID_SHORT = "otg";
 	
 	public static final int WORLD_START_MIN_Y = -2032; // Minimum possible Y value the world can start at
@@ -53,7 +50,6 @@ public class Constants
 	// Region size for BO3/BO4 structure data files
 	public static final int REGION_SIZE = 100;
 
-	public static final OTGWorldInfo DEFAULT_WORLD_INFO = new OTGWorldInfo(-64, 319);
 
 
 	// World constants
@@ -61,7 +57,6 @@ public class Constants
 	// Files and folders
 	public static final String DIMENSION_PRESET_CONFIG_FILE = "DimensionPresetConfig.ini";
 	public static final String LEGACY_WORLD_CONFIG_FILE = "WorldConfig.ini";
-	public static final String FALLBACK_FILE = "Fallbacks.ini";
 	public static final String BIOMES_FOLDER = "Biomes";
 	public static final String LEGACY_WORLD_BIOMES_FOLDER = "WorldBiomes";
 	public static final String OBJECTS_FOLDER = "Objects";

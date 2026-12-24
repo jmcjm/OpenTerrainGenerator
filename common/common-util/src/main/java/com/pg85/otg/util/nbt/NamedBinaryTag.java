@@ -557,37 +557,4 @@ public class NamedBinaryTag
 		}
 	}
 
-	private String getTypeString(Type type)
-	{
-		switch (type)
-		{
-			case TAG_End:
-				return "TAG_End";
-			case TAG_Byte:
-				return "TAG_Byte";
-			case TAG_Short:
-				return "TAG_Short";
-			case TAG_Int:
-				return "TAG_Int";
-			case TAG_Long:
-				return "TAG_Long";
-			case TAG_Float:
-				return "TAG_Float";
-			case TAG_Double:
-				return "TAG_Double";
-			case TAG_Byte_Array:
-				return "TAG_Byte_Array";
-			case TAG_String:
-				return "TAG_String";
-			case TAG_List:
-				return "TAG_List";
-			case TAG_Compound:
-				return "TAG_Compound";
-			case TAG_Int_Array:
-				return "TAG_Int_Array";
-
-		}
-		return null;
-	}
-
 }

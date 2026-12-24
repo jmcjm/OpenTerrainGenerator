@@ -81,7 +81,6 @@ public class BiomeConfig extends BiomeSettings
 	@Override
 	public void writeConfigSettings(SettingsMap writer) {
 		writer.putSetting(Constants.ConfigVersionSetting, Constants.ConfigVersion);
-		//BiomeConfigWriter.writeConfigSettings(this, writer);
 		super.writeConfigSettings(writer);
 	}
 

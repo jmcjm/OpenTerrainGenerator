@@ -26,10 +26,6 @@ public class OTGNoiseRouterBuilder {
         this.noiseGetter = noiseGetter;
     }
 
-    public NoiseRouter buildVanillaLike(boolean large, boolean amplified) {
-        return buildWithSettings(null, null, large, amplified);
-    }
-
     /**
      * Builds a NoiseRouter, optionally tweaking final_density using NoiseCaveSettings
      * (offset/scale or disabling caves entirely). Everything else stays vanilla.

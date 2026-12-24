@@ -17,8 +17,6 @@ import net.neoforged.neoforge.common.NeoForge;
 
 @Mod("otg")
 public class OTGPlugin {
-    private static NeoForgeEventHandler eventHandler;
-
     public OTGPlugin(IEventBus modBus) {
         OTGLog.setLogger(new com.pg85.otg.shared.util.OTGLogger());
         OTGLog.info("OTG Engine starting");
@@ -41,10 +39,6 @@ public class OTGPlugin {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1").optional().playToClient(BiomeColorsPayload.TYPE, BiomeColorsPayload.CODEC,
             (payload, context) -> BiomeColorSync.receive(payload));
-    }
-
-    public static NeoForgeEventHandler getEventHandler() {
-        return eventHandler;
     }
 
     public static com.pg85.otg.shared.dimensions.DimensionManager getDimensionManager() {

@@ -29,7 +29,6 @@ import com.pg85.otg.util.logging.LogCategory;
  * Not abstract — can be used directly for testing or headless operation.
  */
 public class LocalDimensionPresetLoader {
-    private static final int MAX_INHERITANCE_DEPTH = 15;
     protected final File presetsDir;
     // Replaced whole after a load succeeds, so a reader never sees a half-filled map.
     protected volatile Map<String, DimensionPreset> presets = new HashMap<>();

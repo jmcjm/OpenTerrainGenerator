@@ -39,11 +39,6 @@ public class TreeListWidget extends ScrollablePanel {
     public void setOnSelect(Consumer<TreeNode> onSelect) { this.onSelect = onSelect; }
     public int getSelectedIndex() { return selectedIndex; }
 
-    public TreeNode getSelectedNode() {
-        return (selectedIndex >= 0 && selectedIndex < visibleNodes.size())
-            ? visibleNodes.get(selectedIndex) : null;
-    }
-
     @Override
     protected int getTotalItemCount() {
         return visibleNodes.size();

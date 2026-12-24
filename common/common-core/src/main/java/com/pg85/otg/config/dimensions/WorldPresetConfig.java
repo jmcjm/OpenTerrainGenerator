@@ -38,15 +38,6 @@ public class WorldPresetConfig
 	{
 		return this.isModpackConfig;
 	}
-	
-	public static WorldPresetConfig createDefaultConfig()
-	{
-		WorldPresetConfig config = new WorldPresetConfig();
-		config.Overworld = new OTGOverWorld(null, -1, null, null);
-		config.Nether = new OTGDimension(null, -1);
-		config.End = new OTGDimension(null, -1);
-		return config;
-	}
 
 	public String toYamlString()
 	{

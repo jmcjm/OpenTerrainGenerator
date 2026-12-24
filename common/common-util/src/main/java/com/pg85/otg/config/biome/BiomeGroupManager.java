@@ -66,26 +66,6 @@ public final class BiomeGroupManager
 	}
 
 	/**
-	 * Gets the group with the given group id.
-	 * @param groupId Id of the group.
-	 * @return The group, or null if no such group exists.
-	 */
-	public BiomeGroupFunction getGroupById(int groupId)
-	{
-		return idToGroup.get(groupId);
-	}
-
-	/**
-	 * Gets the group with the given name.
-	 * @param name Name of the group, case sensitive.
-	 * @return The group.
-	 */
-	public BiomeGroupFunction getGroupByName(String name)
-	{
-		return nameToGroup.get(name);
-	}
-
-	/**
 	 * Gets all groups.
 	 * @return All groups.
 	 */
@@ -102,57 +82,6 @@ public final class BiomeGroupManager
 	public int getGroupCount()
 	{
 		return idToGroup.size();
-	}
-
-	// TODO: Turn into array?
-	private final HashMap<Integer, TreeMap<Integer, BiomeGroupFunction>> cachedGroupDepthMaps = new HashMap<Integer, TreeMap<Integer, BiomeGroupFunction>>();
-	public SortedMap<Integer, BiomeGroupFunction> getGroupDepthMap(int depth)
-	{
-		TreeMap<Integer, BiomeGroupFunction> map = cachedGroupDepthMaps.get(depth);
-		if(map != null)
-		{
-			return map;
-		}
-		
-		map = new TreeMap<Integer, BiomeGroupFunction>();
-        int cumulativeGroupRarity = 0;
-		for (BiomeGroupFunction group : getGroups())
-		{
-			if (group.getGenerationDepth() == depth)
-			{
-				cumulativeGroupRarity += group.getGroupRarity();
-				map.put(cumulativeGroupRarity, group);
-			}
-		}
-		if (cumulativeGroupRarity < map.size() * 100)
-		{
-			map.put(map.size() * 100, null);
-		}
-		
-		cachedGroupDepthMaps.put(depth, map);
-		
-		return map;
-	}
-
-	public boolean isGroupDepthMapEmpty(int depth)
-	{
-		for (BiomeGroupFunction group : getGroups())
-		{
-			if (group.getGenerationDepth() == depth)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
-	public static int getMaxRarityFromPossibles(Map<Integer, ?> map)
-	{
-		if (map instanceof TreeMap<Integer, ?> treeMap)
-		{
-			return treeMap.lastKey();
-		}
-		return map.keySet().stream().max(Integer::compareTo).orElse(0);
 	}
 
 	public void clampGenerationDepth(int maxDepth)

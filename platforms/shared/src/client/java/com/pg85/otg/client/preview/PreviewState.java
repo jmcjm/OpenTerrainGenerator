@@ -36,10 +36,8 @@ public class PreviewState {
 
     public static Phase getPhase() { return phase; }
     public static String getStatusText() { return statusText; }
-    public static PreviewWorld getPreviewWorld() { return previewWorld; }
     public static PreviewRenderer getRenderer() { return renderer; }
     public static OrbitCamera getCamera() { return camera; }
-    public static TempServerManager getServerManager() { return serverManager; }
     public static float getProgress() { return chunkManager.getProgress(); }
 
     /** Called from PreviewScreen on the render thread. */

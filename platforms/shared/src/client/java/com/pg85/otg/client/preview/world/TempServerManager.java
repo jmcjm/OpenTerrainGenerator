@@ -186,10 +186,6 @@ public class TempServerManager {
         }, "OTG-Preview-Cleanup").start();
     }
 
-    public String getTempWorldName() {
-        return tempWorldName;
-    }
-
     private static void deleteDirRecursive(Path dir) {
         try {
             Files.walkFileTree(dir, new SimpleFileVisitor<>() {

@@ -33,11 +33,6 @@ public enum ObjectType
 		return objectFolderPath.resolve(objectName + "." + type);
 	}
 
-	public boolean filenameIsOfType(String fileName)
-	{
-		return fileName.matches(".+[Bb][Oo]" + version);
-	}
-
 	public String getFileNameForTemplate(String templateName)
 	{
 		return templateName + "." + type + "Template";

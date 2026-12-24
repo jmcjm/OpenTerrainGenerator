@@ -60,63 +60,6 @@ public class DimensionDatapack {
         OTGLog.info("Deleted datapack files for dimension {}", name);
     }
 
-    private String formatInfiniburn(String infiniburn) {
-        // Minecraft requires # prefix for tag references in datapacks
-        if (infiniburn != null && !infiniburn.startsWith("#")) {
-            return "#" + infiniburn;
-        }
-        return infiniburn;
-    }
-
-    private String generateDimensionTypeJson(DimensionSettings settings) {
-        return String.format("""
-                {
-                  "ultrawarm": %s,
-                  "natural": %s,
-                  "coordinate_scale": %s,
-                  "has_skylight": %s,
-                  "has_ceiling": %s,
-                  "ambient_light": %s,
-                  "piglin_safe": %s,
-                  "bed_works": %s,
-                  "respawn_anchor_works": %s,
-                  "has_raids": %s,
-                  "logical_height": %d,
-                  "min_y": %d,
-                  "height": %d,
-                  "infiniburn": "%s",
-                  "effects": "%s",
-                  "monster_spawn_light_level": {
-                    "type": "minecraft:uniform",
-                    "value": {
-                      "min_inclusive": %d,
-                      "max_inclusive": %d
-                    }
-                  },
-                  "monster_spawn_block_light_limit": %d
-                }
-                """,
-                settings.isUltraWarm(),
-                settings.isNatural(),
-                settings.getCoordinateScale(),
-                settings.isHasSkyLight(),
-                settings.isHasCeiling(),
-                settings.getAmbientLight(),
-                settings.isPiglinSafe(),
-                settings.isBedWorks(),
-                settings.isRespawnAnchorWorks(),
-                settings.isHasRaids(),
-                settings.getLogicalHeight(),
-                settings.getMinY(),
-                settings.getHeight(),
-                formatInfiniburn(settings.getInfiniburn()),
-                settings.getEffectsLocation().toLowerCase(),
-                settings.getMonsterSpawnLightVariationMin(),
-                settings.getMonsterSpawnLightVariationMax(),
-                settings.getMonsterSpawnLightLimit()
-        );
-    }
-
     private String generateDimensionJson(DimensionInfo info) {
         // Format must match OTGFabricChunkGenerator.CODEC:
         return String.format("""

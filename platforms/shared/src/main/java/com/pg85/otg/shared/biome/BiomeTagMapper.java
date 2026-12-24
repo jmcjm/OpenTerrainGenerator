@@ -58,18 +58,4 @@ public class BiomeTagMapper {
         }
         return false;
     }
-
-    @SuppressWarnings("unchecked")
-    public static TagKey<Biome>[] getTagKeys(String otgTag) {
-        String[] fabricTags = TAG_MAPPING.get(otgTag.toLowerCase());
-        if (fabricTags == null) {
-            return new TagKey[0];
-        }
-
-        TagKey<Biome>[] keys = new TagKey[fabricTags.length];
-        for (int i = 0; i < fabricTags.length; i++) {
-            keys[i] = TagKey.create(Registries.BIOME, Identifier.parse(fabricTags[i]));
-        }
-        return keys;
-    }
 }

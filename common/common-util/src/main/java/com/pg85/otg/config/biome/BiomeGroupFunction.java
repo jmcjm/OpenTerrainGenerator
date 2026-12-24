@@ -166,17 +166,6 @@ public final class BiomeGroupFunction extends ConfigFunction<DimensionPresetSett
 	}
 
 	/**
-	 * Gets whether this group contains the given biome. Biome name is case
-	 * sensitive.
-	 * @param name Name of the biome.
-	 * @return True if this group contains the given biome, false otherwise.
-	 */
-	public boolean containsBiome(String name)
-	{
-		return this.biomes.contains(name);
-	}
-
-	/**
 	 * Sets the group id to the given value. Don't use this if the group is
 	 * already registered in a collection.
 	 * @param groupId The new group id.

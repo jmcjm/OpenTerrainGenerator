@@ -75,11 +75,6 @@ public class BO4CustomStructure extends CustomStructure
 		this.startChunkBlockChecksDone = true;
 	}
 	
-	public boolean isStartChunkBlockChecksDone()	
-	{
-		return this.startChunkBlockChecksDone;
-	}
-	
 	public boolean isSpawned()	
 	{
 		return this.isSpawned;
