@@ -43,6 +43,8 @@ public class BiomeLayerData
 	public final Map<Integer, List<BiomeData>> isleBiomesAtDepth = new HashMap<>();
 	public final Map<Integer, List<BiomeData>> borderBiomesAtDepth = new HashMap<>();
 	public final int[] riverBiomes;
+	// Biomes at or below OceanFreezingTemperature, all false with FrozenOcean: false.
+	private final boolean[] freezesOcean;
 
 	public final int biomeCount;
 
@@ -138,10 +140,13 @@ public class BiomeLayerData
 		// Id 0 is the default ocean.
 		this.imageFillBiome = Math.max(0, fillBiome);
 		this.riverBiomes = new int[biomes.length];
+		this.freezesOcean = new boolean[biomes.length];
 		for(int i = 0; i < biomes.length; i++)
 		{
 			List<Integer> ids = biomeIdsByName.getOrDefault(biomes[i].getBiomeSettings().getGenerationSettings().getRiverBiome(), null);
 			this.riverBiomes[i] = ids == null ? -1 : ids.get(0);
+			this.freezesOcean[i] = this.biomeSettings.isFrozenOcean()
+				&& biomes[i].getBiomeSettings().getVisualSettings().getBiomeTemperature() <= (float) this.biomeSettings.getFrozenOceanTemperature();
 		}
 
 		int deepOcean = getFirstBiomeId(biomeIdsByName, this.biomeSettings.getDefaultDeepOceanBiome());
@@ -255,6 +260,16 @@ public class BiomeLayerData
 		}
 		List<Integer> ids = biomeIdsByName.get(biomeName);
 		return ids == null || ids.isEmpty() ? -1 : ids.get(0);
+	}
+
+	/**
+	 * Whether the ocean in a cell without land is frozen by the cold biome the cell had: the land shape is
+	 * applied on top of the biomes, so the ocean next to a cold biome still carries that biome's id.
+	 */
+	public boolean freezesOcean(int sample)
+	{
+		int biome = sample & BiomeLayers.BIOME_BITS;
+		return biome != 0 && biome < this.freezesOcean.length && this.freezesOcean[biome];
 	}
 
 	/**

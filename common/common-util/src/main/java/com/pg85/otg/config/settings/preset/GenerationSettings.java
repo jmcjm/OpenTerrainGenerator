@@ -257,7 +257,7 @@ public class GenerationSettings extends ConfigSection {
             t -> ((GenerationSettings) t).isFrozenOcean(),
             "Can be true or false, makes the water of the oceans near a cold biome frozen.",
             "The definition of 'cold' is controlled by " + FROZEN_OCEAN_TEMPERATURE,
-            "Set this to false to stop the ocean from freezing near when an \"ice area\" intersects with an ocean."
+            "Set this to false for a world without frozen oceans: DefaultColdOceanBiome then takes the place of DefaultFrozenOceanBiome."
     );
     public static final Setting<Boolean> FORCE_LAND_AT_SPAWN = Settings.booleanSetting(
             "ForceLandAtSpawn", true,

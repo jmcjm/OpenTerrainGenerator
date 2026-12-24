@@ -34,7 +34,8 @@ public class OceanTemperatureLayer implements InitLayer
 		}
 		else if (noise < this.frozenThreshold)
 		{
-			return this.data.oceanTemperatures[2]; // Frozen ocean
+			// FrozenOcean: false has no frozen ocean anywhere
+			return this.data.oceanTemperatures[this.data.biomeSettings.isFrozenOcean() ? 2 : 3];
 		}
 		else if (noise < this.coldThreshold)
 		{

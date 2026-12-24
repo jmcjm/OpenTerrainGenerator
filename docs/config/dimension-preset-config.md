@@ -366,7 +366,9 @@ A river that crosses such an area takes the `RiverBiome` of the ocean biome it w
 
 ### FrozenOcean
 
-Has no effect: OTG reads the value but does not use it. Kept so existing configs load.
+Freezes the ocean around cold biomes: where the coastline cuts into a cold biome, the water becomes `DefaultFrozenOceanBiome`. This comes on top of the frozen oceans that the ocean temperature noise places (`FrozenOceanThreshold`). With `false` the world has no frozen ocean: `DefaultColdOceanBiome` takes the place of `DefaultFrozenOceanBiome`.
+
+A biome only reaches into the ocean where its biome group is placed before the coastline is final, so the size of the group has to be between `LandSize` and `LandSize` + `LandFuzzy`.
 
 | Property | Value |
 |----------|-------|
@@ -375,7 +377,7 @@ Has no effect: OTG reads the value but does not use it. Kept so existing configs
 
 ### OceanFreezingTemperature
 
-Has no effect, like `FrozenOcean`. Kept so existing configs load.
+The highest `BiomeTemperature` of a biome that freezes the ocean around it. Only used with `FrozenOcean: true`.
 
 | Property | Value |
 |----------|-------|

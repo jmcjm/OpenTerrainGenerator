@@ -1,20 +1,6 @@
 package com.pg85.otg.gen.biome;
 
-import com.google.common.hash.Hashing;
-import com.pg85.otg.OTG;
-import com.pg85.otg.biome.BiomePlan;
-import com.pg85.otg.biome.BiomePlanResolver;
-import com.pg85.otg.config.biome.BiomeConfig;
-import com.pg85.otg.config.settings.biome.BiomeSettings;
-import com.pg85.otg.gen.biome.layers.BiomeLayerData;
-import com.pg85.otg.gen.biome.layers.BiomeLayers;
-import com.pg85.otg.interfaces.IBiome;
-import com.pg85.otg.interfaces.IBiomeResourceLocation;
-import com.pg85.otg.presets.DimensionPreset;
-import com.pg85.otg.presets.LocalDimensionPresetLoader;
-import com.pg85.otg.test.biome.TestBiome;
 import com.pg85.otg.test.preset.TestDimensionPresetLoader;
-import com.pg85.otg.util.biome.OTGBiomeResourceLocation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,9 +9,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -77,31 +60,6 @@ class ForceLandAtSpawnTest {
                 + "OldGroupRarity: " + oldGroupRarity + "\n"
                 + "ForceLandAtSpawn: " + forceLandAtSpawn + "\n"
                 + "BiomeGroup(Land, 5, " + groupRarity + ", Land)\n");
-        DimensionPreset preset = LocalDimensionPresetLoader.loadPreset(presetDir);
-
-        // Resolved the way the biome loader does it, without the Minecraft registry.
-        Map<IBiomeResourceLocation, BiomeSettings> byLocation = new LinkedHashMap<>();
-        Map<String, BiomeSettings> byName = new HashMap<>();
-        for (BiomeConfig config : preset.getBiomeConfigList()) {
-            String name = config.getIdentitySettings().getBiomeName();
-            IBiomeResourceLocation location = new OTGBiomeResourceLocation(preset.getFolder(), preset.getRegistryName(), name);
-            config.setRegistryKey(location);
-            byLocation.put(location, config);
-            byName.put(name, config);
-        }
-        BiomePlan plan = BiomePlanResolver.resolve(preset.getConfig(), byLocation, byName);
-        IBiome[] biomes = new IBiome[plan.totalBiomeSlots()];
-        Map<Integer, String> names = new HashMap<>();
-        for (BiomePlan.BiomeEntry entry : plan.biomeEntries()) {
-            biomes[entry.otgBiomeId()] = new TestBiome(entry.settings(), 0.5f);
-            names.put(entry.otgBiomeId(), entry.settings().getIdentitySettings().getBiomeName());
-        }
-        BiomeLayerData data = new BiomeLayerData(preset.getFolder(), preset.getConfig(), plan.oceanBiomeConfig(),
-                plan.oceanTemperatures(), plan.groupRegistry(), plan.biomeDepths(), plan.groupDepths(),
-                plan.isleBiomesAtDepth(), plan.borderBiomesAtDepth(), plan.biomeIdsByName(), plan.biomeColorMap(), biomes);
-
-        // The game hands the layers the obfuscated world seed.
-        long seed = Hashing.sha256().hashLong(worldSeed).asLong();
-        return names.get(BiomeLayers.create(seed, data, OTG.getEngine().getLogger()).sample(0, 0));
+        return PresetLayers.load(presetDir, worldSeed).biomeAt(0, 0);
     }
 }

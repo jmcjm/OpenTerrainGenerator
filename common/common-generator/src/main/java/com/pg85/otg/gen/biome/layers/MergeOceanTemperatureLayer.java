@@ -21,6 +21,10 @@ public class MergeOceanTemperatureLayer implements MergingLayer
 		// If we're not land, return ocean
 		if (!BiomeLayers.isLand(sample))
 		{
+			if (this.data.oceanTemperatures[2] != 0 && this.data.freezesOcean(sample))
+			{
+				return this.data.oceanTemperatures[2]; // Frozen ocean
+			}
 			return oceanSampler.sample(x, z);
 		}
 
