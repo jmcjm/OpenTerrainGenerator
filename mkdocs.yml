@@ -51,6 +51,7 @@ nav:
   - Home: index.md
   - Getting Started:
     - Installation: getting-started/installation.md
+    - Paper: getting-started/paper.md
     - Your First World: getting-started/your-first-world.md
     - Creating a Preset: getting-started/creating-a-preset.md
     - Updating an Older Preset: getting-started/updating-older-presets.md

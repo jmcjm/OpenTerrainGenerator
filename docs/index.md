@@ -16,6 +16,7 @@ OTG includes a **built-in configuration editor** — edit world settings, biomes
 ## Getting Started
 
 - [Installation](getting-started/installation.md) — install OTG on Fabric or NeoForge
+- [OTG on Paper](getting-started/paper.md) — the plugin for Paper servers
 - [Your First World](getting-started/your-first-world.md) — create a world with an OTG preset
 - [Creating a Preset](getting-started/creating-a-preset.md) — build your own preset from scratch
 

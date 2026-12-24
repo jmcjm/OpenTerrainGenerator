@@ -27,6 +27,7 @@ listOf(
     project(":platforms:shared"),
     project(":platforms:fabric"),
     project(":platforms:neoforge"),
+    project(":platforms:paper"),
 ).forEach { proj ->
     proj.afterEvaluate {
         proj.tasks.withType<JavaCompile>() {
@@ -136,4 +137,6 @@ mergeJars.configure { finalizedBy(verifyMergedJar) }
 
 tasks.named("build") {
     dependsOn(mergeJars)
+    // Paper loads plugins, not mods, so its jar is a second release artifact next to the merged one.
+    dependsOn(":platforms:paper:copyPlatformJar")
 }

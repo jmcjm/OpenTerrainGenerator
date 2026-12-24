@@ -1,0 +1,155 @@
+package com.pg85.otg.shared.platform;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagLoader;
+import net.minecraft.world.attribute.EnvironmentAttribute;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.biome.FeatureSorter;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
+import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.timeline.AttributeTrack;
+import net.minecraft.world.timeline.Timeline;
+import org.jspecify.annotations.Nullable;
+
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+/**
+ * The Paper version of the class of this name in {@code platforms/shared}: private members are read through
+ * method handles, the rest calls the methods as Paper declares them.
+ */
+public final class GameInternals {
+
+    private static final MethodHandle NOISES = getter(RandomState.class, "noises");
+    private static final MethodHandle FEATURES_PER_STEP = getter(ChunkGenerator.class, "featuresPerStep");
+    private static final MethodHandle LEVEL_HEIGHT = getter(ChunkAccess.class, "levelHeightAccessor");
+    private static final MethodHandle BIND_HOLDER_VALUE;
+
+    static {
+        try {
+            BIND_HOLDER_VALUE = MethodHandles.privateLookupIn(Holder.Reference.class, MethodHandles.lookup())
+                    .unreflect(Holder.Reference.class.getDeclaredMethod("bindValue", Object.class));
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    private GameInternals() {}
+
+    private static MethodHandle getter(Class<?> owner, String field) {
+        try {
+            return MethodHandles.privateLookupIn(owner, MethodHandles.lookup()).unreflectGetter(owner.getDeclaredField(field));
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /** The calling thread: Paper generates on several worker threads, and each waits for the terrain it asked for. */
+    public static Executor terrainExecutor() {
+        return Runnable::run;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static HolderGetter<NormalNoise> noises(RandomState randomState) {
+        try {
+            return (HolderGetter<NormalNoise>) NOISES.invoke(randomState);
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // The supplier sorts the features on its first call and reports a cycle between them, which has to come through.
+    @SuppressWarnings("unchecked")
+    public static List<FeatureSorter.StepFeatureData> featuresPerStep(ChunkGenerator generator) {
+        Supplier<List<FeatureSorter.StepFeatureData>> features;
+        try {
+            features = (Supplier<List<FeatureSorter.StepFeatureData>>) FEATURES_PER_STEP.invoke(generator);
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+        return features.get();
+    }
+
+    public static Function<Holder<Biome>, BiomeGenerationSettings> generationSettingsGetter(ChunkGenerator generator) {
+        return generator.generationSettingsGetter;
+    }
+
+    /** Always null: the registries OTG fills on Paper bind a value when it is registered, so an unbound holder has none. */
+    public static <T> @Nullable T unboundValue(Registry<T> registry, Holder.Reference<T> holder) {
+        return null;
+    }
+
+    /** Gives a registered holder its value before its registry freezes. */
+    public static <T> void bindHolderValue(Holder.Reference<T> holder, T value) {
+        try {
+            BIND_HOLDER_VALUE.invoke(holder, value);
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static Map<EnvironmentAttribute<?>, AttributeTrack<?, ?>> tracks(Timeline timeline) {
+        return timeline.tracks;
+    }
+
+    public static Biome.TemperatureModifier temperatureModifier(Biome biome) {
+        return biome.climateSettings.temperatureModifier();
+    }
+
+    /** Paper's bedrock condition, part of the vanilla rules, reads the flat bedrock setting of the level. */
+    public static MaterialRuleContext materialRuleContext(RandomState randomState, DensityVolume volume, DensitySamplerSet samplers, ChunkAccess chunk) {
+        return new MaterialRuleContext(randomState.materialSystem(), randomState, volume, samplers, chunk, null, level(chunk));
+    }
+
+    /** The level a chunk is generated for; a chunk OTG made up for a height query takes the main level. */
+    private static ServerLevel level(ChunkAccess chunk) {
+        try {
+            return (LevelHeightAccessor) LEVEL_HEIGHT.invokeExact(chunk) instanceof ServerLevel level ? level : MinecraftServer.getServer().overworld();
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Paper's rules notify a level, not the server; OTG fills detached rules here, which no level uses yet. */
+    public static <T> void setGameRule(GameRules rules, GameRule<T> rule, T value, @Nullable MinecraftServer server) {
+        rules.set(rule, value, null);
+    }
+
+    public static <T> Map<Identifier, List<T>> buildTags(TagLoader<T> loader, Map<Identifier, List<TagLoader.EntryWithSource>> files) {
+        return loader.build(files, null);
+    }
+
+    /** Seeds {@code random} for one placed feature of a decoration step, with Paper's configurable feature seeds. */
+    public static void setFeatureSeed(WorldgenRandom random, long decorationSeed, int featureIndex, int step,
+                                      WorldGenLevel level, BlockPos origin, PlacedFeature feature) {
+        long seed = decorationSeed;
+        long configured = level.getMinecraftWorld().paperConfig().featureSeeds.features.getLong(feature.feature());
+        if (configured != -1) {
+            seed = random.setDecorationSeed(configured, origin.getX(), origin.getZ());
+        }
+        random.setFeatureSeed(seed, featureIndex, step);
+    }
+}

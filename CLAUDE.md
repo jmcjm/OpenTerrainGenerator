@@ -11,6 +11,7 @@ The build needs **Java 25** and uses the Gradle 9.6 wrapper. If the default JDK 
 ./gradlew build -Dorg.gradle.java.home=/path/to/jdk-25
 
 # Output: build/distributions/otg-<version>.jar  (one jar for Fabric and NeoForge, merged with Forgix)
+#         build/distributions/otg-paper-<version>.jar  (the Paper plugin, not merged)
 # <version> is otg_version plus "-<otg_build>" from gradle.properties (e.g. 0.1, or 0.1-dev1 with otg_build=dev1)
 # Per-loader jars for debugging: ./gradlew :platforms:fabric:copyPlatformJar (or :platforms:neoforge:...)
 
@@ -42,7 +43,7 @@ that compares generated terrain against a recorded baseline without starting Min
 
 ## Architecture
 
-OpenTerrainGenerator is a multi-platform Minecraft terrain generation mod using Architectury. Both Fabric and NeoForge are active platforms.
+OpenTerrainGenerator is a multi-platform Minecraft terrain generation mod using Architectury. Fabric, NeoForge and Paper are active platforms.
 
 ### Module Structure
 
@@ -58,6 +59,7 @@ common/
 platforms/
 ├── fabric/               # Fabric-specific code
 ├── neoforge/             # NeoForge-specific code
+├── paper/                # Paper plugin (paperweight-userdev)
 └── shared/               # Common platform code (shared mixins, helpers)
 ```
 
@@ -72,6 +74,17 @@ Most runtime logic lives in `platforms/shared/` (~22k LOC of Java). Fabric (~790
 
 **Only genuinely platform-specific:** CODEC definitions, mod loader API (`FabricLoader` vs `ModList`), data attachments (Cardinals vs NeoForge Attachments), event bus wiring.
 
+#### Paper (`platforms/paper/`)
+
+A Paper plugin has no mixins and no access wideners, and Paper changes the signatures of some vanilla methods. The module
+therefore compiles the sources of `platforms/shared` again, against the Paper server, without `shared/mixin` and a few
+classes that it replaces with its own version under the same name (list in `platforms/paper/build.gradle.kts`).
+
+- `shared.platform.GameInternals`, `PlatformChunkGenerator`: every access to Minecraft that differs. Shared code outside
+  `shared.mixin` must not use a mixin accessor, a widened member or a method Paper changes directly; add it here, in both versions.
+- `OTGBootstrap` registers the generator codecs; `PresetDatapack` runs the shared registration on private copies of the
+  world registries and writes the result to a datapack, which the server loads; `BiomeTagHandler` adds the biome tags.
+
 #### Shared module key packages (`platforms/shared/`)
 
 | Package | Contents |
@@ -83,6 +96,7 @@ Most runtime logic lives in `platforms/shared/` (~22k LOC of Java). Fabric (~790
 | `shared.commands` | `OTGCommandRegistrar`, `DimensionCommands`, `ExportCommand`, `SpawnCommand`, `StructureCommand` |
 | `shared.portals` | `SharedOTGPortalBlock`, `SharedOTGTeleporter`, portal config/ignition |
 | `shared.mixin` | Shared mixins and accessors registered in `otg-shared.mixins.json` (e.g. `BiomeDataMixin`, `WorldPresetTagsMixin`, `LevelGameRulesMixin`, `CocoaDecoratorMixin`); client-only mixins live in `platforms/shared/src/client` (`otg-shared-client.mixins.json`) |
+| `shared.platform` | `GameInternals`, `PlatformChunkGenerator` — what differs between the mod loaders and Paper; replaced in `platforms/paper` |
 | `shared.gamerules` | `GameRuleManager`, `GameRuleApplier` — per-dimension GameRules via mixin |
 | `platform.noise` | `OTGNoiseRouterData` — custom noise router with tunable cave scales |
 

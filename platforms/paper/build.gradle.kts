@@ -1,0 +1,67 @@
+plugins {
+    id("platform-conventions")
+    id("com.gradleup.shadow")
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.23"
+}
+
+repositories {
+    maven("https://repo.papermc.io/repository/maven-public/")
+}
+
+val otg: Configuration = configurations.create("otg")
+configurations {
+    implementation {
+        extendsFrom(otg)
+    }
+}
+
+dependencies {
+    paperweight.paperDevBundle(project.property("paper_dev_bundle_version").toString())
+
+    otg(project(":common:common-core"))
+    otg("com.github.ben-manes.caffeine:caffeine:3.1.8")
+}
+
+// Paper changes signatures of vanilla methods and a plugin has neither mixins nor access wideners, so the shared
+// module is compiled again here, against the Paper server. The excluded classes are the ones that depend on
+// that; this module has its own version of those the rest of the shared code uses, under the same name.
+val sharedSources = tasks.register<Sync>("sharedSources") {
+    from(project(":platforms:shared").file("src/main/java"))
+    into(layout.buildDirectory.dir("generated/sources/shared"))
+    exclude("com/pg85/otg/shared/mixin/**")
+    exclude("com/pg85/otg/shared/platform/**")
+    exclude("com/pg85/otg/shared/gamerules/GameRuleManager.java")
+    exclude("com/pg85/otg/shared/dimensions/SharedDimensionHelper.java")
+    exclude("com/pg85/otg/shared/registry/RegistryLoadHook.java")
+}
+
+sourceSets.main {
+    java.srcDir(sharedSources)
+}
+
+tasks {
+    processResources {
+        val build = project.property("otg_build").toString()
+        val properties = mapOf(
+            "version" to project.property("otg_version").toString() + if (build.isEmpty()) "" else "-$build",
+            "minecraft_version" to project.property("minecraft_version").toString(),
+        )
+        inputs.properties(properties)
+        filesMatching("paper-plugin.yml") {
+            expand(properties)
+        }
+    }
+
+    shadowJar {
+        dependencies {
+            include(dependency("com.github.ben-manes.caffeine:caffeine"))
+        }
+        relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
+        configurations = listOf(otg)
+        archiveClassifier.set("all")
+    }
+}
+
+otgPlatform {
+    productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
+}

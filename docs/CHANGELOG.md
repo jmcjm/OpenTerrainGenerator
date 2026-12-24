@@ -1,5 +1,17 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — OTG as a Paper plugin**
+
+- **New: `otg-paper-<version>.jar`, a plugin for Paper 26.4.1 (build 88 or newer).** It generates OTG worlds and dimensions with the same code and presets as the mod; players join with a vanilla client. `./gradlew build` and the release workflow put it next to the Fabric and NeoForge jar. Setup and limits: `docs/getting-started/paper.md`.
+- **How it works:** a plugin has no mixins and no hook in the registry load. The bootstrapper registers the `otg:otg` generator and biome source before the built-in registries freeze. At the first scan of the datapacks OTG loads private copies of the world registries, runs the mods' registration on them and writes the entries it added (biomes, dimension types, timelines, noise settings, world presets) to a datapack, which Paper then loads. Biome tags are added in Paper's tag events, at startup and on `/reload`.
+- **Not in the plugin:** OTG portals, creating or deleting dimensions while the server runs (the commands say so), the editor and preview, biome colours that need OTG on the client.
+- **GameRules:** Paper keeps them per world and saves them itself, so OTG writes a preset's rules into the world once and later changes with `/gamerule` stay. A world that comes from the mod, for the first time or again, brings the rules the mod stored in `otg_world_data.json`; the level remembers which version of them it has seen.
+- **`VillageSpacing` on Paper:** the structure state cannot be subclassed there, so the exclusion zones of other structure sets are rebuilt to point at the preset's village grid. A mod-style placement type with its own exclusion logic would still see vanilla's grid.
+- **Decoration on Paper** goes through `addVanillaDecorations`: block populators of other plugins still run after it, and Paper's configurable feature seeds apply. Paper's `fix-missing-tree-snow` option has no effect on OTG biomes, as OTG places its own snow.
+- **Structure data at shutdown:** Paper disables plugins before it stops generating chunks. OTG saves the structure data once more after all levels are closed, so a BO4 structure that was started in between is completed after the restart.
+- **For the mods nothing changes.** The shared code reaches private or changed Minecraft members through `shared.platform.GameInternals` and `PlatformChunkGenerator`, which `platforms/paper` replaces with its own versions.
+- **Measured** (seed 12345, 1024 chunks, DefaultPreset): Fabric and Paper have identical biomes and structure starts, and 0.034 % of the blocks differ, all in decoration that depends on the order in which neighbouring chunks are decorated. The Fabric jars from before and after this change differ by 0.030 % for the same reason. With a preset full of custom objects, the same Fabric jar run twice differs by 0.073 %, and Fabric and Paper by 0.066 %. Pregenerating 65,536 chunks on 8 worker threads finished without a failed chunk or an exception.
+
 ### Release: 0.1
 
 ---

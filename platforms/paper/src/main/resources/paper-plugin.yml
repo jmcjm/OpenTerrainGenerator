@@ -1,0 +1,14 @@
+name: OpenTerrainGenerator
+version: "${version}"
+description: Generates OTG worlds from the presets in plugins/OpenTerrainGenerator
+website: https://github.com/jmcjm/OpenTerrainGenerator
+main: com.pg85.otg.paper.OTGPaperPlugin
+bootstrapper: com.pg85.otg.paper.OTGBootstrap
+api-version: "${minecraft_version}"
+load: STARTUP
+dependencies:
+  server:
+    WorldEdit:
+      load: BEFORE
+      required: false
+      join-classpath: true
