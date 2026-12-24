@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — Options without effect removed**
+
+- **`DecorationBoundsCheck`** (`PopulationBoundsCheck` in old presets) is gone from the preset config. It had no effect. Presets that still have the line load as before, and OTG drops it when it rewrites the file (`SettingsMode` other than `WriteDisable`).
+
 **2026-12-24 — Settings that had no effect work again**
 
 OTG read these settings and ignored them. They now do what they did in the last version in which they worked, on Fabric, NeoForge and Paper.
@@ -16,7 +20,7 @@ OTG read these settings and ignored them. They now do what they did in the last 
 - **`Seed` of a dimension in a WorldPreset:** OTG's biomes, terrain, caves and resources of that dimension come from this seed, vanilla structures, features, ore veins and aquifers from the world seed. It is stored when the world is created. Existing worlds keep generating from the world seed, and OTG logs a warning if their YAML has a `Seed`. An older version of OTG drops the stored seed when it saves the world, so do not go back to one.
 - **`RespawnInDimension` and the exit portal:** only a player who died respawns in the dimension; the exit portal of a dragon fight leads out.
 - **Example WorldPreset:** `Example 4.yaml` no longer sets the game rule `SpawnChunkRadius`, which Minecraft does not have any more and which logged two warnings per start.
-- **Still without effect:** `DecorationBoundsCheck`, `LegacyCarversEnabled`, `AquifersEnabled`. The docs say what to use instead.
+- **Still without effect:** `LegacyCarversEnabled`, `AquifersEnabled`. The docs say what to use instead.
 
 **2026-12-24 — DefaultPreset looks like the vanilla overworld**
 

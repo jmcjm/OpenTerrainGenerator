@@ -528,11 +528,6 @@ public class DimensionPresetWriter {
                 "the CustomStructure resource in the biome configuration files. Not used for BO4's."
         );
 
-        writer.putSetting(ResourceSettings.DECORATION_BOUNDS_CHECK, presetConfig.getResourceSettings().isDecorationBoundsCheck(),
-                "Set this to false to disable the bounds check during chunk decoration.",
-                "While this allows you to spawn objects larger than 32x32, it also makes terrain generation dependent on the direction you explored the world in."
-        );
-
         writer.header1("Carvers: Caves and Ravines");
 
         writer.putSetting(BlockSettings.CARVER_LAVA_BLOCK, presetConfig.getBlockSettings().getCarverLavaBlock(),

@@ -1390,15 +1390,6 @@ Max radius (in chunks) for BO3 CustomStructure objects. Not used for BO4.
 | Default | `5` |
 | Range | `1` – `100` |
 
-### DecorationBoundsCheck
-
-Has no effect. In OTG 1.12 `false` let objects write outside the chunks that are being decorated. Minecraft does not allow that any more, and objects may already use the whole area of 3x3 chunks. Kept so existing configs load.
-
-| Property | Value |
-|----------|-------|
-| Type | `boolean` |
-| Default | `true` |
-
 ### DisableOreGen
 
 Disable all `Ore()`, `UnderWaterOre()`, and `Vein()` biome resources that use ore blocks.

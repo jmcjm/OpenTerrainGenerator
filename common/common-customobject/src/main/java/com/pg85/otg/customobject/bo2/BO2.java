@@ -224,7 +224,7 @@ public class BO2 extends CustomObjectConfigFile implements CustomObject
 		LocalMaterialData checkBlock = !this.spawnWater || !this.spawnLava ? worldGenRegion.getMaterial(x, y + 2, z) : null;
 		if(checkBlock == null)
 		{
-			// Tried to spawn in unloaded chunks when decorationBoundsCheck:false.
+			// Tried to spawn in unloaded chunk.
 			return false;
 		}
 		if (!this.spawnWater)

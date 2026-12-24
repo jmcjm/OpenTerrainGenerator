@@ -17,7 +17,6 @@ public class ResourceSettings extends ConfigSection {
     private final String BO3AtSpawn;
     private final CustomStructureType customStructureType;
     private final boolean useOldBO3StructureRarity;
-    private final boolean decorationBoundsCheck;
     private final int maximumCustomStructureRadius;
 
     public static final Setting<Boolean> USE_OLD_BO3_STRUCTURE_RARITY = Settings.booleanSetting(
@@ -27,13 +26,6 @@ public class ResourceSettings extends ConfigSection {
             "one for the rarity in the CustomStructure() tag, one for the rarity in the BO3 itself.",
             "For 1.16, we use only the rarity roll from the CustomStructure() tag. Set this to true",
             "to use the old system."
-    );
-    public static final Setting<Boolean> DECORATION_BOUNDS_CHECK = Settings.booleanSetting(
-            "DecorationBoundsCheck", true,
-            t -> ((ResourceSettings) t).isDecorationBoundsCheck(),
-            "Set this to false to disable the bounds check during chunk decoration.",
-            "While this allows you to spawn objects larger than 32x32,",
-            "it also makes terrain generation dependent on the direction you explored the world in."
     );
     public static final Setting<Boolean> DISABLE_OREGEN = Settings.booleanSetting(
             "DisableOreGen", false,
@@ -77,7 +69,6 @@ public class ResourceSettings extends ConfigSection {
             resourceSettingsBuilder.customStructureType(reader.getSetting(CUSTOM_STRUCTURE_TYPE));
         }
         resourceSettingsBuilder.useOldBO3StructureRarity(reader.getSetting(USE_OLD_BO3_STRUCTURE_RARITY));
-        resourceSettingsBuilder.decorationBoundsCheck(reader.getSetting(DECORATION_BOUNDS_CHECK));
         resourceSettingsBuilder.maximumCustomStructureRadius(reader.getSetting(MAXIMUM_CUSTOM_STRUCTURE_RADIUS));
         resourceSettingsBuilder.BO3AtSpawn(reader.getSetting(BO3_AT_SPAWN));
         return resourceSettingsBuilder.build();

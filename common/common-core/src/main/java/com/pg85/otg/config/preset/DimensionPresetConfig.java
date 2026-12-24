@@ -91,7 +91,6 @@ public class DimensionPresetConfig extends DimensionPresetSettings {
         // Rename old settings
 
         reader.renameOldSetting("SpawnPointSet", SpawnSettings.FIXED_SPAWN_POINT);
-        reader.renameOldSetting("PopulationBoundsCheck", ResourceSettings.DECORATION_BOUNDS_CHECK);
         reader.renameOldSetting("EvenCaveDistrubution", CarverSettings.EVEN_CAVE_DISTRIBUTION);
         reader.renameOldSetting("WorldFog", VisualSettings.PRESET_FOG_COLOR);
         reader.renameOldSetting("BedrockobBlock", BlockSettings.BEDROCK_BLOCK);
