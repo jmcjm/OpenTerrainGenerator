@@ -2,12 +2,11 @@ name: Deploy docs
 
 on:
   push:
-    branches: [1.21.1]
+    branches: [26.4]
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
-      - '!docs/plans/**'
-      - '!docs/benchmarks/**'
+      - '.github/workflows/docs.yml'
 
 permissions:
   contents: read
