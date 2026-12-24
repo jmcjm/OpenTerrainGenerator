@@ -4,6 +4,7 @@
   "package": "com.pg85.otg.shared.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "BambooSaplingMixin",
     "BiomeClimateMixin",
     "BiomeDataMixin",
     "ChunkAccessAccessor",
@@ -18,12 +19,14 @@
     "LevelGameRulesMixin",
     "MappedRegistryAccessor",
     "MinecraftServerAccessor",
+    "MushroomBlockMixin",
     "RegistryLoadTaskAccessor",
     "ServerPlayerRespawnMixin",
     "ServerPlayerRestoreFromMixin",
     "SpreadingPlacementAccessor",
     "TagLoaderMixin",
     "TimelineAccessor",
+    "TreeGrowerMixin",
     "WorldPresetTagsMixin"
   ]
 }

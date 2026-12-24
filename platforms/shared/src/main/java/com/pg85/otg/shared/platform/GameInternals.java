@@ -19,6 +19,8 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.FeatureSorter;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.end.EnderDragonFight;
@@ -111,6 +113,11 @@ public final class GameInternals {
     /** The middle of the exit portal of a dragon fight, or null before there is one. */
     public static @Nullable BlockPos exitPortal(EnderDragonFight fight) {
         return ((DragonFightAccessor) fight).otg$getExitPortalLocation();
+    }
+
+    /** The block entity of the block {@code state} that OTG has just placed at {@code pos}, or null. */
+    public static @Nullable BlockEntity placedBlockEntity(WorldGenLevel level, BlockPos pos, BlockState state) {
+        return level.getBlockEntity(pos);
     }
 
     /** Seeds {@code random} for one placed feature of a decoration step, as vanilla does. */

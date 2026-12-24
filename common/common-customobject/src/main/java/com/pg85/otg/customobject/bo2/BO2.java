@@ -90,8 +90,9 @@ public class BO2 extends CustomObjectConfigFile implements CustomObject
 		{
 			LocalMaterialData material = worldGenRegion.getMaterial(x + point.x, y + point.y, z + point.z);
 
-			// Do not spawn if non-tree blocks are in the way
+			// Do not spawn if non-tree blocks are in the way, or past the top or bottom of the world
 			if (
+				material == null ||
 				!material.isAir() && 
 				!material.isLogOrLeaves()
 			)

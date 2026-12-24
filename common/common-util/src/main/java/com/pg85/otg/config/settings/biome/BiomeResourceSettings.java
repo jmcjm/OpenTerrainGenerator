@@ -135,6 +135,13 @@ public class BiomeResourceSettings extends ConfigSection {
         return settings;
     }
 
+    /** What grows from a sapling of this type in the biome, or null for vanilla's tree. */
+    public ISaplingSpawner getSaplingGrower(SaplingType type)
+    {
+        ISaplingSpawner grower = this.saplingGrowers.get(type);
+        return grower == null && type.growsTree() ? this.saplingGrowers.get(SaplingType.All) : grower;
+    }
+
     protected void readResourceSettings(List<ConfigFunction<BiomeSettings>> resources)
     {
         for (ConfigFunction<BiomeSettings> res : resources)

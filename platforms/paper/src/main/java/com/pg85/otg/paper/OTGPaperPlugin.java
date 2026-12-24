@@ -1,6 +1,7 @@
 package com.pg85.otg.paper;
 
 import com.pg85.otg.paper.dimensions.PaperDimensionHelper;
+import com.pg85.otg.paper.gen.SaplingListener;
 import com.pg85.otg.paper.portals.DragonFightPortals;
 import com.pg85.otg.paper.portals.PaperPortals;
 import com.pg85.otg.shared.commands.OTGCommandRegistrar;
@@ -43,6 +44,7 @@ public final class OTGPaperPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new DragonFightPortals(this), this);
+        getServer().getPluginManager().registerEvents(new SaplingListener(), this);
     }
 
     @EventHandler

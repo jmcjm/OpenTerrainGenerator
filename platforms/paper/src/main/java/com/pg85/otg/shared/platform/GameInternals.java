@@ -9,11 +9,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.attribute.EnvironmentAttribute;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.FeatureSorter;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.end.EnderDragonFight;
@@ -167,6 +171,22 @@ public final class GameInternals {
     /** The middle of the exit portal of a dragon fight, or null before there is one. */
     public static @Nullable BlockPos exitPortal(EnderDragonFight fight) {
         return fight.exitPortalLocation;
+    }
+
+    /**
+     * The block entity of the block {@code state} that OTG has just placed at {@code pos}, or null. While Paper only
+     * records the blocks of a growing tree, the level has none, so it gets one among the recorded ones.
+     */
+    public static @Nullable BlockEntity placedBlockEntity(WorldGenLevel level, BlockPos pos, BlockState state) {
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity == null && level instanceof Level recording && recording.captureTreeGeneration
+                && state.getBlock() instanceof EntityBlock block) {
+            blockEntity = block.newBlockEntity(pos, state);
+            if (blockEntity != null) {
+                recording.capturedBlockEntities.put(pos, blockEntity);
+            }
+        }
+        return blockEntity;
     }
 
     /** Seeds {@code random} for one placed feature of a decoration step, with Paper's configurable feature seeds. */

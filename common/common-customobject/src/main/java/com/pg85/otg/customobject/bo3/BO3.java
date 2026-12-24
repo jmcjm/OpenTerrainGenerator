@@ -147,6 +147,11 @@ public class BO3 implements StructuredCustomObject
 		for (BO3BlockFunction block : blocks)
 		{
 			localMaterial = worldGenRegion.getMaterial(x + block.x, y + block.y, z + block.z);
+			if (localMaterial == null)
+			{
+				// Past the top or bottom of the world
+				return false;
+			}
 
 			// Ignore blocks in the ground when checking spawn conditions
 			if (block.y >= 0)

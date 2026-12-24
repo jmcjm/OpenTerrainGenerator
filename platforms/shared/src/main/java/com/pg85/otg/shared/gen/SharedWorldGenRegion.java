@@ -16,6 +16,7 @@ import com.pg85.otg.util.gen.LocalWorldGenRegion;
 import com.pg85.otg.util.gen.OTGWorldInfo;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.shared.materials.SharedMaterialData;
+import com.pg85.otg.shared.platform.GameInternals;
 import com.pg85.otg.shared.util.EntityTypeResolver;
 import com.pg85.otg.shared.util.SharedNBTHelper;
 import com.pg85.otg.util.materials.LocalMaterialData;
@@ -596,7 +597,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         nms.put("y", IntTag.valueOf(y));
         nms.put("z", IntTag.valueOf(z));
 
-        BlockEntity tileEntity = this.worldGenLevel.getBlockEntity(new BlockPos(x, y, z));
+        BlockEntity tileEntity = GameInternals.placedBlockEntity(this.worldGenLevel, new BlockPos(x, y, z), state);
         if (tileEntity != null) {
             try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(tileEntity.problemPath(), LOGGER)) {
                 tileEntity.loadCustomOnly(TagValueInput.create(reporter, this.worldGenLevel.registryAccess(), nms));

@@ -212,6 +212,7 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 	{
 		// TODO: Use blocktags for this, to pick up all saplings?
 		return 
+			isMaterial(LocalMaterials.ACACIA_SAPLING) ||
 			isMaterial(LocalMaterials.BAMBOO_SAPLING) ||
 			isMaterial(LocalMaterials.BIRCH_SAPLING) ||
 			isMaterial(LocalMaterials.DARK_OAK_SAPLING) ||
