@@ -48,7 +48,9 @@ public class CarverSettings extends ConfigSection {
     public static final Setting<Boolean> ORE_VEINS_ENABLED = Settings.booleanSetting(
             "OreVeinsEnabled", true,
             t -> ((CarverSettings) t).isOreVeinsEnabled(),
-            "Generates large 1.18+ ore veins. Has no effect when ore generation is disabled globally."
+            "Generates vanilla's large veins of copper ore with granite (Y 0 to 50) and iron ore with tuff (Y -60 to -8),",
+            "with modern and with legacy caves. They only replace stone and deepslate. Needs NoiseCaveVeinsEnabled: true",
+            "and DisableOreGen: false."
     );
     public static final Setting<Boolean> LEGACY_CARVERS_ENABLED = Settings.booleanSetting(
             "LegacyCarversEnabled", true,

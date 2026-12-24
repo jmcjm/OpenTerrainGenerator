@@ -1019,7 +1019,7 @@ Deprecated: has no effect. Noise caves are filled according to [`NoiseCaveAquife
 
 ### OreVeinsEnabled
 
-Has no effect: OTG reads the value but does not use it. Kept so existing configs load.
+Generates vanilla's large ore veins: copper ore with granite between Y 0 and 50, iron ore with tuff between Y -60 and -8, with the sizes and the frequency of vanilla. They generate with modern and with legacy caves and only replace `minecraft:stone` and `minecraft:deepslate`. [`NoiseCaveVeinsEnabled`](#noisecaveveinsenabled) has to be `true` as well, and `DisableOreGen: true` turns them off.
 
 | Property | Value |
 |----------|-------|
@@ -1150,7 +1150,7 @@ Also runs vanilla's `minecraft:cave` and `minecraft:cave_extra_underground` carv
 
 ### NoiseCaveVeinsEnabled
 
-Enable ore veins in noise caves.
+Second switch of the large ore veins, next to the `NoiseParamOre...` settings that shape them. The veins generate when this setting and [`OreVeinsEnabled`](#oreveinsenabled) are both `true`, whatever `UseModernCaves` says.
 
 | Property | Value |
 |----------|-------|

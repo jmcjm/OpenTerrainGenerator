@@ -1053,16 +1053,14 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             long noiseElapsed = System.nanoTime() - tNoise;
             populateNoiseTotalNs.addAndGet(noiseElapsed);
 
-            // Large ore veins are placed only with modern caves. Their densities are sampled once per
-            // chunk, here, for both the material pass (veins win over the rules) and carving (veins
-            // go into the blocks it keeps solid). A null placer means veins are not placed at all; a
-            // null chunk means none reaches into this chunk.
+            // The densities of the large ore veins are sampled once per chunk, here, for both the
+            // material pass (veins win over the rules) and the placement. A null chunk means no vein
+            // reaches into this chunk.
             boolean modernCaves = this.preset.getConfig().getCarverSettings().isUseModernCaves();
-            OreVeinPlacer veinPlacer = modernCaves ? getOreVeinPlacer() : null;
+            OreVeinPlacer veinPlacer = getOreVeinPlacer();
             NoiseSettings veinNoiseSettings = this.settings.value().noiseSettings();
-            OreVeinPlacer.Chunk oreVeins = veinPlacer == null ? null
-                    : veinPlacer.forChunk(randomState, chunkAccess.getPos().getMinBlockX(), chunkAccess.getPos().getMinBlockZ(),
-                            veinNoiseSettings.minY(), veinNoiseSettings.minY() + veinNoiseSettings.height());
+            OreVeinPlacer.Chunk oreVeins = veinPlacer.forChunk(randomState, chunkAccess.getPos().getMinBlockX(), chunkAccess.getPos().getMinBlockZ(),
+                    veinNoiseSettings.minY(), veinNoiseSettings.minY() + veinNoiseSettings.height());
 
             applyBiomeMaterialRules(chunkAccess, randomState, carverBiomeRegion, possibleBiomes, veinPlacer, oreVeins);
 
@@ -1078,6 +1076,8 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                 carveWithNoise(randomState, chunkAccess, buffer, veinPlacer, oreVeins, beardifier, thinBeardifier, fluidFlow);
                 long carveElapsed = System.nanoTime() - tCarve;
                 carveWithNoiseTotalNs.addAndGet(carveElapsed);
+            } else if (oreVeins != null) {
+                placeOreVeins(chunkAccess, veinPlacer, oreVeins);
             }
         } finally {
             OTGChunkGenerator.CURRENT_CAVE_MAP.remove();
@@ -1101,10 +1101,10 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
 
     /**
      * Runs the biomes' UndergroundMaterialRule over the filled terrain, before noise caves are
-     * carved. Ore veins are only placed with modern caves, so only then do they take precedence.
+     * carved. Ore veins take precedence.
      */
     private void applyBiomeMaterialRules(ChunkAccess chunkAccess, RandomState randomState, @Nullable WorldGenRegion carverBiomeRegion,
-                                         Set<Holder<Biome>> possibleBiomes, @Nullable OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
+                                         Set<Holder<Biome>> possibleBiomes, OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
         BiomeMaterialRules rules = this.biomeMaterialRules;
         if (rules == null) {
             RegistryAccess registryAccess = carverBiomeRegion != null ? carverBiomeRegion.registryAccess()
@@ -1368,6 +1368,28 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
      */
     private static double finalDensity(@Nullable NoiseCaveLattice lattice, double density) {
         return lattice == null ? NoiseCaveLattice.squeeze(density) : lattice.finalDensity(density);
+    }
+
+    /** The ore veins of a chunk without noise caves; {@link #carveWithNoise} places them itself. */
+    private static void placeOreVeins(ChunkAccess chunk, OreVeinPlacer veinPlacer, OreVeinPlacer.Chunk oreVeins) {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        int minY = Math.max(veinPlacer.minY(), chunk.getMinY());
+        int maxY = Math.min(veinPlacer.maxY(), chunk.getMaxY());
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = minX; x < minX + 16; x++) {
+            for (int z = minZ; z < minZ + 16; z++) {
+                for (int y = minY; y <= maxY; y++) {
+                    BlockState existing = chunk.getBlockState(pos.set(x, y, z));
+                    if (existing.is(Blocks.STONE) || existing.is(Blocks.DEEPSLATE)) {
+                        BlockState vein = oreVeins.blockAt(x, y, z);
+                        if (vein != null) {
+                            chunk.setBlockState(pos, vein);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private OreVeinPlacer getOreVeinPlacer() {

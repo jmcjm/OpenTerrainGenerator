@@ -435,28 +435,29 @@ public final class OTGRegistryHelper {
         ResourceSettings resourceSettings = presetSettings.getResourceSettings();
         NoiseCaveSettings caveSettings = presetSettings.getNoiseCaveSettings();
         boolean modernCaves = presetSettings.getCarverSettings().isUseModernCaves();
-        boolean oreVeins = caveSettings.isVeinsEnabled() && !resourceSettings.isDisableOreGen();
+        boolean oreVeins = presetSettings.getCarverSettings().isOreVeinsEnabled() && caveSettings.isVeinsEnabled() && !resourceSettings.isDisableOreGen();
 
         NoiseRouter router;
         Optional<Aquifer.Config> aquifers;
-        List<MaterialRule> oreVeinRules;
-        if (modernCaves) {
+        String presetName = preset.getRegistryName().toLowerCase(Locale.ROOT);
+        OTGNoiseRouterBuilder routerBuilder = null;
+        if (modernCaves || oreVeins) {
             WritableRegistry<NormalNoise> noiseRegistry = getRegistry(context, Registries.NOISE);
             if (noiseRegistry != null) {
                 OTGNoiseParamRegistry.registerNoiseParameters(presetSettings, noiseRegistry);
             }
             HolderGetter<DensityFunction> densityGetter = getRegistryOrThrow(context, Registries.DENSITY_FUNCTION).createRegistrationLookup();
             HolderGetter<NormalNoise> noiseGetter = getRegistryOrThrow(context, Registries.NOISE).createRegistrationLookup();
-            OTGNoiseRouterBuilder routerBuilder = new OTGNoiseRouterBuilder(densityGetter, noiseGetter);
-            String presetName = preset.getRegistryName().toLowerCase(Locale.ROOT);
+            routerBuilder = new OTGNoiseRouterBuilder(densityGetter, noiseGetter);
+        }
+        if (modernCaves) {
             router = routerBuilder.buildWithSettings(caveSettings, presetName, false, false);
             aquifers = routerBuilder.buildAquifers(caveSettings, presetName, false, false);
-            oreVeinRules = oreVeins ? routerBuilder.buildOreVeinRules(caveSettings, presetName) : List.of();
         } else {
             router = getZeroNoiseRouter();
             aquifers = Optional.empty();
-            oreVeinRules = List.of();
         }
+        List<MaterialRule> oreVeinRules = oreVeins ? routerBuilder.buildOreVeinRules(caveSettings, presetName) : List.of();
 
         // spawnTarget is only read by NoiseBasedChunkGenerator; OTG finds spawn on its own
         NoiseGeneratorSettings ngs = new NoiseGeneratorSettings(

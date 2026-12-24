@@ -85,11 +85,11 @@ final class BiomeMaterialRules {
 
     /**
      * Vanilla's material rule tries the ore veins before the underground rule, so a block that a vein
-     * will take when the chunk is carved is left alone.
+     * will take afterwards is left alone.
      *
-     * @param veins the veins sampled for this chunk (the same instance carving uses)
+     * @param veins the veins sampled for this chunk (the same instance the placement uses)
      */
-    void apply(ChunkAccess chunk, RandomState randomState, Set<Holder<Biome>> possibleBiomes, @Nullable OreVeinPlacer oreVeins, OreVeinPlacer.@Nullable Chunk veins) {
+    void apply(ChunkAccess chunk, RandomState randomState, Set<Holder<Biome>> possibleBiomes, OreVeinPlacer oreVeins, OreVeinPlacer.@Nullable Chunk veins) {
         if (this.rules.isEmpty()) return;
         Map<Holder<Biome>, MaterialRule> chunkRules = new IdentityHashMap<>();
         for (Holder<Biome> biome : possibleBiomes) {
@@ -112,8 +112,8 @@ final class BiomeMaterialRules {
             evaluators.put(entry.getKey(), entry.getValue().compile(context));
         }
 
-        int veinMinY = oreVeins == null ? 0 : oreVeins.minY();
-        int veinMaxY = oreVeins == null ? -1 : oreVeins.maxY();
+        int veinMinY = oreVeins.minY();
+        int veinMaxY = oreVeins.maxY();
 
         LevelChunkSection[] sections = chunk.getSections();
         boolean[] sectionHasRule = new boolean[sections.length];

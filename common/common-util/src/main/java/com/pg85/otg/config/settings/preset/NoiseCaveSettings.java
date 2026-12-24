@@ -201,7 +201,8 @@ public class NoiseCaveSettings extends ConfigSection {
     public static final Setting<Boolean> VEINS_ENABLED = Settings.booleanSetting(
             "NoiseCaveVeinsEnabled", true,
             t -> ((NoiseCaveSettings) t).isVeinsEnabled(),
-            "Włącza/wyłącza ore veins (1.18+)."
+            "Second switch of the large ore veins, for presets that configure their noises below.",
+            "OreVeinsEnabled and this setting both have to be true."
     );
 
     public static final Setting<Boolean> AQUIFERS_ENABLED = Settings.booleanSetting(

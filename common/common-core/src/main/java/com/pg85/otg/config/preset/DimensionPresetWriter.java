@@ -570,7 +570,8 @@ public class DimensionPresetWriter {
         writer.putSetting(NoiseCaveSettings.BEARDIFIER, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.VANILLA_CARVERS, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.VEINS_ENABLED, presetConfig.getNoiseCaveSettings().isVeinsEnabled(),
-                "Enables large ore veins.");
+                "Second switch of the large ore veins, for presets that configure their noises below.",
+                "OreVeinsEnabled and this setting both have to be true.");
         writer.putSetting(NoiseCaveSettings.AQUIFERS_ENABLED, presetConfig.getNoiseCaveSettings().isAquifersEnabled(),
                 "Whether an aquifer is built. Despite the name it does not fill noise caves; NoiseCaveAquifers does.",
                 "When false, vanilla carvers and ravines fill everything they carve below sea level with water (lava",
@@ -716,7 +717,9 @@ public class DimensionPresetWriter {
                 "NoiseCaveAquifersEnabled decides whether an aquifer is built."
         );
         writer.putSetting(CarverSettings.ORE_VEINS_ENABLED, presetConfig.getCarverSettings().isOreVeinsEnabled(),
-                "Generates large 1.18+ ore veins. Has no effect when ore generation is disabled globally."
+                "Generates vanilla's large veins of copper ore with granite (Y 0 to 50) and iron ore with tuff (Y -60 to -8),",
+                "with modern and with legacy caves. They only replace stone and deepslate. Needs NoiseCaveVeinsEnabled: true",
+                "and DisableOreGen: false."
         );
         writer.putSetting(CarverSettings.LEGACY_CARVERS_ENABLED, presetConfig.getCarverSettings().isLegacyCarversEnabled(),
                 "If true, legacy OTG carvers (caves/ravines) can run when modern caves are disabled."
