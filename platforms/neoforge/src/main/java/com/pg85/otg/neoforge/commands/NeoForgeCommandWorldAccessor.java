@@ -55,14 +55,7 @@ public class NeoForgeCommandWorldAccessor implements CommandWorldAccessor {
     }
 
     @Override
-    public int[] getWorldEditSelection(ServerPlayer player) {
-        if (!WorldEditHelper.isWorldEditAvailable()) {
-            return null;
-        }
-        // WorldEdit on NeoForge may use either ForgeAdapter or NeoForgeAdapter depending on the version
-        return WorldEditHelper.getSelection(player,
-            "com.sk89q.worldedit.neoforge.ForgeAdapter",
-            "com.sk89q.worldedit.neoforge.NeoForgeAdapter"
-        );
+    public int[] getWorldEditSelection(ServerPlayer player) throws ReflectiveOperationException {
+        return WorldEditHelper.getSelection("com.sk89q.worldedit.neoforge.NeoForgeAdapter", ServerPlayer.class, player);
     }
 }

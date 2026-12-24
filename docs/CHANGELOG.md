@@ -1,5 +1,10 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — `/otg export` finds the WorldEdit selection again**
+
+- **Fabric and NeoForge:** WorldEdit renamed the method that OTG used, so the command found no selection. OTG now finds it by its types, not by its name.
+- **Messages:** the command says when WorldEdit is not installed, and when OTG cannot read the selection. Before, both were reported as "no selection".
+
 **2026-12-24 — Options without effect removed**
 
 - **`DecorationBoundsCheck`** (`PopulationBoundsCheck` in old presets) is gone from the preset config. It had no effect. Presets that still have the line load as before, and OTG drops it when it rewrites the file (`SettingsMode` other than `WriteDisable`).

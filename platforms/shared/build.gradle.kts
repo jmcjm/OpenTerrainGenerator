@@ -16,6 +16,15 @@ configurations {
     }
 }
 
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven("https://api.modrinth.com/maven") { name = "Modrinth" }
+        }
+        filter { includeGroup("maven.modrinth") }
+    }
+}
+
 loom {
     accessWidenerPath = file("src/main/resources/otg-shared.accesswidener")
     splitEnvironmentSourceSets()
@@ -33,6 +42,8 @@ dependencies {
 
     testImplementation(project(":common:common-test"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    // WorldEdit 7.4.7-beta-01, one jar for Fabric and NeoForge; WorldEditAdapterTest looks its adapters up
+    testRuntimeOnly("maven.modrinth:worldedit:Fgorsc3u")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }
 

@@ -55,10 +55,7 @@ public class FabricCommandWorldAccessor implements CommandWorldAccessor {
     }
 
     @Override
-    public int[] getWorldEditSelection(ServerPlayer player) {
-        if (!WorldEditHelper.isWorldEditAvailable()) {
-            return null;
-        }
-        return WorldEditHelper.getSelection(player, "com.sk89q.worldedit.fabric.FabricAdapter");
+    public int[] getWorldEditSelection(ServerPlayer player) throws ReflectiveOperationException {
+        return WorldEditHelper.getSelection("com.sk89q.worldedit.fabric.FabricAdapter", ServerPlayer.class, player);
     }
 }

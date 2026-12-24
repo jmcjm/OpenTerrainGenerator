@@ -7,7 +7,6 @@ import com.pg85.otg.paper.gen.OTGPaperChunkGenerator;
 import com.pg85.otg.paper.util.PaperNBTHelper;
 import com.pg85.otg.shared.commands.CommandWorldAccessor;
 import com.pg85.otg.shared.commands.WorldEditHelper;
-import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.gen.LocalWorldGenRegion;
 import com.pg85.otg.util.nbt.LocalNBTHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -57,17 +56,7 @@ public class PaperCommandWorldAccessor implements CommandWorldAccessor {
     }
 
     @Override
-    public int[] getWorldEditSelection(ServerPlayer player) {
-        if (!WorldEditHelper.isWorldEditAvailable()) {
-            return null;
-        }
-        try {
-            Object wePlayer = Class.forName("com.sk89q.worldedit.bukkit.BukkitAdapter")
-                    .getMethod("adapt", Player.class).invoke(null, player.getBukkitEntity());
-            return WorldEditHelper.getSelection(wePlayer);
-        } catch (ReflectiveOperationException e) {
-            OTGLog.warn("Failed to reach WorldEdit's Bukkit adapter: {}", e.toString());
-            return null;
-        }
+    public int[] getWorldEditSelection(ServerPlayer player) throws ReflectiveOperationException {
+        return WorldEditHelper.getSelection("com.sk89q.worldedit.bukkit.BukkitAdapter", Player.class, player.getBukkitEntity());
     }
 }

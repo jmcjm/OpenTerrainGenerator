@@ -1,14 +1,17 @@
 package com.pg85.otg.shared.commands;
 
-import com.pg85.otg.util.OTGLog;
-import net.minecraft.server.level.ServerPlayer;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
-/** WorldEdit selection lookup via reflection, shared by Fabric and NeoForge with their own adapter class names. */
+/** WorldEdit selection lookup via reflection: WorldEdit is optional and not on the compile classpath. */
 public class WorldEditHelper {
+
+    private static final String PACKAGE = "com.sk89q.worldedit.";
 
     public static boolean isWorldEditAvailable() {
         try {
-            Class.forName("com.sk89q.worldedit.WorldEdit");
+            Class.forName(PACKAGE + "WorldEdit", false, WorldEditHelper.class.getClassLoader());
             return true;
         } catch (ClassNotFoundException e) {
             return false;
@@ -16,63 +19,72 @@ public class WorldEditHelper {
     }
 
     /**
-     * Tries each adapter class name in order; reflection avoids a compile-time WorldEdit dependency.
-     * Returns [minX, minY, minZ, maxX, maxY, maxZ], or null without a selection or WorldEdit.
+     * The selection of a player in the world they are in, as [minX, minY, minZ, maxX, maxY, maxZ], or null without one.
+     *
+     * @param adapterClassName WorldEdit's adapter class of the platform
+     * @param playerClass      the player class of the platform, which the adapter takes
+     * @throws ReflectiveOperationException if this version of WorldEdit has a different API, or failed itself
      */
-    public static int[] getSelection(ServerPlayer player, String... adapterClassNames) {
-        for (String adapterClassName : adapterClassNames) {
-            int[] result = getSelectionReflective(player, adapterClassName);
-            if (result != null) {
-                return result;
-            }
-        }
-        return null;
-    }
+    public static <P> int[] getSelection(String adapterClassName, Class<P> playerClass, P player) throws ReflectiveOperationException {
+        Class<?> adapterClass = Class.forName(adapterClassName);
+        Method adaptPlayer = findPlayerAdapter(adapterClass, playerClass);
+        Object adapter = Modifier.isStatic(adaptPlayer.getModifiers()) ? null : findInstanceGetter(adapterClass).invoke(null);
+        Object wePlayer = adaptPlayer.invoke(adapter, player);
 
-    private static int[] getSelectionReflective(ServerPlayer player, String adapterClassName) {
+        Object world = call("entity.Player", "getWorld", wePlayer);
+        Object worldEdit = call("WorldEdit", "getInstance", null);
+        Object sessionManager = call("WorldEdit", "getSessionManager", worldEdit);
+        Object session = Class.forName(PACKAGE + "session.SessionManager")
+            .getMethod("get", Class.forName(PACKAGE + "session.SessionOwner")).invoke(sessionManager, wePlayer);
+
+        Object region;
         try {
-            Class<?> adapterClass = Class.forName(adapterClassName);
-            var adaptPlayerMethod = adapterClass.getMethod("adaptPlayer", ServerPlayer.class);
-            return getSelection(adaptPlayerMethod.invoke(null, player));
-        } catch (Exception e) {
-            OTGLog.warn("Failed to get WorldEdit selection via {}: {}", adapterClassName, e.getMessage());
-            return null;
+            region = Class.forName(PACKAGE + "LocalSession")
+                .getMethod("getSelection", Class.forName(PACKAGE + "world.World")).invoke(session, world);
+        } catch (InvocationTargetException e) {
+            // Nothing selected, only one corner set, or selected in another world
+            if (Class.forName(PACKAGE + "IncompleteRegionException").isInstance(e.getCause())) return null;
+            throw e;
         }
+
+        Object min = call("regions.Region", "getMinimumPoint", region);
+        Object max = call("regions.Region", "getMaximumPoint", region);
+        return new int[]{
+            coordinate(min, "x"), coordinate(min, "y"), coordinate(min, "z"),
+            coordinate(max, "x"), coordinate(max, "y"), coordinate(max, "z")
+        };
     }
 
     /**
-     * The selection of a WorldEdit player object, which the platform's adapter created.
-     * Returns [minX, minY, minZ, maxX, maxY, maxZ], or null without a selection.
+     * The method that turns a player of the platform into one of WorldEdit. Found by its types, because WorldEdit
+     * changes the name and form: static adaptPlayer up to Minecraft 1.21, get().fromNativePlayer from 26.1 on.
      */
-    public static int[] getSelection(Object wePlayer) {
-        try {
-            Object world = wePlayer.getClass().getMethod("getWorld").invoke(wePlayer);
-
-            Class<?> worldEditClass = Class.forName("com.sk89q.worldedit.WorldEdit");
-            Object worldEditInstance = worldEditClass.getMethod("getInstance").invoke(null);
-            Object sessionManager = worldEditInstance.getClass().getMethod("getSessionManager").invoke(worldEditInstance);
-            Object session = sessionManager.getClass().getMethod("get", Class.forName("com.sk89q.worldedit.session.SessionOwner"))
-                .invoke(sessionManager, wePlayer);
-
-            Object selection = session.getClass().getMethod("getSelection", Class.forName("com.sk89q.worldedit.world.World"))
-                .invoke(session, world);
-            if (selection == null) return null;
-
-            Object min = selection.getClass().getMethod("getMinimumPoint").invoke(selection);
-            Object max = selection.getClass().getMethod("getMaximumPoint").invoke(selection);
-
-            Class<?> bv3Class = min.getClass();
-            int minX = (int) bv3Class.getMethod("x").invoke(min);
-            int minY = (int) bv3Class.getMethod("y").invoke(min);
-            int minZ = (int) bv3Class.getMethod("z").invoke(min);
-            int maxX = (int) bv3Class.getMethod("x").invoke(max);
-            int maxY = (int) bv3Class.getMethod("y").invoke(max);
-            int maxZ = (int) bv3Class.getMethod("z").invoke(max);
-
-            return new int[]{minX, minY, minZ, maxX, maxY, maxZ};
-        } catch (Exception e) {
-            OTGLog.warn("Failed to get the WorldEdit selection: {}", e.getMessage());
-            return null;
+    static Method findPlayerAdapter(Class<?> adapterClass, Class<?> playerClass) throws ReflectiveOperationException {
+        Class<?> wePlayerClass = Class.forName(PACKAGE + "entity.Player");
+        for (Method method : adapterClass.getMethods()) {
+            if (method.getParameterCount() == 1 && method.getParameterTypes()[0] == playerClass
+                && wePlayerClass.isAssignableFrom(method.getReturnType())) {
+                return method;
+            }
         }
+        throw new NoSuchMethodException(adapterClass.getName() + " has no method that adapts a " + playerClass.getName());
+    }
+
+    static Method findInstanceGetter(Class<?> adapterClass) throws NoSuchMethodException {
+        for (Method method : adapterClass.getMethods()) {
+            if (Modifier.isStatic(method.getModifiers()) && method.getParameterCount() == 0
+                && method.getReturnType() == adapterClass) {
+                return method;
+            }
+        }
+        throw new NoSuchMethodException(adapterClass.getName() + " has no static method that returns its instance");
+    }
+
+    private static Object call(String className, String method, Object target) throws ReflectiveOperationException {
+        return Class.forName(PACKAGE + className).getMethod(method).invoke(target);
+    }
+
+    private static int coordinate(Object blockVector, String axis) throws ReflectiveOperationException {
+        return (int) Class.forName(PACKAGE + "math.BlockVector3").getMethod(axis).invoke(blockVector);
     }
 }

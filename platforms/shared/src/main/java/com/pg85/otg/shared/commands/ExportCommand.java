@@ -162,9 +162,23 @@ public class ExportCommand {
             return 0;
         }
 
-        int[] selection = accessor.getWorldEditSelection(player);
+        if (!WorldEditHelper.isWorldEditAvailable()) {
+            source.sendFailure(Component.literal("WorldEdit is not installed. /otg export exports a WorldEdit selection and needs it on the server."));
+            return 0;
+        }
+
+        int[] selection;
+        try {
+            selection = accessor.getWorldEditSelection(player);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            source.sendFailure(Component.literal("Could not read the WorldEdit selection. This version of WorldEdit may not work"
+                + " with this version of OTG; the server log has the error."));
+            // The overload with an Exception logs the stack trace, the one with Object... does not
+            OTGLog.error("Failed to read the WorldEdit selection", e instanceof Exception exception ? exception : new RuntimeException(e));
+            return 0;
+        }
         if (selection == null) {
-            source.sendFailure(Component.literal("No WorldEdit selection found. Select a region with WorldEdit first (//wand, //pos1, //pos2)."));
+            source.sendFailure(Component.literal("No WorldEdit selection found in this dimension. Select a region with WorldEdit first (//wand, //pos1, //pos2)."));
             return 0;
         }
 

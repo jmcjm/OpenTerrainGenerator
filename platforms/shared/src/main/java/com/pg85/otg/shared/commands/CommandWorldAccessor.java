@@ -14,6 +14,10 @@ public interface CommandWorldAccessor {
     /** Null if the level does not use an OTG chunk generator. */
     String getPresetFolderName(ServerLevel level);
 
-    /** [minX, minY, minZ, maxX, maxY, maxZ], or null without WorldEdit or a selection. */
-    int[] getWorldEditSelection(ServerPlayer player);
+    /**
+     * [minX, minY, minZ, maxX, maxY, maxZ], or null without a selection. Only call this with WorldEdit installed.
+     *
+     * @throws ReflectiveOperationException if the lookup itself failed
+     */
+    int[] getWorldEditSelection(ServerPlayer player) throws ReflectiveOperationException;
 }
