@@ -86,14 +86,6 @@ tasks {
         configurations = listOf(otg)
         archiveClassifier.set("all")
     }
-
-    sourcesJar {
-        //val commonSources = project(":platforms:shared").tasks.sourcesJar
-        //def sharedSources = project(":platforms:shared").sourcesJar
-        //dependsOn commonSources, sharedSources
-        //from(commonSources.get().archiveFile.map { zipTree(it) })
-        //from sharedSources.archiveFile.map { zipTree(it) }
-    }
 }
 
 otgPlatform {

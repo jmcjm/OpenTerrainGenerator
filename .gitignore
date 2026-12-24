@@ -32,12 +32,8 @@ build
 bin
 dist
 out
-localexport.jardesc
-forgeInfo
-/platforms/forge/gradle/wrapper/*.jar
 
-# Minecraft, Bukkit and Forge files
-# (Eclipse uses ./plaftforms/forge/ as the root when running Forge, IntelliJ uses ./)
+# Minecraft run files
 /config/
 /logs/
 /mods/
@@ -56,21 +52,6 @@ level.dat_old
 session.lock
 *.dat
 *.mca
-/platforms/bukkit/logs
-/platforms/forge/.factorypath
-/platforms/forge/banned-players.txt
-/platforms/forge/banned-ips.txt
-/platforms/forge/crash-reports
-/platforms/forge/eula.txt
-/platforms/forge/logs/
-/platforms/forge/mods/
-/platforms/forge/config/
-/platforms/forge/options.txt
-/platforms/forge/ops.txt
-/platforms/forge/saves/
-/platforms/forge/server.properties
-/platforms/forge/white-list.txt
-/platforms/forge/run/
 /platforms/fabric/run/
 /platforms/neoforge/run/
 /platforms/fabric/.architectury-transformer/
@@ -88,10 +69,6 @@ session.lock
 /net/
 /reports/
 /pack.mcmeta
-/forge.exc
-/forge.sas
-/forge.srg
-/mcplogo.png
 /neoforged_logo.png
 /neoforge.mixins.json
 /url.png

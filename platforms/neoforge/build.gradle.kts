@@ -49,9 +49,6 @@ dependencies {
     "forgeRuntimeLibrary"("com.fasterxml.jackson.core:jackson-core:2.17.1")
     "forgeRuntimeLibrary"("com.fasterxml.jackson.core:jackson-databind:2.17.1")
     "forgeRuntimeLibrary"("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.17.1")
-    // jackson-module-jsonSchema deliberately NOT included: its module descriptor requires
-    // validation.api (module name that no modern javax/jakarta artifact provides), which
-    // breaks the boot module graph. Nothing on the server runtime path uses it.
     "forgeRuntimeLibrary"("org.yaml:snakeyaml:2.2")
 
     compileOnly("org.projectlombok:lombok:1.18.48")

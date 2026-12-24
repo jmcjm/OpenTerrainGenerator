@@ -1,5 +1,4 @@
 plugins {
-    // id("platform-conventions")
     id("com.gradleup.shadow")
     id("architectury-plugin")
     id("dev.architectury.loom-no-remap")
@@ -24,8 +23,6 @@ loom {
 
 dependencies {
     implementation ("net.fabricmc:fabric-loader:${project.property("fabric_loader_version")}")
-    //modApi "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
-    // Remove the next line if you don"t want to depend on the API
 
     minecraft ("com.mojang:minecraft:${project.property("minecraft_version")}")
 
