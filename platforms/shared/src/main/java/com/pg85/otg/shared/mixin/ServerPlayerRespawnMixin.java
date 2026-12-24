@@ -1,6 +1,7 @@
 package com.pg85.otg.shared.mixin;
 
 import com.pg85.otg.shared.dimensions.DimensionRespawn;
+import com.pg85.otg.shared.dimensions.FixedSpawnPoint;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -30,7 +31,7 @@ public abstract class ServerPlayerRespawnMixin {
 
         // 26.3 TeleportTransition.missingRespawnBlock() always targets the server's respawn
         // dimension, so build the same transition for the current level by hand.
-        LevelData.RespawnData respawnData = currentLevel.getRespawnData();
+        LevelData.RespawnData respawnData = FixedSpawnPoint.arrivalPoint(currentLevel);
         Vec3 pos = Vec3.atBottomCenterOf(self.adjustSpawnLocation(currentLevel, respawnData.pos()));
         cir.setReturnValue(new TeleportTransition(currentLevel, pos, Vec3.ZERO, respawnData.yaw(), respawnData.pitch(),
                 true, false, Set.of(), postTransition));

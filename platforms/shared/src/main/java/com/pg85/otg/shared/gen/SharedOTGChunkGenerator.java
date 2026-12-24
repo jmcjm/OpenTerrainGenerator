@@ -37,11 +37,13 @@ import com.pg85.otg.util.gen.OTGWorldInfo;
 import com.pg85.otg.util.helpers.MathHelper;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.config.settings.biome.SurfaceSettings;
+import com.pg85.otg.shared.dimensions.FixedSpawnPoint;
 import com.pg85.otg.shared.materials.SharedMaterialData;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import lombok.Getter;
 import net.minecraft.core.*;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -235,6 +237,10 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
 
     @Override
     public ChunkPos getOrigin(RandomState randomState) {
+        BlockPos fixedSpawn = FixedSpawnPoint.position(this.preset);
+        if (fixedSpawn != null) {
+            return ChunkPos.containing(fixedSpawn);
+        }
         ChunkPos found = this.origin;
         if (found != null) {
             return found;

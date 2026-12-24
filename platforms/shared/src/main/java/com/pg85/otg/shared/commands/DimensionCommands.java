@@ -8,6 +8,7 @@ import com.pg85.otg.dimensions.DimensionInfo;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.dimensions.DimensionKeys;
 import com.pg85.otg.shared.dimensions.DimensionManager;
+import com.pg85.otg.shared.dimensions.FixedSpawnPoint;
 import com.pg85.otg.shared.dimensions.PlatformDimensionHelper;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.CommandPermissionLevels;
@@ -204,7 +205,7 @@ public class DimensionCommands {
         if (vanillaKey != null) {
             ServerLevel targetLevel = player.level().getServer().getLevel(vanillaKey);
             if (targetLevel != null) {
-                var spawn = targetLevel.getRespawnData().pos();
+                var spawn = FixedSpawnPoint.arrivalPoint(targetLevel).pos();
                 player.teleportTo(targetLevel, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot(), true);
                 ctx.getSource().sendSuccess(() -> Component.literal(
                         "Teleported to " + dimensionName

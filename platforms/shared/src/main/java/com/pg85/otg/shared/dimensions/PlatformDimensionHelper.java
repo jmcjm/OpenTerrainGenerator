@@ -40,7 +40,7 @@ public interface PlatformDimensionHelper {
     }
 
     static BlockPos findSafeSpawn(ServerLevel level) {
-        BlockPos worldSpawn = level.getRespawnData().pos();
+        BlockPos worldSpawn = FixedSpawnPoint.arrivalPoint(level).pos();
         BlockPos safe = findSafeY(level, worldSpawn.getX(), worldSpawn.getZ());
         if (safe != null) {
             return safe;

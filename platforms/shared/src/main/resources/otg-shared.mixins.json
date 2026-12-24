@@ -10,6 +10,7 @@
     "ChunkGeneratorAccessor",
     "ClimateSettingsAccessor",
     "CocoaDecoratorMixin",
+    "InitialSpawnMixin",
     "LanguageMixin",
     "LevelGameRulesMixin",
     "MappedRegistryAccessor",
