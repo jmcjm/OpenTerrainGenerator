@@ -46,11 +46,12 @@ public class RegistryLoaderMixin {
     ) {
         RegistryLoadHook.loadOTGPresets(
                 loadTasks,
-                (presetFolder, noiseRef, biomeReg) ->
+                (presetFolder, noiseRef, biomeReg, dimensionSeed) ->
                         new OTGFabricChunkGenerator(
                                 new OTGFabricBiomeProvider(presetFolder, 0L),
                                 noiseRef,
-                                biomeReg
+                                biomeReg,
+                                dimensionSeed
                         ),
                 mat -> ((SharedMaterialData) mat).getState()
         );

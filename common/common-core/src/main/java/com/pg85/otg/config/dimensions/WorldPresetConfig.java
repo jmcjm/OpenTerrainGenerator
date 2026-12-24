@@ -1,6 +1,7 @@
 package com.pg85.otg.config.dimensions;
 
 import java.util.ArrayList;
+import java.util.Optional;
 import java.util.List;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -121,6 +122,12 @@ public class WorldPresetConfig
 		{
 			this.PresetFolderName = presetFolderName;
 			this.Seed = seed;
+		}
+
+		/** The seed of this dimension, or empty when it takes the seed of the world: without Seed, and with -1 as in OTG 1.16. */
+		public Optional<Long> ownSeed()
+		{
+			return this.Seed == 0 || this.Seed == -1 ? Optional.empty() : Optional.of(this.Seed);
 		}
 
 		/** True when this entry references a non-OTG generator (MC WorldPreset registry key). */

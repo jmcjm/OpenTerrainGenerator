@@ -62,7 +62,9 @@ public final class OTGRegistryHelper {
 
     @FunctionalInterface
     public interface ChunkGeneratorFactory {
-        ChunkGenerator create(String presetFolder, Holder<NoiseGeneratorSettings> noiseRef, Registry<Biome> biomeReg);
+        /** @param dimensionSeed the seed of the dimension in the WorldPreset; empty for the seed of the world */
+        ChunkGenerator create(String presetFolder, Holder<NoiseGeneratorSettings> noiseRef, Registry<Biome> biomeReg,
+                              Optional<Long> dimensionSeed);
     }
 
     /**
@@ -542,7 +544,7 @@ public final class OTGRegistryHelper {
 
                 Registry<Biome> biomeRegistry = getRegistryOrThrow(context, Registries.BIOME);
 
-                chunkGenerator = factory.create(preset.getFolderName(), noiseReference, biomeRegistry);
+                chunkGenerator = factory.create(preset.getFolderName(), noiseReference, biomeRegistry, Optional.empty());
                 levelStem = new LevelStem(
                         dimensionReference,
                         chunkGenerator

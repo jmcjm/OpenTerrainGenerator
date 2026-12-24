@@ -32,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -106,6 +107,7 @@ public class DimensionManager {
             }
         }
 
+        reportChangedSeeds(server);
         applyWorldPresetGameRules(server);
 
         // Fallback: Apply overworld GameRules from OTG preset if no WorldPreset was used
@@ -116,6 +118,31 @@ public class DimensionManager {
         // Load structure data now, in the background: the first chunk decoration may be one the
         // server thread is blocked on.
         StructureCacheWarmer.warmAll(server);
+    }
+
+    /** A dimension keeps the seed its world was created with, so a Seed that says something else has no effect. */
+    private void reportChangedSeeds(MinecraftServer server) {
+        WorldPresetConfig config = this.activeWorldPresetConfig;
+        if (config == null) return;
+        Map<ResourceKey<Level>, WorldPresetConfig.OTGDimension> entries = new LinkedHashMap<>();
+        if (config.Nether != null) entries.put(Level.NETHER, config.Nether);
+        if (config.End != null) entries.put(Level.END, config.End);
+        if (config.Dimensions != null) {
+            for (WorldPresetConfig.OTGDimension entry : config.Dimensions) {
+                if (entry.hasPreset()) {
+                    entries.put(DimensionKeys.otg(DimensionNameUtils.normalizeName(entry.PresetFolderName)), entry);
+                }
+            }
+        }
+        entries.forEach((key, entry) -> {
+            ServerLevel level = server.getLevel(key);
+            if (level != null && level.getChunkSource().getGenerator() instanceof SharedOTGChunkGenerator generator
+                    && !generator.getDimensionSeed().equals(entry.ownSeed())) {
+                OTGLog.warn("Dimension {} keeps generating from {}, with which it was created. The WorldPreset now says {}, which counts for new worlds only",
+                        key.identifier(), generator.getDimensionSeed().map(seed -> "the Seed " + seed).orElse("the seed of the world"),
+                        entry.ownSeed().map(seed -> "Seed: " + seed).orElse("nothing"));
+            }
+        });
     }
 
     public CreateResult createDimension(String presetName) {

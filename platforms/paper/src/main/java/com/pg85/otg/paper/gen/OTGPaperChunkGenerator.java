@@ -24,6 +24,8 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
+import java.util.Optional;
+
 @Getter
 public class OTGPaperChunkGenerator extends SharedOTGChunkGenerator {
 
@@ -31,7 +33,8 @@ public class OTGPaperChunkGenerator extends SharedOTGChunkGenerator {
             RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             OTGPaperBiomeProvider.CODEC.forGetter(OTGPaperChunkGenerator::getBiomeSource),
-                            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(OTGPaperChunkGenerator::getSettings)
+                            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(OTGPaperChunkGenerator::getSettings),
+                            DIMENSION_SEED_CODEC.forGetter(OTGPaperChunkGenerator::getDimensionSeed)
                     ).apply(instance, instance.stable(OTGPaperChunkGenerator::createFromCodec)));
 
     private final OTGPaperBiomeProvider biomeSource;
@@ -42,17 +45,17 @@ public class OTGPaperChunkGenerator extends SharedOTGChunkGenerator {
      * OTG's own noise settings are known already, from the pack OTG wrote, so the generator is built from those.
      */
     public static OTGPaperChunkGenerator createFromCodec(
-            OTGPaperBiomeProvider biomeSource, Holder<NoiseGeneratorSettings> settings
+            OTGPaperBiomeProvider biomeSource, Holder<NoiseGeneratorSettings> settings, Optional<Long> dimensionSeed
     ) {
         return new OTGPaperChunkGenerator(biomeSource, settings,
-                settings.isBound() ? settings.value() : PresetDatapack.noiseSettings(settings), null);
+                settings.isBound() ? settings.value() : PresetDatapack.noiseSettings(settings), null, dimensionSeed);
     }
 
     public OTGPaperChunkGenerator(
             OTGPaperBiomeProvider biomeSource, Holder<NoiseGeneratorSettings> settings,
-            NoiseGeneratorSettings settingsValue, Registry<Biome> biomeRegistry
+            NoiseGeneratorSettings settingsValue, Registry<Biome> biomeRegistry, Optional<Long> dimensionSeed
     ) {
-        super(biomeSource, settings, settingsValue, biomeRegistry);
+        super(biomeSource, settings, settingsValue, biomeRegistry, dimensionSeed);
         this.biomeSource = biomeSource;
         this.shadowChunkGenerator = new SharedShadowChunkGenerator();
     }

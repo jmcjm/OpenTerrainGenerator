@@ -58,7 +58,8 @@ public class NeoForgeDimensionHelper extends SharedDimensionHelper {
         OTGNeoForgeChunkGenerator chunkGenerator = new OTGNeoForgeChunkGenerator(
                 new OTGNeoForgeBiomeProvider(presetName, seed),
                 noiseSettings,
-                biomeRegistry
+                biomeRegistry,
+                java.util.Optional.empty()
         );
         return new LevelStem(dimTypeHolder, chunkGenerator);
     }

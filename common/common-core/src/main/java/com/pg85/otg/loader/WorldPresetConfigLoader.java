@@ -81,6 +81,10 @@ public class WorldPresetConfigLoader {
         validateSlot(config.Overworld, "Overworld", name);
         validateSlot(config.Nether, "Nether", name);
         validateSlot(config.End, "End", name);
+        if (config.Overworld != null && config.Overworld.ownSeed().isPresent()) {
+            OTGLog.warn(LogCategory.CONFIGS,
+                "WorldPreset '{}': Seed on the Overworld block is ignored (the overworld uses the seed of the world)", name);
+        }
 
         if (config.Dimensions == null) return;
         config.Dimensions.removeIf(dim -> {

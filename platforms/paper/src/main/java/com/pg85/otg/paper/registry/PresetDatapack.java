@@ -110,8 +110,8 @@ public final class PresetDatapack {
             Map<ResourceKey<?>, Set<Identifier>> before = registries.keys();
             OTGRegistryHelper.loadOTGPresets(
                     new OTGRegistryHelper.LoadContext(registries.writable(), registries),
-                    (presetFolder, noise, biomes) -> new OTGPaperChunkGenerator(
-                            new OTGPaperBiomeProvider(presetFolder, 0L), noise, noise.value(), biomes),
+                    (presetFolder, noise, biomes, dimensionSeed) -> new OTGPaperChunkGenerator(
+                            new OTGPaperBiomeProvider(presetFolder, 0L), noise, noise.value(), biomes, dimensionSeed),
                     material -> ((SharedMaterialData) material).getState());
 
             Map<ResourceKey<NoiseGeneratorSettings>, NoiseGeneratorSettings> added = new HashMap<>();

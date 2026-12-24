@@ -1,5 +1,7 @@
 package com.pg85.otg.shared.gen;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.pg85.otg.OTG;
 import com.pg85.otg.config.settings.preset.NoiseCaveSettings;
 import com.pg85.otg.constants.settings.NoiseCaveAquifers;
@@ -117,6 +119,13 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     protected volatile CustomStructureCache structureCache = null;
     private final Object structureCacheLock = new Object();
     protected Long seed = 0L;
+    /**
+     * Seed of this dimension from the WorldPreset; empty when it generates from the seed of the world. It is saved with
+     * the world, so a Seed that is added to the YAML or changed later leaves existing worlds as they are.
+     */
+    private final Optional<Long> dimensionSeed;
+    /** Not "seed": the biome provider writes that key into the same object, and its value has no meaning. */
+    protected static final MapCodec<Optional<Long>> DIMENSION_SEED_CODEC = Codec.LONG.optionalFieldOf("dimension_seed");
     /** Climate noise for underground placement, built with the seed in {@link #setSeed}; null before. */
     private volatile IClimateSampler climateSampler;
     /** The preset's deep dark (VanillaBiome minecraft:deep_dark) is placed on vanilla's depth parameter. */
@@ -171,9 +180,10 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     protected SharedOTGChunkGenerator(
             IOTGBiomeProvider otgBiomeProvider,
             Holder<NoiseGeneratorSettings> settings,
-            Registry<Biome> biomeRegistry
+            Registry<Biome> biomeRegistry,
+            Optional<Long> dimensionSeed
     ) {
-        this(otgBiomeProvider, settings, settings.value(), biomeRegistry);
+        this(otgBiomeProvider, settings, settings.value(), biomeRegistry, dimensionSeed);
     }
 
     /**
@@ -184,9 +194,11 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             IOTGBiomeProvider otgBiomeProvider,
             Holder<NoiseGeneratorSettings> settings,
             NoiseGeneratorSettings settingsValue,
-            Registry<Biome> biomeRegistry
+            Registry<Biome> biomeRegistry,
+            Optional<Long> dimensionSeed
     ) {
         super((net.minecraft.world.level.biome.BiomeSource) otgBiomeProvider);
+        this.dimensionSeed = dimensionSeed;
         this.otgBiomeProvider = otgBiomeProvider;
         this.settings = settings;
         int minY = settingsValue.noiseSettings().minY();
@@ -215,7 +227,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     @Override
     protected HolderLookup<StructureSet> prepareStructureSets(HolderLookup<StructureSet> structureSetLookup, RandomState randomState, long seed) {
         if (this.seed == 0L) {
-            this.setSeed(BiomeManager.obfuscateSeed(seed), randomState);
+            this.setSeed(BiomeManager.obfuscateSeed(otgSeed(seed)), randomState);
         }
         initCaveComponents(randomState);
         return PresetStructureSets.withPlacements(structureSetLookup, this.preset.getConfig().getStructureSettings());
@@ -548,7 +560,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             return;
         }
 
-        handleOTGCarvers(randomState.seed(), chunkAccess);
+        handleOTGCarvers(otgSeed(randomState.seed()), chunkAccess);
         applyVanillaCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager, false, fluidFlow);
     }
 
@@ -568,6 +580,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         WorldgenRandom worldgenRandom = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
         ChunkPos chunkPos = chunkAccess.getPos();
         VerticalAnchor.Context context = randomState.verticalAnchors();
+        long carverSeed = otgSeed(randomState.seed());
         CarvingMask carvingMask = null;
         Holder<WorldCarver> vanillaCanyon = modernCaves && this.preset.getConfig().getCarverSettings().isRavinesEnabled()
                 ? getVanillaCarver(carverBiomeRegion, VANILLA_CANYON) : null;
@@ -601,7 +614,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                     WorldCarver worldCarver = carver.value();
                     hasCanyon |= worldCarver instanceof CanyonWorldCarver;
                     hasCave |= worldCarver instanceof CaveWorldCarver;
-                    carvingMask = carveFrom(worldCarver, randomState.seed() + (long) m, chunkAccess, chunkPos2, context, worldgenRandom,
+                    carvingMask = carveFrom(worldCarver, carverSeed + (long) m, chunkAccess, chunkPos2, context, worldgenRandom,
                             carvingMask);
                     ++m;
                 }
@@ -611,15 +624,15 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                 // NoiseCaveVanillaCarvers: the same for vanilla's two cave carvers, unless the biome has its own
                 // cave-type carver (template biomes carry both).
                 if (vanillaCave != null && !hasCave) {
-                    carvingMask = carveFrom(vanillaCave.value(), randomState.seed() + VANILLA_CAVE_CARVER_INDEX, chunkAccess, chunkPos2,
+                    carvingMask = carveFrom(vanillaCave.value(), carverSeed + VANILLA_CAVE_CARVER_INDEX, chunkAccess, chunkPos2,
                             context, worldgenRandom, carvingMask);
                     if (vanillaCaveExtra != null) {
-                        carvingMask = carveFrom(vanillaCaveExtra.value(), randomState.seed() + VANILLA_CAVE_EXTRA_UNDERGROUND_CARVER_INDEX,
+                        carvingMask = carveFrom(vanillaCaveExtra.value(), carverSeed + VANILLA_CAVE_EXTRA_UNDERGROUND_CARVER_INDEX,
                                 chunkAccess, chunkPos2, context, worldgenRandom, carvingMask);
                     }
                 }
                 if (vanillaCanyon != null && !hasCanyon) {
-                    carvingMask = carveFrom(vanillaCanyon.value(), randomState.seed() + VANILLA_CANYON_CARVER_INDEX, chunkAccess, chunkPos2,
+                    carvingMask = carveFrom(vanillaCanyon.value(), carverSeed + VANILLA_CANYON_CARVER_INDEX, chunkAccess, chunkPos2,
                             context, worldgenRandom, carvingMask);
                 }
             }
@@ -786,6 +799,11 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             }
         }
         return false;
+    }
+
+    /** The seed OTG generates this dimension from, in a world with the seed {@code worldSeed}. */
+    public long otgSeed(long worldSeed) {
+        return this.dimensionSeed.orElse(worldSeed);
     }
 
     private void handleOTGCarvers(long seed, ChunkAccess chunkAccess) {

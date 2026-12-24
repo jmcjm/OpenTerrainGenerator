@@ -110,7 +110,7 @@ public class WorldPresetRegistrar {
                 }
             } else if (config.Overworld.PresetFolderName != null) {
                 LevelStem stem = createOTGLevelStem(
-                    config.Overworld.PresetFolderName, LevelStem.OVERWORLD,
+                    config.Overworld.PresetFolderName, Optional.empty(), LevelStem.OVERWORLD,
                     loadedPresets, factory, dimensionTypes, noiseSettings, biomeRegistry);
                 if (stem != null) {
                     stems.put(LevelStem.OVERWORLD, stem);
@@ -126,7 +126,7 @@ public class WorldPresetRegistrar {
             }
         } else if (config.Nether != null && config.Nether.hasPreset()) {
             LevelStem stem = createOTGLevelStem(
-                config.Nether.PresetFolderName, LevelStem.NETHER,
+                config.Nether.PresetFolderName, config.Nether.ownSeed(), LevelStem.NETHER,
                 loadedPresets, factory, dimensionTypes, noiseSettings, biomeRegistry);
             if (stem != null) {
                 stems.put(LevelStem.NETHER, stem);
@@ -147,7 +147,7 @@ public class WorldPresetRegistrar {
             }
         } else if (config.End != null && config.End.hasPreset()) {
             LevelStem stem = createOTGLevelStem(
-                config.End.PresetFolderName, LevelStem.END,
+                config.End.PresetFolderName, config.End.ownSeed(), LevelStem.END,
                 loadedPresets, factory, dimensionTypes, noiseSettings, biomeRegistry);
             if (stem != null) {
                 stems.put(LevelStem.END, stem);
@@ -186,7 +186,7 @@ public class WorldPresetRegistrar {
                     }
                 } else {
                     stem = createOTGLevelStem(
-                        dim.PresetFolderName, key,
+                        dim.PresetFolderName, dim.ownSeed(), key,
                         loadedPresets, factory, dimensionTypes, noiseSettings, biomeRegistry);
                     if (stem == null) continue;
                 }
@@ -199,6 +199,7 @@ public class WorldPresetRegistrar {
 
     private static LevelStem createOTGLevelStem(
             String presetFolderName,
+            Optional<Long> dimensionSeed,
             ResourceKey<LevelStem> stemKey,
             Map<String, DimensionPreset> loadedPresets,
             OTGRegistryHelper.ChunkGeneratorFactory factory,
@@ -237,7 +238,7 @@ public class WorldPresetRegistrar {
             return null;
         }
 
-        ChunkGenerator generator = factory.create(presetFolderName, noiseRef.get(), biomeRegistry);
+        ChunkGenerator generator = factory.create(presetFolderName, noiseRef.get(), biomeRegistry, dimensionSeed);
         return new LevelStem(dimType.get(), generator);
     }
 

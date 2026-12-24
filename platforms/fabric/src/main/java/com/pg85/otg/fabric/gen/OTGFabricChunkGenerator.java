@@ -23,7 +23,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
-import com.mojang.serialization.Codec;
+import java.util.Optional;
 
 @Getter
 public class OTGFabricChunkGenerator extends SharedOTGChunkGenerator {
@@ -32,22 +32,24 @@ public class OTGFabricChunkGenerator extends SharedOTGChunkGenerator {
             RecordCodecBuilder.mapCodec(instance ->
                     instance.group(
                             OTGFabricBiomeProvider.CODEC.forGetter(OTGFabricChunkGenerator::getBiomeSource),
-                            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(OTGFabricChunkGenerator::getSettings)
+                            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(OTGFabricChunkGenerator::getSettings),
+                            DIMENSION_SEED_CODEC.forGetter(OTGFabricChunkGenerator::getDimensionSeed)
                     ).apply(instance, instance.stable(OTGFabricChunkGenerator::createFromCodec)));
 
     private final OTGFabricBiomeProvider biomeSource;
     private final SharedShadowChunkGenerator shadowChunkGenerator;
 
     public static OTGFabricChunkGenerator createFromCodec(
-            OTGFabricBiomeProvider biomeSource, Holder<NoiseGeneratorSettings> settings
+            OTGFabricBiomeProvider biomeSource, Holder<NoiseGeneratorSettings> settings, Optional<Long> dimensionSeed
     ) {
-        return new OTGFabricChunkGenerator(biomeSource, settings, null);
+        return new OTGFabricChunkGenerator(biomeSource, settings, null, dimensionSeed);
     }
 
     public OTGFabricChunkGenerator(
-            OTGFabricBiomeProvider biomeSource, Holder<NoiseGeneratorSettings> settings, Registry<Biome> biomeRegistry
+            OTGFabricBiomeProvider biomeSource, Holder<NoiseGeneratorSettings> settings, Registry<Biome> biomeRegistry,
+            Optional<Long> dimensionSeed
     ) {
-        super(biomeSource, settings, biomeRegistry);
+        super(biomeSource, settings, biomeRegistry, dimensionSeed);
         this.biomeSource = biomeSource;
         this.shadowChunkGenerator = new SharedShadowChunkGenerator();
     }

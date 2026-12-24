@@ -47,11 +47,12 @@ public class RegistryLoaderMixin {
     ) {
         RegistryLoadHook.loadOTGPresets(
                 loadTasks,
-                (presetFolder, noiseRef, biomeReg) ->
+                (presetFolder, noiseRef, biomeReg, dimensionSeed) ->
                         new OTGNeoForgeChunkGenerator(
                                 new OTGNeoForgeBiomeProvider(presetFolder, 0L),
                                 noiseRef,
-                                biomeReg
+                                biomeReg,
+                                dimensionSeed
                         ),
                 mat -> ((SharedMaterialData) mat).getState()
         );

@@ -145,7 +145,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     @Override
     public long getSeed() {
-        return worldGenLevel.getSeed();
+        long worldSeed = worldGenLevel.getSeed();
+        return this.chunkGenerator instanceof SharedOTGChunkGenerator generator ? generator.otgSeed(worldSeed) : worldSeed;
     }
 
     @Override
