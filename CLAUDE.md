@@ -11,7 +11,7 @@ The build needs **Java 25** and uses the Gradle 9.6 wrapper. If the default JDK 
 ./gradlew build -Dorg.gradle.java.home=/path/to/jdk-25
 
 # Output: build/distributions/otg-<version>.jar  (one jar for Fabric and NeoForge, merged with Forgix)
-# <version> is otg_version plus "-<otg_build>" from gradle.properties (e.g. 0.8.0-dev1)
+# <version> is otg_version plus "-<otg_build>" from gradle.properties (e.g. 0.1, or 0.1-dev1 with otg_build=dev1)
 # Per-loader jars for debugging: ./gradlew :platforms:fabric:copyPlatformJar (or :platforms:neoforge:...)
 
 # Clean rebuild (use sparingly - gradle caching is enabled)

@@ -2,9 +2,13 @@ name: Build & Release
 
 on:
   push:
-    branches: [ "1.20.1", "1.21.1", "main", "master" ]
+    branches: [ "26.4" ]
+    tags: [ "26.4-*" ]
   pull_request:
-    branches: [ "1.20.1", "1.21.1", "main", "master" ]
+    branches: [ "26.4" ]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -14,19 +18,28 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
+    - name: Check that the tag matches the version
+      if: github.ref_type == 'tag'
+      run: |
+        version=$(sed -n 's/^otg_version=//p' gradle.properties)
+        build=$(sed -n 's/^otg_build=//p' gradle.properties)
+        expected="26.4-${version}${build:+-$build}"
+        if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME does not match gradle.properties ($expected)"
+          exit 1
+        fi
+        test -f ".github/release-notes/$GITHUB_REF_NAME.md"
+
     - name: Set up JDK
       uses: actions/setup-java@v4
       with:
-        java-version: ${{ github.ref_name == '1.21.1' && '21' || '17' }}
+        java-version: '25'
         distribution: 'temurin'
 
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
       with:
         cache-read-only: ${{ github.event_name == 'pull_request' }}
-
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
 
     - name: Build with Gradle
       run: ./gradlew build --no-daemon
@@ -43,17 +56,18 @@ jobs:
       run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
 
     - name: Delete old dev release and tag
-      if: github.event_name == 'push'
+      if: github.event_name == 'push' && github.ref_type == 'branch'
       run: |
         gh release delete dev-${{ github.ref_name }} --yes --cleanup-tag || true
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Create dev release
-      if: github.event_name == 'push'
+      if: github.event_name == 'push' && github.ref_type == 'branch'
       uses: softprops/action-gh-release@v2
       with:
         tag_name: dev-${{ github.ref_name }}
+        target_commitish: ${{ github.sha }}
         name: "Dev Build ${{ github.ref_name }} (${{ steps.sha.outputs.SHORT_SHA }})"
         prerelease: true
         body: |
@@ -63,5 +77,14 @@ jobs:
           Message: ${{ github.event.head_commit.message }}
         files: |
           build/distributions/*.jar
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        fail_on_unmatched_files: true
+
+    - name: Create release
+      if: github.ref_type == 'tag'
+      uses: softprops/action-gh-release@v2
+      with:
+        name: "OTG ${{ github.ref_name }}"
+        body_path: .github/release-notes/${{ github.ref_name }}.md
+        files: |
+          build/distributions/*.jar
+        fail_on_unmatched_files: true

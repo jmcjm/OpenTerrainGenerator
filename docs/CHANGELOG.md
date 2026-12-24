@@ -1,5 +1,14 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.1
+
+---
+
+**2026-12-24 — Version numbering and release builds**
+
+- **The version is now 0.1** (was 0.8.0-dev1): releases for Minecraft 26.4 are numbered on their own, starting at 0.1. The mod reports the same number in game.
+- **GitHub Actions builds this branch.** A push to `26.4` replaces the `dev-26.4` pre-release; a tag `26.4-<version>` publishes a release with the notes from `.github/release-notes/<tag>.md` and fails if the tag does not match `gradle.properties`.
+
 **2026-12-24 — Lakes flow into ravines that cut them**
 
 - **Fixed: lake, river and sea water stood as a vertical wall where a ravine cut it.** Terrain water is placed by OTG's terrain fill and only moves if it is marked for post-processing. Noise caves marked the terrain fluid beside the blocks they left dry; the vanilla carvers (the ravine, `NoiseCaveVanillaCarvers`, modded carvers) did not. Both now record what they carved and share one marking pass, which runs after the last carver.
