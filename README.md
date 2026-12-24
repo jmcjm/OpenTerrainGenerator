@@ -14,7 +14,7 @@ You need Java 25 and one of these:
 - **Paper** 26.4.1 build 88 or newer, for servers. Players need no mod. See [OTG on Paper](docs/getting-started/paper.md) for the setup and what differs from the mod.
 - **Fabric** Loader 0.20.1 or newer, with [Fabric API](https://modrinth.com/mod/fabric-api) and [Cardinal Components API](https://modrinth.com/mod/cardinal-components-api) 8.2.0 or newer.
 
-Put `otg-<version>.jar` in `mods/` (on Paper, `otg-paper-<version>.jar` in `plugins/`) and start the game. When you create a world, OTG presets are listed under **World Type**. On a server, set `level-type` in `server.properties`, for example `otg:otg_default`.
+Put `unofficial-otg-forge-fabric-<minecraft version>-<version>.jar` in `mods/` (on Paper, `unofficial-otg-paper-<minecraft version>-<version>.jar` in `plugins/`) and start the game. When you create a world, OTG presets are listed under **World Type**. On a server, set `level-type` in `server.properties`, for example `otg:otg_default`.
 
 OTG comes with DefaultPreset, which stays close to vanilla. To add another preset, copy its folder to `config/OpenTerrainGenerator/DimensionPresets/` (`plugins/OpenTerrainGenerator/DimensionPresets/` on Paper). Presets made for older versions usually need some changes first: see [Updating an older preset](docs/getting-started/updating-older-presets.md).
 
@@ -48,7 +48,7 @@ The commands for spawning and exporting custom objects are in the [command refer
 ./gradlew build
 ```
 
-The jars end up in `build/distributions/`: `otg-<version>.jar` for Fabric and NeoForge, `otg-paper-<version>.jar` for Paper. You need JDK 25.
+The jars end up in `build/distributions/`: `unofficial-otg-forge-fabric-<minecraft version>-<version>.jar` for Fabric and NeoForge, `unofficial-otg-paper-<minecraft version>-<version>.jar` for Paper. You need JDK 25.
 
 Every push to `26.4` publishes a [development build](https://github.com/jmcjm/OpenTerrainGenerator/releases/tag/dev-26.4). For a release, set the version in `gradle.properties`, add notes in `.github/release-notes/` and push a `26.4-<version>` tag.
 

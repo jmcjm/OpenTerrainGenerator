@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — Names of the release jars**
+
+- **The jars are now called `unofficial-otg-forge-fabric-<minecraft version>-<version>.jar`** (Fabric and NeoForge) and `unofficial-otg-paper-<minecraft version>-<version>.jar`, for example `unofficial-otg-forge-fabric-26.4.1-0.1.jar`. Before, they were `otg-<version>.jar` and `otg-paper-<version>.jar`. When you update, delete the old jar from `mods/` or `plugins/`.
+
 **2026-12-24 — Zombified piglins at OTG portals on Paper**
 
 - **OTG portals in the Paper plugin spawn zombified piglins, as in the mod.** The plugin used to cancel them. The mod's portal block inherits the spawning from vanilla's, and on Paper the fill is vanilla's block, so chance, difficulty, game rules, the `Natural` setting of the dimension and the portal cooldown of a new piglin are the same without code of OTG's own. Other plugins see a `CreatureSpawnEvent` with reason `NETHER_PORTAL`.

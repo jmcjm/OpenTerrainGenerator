@@ -4,7 +4,7 @@ OTG has a plugin for **Paper 26.4.1** (build 88 or newer). It generates the same
 
 ## Install
 
-1. Put `otg-paper-<version>.jar` in the server's `plugins/` folder. The other OTG jar is the mod for Fabric and NeoForge and does not work on Paper.
+1. Put `unofficial-otg-paper-<minecraft version>-<version>.jar` in the server's `plugins/` folder. The other OTG jar is the mod for Fabric and NeoForge and does not work on Paper.
 2. Choose a world in `server.properties` before the first start:
 
     ```properties

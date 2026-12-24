@@ -65,7 +65,7 @@ tasks {
         destination.set(rootProject.layout.buildDirectory.dir("distributions").map {
             val build = project.property("otg_build").toString()
             val suffix = if (build.isEmpty()) "" else "-$build"
-            it.file("otg-${project.name}-${project.property("otg_version")}$suffix.jar")
+            it.file("${project.property("archive_base_name")}-${project.name}-${project.property("minecraft_version")}-${project.property("otg_version")}$suffix.jar")
         })
     }
 }

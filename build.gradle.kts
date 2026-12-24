@@ -43,8 +43,8 @@ val otgBuild = project.property("otg_build").toString()
 
 forgix {
     silence.set(true)
-    archiveBaseName.set(project.property("archive_base_name").toString())
-    archiveVersion.set(project.property("otg_version").toString() + if (otgBuild.isEmpty()) "" else "-$otgBuild")
+    archiveBaseName.set("${project.property("archive_base_name")}-forge-fabric")
+    archiveVersion.set("${project.property("minecraft_version")}-${project.property("otg_version")}" + if (otgBuild.isEmpty()) "" else "-$otgBuild")
     archiveClassifier.set("")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
 }
