@@ -126,7 +126,7 @@ public class DimensionSettings extends ConfigSection {
     public static final Setting<Boolean> CREATE_DRAGON_FLIGHT = Settings.booleanSetting(
             "CreateDragonFight", false,
             t -> ((DimensionSettings) t).isCreateDragonFight(),
-            "Probably starts a dragon fight, we think. Try it, what could possibly go wrong?"
+            "Starts the dragon fight of vanilla around 0, 0: the dragon, pillars with end crystals, exit portal and gateways."
     );
     public static final Setting<Boolean> PIGLIN_SAFE = Settings.booleanSetting(
             "PiglinSafe", false,

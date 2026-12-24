@@ -350,7 +350,7 @@ Tree(5,MyCustomTree(MinHeight=60;MaxHeight=120),60)
 
 ### Sapling
 
-Has no effect: OTG reads the entry, but saplings grow as in vanilla. Kept so existing configs load. It was meant to define what grows from a sapling in this biome.
+Defines what grows from a sapling, mushroom or bamboo shoot in this biome, by random growth and by bone meal. OTG goes through the objects in order and grows the first one whose chance hits and that finds room. It makes ten such tries; if all fail, the sapling stays. A sapling without an entry grows as in vanilla.
 
 **Syntax (standard):** `Sapling(SaplingType,Object,Chance[,Object2,Chance2,...])`
 **Syntax (custom block):** `Sapling(Custom,BlockID,WideTrunk,Object,Chance[,Object2,Chance2,...])`
@@ -359,11 +359,11 @@ Has no effect: OTG reads the entry, but saplings grow as in vanilla. Kept so exi
 |-----------|---------|
 | `SaplingType` | Which vanilla sapling triggers growth (see values below). |
 | `BlockID` | *(Custom only)* Full block ID of the custom sapling block. |
-| `WideTrunk` | *(Custom only)* `true` if the tree requires a 2×2 sapling arrangement. |
-| `Object` | BO3/BO4 object name that can grow as a tree. |
+| `WideTrunk` | *(Custom only)* `true` if the tree requires four saplings in a square. |
+| `Object` | A tree type, such as `Birch`, or the name of a BO2 or BO3 object. BO4 objects cannot grow from a sapling. |
 | `Chance` | Percent chance (1.0–100.0) this object is attempted. |
 
-Valid `SaplingType` values: `All` *(wildcard)*, `Oak`, `Redwood`, `Birch`, `SmallJungle`, `BigJungle`, `RedMushroom`, `BrownMushroom`, `Acacia`, `DarkOak`, `HugeRedwood`, `Bamboo`, `Custom`.
+Valid `SaplingType` values: `All` *(every sapling without an entry of its own, also the newer ones such as cherry)*, `Oak`, `Redwood`, `Birch`, `SmallJungle`, `BigJungle`, `RedMushroom`, `BrownMushroom`, `Acacia`, `DarkOak`, `HugeRedwood`, `Bamboo`, `Custom`. `BigJungle`, `HugeRedwood` and `DarkOak` need four saplings in a square.
 
 ```properties
 Sapling(Oak,MyOakTree,80,MyOakAlt,100)

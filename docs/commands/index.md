@@ -135,7 +135,7 @@ Exports a WorldEdit selection as a BO3 or BO4 object.
 | `-a` | Include air blocks |
 | `-o` | Overwrite existing file |
 | `-b` | Force as branching structure |
-| `-t` | Has no effect |
+| `-t` | Has no effect: block entities, such as the contents of chests, are always exported |
 | `-bo4` | Export as BO4 instead of BO3 |
 | `-e <blocks>` | Exclude blocks (comma-separated, e.g. `-e stone,dirt`) |
 

@@ -94,10 +94,10 @@ Used for `Overworld`, `Nether`, `End`, and each entry in `Dimensions`.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `PresetFolderName` | `string` | — | DimensionPreset folder name (omit for vanilla) |
-| `Seed` | `long` | — | Has no effect; every dimension uses the world seed |
+| `Seed` | `long` | — | Seed of this dimension. Without it, or with `0` or `-1`, the dimension uses the world seed. Not for `Overworld`. See [Seed of a dimension](#seed-of-a-dimension) |
 | `PortalBlocks` | `string` | — | Portal frame block (custom dimensions only) |
 | `PortalColor` | `string` | — | Portal color name |
-| `PortalMob` | `string` | — | Has no effect; zombified piglins spawn |
+| `PortalMob` | `string` | — | Mob that spawns at the portal, a zombified piglin by default |
 | `PortalIgnitionSource` | `string` | — | Item to ignite portal |
 | `RespawnInDimension` | `boolean` | `false` | Players respawn in this dimension instead of overworld |
 | `GameRules` | `object` | — | Per-dimension GameRule overrides |
@@ -109,6 +109,14 @@ Additional dimension fields:
 | `NonOTGWorldType` | `string` | Use a non-OTG generator for this entry. Looks up the value as a WorldPreset in MC's registry. Vanilla types: `flat`, `amplified`, `large_biomes`, `normal`. Modded types: use `modid:name`, but only if the mod actually registers its own world preset — many worldgen mods (Biomes O' Plenty, for one) don't; they inject biomes into the vanilla overworld via TerraBlender, so you reference the vanilla type they inject into (`normal`) instead. Works on `Overworld`, `Nether`, `End` and `Dimensions` entries — the referenced preset's main (overworld) generator is always what gets mounted, so `flat` in the `Nether` slot means a flat nether, same semantics as an OTG preset in a slot. If the preset is not found: slots fall back to vanilla, custom entries are skipped. Mutually exclusive with `PresetFolderName`. |
 | `DimensionName` | `string` | Required for non-OTG `Dimensions` entries: the dimension's registry name (registered as `otg:<name>`). Ignored on `Overworld`/`Nether`/`End` (their keys are fixed) and optional for OTG entries (defaults to the preset folder name). |
 | `NonOTGGeneratorSettings` | `string` | Reserved for future use. Currently not implemented. |
+
+### Seed of a dimension
+
+With `Seed`, a dimension from an OTG preset has the same biomes, terrain, caves and OTG resources in every world, whatever the world seed is. It works on `Nether`, `End` and the entries in `Dimensions` with a `PresetFolderName`. The overworld always uses the world seed.
+
+- **Vanilla structures, vanilla features, ore veins and the water and lava of the aquifers in caves** still follow the world seed. Vanilla features include the ores and trees that a preset places with `Registry()`. Minecraft also blurs the edges between biomes with the world seed, so an edge can be a few blocks off.
+- **The seed is stored when the world is created.** Adding, changing or removing `Seed` later does not change an existing world. OTG logs a warning at the start if the file says something else than the world. This includes worlds from versions in which `Seed` had no effect: they keep generating from the world seed.
+- **Do not open the world with an older version of OTG.** It drops the stored seed when it saves. After that the dimension generates new chunks from the world seed for good, and they do not fit the old ones.
 
 ### Settings Object
 

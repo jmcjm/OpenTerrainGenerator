@@ -68,8 +68,7 @@
 #   CommandModificationBlockLimit,
 #   PlayersNetherPortalDefaultDelay,
 #   PlayersNetherPortalCreativeDelay,
-#   PlayersSleepingPercentage, SnowAccumulationHeight,
-#   SpawnChunkRadius
+#   PlayersSleepingPercentage, SnowAccumulationHeight
 #
 # ============================================================
 ---
@@ -141,7 +140,6 @@ GameRules:
   PlayersNetherPortalCreativeDelay: 1
   PlayersSleepingPercentage: 100
   SnowAccumulationHeight: 1
-  SpawnChunkRadius: 2
 
 # ============================================================
 # Overworld
@@ -181,10 +179,13 @@ Overworld:
 #                     with DimensionName, the name of the dimension
 #
 # Optional:
-#   Seed — world seed for this dimension (random if omitted,
-#          only with PresetFolderName)
+#   Seed — seed of this dimension (the seed of the world if
+#          omitted, only with PresetFolderName). It is stored
+#          when the world is created; later changes here have
+#          no effect on that world.
 #   PortalColor — portal frame color
-#   PortalMob — mob that spawns from portal
+#   PortalMob — mob that now and then steps out of the portal
+#               (default: minecraft:zombified_piglin)
 #   PortalIgnitionSource — item to ignite portal
 #   PortalBlocks — block type for portal frame
 #   RespawnInDimension — if true, players without a bed respawn

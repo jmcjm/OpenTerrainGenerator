@@ -88,7 +88,8 @@ Overworld:
 #   PortalMob           — mob that spawns from portal
 #
 # Other settings (optional):
-#   Seed                — world seed for this dimension (random if omitted)
+#   Seed                — seed of this dimension (the seed of the world if omitted),
+#                         stored when the world is created; not for the Overworld
 #   RespawnInDimension  — if true, players without a bed respawn in this
 #                         dimension instead of overworld (default: false)
 #   GameRules           — per-dimension overrides (see above)

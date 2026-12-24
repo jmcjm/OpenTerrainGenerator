@@ -59,7 +59,7 @@ What differs from the mod:
 - **All portals have the purple fill of a Nether portal.** `PortalColor` is not visible. The plugin remembers where each portal leads in `otg_paper_portals.json` in the world folder. Back up that file together with the world.
 - **The dimension has to exist.** The mod creates a missing dimension when someone walks into the portal. Here the player gets a message and the portal does not light.
 
-**Zombified piglins** spawn at OTG portals as they do in the mod, and as at a Nether portal: the chance grows with the difficulty, and `/gamerule spawn_mobs false`, `/gamerule spawn_monsters false`, peaceful difficulty or `Natural: false` in the dimension's preset turn it off. As in the mod, `PortalMob` has no effect. Paper's own settings `portal-zombified-piglins` in `paper-world-defaults.yml` apply too.
+**The `PortalMob`** of a dimension, a zombified piglin by default, spawns at its OTG portals as in the mod, and as at a Nether portal: the chance grows with the difficulty, and `/gamerule spawn_mobs false`, `/gamerule spawn_monsters false`, peaceful difficulty or `Natural: false` in the dimension's preset turn it off. Paper's own settings `portal-zombified-piglins` in `paper-world-defaults.yml` apply too.
 
 **Obsidian frames.** If a dimension uses obsidian as its `PortalBlocks`, a player who clicks the frame with the ignition item gets an OTG portal, as in the mod. Fire from any other source, such as lava or a dispenser, makes a Nether portal. A frame of any other block is never a Nether portal, except one that is pasted with its fill and whose preset is [not listed](#more-dimensions). Nether portals and OTG portals do not link to each other.
 
@@ -72,7 +72,7 @@ What differs from the mod:
 | `PlayerInteractEvent` | the click that lights a portal |
 | `BlockIgniteEvent` | only when the ignition item is flint and steel or a fire charge |
 | `PortalCreateEvent` | reason `FIRE` for a portal that is lit, `NETHER_PAIR` for the exit that OTG builds |
-| `CreatureSpawnEvent` | reason `NETHER_PORTAL`, a zombified piglin spawns at the portal |
+| `CreatureSpawnEvent` | reason `NETHER_PORTAL`, the `PortalMob` spawns at the portal. For another mob than the zombified piglin the event comes twice: first for the piglin, which OTG cancels, then for the mob |
 | `EntityPortalEnterEvent` | an entity touches the portal |
 | `PlayerPortalEvent` | cause `PLUGIN`, not `NETHER_PORTAL`; destination, search radius and `canCreatePortal` can be changed |
 | `EntityPortalEvent` | the same for other entities, with portal type `CUSTOM` |

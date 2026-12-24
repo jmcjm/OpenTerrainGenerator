@@ -801,7 +801,9 @@ public class DimensionPresetWriter {
         writer.header1("Spawn point settings");
 
         writer.putSetting(SpawnSettings.FIXED_SPAWN_POINT, presetConfig.getSpawnSettings().isSpawnPointSet(),
-                "Set this to true to enable SpawnPointX/SpawnPointY/SpawnPointZ/SpawnPointAngle."
+                "Set this to true to enable SpawnPointX/SpawnPointY/SpawnPointZ/SpawnPointAngle.",
+                "The spawn point is set when the world is created; existing worlds keep theirs.",
+                "Players appear on the surface around it. For the exact place set the game rule SpawnRadius to 0."
         );
         writer.putSetting(SpawnSettings.SPAWN_POINT_X, presetConfig.getSpawnSettings().getSpawnPointX(),
                 "When FixedSpawnPoint: true, this sets the world's spawn point."
