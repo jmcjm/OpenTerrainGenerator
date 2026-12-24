@@ -47,7 +47,7 @@ BiomeIsBorder: Ocean, Lukewarm Ocean, Warm Ocean, Cold Ocean, Frozen Ocean
 
 OnlyBorderNear: 
 
-NotBorderNear: Deep Ocean, Deep Lukewarm Ocean, Deep Cold Ocean, Deep Frozen Ocean, Swamp, Mountain Edge, Mountains, Wooded Mountains, Ice Spikes, Snowy Mountains, Snowy Tundra, Snowy Taiga Hills, Snowy Taiga Mountains, Snowy Taiga, Mushroom Fields, Badlands, Badlands Plateau, Eroded Badlands, Modified Badlands Plateau, Modified Wooded Badlands Plateau, Wooded Badlands Plateau, Cherry Grove, Frozen Peaks, Grove, Jagged Peaks, Meadow, Snowy Slopes, Stony Peaks, Taiga Hills, Taiga Mountains, Giant Tree Taiga Hills, Giant Spruce Taiga Hills, Tall Birch Hills, Jungle Hills, Bamboo Jungle Hills, Gravelly Mountains, Gravelly Mountains+, Savanna Plateau, Shattered Savanna, Shattered Savanna Plateau, Stone Shore
+NotBorderNear: Deep Ocean, Deep Lukewarm Ocean, Deep Cold Ocean, Deep Frozen Ocean, Swamp, Mountain Edge, Mountains, Wooded Mountains, Ice Spikes, Snowy Mountains, Snowy Tundra, Snowy Taiga Hills, Snowy Taiga Mountains, Snowy Taiga, Mushroom Fields, Badlands, Badlands Plateau, Eroded Badlands, Modified Badlands Plateau, Modified Wooded Badlands Plateau, Wooded Badlands Plateau, Cherry Grove, Frozen Peaks, Grove, Jagged Peaks, Meadow, Snowy Slopes, Stony Peaks, Taiga Hills, Taiga Mountains, Giant Tree Taiga Hills, Giant Spruce Taiga Hills, Tall Birch Hills, Jungle Hills, Bamboo Jungle Hills, Gravelly Mountains, Gravelly Mountains+, Savanna Plateau, Shattered Savanna, Shattered Savanna Plateau, Stone Shore, Wooded Hills, Birch Forest Hills, Dark Forest Hills, Desert Hills
 
 BiomeSizeWhenBorder: 8
 

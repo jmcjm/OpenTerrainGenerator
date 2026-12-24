@@ -62,7 +62,7 @@ BiomeHeight: 3.0
 
 BiomeVolatility: 0.78
 
-SmoothRadius: 8
+SmoothRadius: 11
 
 CustomHeightControlSmoothRadius: 2
 
@@ -93,7 +93,7 @@ CustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-RiverBiome: Frozen River
+RiverBiome: Snowy Tundra
 
 
 #######################################################################

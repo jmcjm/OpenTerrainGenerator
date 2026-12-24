@@ -25,11 +25,11 @@ OTG read these settings and ignored them. They now do what they did in the last 
 
 **2026-12-24 — DefaultPreset looks like the vanilla overworld**
 
-- **DefaultPreset was rebalanced against vanilla 26.4.1** (four seeds, 8192 × 8192 blocks each, and decorated worlds side by side). Only values of the preset changed, no code. `MinorVersion` is 29, so extracted copies are updated.
+- **DefaultPreset was rebalanced against vanilla 26.4.1** (four seeds, 8192 × 8192 blocks each, and decorated worlds side by side). Only values of the preset changed, no code. `MinorVersion` is 30, so extracted copies are updated.
 - **Lowlands no longer drown.** Each biome now has its own `PeakFactor` and a low `ValleyFactor`; before, the continental noise moved every biome by up to 33 blocks both ways, and plains and savanna stood in lakes without a beach.
 - **No more fields of dirt and stone cones.** `Jaggedness` is 0 in lowland biomes, hills and forests, their `BiomeVolatility` is lower, and `RoughnessMaskFloor` is 1.0. Peaks, windswept hills and Shattered Savanna keep their ridges.
 - **More sea and smaller continents:** `OldLandRarity: false`, `LandRarity: 67`, `LandSize: 2`, `LandFuzzy: 5`. The sea floor is at vanilla's depth instead of near bedrock.
-- **Rivers are as wide as vanilla's and hold water** (`RiverSize: 2`, lower river beds).
+- **Rivers are as wide as vanilla's and hold water** (`RiverSize: 2`, lower river beds). They no longer cut gorges through hills and mountains: a lowland biome takes the river's course there (`RiverBiome`), so a river ends in a valley, and banks are less steep.
 - **Mountains form ranges:** meadows, groves, slopes, peaks and forested hills are in a group of their own, `MountainBiomes`. The peaks are members of that group.
 - **Biome patches vary in size**, sizes and rarities follow vanilla's shares, and the small dots of forest and hills in plains are larger and rarer.
 - **Existing DefaultPreset worlds:** new chunks do not match the old ones, because the biome map and the heights change for every seed.

@@ -24,7 +24,7 @@ VanillaBiome: minecraft:wooded_badlands
 
 BiomeSize: 4
 
-BiomeRarity: 70
+BiomeRarity: 38
 
 BiomeColor: 0xB09765
 
@@ -62,7 +62,7 @@ BiomeHeight: 1.3
 
 BiomeVolatility: 0.1
 
-SmoothRadius: 8
+SmoothRadius: 11
 
 CustomHeightControlSmoothRadius: 2
 
@@ -95,7 +95,7 @@ CustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-RiverBiome: River
+RiverBiome: Badlands
 
 
 #######################################################################

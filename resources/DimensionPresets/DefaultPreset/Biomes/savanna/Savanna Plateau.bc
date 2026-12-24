@@ -24,7 +24,7 @@ VanillaBiome: minecraft:savanna_plateau
 
 BiomeSize: 4
 
-BiomeRarity: 14
+BiomeRarity: 16
 
 BiomeColor: 0xA79D64
 
@@ -62,7 +62,7 @@ BiomeHeight: 1.6
 
 BiomeVolatility: 0.1
 
-SmoothRadius: 8
+SmoothRadius: 11
 
 CustomHeightControlSmoothRadius: 2
 
@@ -95,7 +95,7 @@ CustomHeightControl: 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-RiverBiome: River
+RiverBiome: Savanna
 
 
 #######################################################################
