@@ -5,6 +5,7 @@ import com.pg85.otg.config.settings.biome.BiomeTagSettings;
 import com.pg85.otg.config.settings.preset.StructureSettings;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.shared.biome.SharedDimensionPresetBiomeLoader;
+import com.pg85.otg.shared.platform.GameInternals;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.biome.StructureTagMapper;
 import net.minecraft.core.Holder;
@@ -67,7 +68,28 @@ public final class OTGTagBinder {
         }
     }
 
+    /** Finds the holder of a biome, by the key it has in the registry the tags are bound to. */
+    @FunctionalInterface
+    public interface BiomeLookup {
+        Optional<Holder.Reference<Biome>> get(ResourceKey<Biome> key);
+    }
+
     static void bindBiomeTags(Registry<Biome> biomeRegistry) {
+        Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap = currentTags(biomeRegistry);
+        // Nothing new means OTG's entries survived (e.g. a reload that touched no biome
+        // tags), so skip re-applying an identical tag set.
+        if (addOTGBiomes(biomeTagMap, biomeRegistry::get) > 0) {
+            biomeRegistry.prepareTagReload(new TagLoader.LoadResult<>(biomeRegistry.key(), biomeTagMap)).apply();
+        }
+    }
+
+    /**
+     * Adds the OTG biomes to a complete set of flattened biome tags.
+     *
+     * @param biomeTagMap every biome tag; the lists of the tags OTG adds to must be mutable
+     * @return the number of entries added
+     */
+    public static int addOTGBiomes(Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap, BiomeLookup biomes) {
         Map<ResourceKey<Biome>, BiomeStructureTagConfig> structureConfigs =
                 SharedDimensionPresetBiomeLoader.getStructureTagConfigs();
         Map<ResourceKey<Biome>, BiomeTagSettings> tagConfigs =
@@ -76,14 +98,12 @@ public final class OTGTagBinder {
         Map<ResourceKey<Biome>, String> vanillaBiomeIds = SharedDimensionPresetBiomeLoader.getVanillaBiomeIds();
         Map<ResourceKey<Biome>, StructureSettings> worldSwitches = SharedDimensionPresetBiomeLoader.getWorldStructureSettings();
 
-        if (structureConfigs.isEmpty() && tagConfigs.isEmpty() && vanillaBiomeIds.isEmpty()) return;
-
-        Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap = currentTags(biomeRegistry);
+        if (structureConfigs.isEmpty() && tagConfigs.isEmpty() && vanillaBiomeIds.isEmpty()) return 0;
 
         int structureTagCount = 0;
         int added = 0;
         for (var entry : structureConfigs.entrySet()) {
-            Holder.Reference<Biome> holder = biomeHolder(biomeRegistry, entry.getKey());
+            Holder.Reference<Biome> holder = biomeHolder(biomes, entry.getKey());
             if (holder == null) continue;
 
             StructureSettings world = worldSwitches.get(entry.getKey());
@@ -97,7 +117,7 @@ public final class OTGTagBinder {
 
         int biomeTagCount = 0;
         for (var entry : tagConfigs.entrySet()) {
-            Holder.Reference<Biome> holder = biomeHolder(biomeRegistry, entry.getKey());
+            Holder.Reference<Biome> holder = biomeHolder(biomes, entry.getKey());
             if (holder == null) continue;
 
             for (TagKey<Biome> tagKey : BiomeTagResolver.resolve(entry.getValue())) {
@@ -106,22 +126,18 @@ public final class OTGTagBinder {
             }
         }
 
-        int inheritedTagCount = inheritVanillaTags(biomeRegistry, biomeTagMap, vanillaBiomeIds, worldSwitches);
+        int inheritedTagCount = inheritVanillaTags(biomes, biomeTagMap, vanillaBiomeIds, worldSwitches);
         added += inheritedTagCount;
 
         Set<ResourceKey<Biome>> otgBiomes = new HashSet<>(structureConfigs.keySet());
         otgBiomes.addAll(tagConfigs.keySet());
         otgBiomes.addAll(vanillaBiomeIds.keySet());
-        int includedTagCount = addToIncludingTags(biomeRegistry, biomeTagMap, otgBiomes);
+        int includedTagCount = addToIncludingTags(biomes, biomeTagMap, otgBiomes);
         added += includedTagCount;
 
-        // Nothing new means OTG's entries survived (e.g. a reload that touched no biome
-        // tags), so skip re-applying an identical tag set.
-        if (added > 0) {
-            biomeRegistry.prepareTagReload(new TagLoader.LoadResult<>(biomeRegistry.key(), biomeTagMap)).apply();
-        }
         OTGLog.info("Injected {} structure tag, {} biome tag, {} inherited tag and {} including tag entries for OTG biomes",
                 structureTagCount, biomeTagCount, inheritedTagCount, includedTagCount);
+        return added;
     }
 
     /**
@@ -131,7 +147,7 @@ public final class OTGTagBinder {
      * references and NeoForge removals resolve the way they did at load. Only OTG biomes are taken from the result.
      */
     private static int addToIncludingTags(
-            Registry<Biome> biomeRegistry,
+            BiomeLookup biomes,
             Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap,
             Set<ResourceKey<Biome>> otgBiomes
     ) {
@@ -159,9 +175,9 @@ public final class OTGTagBinder {
             files.put(id, entries);
         }
 
-        TagLoader<Holder<Biome>> loader = new TagLoader<>((id, required) -> biomeRegistry.get(id), BiomeTagDefinitions.directory());
+        TagLoader<Holder<Biome>> loader = new TagLoader<>((id, required) -> biomes.get(ResourceKey.create(Registries.BIOME, id)), BiomeTagDefinitions.directory());
         int added = 0;
-        for (var rebuilt : loader.build(files).entrySet()) {
+        for (var rebuilt : GameInternals.buildTags(loader, files).entrySet()) {
             if (!isForeign(rebuilt.getKey())) continue;
             List<Holder<Biome>> members = biomeTagMap.get(TagKey.create(Registries.BIOME, rebuilt.getKey()));
             Set<Holder<Biome>> present = null;
@@ -190,7 +206,7 @@ public final class OTGTagBinder {
      * dimension switches off at world level is not inherited.
      */
     private static int inheritVanillaTags(
-            Registry<Biome> biomeRegistry,
+            BiomeLookup biomes,
             Map<TagKey<Biome>, List<Holder<Biome>>> biomeTagMap,
             Map<ResourceKey<Biome>, String> vanillaBiomeIds,
             Map<ResourceKey<Biome>, StructureSettings> worldSwitches
@@ -202,7 +218,7 @@ public final class OTGTagBinder {
         List<TagKey<Biome>> tagKeys = new ArrayList<>(biomeTagMap.keySet());
         int inherited = 0;
         for (var entry : vanillaBiomeIds.entrySet()) {
-            Holder.Reference<Biome> holder = biomeHolder(biomeRegistry, entry.getKey());
+            Holder.Reference<Biome> holder = biomeHolder(biomes, entry.getKey());
             if (holder == null) continue;
 
             Identifier vanillaId = Identifier.tryParse(entry.getValue());
@@ -246,8 +262,8 @@ public final class OTGTagBinder {
         return tagMap;
     }
 
-    private static Holder.Reference<Biome> biomeHolder(Registry<Biome> biomeRegistry, ResourceKey<Biome> biomeKey) {
-        Optional<Holder.Reference<Biome>> holderOpt = biomeRegistry.get(biomeKey);
+    private static Holder.Reference<Biome> biomeHolder(BiomeLookup biomes, ResourceKey<Biome> biomeKey) {
+        Optional<Holder.Reference<Biome>> holderOpt = biomes.get(biomeKey);
         if (holderOpt.isEmpty()) {
             OTGLog.warn("Could not find holder for biome {} when injecting tags", biomeKey.identifier());
             return null;

@@ -3,7 +3,7 @@ package com.pg85.otg.fabric.mixin;
 import com.pg85.otg.fabric.biome.OTGFabricBiomeProvider;
 import com.pg85.otg.fabric.gen.OTGFabricChunkGenerator;
 import com.pg85.otg.shared.materials.SharedMaterialData;
-import com.pg85.otg.shared.registry.OTGRegistryHelper;
+import com.pg85.otg.shared.registry.RegistryLoadHook;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -31,7 +31,7 @@ public class RegistryLoaderMixin {
             List<RegistryLoadTask<?>> loadTasks,
             CallbackInfoReturnable<HolderGetter.Provider> cir
     ) {
-        OTGRegistryHelper.rememberLoadContext(loadTasks, cir.getReturnValue());
+        RegistryLoadHook.rememberLoadContext(loadTasks, cir.getReturnValue());
     }
 
     @Inject(
@@ -44,7 +44,7 @@ public class RegistryLoaderMixin {
             Void ignored,
             CallbackInfoReturnable<RegistryAccess.Frozen> cir
     ) {
-        OTGRegistryHelper.loadOTGPresets(
+        RegistryLoadHook.loadOTGPresets(
                 loadTasks,
                 (presetFolder, noiseRef, biomeReg) ->
                         new OTGFabricChunkGenerator(

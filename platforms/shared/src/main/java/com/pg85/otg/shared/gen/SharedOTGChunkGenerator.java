@@ -25,6 +25,8 @@ import com.pg85.otg.shared.biome.IOTGBiomeProvider;
 import com.pg85.otg.shared.biome.SharedBiome;
 import com.pg85.otg.shared.biome.SharedOTGBiomeProvider;
 import com.pg85.otg.shared.biome.VanillaClimateSampler;
+import com.pg85.otg.shared.platform.GameInternals;
+import com.pg85.otg.shared.platform.PlatformChunkGenerator;
 import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.gen.biome.UndergroundBiomeMap;
 import com.pg85.otg.gen.noise.TerrainNoisePipeline;
@@ -44,7 +46,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
@@ -93,7 +94,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 @Getter
-public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
+public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     protected abstract SharedWorldGenRegion createWorldGenRegion(
             String presetFolderName, WorldGenLevel worldGenLevel, ChunkAccess chunkAccess);
 
@@ -173,11 +174,24 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             Holder<NoiseGeneratorSettings> settings,
             Registry<Biome> biomeRegistry
     ) {
+        this(otgBiomeProvider, settings, settings.value(), biomeRegistry);
+    }
+
+    /**
+     * @param settingsValue the value of {@code settings}, for a platform that builds the generator while the
+     *                      holder is still unbound
+     */
+    protected SharedOTGChunkGenerator(
+            IOTGBiomeProvider otgBiomeProvider,
+            Holder<NoiseGeneratorSettings> settings,
+            NoiseGeneratorSettings settingsValue,
+            Registry<Biome> biomeRegistry
+    ) {
         super((net.minecraft.world.level.biome.BiomeSource) otgBiomeProvider);
         this.otgBiomeProvider = otgBiomeProvider;
         this.settings = settings;
-        int minY = settings.value().noiseSettings().minY();
-        int maxY = settings.value().noiseSettings().height() + minY - 1;
+        int minY = settingsValue.noiseSettings().minY();
+        int maxY = settingsValue.noiseSettings().height() + minY - 1;
         this.otgWorldInfo = new OTGWorldInfo(minY, maxY);
         this.internalGenerator = new OTGChunkGenerator(
                 OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(otgBiomeProvider.getPresetFolderName()),
@@ -194,24 +208,19 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         // or legacy caves, where Vanilla has no effect), carvers keep the noise settings' sea level, 63.
         // The disabled aquifer still reads this picker, so the gate is the aquifer itself, not the preset flag.
         this.globalFluidPicker = this.preset.getConfig().getNoiseCaveSettings().getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla
-                && settings.value().aquifers().isPresent()
-                ? createBiomeFluidPicker(this.internalGenerator, settings.value())
-                : createFluidPicker(settings.value(), settings.value().seaLevel());
+                && settingsValue.aquifers().isPresent()
+                ? createBiomeFluidPicker(this.internalGenerator, settingsValue)
+                : createFluidPicker(settingsValue, settingsValue.seaLevel());
     }
 
     @Override
-    public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSetLookup, RandomState randomState, long seed) {
+    protected HolderLookup<StructureSet> prepareStructureSets(HolderLookup<StructureSet> structureSetLookup, RandomState randomState, long seed) {
         if (this.seed == 0L) {
             this.setSeed(BiomeManager.obfuscateSeed(seed), randomState);
         }
         initCaveComponents(randomState);
         StructureSettings structures = this.preset.getConfig().getStructureSettings();
-        HolderLookup<StructureSet> sets = VillagePlacement.withSpacing(structureSetLookup, structures.getVillageSpacing(), structures.getVillageSeparation());
-        // Vanilla hands getOrigin to the state eagerly; asked lazily, an existing world, whose spawn is already
-        // set, searches only if a dimension_origin structure set asks where to generate.
-        ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForNormal(randomState, seed, ChunkPos.ZERO,
-                this.getBiomeSource(), sets);
-        return VillagePlacement.withSpacing(state, sets, this.getBiomeSource(), seed, () -> getOrigin(randomState));
+        return VillagePlacement.withSpacing(structureSetLookup, structures.getVillageSpacing(), structures.getVillageSeparation());
     }
 
     @Override
@@ -248,7 +257,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         synchronized (this) {
             if (this.seed == 0L) {
                 this.seed = seed;
-                this.climateSampler = VanillaClimateSampler.create(randomState.noises, seed,
+                this.climateSampler = VanillaClimateSampler.create(GameInternals.noises(randomState), seed,
                         this.settings.value().useLegacyRandomSource(), randomState.verticalAnchors());
                 otgBiomeProvider.setClimateSampler(this.climateSampler);
                 internalGenerator.setClimateSampler(this.climateSampler);
@@ -269,7 +278,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
             boolean regionScaling = this.internalGenerator.hasUndergroundCaveScaling();
             OTGNoiseRouterData.CaveDensityComponents components = OTGNoiseRouterData.caveDensityComponentsForCarving(
-                    randomState.noises, caveCfg,
+                    GameInternals.noises(randomState), caveCfg,
                     this.preset.getFolderName(), ns.minY(), ns.height() + ns.minY(), regionScaling
             );
 
@@ -277,7 +286,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             DensityFunction zero = DensityFunctions.zero();
             NoiseRouter caveRouter = new NoiseRouter(zero, zero, zero, zero, zero, zero, zero, components.combined());
             NoiseGeneratorSettings original = this.settings.value();
-            RandomState caveRandomState = new RandomState(randomState.noises, this.seed, original.useLegacyRandomSource(),
+            RandomState caveRandomState = new RandomState(GameInternals.noises(randomState), this.seed, original.useLegacyRandomSource(),
                     caveRouter, randomState.verticalAnchors());
             this.caveState = new CaveState(caveRandomState, components);
             OTGLog.info(LogCategory.MAIN, "Created cave-only RandomState (terrain-independent density, debug components resolved)");
@@ -309,7 +318,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public void applyBiomeDecoration(WorldGenLevel worldGenLevel, ChunkAccess chunkAccess, StructureManager structureManager) {
+    protected void decorateBiomes(WorldGenLevel worldGenLevel, ChunkAccess chunkAccess, StructureManager structureManager) {
         long t0 = System.nanoTime();
         TerrainFluidFlow.markAcrossBorders(worldGenLevel, chunkAccess, this.internalGenerator.getCachedBiomeProvider());
         if (!OTG.getEngine().getPluginConfig().getDecorationEnabled()) {
@@ -743,7 +752,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         int blockY = pos.getY();
         int blockZ = pos.getZ();
         DensityVolume volume = new DensityVolume(1, 1, 1, blockX, blockY, blockZ);
-        MaterialRuleContext context = new MaterialRuleContext(randomState.materialSystem(), randomState, volume, densitySamplers, chunk, null);
+        MaterialRuleContext context = GameInternals.materialRuleContext(randomState, volume, densitySamplers, chunk);
         RuleEvaluator rule = materialRule.compile(context);
         int localX = SectionPos.sectionRelative(blockX);
         int localZ = SectionPos.sectionRelative(blockZ);
@@ -992,8 +1001,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
 
     /**
      * Runs the former NOISE, SURFACE and CARVERS steps in order: OTG noise fill (surface included, then
-     * noise caves), then carvers. The work runs on the background executor, as in vanilla: the calling
-     * thread runs one task at a time, so working inline would serialise terrain generation.
+     * noise caves), then carvers, on the executor the platform's chunk system expects.
      */
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(
@@ -1002,7 +1010,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     ) {
         return CompletableFuture.supplyAsync(
                 () -> buildTerrainNow(chunkAccess, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes),
-                Util.backgroundExecutor().forName("buildTerrain"));
+                GameInternals.terrainExecutor());
     }
 
     private ChunkAccess buildTerrainNow(

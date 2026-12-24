@@ -12,20 +12,19 @@ import net.minecraft.core.HolderOwner;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.BiomeSource;
-import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
+import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -58,7 +57,7 @@ public final class VillagePlacement {
         }
 
         // The placement is rebuilt through its codec: salt, frequency and exclusion zone are protected fields.
-        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, provider(lookup));
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, provider(lookup, null));
         Optional<JsonElement> encoded = encode(current, ops, BuiltinStructureSets.VILLAGES);
         if (encoded.isEmpty() || !encoded.get().isJsonObject()) {
             return lookup;
@@ -74,16 +73,51 @@ public final class VillagePlacement {
         return new Lookup(lookup, Map.of(BuiltinStructureSets.VILLAGES, replace(lookup, villages.get(), respaced.get())));
     }
 
+    /** The sets {@link #withSpacing} replaced in this lookup, empty for any other lookup. */
+    public static Map<ResourceKey<StructureSet>, Holder.Reference<StructureSet>> replaced(HolderLookup<StructureSet> lookup) {
+        return lookup instanceof Lookup wrapped ? wrapped.replaced() : Map.of();
+    }
+
     /**
-     * The structure state of a dimension whose lookup came from {@link #withSpacing}. Other sets keep clear of
-     * villages through holders resolved against the shared registry (a vanilla exclusion zone, a mod placement's
-     * tag or list), and every such check ends in {@link ChunkGeneratorStructureState#hasStructureChunkInRange};
-     * answering it with the dimension's own set makes all of them, and chains of them, see the preset's grid.
-     * The dimension origin ({@code minecraft:dimension_origin} placement) is taken from {@code origin} when asked.
+     * Points the exclusion zones of all other sets at the replaced sets of a lookup from {@link #withSpacing}, as a
+     * zone keeps the holder it was decoded with. For a platform whose structure state cannot be subclassed to
+     * answer those checks; it covers the vanilla exclusion zone, not a placement type of a mod.
+     *
+     * @param registries for placements that refer to other registries, such as the biomes strongholds prefer
      */
-    public static ChunkGeneratorStructureState withSpacing(ChunkGeneratorStructureState state, HolderLookup<StructureSet> lookup,
-            BiomeSource biomeSource, long seed, Supplier<ChunkPos> origin) {
-        return new State(state, biomeSource, seed, lookup instanceof Lookup wrapped ? wrapped.replaced() : Map.of(), origin);
+    public static HolderLookup<StructureSet> withExclusionZones(HolderLookup<StructureSet> lookup, HolderGetter.Provider registries) {
+        if (!(lookup instanceof Lookup wrapped)) {
+            return lookup;
+        }
+        Map<ResourceKey<StructureSet>, Holder.Reference<StructureSet>> replaced = new HashMap<>(wrapped.replaced());
+        // The zones hold the parent's sets, so they are written against the parent and read back against the replaced ones.
+        RegistryOps<JsonElement> parentOps = RegistryOps.create(JsonOps.INSTANCE, provider(wrapped.parent(), registries));
+        boolean changed = true;
+        while (changed) {
+            // A zone can name a set that has a replaced set in its own zone, so repeat until nothing changes.
+            changed = false;
+            Lookup current = new Lookup(wrapped.parent(), Map.copyOf(replaced));
+            RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, provider(current, registries));
+            for (Holder.Reference<StructureSet> set : wrapped.parent().listElements().toList()) {
+                if (replaced.containsKey(set.key())) {
+                    continue;
+                }
+                JsonElement json = encode(set.value().placement(), parentOps, set.key()).orElse(null);
+                if (json == null || !json.isJsonObject() || !json.getAsJsonObject().has("exclusion_zone")) {
+                    continue;
+                }
+                Identifier other = Identifier.tryParse(json.getAsJsonObject().getAsJsonObject("exclusion_zone").get("other_set").getAsString());
+                if (other == null || !current.replaced().containsKey(ResourceKey.create(Registries.STRUCTURE_SET, other))) {
+                    continue;
+                }
+                Optional<StructurePlacement> placement = decode(json, ops, set.key());
+                if (placement.isPresent()) {
+                    replaced.put(set.key(), replace(wrapped.parent(), set, placement.get()));
+                    changed = true;
+                }
+            }
+        }
+        return new Lookup(wrapped.parent(), Map.copyOf(replaced));
     }
 
     private static Optional<JsonElement> encode(StructurePlacement placement, RegistryOps<JsonElement> ops, ResourceKey<StructureSet> set) {
@@ -100,12 +134,15 @@ public final class VillagePlacement {
         return new Replaced(owner, set, new StructureSet(set.value().structures(), placement));
     }
 
-    private static HolderGetter.Provider provider(HolderLookup<StructureSet> sets) {
+    private static HolderGetter.Provider provider(HolderLookup<StructureSet> sets, HolderGetter.@Nullable Provider others) {
         return new HolderGetter.Provider() {
             @Override
             @SuppressWarnings("unchecked")
             public <T> Optional<? extends HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registry) {
-                return registry.equals(Registries.STRUCTURE_SET) ? Optional.of((HolderGetter<T>) (HolderGetter<?>) sets) : Optional.empty();
+                if (registry.equals(Registries.STRUCTURE_SET)) {
+                    return Optional.of((HolderGetter<T>) (HolderGetter<?>) sets);
+                }
+                return others != null ? others.lookup(registry) : Optional.empty();
             }
         };
     }
@@ -127,30 +164,6 @@ public final class VillagePlacement {
         @Override
         public Stream<TagKey<StructureSet>> tags() {
             return original.tags();
-        }
-    }
-
-    private static final class State extends ChunkGeneratorStructureState {
-        private final Map<ResourceKey<StructureSet>, Holder.Reference<StructureSet>> replaced;
-        private final Supplier<ChunkPos> origin;
-
-        // Concentric rings are seeded with the level seed, as in createForNormal.
-        State(ChunkGeneratorStructureState state, BiomeSource biomeSource, long seed,
-              Map<ResourceKey<StructureSet>, Holder.Reference<StructureSet>> replaced, Supplier<ChunkPos> origin) {
-            super(state.randomState(), biomeSource, seed, state.getDimensionOrigin(), seed, state.possibleStructureSets());
-            this.replaced = replaced;
-            this.origin = origin;
-        }
-
-        @Override
-        public ChunkPos getDimensionOrigin() {
-            return origin.get();
-        }
-
-        @Override
-        public boolean hasStructureChunkInRange(Holder<StructureSet> structureSet, int sourceX, int sourceZ, int range) {
-            Holder.Reference<StructureSet> own = structureSet instanceof Holder.Reference<StructureSet> reference ? replaced.get(reference.key()) : null;
-            return super.hasStructureChunkInRange(own != null ? own : structureSet, sourceX, sourceZ, range);
         }
     }
 

@@ -2,6 +2,7 @@ package com.pg85.otg.shared.biome;
 
 import com.pg85.otg.config.settings.preset.DimensionPresetSettings;
 import com.pg85.otg.config.settings.preset.DimensionSettings;
+import com.pg85.otg.shared.platform.GameInternals;
 import com.pg85.otg.shared.registry.OTGRegistryHelper;
 import com.pg85.otg.util.OTGLog;
 import net.minecraft.core.HolderSet;
@@ -218,7 +219,7 @@ public final class VanillaBiomeInheritance {
      * through {@code BiomeClimateMixin}, which every biome carries.
      */
     public static Biome.TemperatureModifier temperatureModifier(Biome vanilla) {
-        Biome.TemperatureModifier modifier = ((BiomeClimateAccess) (Object) vanilla).otg$getTemperatureModifier();
+        Biome.TemperatureModifier modifier = GameInternals.temperatureModifier(vanilla);
         return modifier != null ? modifier : Biome.TemperatureModifier.NONE;
     }
 

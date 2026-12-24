@@ -27,6 +27,15 @@ public final class GameRuleManager {
         OTGLog.info("Registered custom GameRules for dimension {}", dimension.identifier());
     }
 
+    /** Takes rules read from OTG's storage, which {@link #register} set in an earlier session. */
+    public static void restore(ResourceKey<Level> dimension, Map<String, Object> stored) {
+        register(dimension, GameRuleApplier.fromMap(stored));
+    }
+
+    /** Called when the rules of a dimension were written to OTG's storage. Only Paper has to remember that. */
+    public static void stored(ResourceKey<Level> dimension, Map<String, Object> stored) {
+    }
+
     public static void unregister(ResourceKey<Level> dimension) {
         if (dimensionRules.remove(dimension) != null) {
             OTGLog.info("Unregistered custom GameRules for dimension {}", dimension.identifier());

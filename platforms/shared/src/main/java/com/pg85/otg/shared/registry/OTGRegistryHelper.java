@@ -9,9 +9,7 @@ import com.pg85.otg.platform.noise.OTGNoiseParamRegistry;
 import com.pg85.otg.platform.noise.OTGNoiseRouterBuilder;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.biome.SharedDimensionPresetBiomeLoader;
-import com.pg85.otg.shared.mixin.MappedRegistryAccessor;
-import com.pg85.otg.shared.mixin.RegistryLoadTaskAccessor;
-import com.pg85.otg.shared.mixin.TimelineAccessor;
+import com.pg85.otg.shared.platform.GameInternals;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.minecraft.OTGDimensionType;
@@ -57,7 +55,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.function.LongFunction;
 
-/** Registry loading logic shared by the platform RegistryLoaderMixin classes. */
+/** Registers OTG's presets into the world registries; shared by all platforms. */
 public final class OTGRegistryHelper {
 
     private OTGRegistryHelper() {}
@@ -76,7 +74,7 @@ public final class OTGRegistryHelper {
         private final Map<ResourceKey<? extends Registry<?>>, WritableRegistry<?>> registries;
         private final HolderGetter.Provider lookups;
 
-        private LoadContext(Map<ResourceKey<? extends Registry<?>>, WritableRegistry<?>> registries, HolderGetter.Provider lookups) {
+        public LoadContext(Map<ResourceKey<? extends Registry<?>>, WritableRegistry<?>> registries, HolderGetter.Provider lookups) {
             this.registries = registries;
             this.lookups = lookups;
         }
@@ -90,17 +88,6 @@ public final class OTGRegistryHelper {
             return this.lookups.<T>lookup(key)
                     .orElseThrow(() -> new IllegalStateException("No registry lookup for " + key.identifier()));
         }
-    }
-
-    // RegistryDataLoader hands the same load-task list to createContext() and, once every
-    // task has loaded, to the completion lambda OTG hooks. The list is the key that carries
-    // the decoding context across; weak keys drop it when a load fails before completion.
-    private static final Map<List<?>, HolderGetter.Provider> LOAD_CONTEXTS =
-            Collections.synchronizedMap(new WeakHashMap<>());
-
-    /** Called from the platform RegistryLoaderMixin when RegistryDataLoader builds its decoding context. */
-    public static void rememberLoadContext(List<?> loadTasks, HolderGetter.Provider lookups) {
-        LOAD_CONTEXTS.put(loadTasks, lookups);
     }
 
     public static <T> @Nullable WritableRegistry<T> getRegistry(LoadContext context, ResourceKey<? extends Registry<T>> key) {
@@ -142,7 +129,6 @@ public final class OTGRegistryHelper {
      * their values bound when the registry freezes, so before that the value is looked up
      * through the registry's value-to-holder map.
      */
-    @SuppressWarnings("unchecked")
     public static <T> @Nullable T valueOf(Registry<T> registry, ResourceKey<T> key) {
         Optional<Holder.Reference<T>> holder = registry.get(key);
         if (holder.isEmpty()) {
@@ -151,14 +137,7 @@ public final class OTGRegistryHelper {
         if (holder.get().isBound()) {
             return holder.get().value();
         }
-        if (registry instanceof MappedRegistryAccessor accessor) {
-            for (Map.Entry<Object, Holder.Reference<Object>> entry : accessor.otg$getByValue().entrySet()) {
-                if (entry.getValue() == holder.get()) {
-                    return (T) entry.getKey();
-                }
-            }
-        }
-        return null;
+        return GameInternals.unboundValue(registry, holder.get());
     }
 
     public static @NotNull NoiseRouter getZeroNoiseRouter() {
@@ -317,7 +296,7 @@ public final class OTGRegistryHelper {
         }
         Timeline.Builder builder = Timeline.builder(day.clock());
         Optional<Integer> periodTicks = day.periodTicks();
-        ((TimelineAccessor) day).otg$getTracks().forEach((attribute, track) -> freezeTrack(builder, attribute, track, periodTicks, fixedTime));
+        GameInternals.tracks(day).forEach((attribute, track) -> freezeTrack(builder, attribute, track, periodTicks, fixedTime));
         timelines.register(key, builder.build(), RegistrationInfo.BUILT_IN);
         OTGLog.info("Registered timeline: {}", key.identifier());
     }
@@ -618,38 +597,14 @@ public final class OTGRegistryHelper {
 
     /**
      * Registers OTG's biomes, dimension types, noise settings and world presets into the
-     * registries of one {@code RegistryDataLoader.load} batch. Runs after every registry of
-     * the batch finished loading (vanilla data and tags included) and before they freeze.
-     * Only the world-registry batch carries noise settings and no level stems, so every
-     * other batch (dimensions, reloadables, network sync) is skipped.
-     *
-     * @param loadTasks the batch's RegistryLoadTask list
+     * world registries. Runs after every one of them finished loading (vanilla data and tags
+     * included) and before they freeze.
      */
     public static void loadOTGPresets(
-            List<?> loadTasks,
+            LoadContext context,
             ChunkGeneratorFactory chunkGeneratorFactory,
             Function<LocalMaterialData, BlockState> toBlockState
     ) {
-        HolderGetter.Provider lookups = LOAD_CONTEXTS.remove(loadTasks);
-        Map<ResourceKey<? extends Registry<?>>, WritableRegistry<?>> registries = new HashMap<>();
-        for (Object task : loadTasks) {
-            WritableRegistry<?> registry = ((RegistryLoadTaskAccessor) task).otg$getRegistry();
-            registries.put(registry.key(), registry);
-        }
-
-        if (registries.containsKey(Registries.LEVEL_STEM)) {
-            return;
-        }
-
-        if (!registries.containsKey(Registries.NOISE_SETTINGS)) {
-            return;
-        }
-
-        if (lookups == null) {
-            throw new IllegalStateException("OTG: no decoding context recorded for the world registry load");
-        }
-        LoadContext context = new LoadContext(registries, lookups);
-
         OTGLog.info("Registering the following OTG presets: {}", OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresets());
 
         registerBiomes(context);

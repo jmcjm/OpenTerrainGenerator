@@ -1,6 +1,6 @@
 package com.pg85.otg.shared.gen;
 
-import com.pg85.otg.shared.mixin.ChunkGeneratorAccessor;
+import com.pg85.otg.shared.platform.GameInternals;
 import it.unimi.dsi.fastutil.ints.IntArraySet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
@@ -73,7 +73,7 @@ final class SplitBiomeDecoration {
         this.origin = this.sectionPos.origin();
         this.structureRegistry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         this.structuresByStep = this.structureRegistry.stream().collect(Collectors.groupingBy(structure -> structure.step().ordinal()));
-        this.featureList = ((ChunkGeneratorAccessor) generator).otg$getFeaturesPerStep().get();
+        this.featureList = GameInternals.featuresPerStep(generator);
         this.random = new WorldgenRandom(new XoroshiroRandomSource(RandomSupport.generateUniqueSeed()));
         this.decorationSeed = this.random.setDecorationSeed(level.getSeed(), this.origin.getX(), this.origin.getZ());
         ChunkPos.rangeClosed(this.sectionPos.chunk(), 1).forEach(chunkPos ->
@@ -172,7 +172,7 @@ final class SplitBiomeDecoration {
         IntSet possibleFeaturesThisStep = new IntArraySet();
         for (Holder<Biome> biome : this.possibleBiomes) {
             List<HolderSet<PlacedFeature>> featuresInBiome =
-                    ((ChunkGeneratorAccessor) this.generator).otg$getGenerationSettingsGetter().apply(biome).features();
+                    GameInternals.generationSettingsGetter(this.generator).apply(biome).features();
             if (stepIndex < featuresInBiome.size()) {
                 featuresInBiome.get(stepIndex).stream().map(Holder::value)
                         .forEach(feature -> possibleFeaturesThisStep.add(stepFeatureData.indexMapping().applyAsInt(feature)));
@@ -184,7 +184,7 @@ final class SplitBiomeDecoration {
             PlacedFeature feature = stepFeatureData.features().get(globalIndexOfFeature);
             Supplier<String> currentlyGenerating = () -> featureRegistry.getResourceKey(feature)
                     .map(Object::toString).orElseGet(feature::toString);
-            this.random.setFeatureSeed(this.decorationSeed, globalIndexOfFeature, stepIndex);
+            GameInternals.setFeatureSeed(this.random, this.decorationSeed, globalIndexOfFeature, stepIndex, this.level, this.origin, feature);
             try {
                 this.level.setCurrentlyGenerating(currentlyGenerating);
                 placer.placeWithBiomeCheck(feature, this.random, this.origin);

@@ -33,8 +33,19 @@ public class WorldEditHelper {
         try {
             Class<?> adapterClass = Class.forName(adapterClassName);
             var adaptPlayerMethod = adapterClass.getMethod("adaptPlayer", ServerPlayer.class);
-            Object wePlayer = adaptPlayerMethod.invoke(null, player);
+            return getSelection(adaptPlayerMethod.invoke(null, player));
+        } catch (Exception e) {
+            OTGLog.warn("Failed to get WorldEdit selection via {}: {}", adapterClassName, e.getMessage());
+            return null;
+        }
+    }
 
+    /**
+     * The selection of a WorldEdit player object, which the platform's adapter created.
+     * Returns [minX, minY, minZ, maxX, maxY, maxZ], or null without a selection.
+     */
+    public static int[] getSelection(Object wePlayer) {
+        try {
             Object world = wePlayer.getClass().getMethod("getWorld").invoke(wePlayer);
 
             Class<?> worldEditClass = Class.forName("com.sk89q.worldedit.WorldEdit");
@@ -60,7 +71,7 @@ public class WorldEditHelper {
 
             return new int[]{minX, minY, minZ, maxX, maxY, maxZ};
         } catch (Exception e) {
-            OTGLog.warn("Failed to get WorldEdit selection via {}: {}", adapterClassName, e.getMessage());
+            OTGLog.warn("Failed to get the WorldEdit selection: {}", e.getMessage());
             return null;
         }
     }

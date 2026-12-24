@@ -3,6 +3,7 @@ package com.pg85.otg.shared.gen;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.config.settings.biome.UndergroundBiomeSettings;
 import com.pg85.otg.shared.biome.SharedBiome;
+import com.pg85.otg.shared.platform.GameInternals;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import net.minecraft.core.BlockPos;
@@ -104,8 +105,8 @@ final class BiomeMaterialRules {
         int minY = chunk.getMinY();
         int height = chunk.getHeight();
         DensityVolume volume = new DensityVolume(16, height, 16, minX, minY, minZ);
-        MaterialRuleContext context = new MaterialRuleContext(randomState.materialSystem(), randomState, volume,
-                function -> randomState.getSampler(function).bind(SamplerContext.EMPTY_UNCACHED), chunk, null);
+        MaterialRuleContext context = GameInternals.materialRuleContext(randomState, volume,
+                function -> randomState.getSampler(function).bind(SamplerContext.EMPTY_UNCACHED), chunk);
         Map<Holder<Biome>, RuleEvaluator> evaluators = new IdentityHashMap<>();
         for (Map.Entry<Holder<Biome>, MaterialRule> entry : chunkRules.entrySet()) {
             evaluators.put(entry.getKey(), entry.getValue().compile(context));

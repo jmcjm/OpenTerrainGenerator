@@ -1,8 +1,6 @@
 package com.pg85.otg.shared.mixin;
 
-import com.pg85.otg.config.dimensions.WorldPresetConfig;
-import com.pg85.otg.shared.gen.SharedOTGChunkGenerator;
-import com.pg85.otg.shared.portals.WorldPresetPortalResolver;
+import com.pg85.otg.shared.dimensions.DimensionRespawn;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -28,15 +26,7 @@ public abstract class ServerPlayerRespawnMixin {
         if (self.getRespawnConfig() != null) return;
 
         ServerLevel currentLevel = self.level();
-        if (!(currentLevel.getChunkSource().getGenerator() instanceof SharedOTGChunkGenerator gen)) return;
-
-        // Only override if YAML explicitly enables RespawnInDimension for this dimension
-        WorldPresetConfig activeWorldPreset = WorldPresetPortalResolver.getActiveWorldPreset();
-        if (activeWorldPreset == null) return;
-
-        String presetFolder = gen.getPreset() != null ? gen.getPreset().getFolderName() : null;
-        WorldPresetConfig.OTGDimension dimEntry = WorldPresetPortalResolver.findDimensionEntry(activeWorldPreset, presetFolder);
-        if (dimEntry == null || !Boolean.TRUE.equals(dimEntry.RespawnInDimension)) return;
+        if (!DimensionRespawn.staysIn(currentLevel)) return;
 
         // 26.3 TeleportTransition.missingRespawnBlock() always targets the server's respawn
         // dimension, so build the same transition for the current level by hand.

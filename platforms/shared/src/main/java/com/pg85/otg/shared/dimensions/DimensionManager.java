@@ -79,8 +79,7 @@ public class DimensionManager {
             String dimKeyStr = entry.getKey();
             ResourceKey<Level> levelKey = parseDimensionKey(dimKeyStr);
             if (levelKey != null) {
-                GameRules rules = GameRuleApplier.fromMap(entry.getValue());
-                GameRuleManager.register(levelKey, rules);
+                GameRuleManager.restore(levelKey, entry.getValue());
             }
         }
         if (!storage.getAllGameRules().isEmpty()) {
@@ -120,6 +119,10 @@ public class DimensionManager {
     }
 
     public CreateResult createDimension(String presetName) {
+        String unsupported = helper.runtimeDimensionsUnsupported();
+        if (unsupported != null) {
+            return CreateResult.error(unsupported);
+        }
         DimensionPreset preset = OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(presetName);
         if (preset == null) {
             return CreateResult.error("Unknown preset '" + presetName + "'. Use /otg preset list");
@@ -143,7 +146,7 @@ public class DimensionManager {
             GameRules gameRules = GameRuleApplier.createGameRules(gameRuleSettings, dimConfigOverrides, server);
             ResourceKey<Level> levelKey = DimensionKeys.otg(normalizedName);
             GameRuleManager.register(levelKey, gameRules);
-            storage.putGameRules("otg:" + normalizedName, GameRuleApplier.toMap(gameRules));
+            storeGameRules(levelKey, GameRuleApplier.toMap(gameRules));
 
             helper.createDimensionRuntime(server, normalizedName, presetName, seed);
             return CreateResult.success(info);
@@ -160,6 +163,10 @@ public class DimensionManager {
     }
 
     public DeleteResult deleteDimension(String name, boolean purge, boolean confirmed) {
+        String unsupported = helper.runtimeDimensionsUnsupported();
+        if (unsupported != null) {
+            return DeleteResult.error(unsupported);
+        }
         String normalizedName = DimensionNameUtils.normalizeName(name);
 
         Optional<DimensionInfo> dimOpt = storage.getDimension(normalizedName);
@@ -242,9 +249,14 @@ public class DimensionManager {
         String storageKey = levelKey.identifier().toString();
         Map<String, Object> current = GameRuleApplier.toMap(rules);
         if (!current.equals(storage.getGameRules(storageKey).orElse(null))) {
-            storage.putGameRules(storageKey, current);
+            storeGameRules(levelKey, current);
             OTGLog.info("Persisted changed GameRules for dimension {}", storageKey);
         }
+    }
+
+    private void storeGameRules(ResourceKey<Level> levelKey, Map<String, Object> rules) {
+        storage.putGameRules(levelKey.identifier().toString(), rules);
+        GameRuleManager.stored(levelKey, rules);
     }
 
     public void shutdown() {
@@ -447,7 +459,7 @@ public class DimensionManager {
             server);
 
         GameRuleManager.register(levelKey, rules);
-        storage.putGameRules(storageKey, GameRuleApplier.toMap(rules));
+        storeGameRules(levelKey, GameRuleApplier.toMap(rules));
         OTGLog.info("Applied WorldPreset GameRules for dimension {}", storageKey);
     }
 
@@ -465,7 +477,7 @@ public class DimensionManager {
             WorldPresetConfig.GameRules overrides = loadDimensionConfigGameRules(presetName);
             GameRules rules = GameRuleApplier.createGameRules(gameRuleSettings, overrides, server);
             GameRuleManager.register(Level.OVERWORLD, rules);
-            storage.putGameRules("minecraft:overworld", GameRuleApplier.toMap(rules));
+            storeGameRules(Level.OVERWORLD, GameRuleApplier.toMap(rules));
             OTGLog.info("Applied GameRules for OTG overworld (preset: {})", presetName);
         }
     }

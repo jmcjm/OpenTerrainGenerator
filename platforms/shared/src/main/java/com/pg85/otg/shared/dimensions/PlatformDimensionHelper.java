@@ -9,6 +9,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
+import org.jspecify.annotations.Nullable;
+
 import java.nio.file.Path;
 import java.util.List;
 
@@ -31,6 +33,11 @@ public interface PlatformDimensionHelper {
     void deleteDimensionRuntime(MinecraftServer server, String name) throws Exception;
 
     void purgeWorldData(MinecraftServer server, String name) throws Exception;
+
+    /** Why dimensions cannot be created or deleted while the server runs, or null when they can. */
+    default @Nullable String runtimeDimensionsUnsupported() {
+        return null;
+    }
 
     static BlockPos findSafeSpawn(ServerLevel level) {
         BlockPos worldSpawn = level.getRespawnData().pos();

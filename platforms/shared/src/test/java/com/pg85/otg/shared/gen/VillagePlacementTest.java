@@ -1,6 +1,7 @@
 package com.pg85.otg.shared.gen;
 
 import com.mojang.serialization.Lifecycle;
+import com.pg85.otg.shared.platform.DimensionStructureState;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -9,14 +10,17 @@ import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 import org.junit.jupiter.api.BeforeAll;
@@ -40,7 +44,9 @@ class VillagePlacementTest {
     private static final int VILLAGE_SALT = 10387312;
     private static final ResourceKey<StructureSet> TOWNS = ResourceKey.create(Registries.STRUCTURE_SET, Identifier.fromNamespaceAndPath("towns_and_towers", "towns"));
     private static final ResourceKey<StructureSet> TOWERS = ResourceKey.create(Registries.STRUCTURE_SET, Identifier.fromNamespaceAndPath("towns_and_towers", "towers"));
+    private static final ResourceKey<StructureSet> RINGS = ResourceKey.create(Registries.STRUCTURE_SET, Identifier.fromNamespaceAndPath("datapack", "rings"));
 
+    private static HolderLookup.Provider vanilla;
     private static MappedRegistry<StructureSet> sets;
     private static HolderLookup<StructureSet> lookup;
     private static ChunkGeneratorStructureState vanillaState;
@@ -51,6 +57,7 @@ class VillagePlacementTest {
     static void setUp() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        vanilla = VanillaRegistries.createWorldLookup();
         sets = new MappedRegistry<>(Registries.STRUCTURE_SET, Lifecycle.stable());
         Holder.Reference<StructureSet> villages = sets.register(BuiltinStructureSets.VILLAGES,
                 new StructureSet(List.of(), new RandomSpreadStructurePlacement(34, 8, RandomSpreadType.LINEAR, VILLAGE_SALT)), RegistrationInfo.BUILT_IN);
@@ -63,11 +70,15 @@ class VillagePlacementTest {
         sets.register(TOWERS, spread(1209174536, towns, 10, 48, 12,
                 AbstractSpreadingStructurePlacement.FrequencyReductionMethod.LEGACY_TYPE_1, 0.2F), RegistrationInfo.BUILT_IN);
         sets.register(BuiltinStructureSets.SHIPWRECKS, new StructureSet(List.of(), new RandomSpreadStructurePlacement(24, 4, RandomSpreadType.LINEAR, 165745295)), RegistrationInfo.BUILT_IN);
+        sets.register(RINGS, new StructureSet(List.of(), new ConcentricRingsStructurePlacement(Vec3i.ZERO,
+                AbstractSpreadingStructurePlacement.FrequencyReductionMethod.DEFAULT, 1.0F, 1,
+                Optional.of(new AbstractSpreadingStructurePlacement.ExclusionZone(villages, 10)), 32, 3, 128,
+                HolderSet.direct(vanilla.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS)))), RegistrationInfo.BUILT_IN);
         sets.freeze();
 
         lookup = VillagePlacement.withSpacing(sets, 64, 8);
         vanillaState = ChunkGeneratorStructureState.createForFlat(null, SEED, new ChunkPos(0, 0), null, Stream.empty());
-        presetState = VillagePlacement.withSpacing(vanillaState, lookup, null, SEED, vanillaState::getDimensionOrigin);
+        presetState = new DimensionStructureState(vanillaState, lookup, null, SEED, vanillaState::getDimensionOrigin);
     }
 
     private static StructureSet spread(int salt, Holder<StructureSet> avoid, int chunks, int spacing, int separation,
@@ -121,6 +132,12 @@ class VillagePlacementTest {
                 return zoned(TOWERS).applyInteractionsWithOtherStructures(state, pos.x(), pos.z());
             }
         },
+        ZONE_ON_A_SET_THAT_NAMES_BIOMES {
+            @Override
+            boolean allows(ChunkGeneratorStructureState state, ChunkPos pos) {
+                return zoned(RINGS).applyInteractionsWithOtherStructures(state, pos.x(), pos.z());
+            }
+        },
         // Repurposed Structures and Moogs Voyager: their own placement type, a tag or list of sets to avoid.
         MOD_PLACEMENT_WITH_A_TAG_OF_SETS {
             @Override
@@ -156,5 +173,20 @@ class VillagePlacementTest {
         assertNotNull(pos, "a structure of the preset's grid away from every one of vanilla's");
         assertTrue(reader.allows(vanillaState, pos), "vanilla's grid has nothing here");
         assertFalse(reader.allows(presetState, pos), "the dimension's grid places a structure next to it");
+    }
+
+    /** Paper has no state that answers for the dimension, so the zones themselves have to point at the preset's grid. */
+    @ParameterizedTest
+    @EnumSource(value = Reader.class, names = "MOD_PLACEMENT_WITH_A_TAG_OF_SETS", mode = EnumSource.Mode.EXCLUDE)
+    void rebuiltExclusionZonesSeeThePresetGrid(Reader reader) {
+        ChunkPos pos = reader.position();
+        ResourceKey<StructureSet> set = switch (reader) {
+            case VANILLA_EXCLUSION_ZONE -> BuiltinStructureSets.PILLAGER_OUTPOSTS;
+            case ZONE_ON_A_SET_THAT_NAMES_BIOMES -> RINGS;
+            default -> TOWERS;
+        };
+        AbstractSpreadingStructurePlacement rebuilt = (AbstractSpreadingStructurePlacement)
+                VillagePlacement.withExclusionZones(lookup, vanilla).getOrThrow(set).value().placement();
+        assertFalse(rebuilt.applyInteractionsWithOtherStructures(vanillaState, pos.x(), pos.z()));
     }
 }

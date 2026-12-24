@@ -3,6 +3,7 @@ package com.pg85.otg.shared.gamerules;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import com.pg85.otg.config.settings.preset.GameRuleSettings;
+import com.pg85.otg.shared.platform.GameInternals;
 import com.pg85.otg.util.OTGLog;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -143,47 +144,51 @@ public final class GameRuleApplier {
         return new GameRules(FeatureFlags.REGISTRY.allFlags());
     }
 
+    private static <T> void set(GameRules rules, GameRule<T> rule, T value, @Nullable MinecraftServer server) {
+        GameInternals.setGameRule(rules, rule, value, server);
+    }
+
     private static void applyFromPreset(GameRules rules, GameRuleSettings s, MinecraftServer server) {
         setFireTick(rules, s.isDoFireTick(), server);
-        rules.set(GameRules.MOB_GRIEFING, s.isMobGriefing(), server);
-        rules.set(GameRules.KEEP_INVENTORY, s.isKeepInventory(), server);
-        rules.set(GameRules.SPAWN_MOBS, s.isDoMobSpawning(), server);
-        rules.set(GameRules.MOB_DROPS, s.isDoMobLoot(), server);
-        rules.set(GameRules.BLOCK_DROPS, s.isDoTileDrops(), server);
-        rules.set(GameRules.ENTITY_DROPS, s.isDoEntityDrops(), server);
-        rules.set(GameRules.COMMAND_BLOCK_OUTPUT, s.isCommandBlockOutput(), server);
-        rules.set(GameRules.NATURAL_HEALTH_REGENERATION, s.isNaturalRegeneration(), server);
-        rules.set(GameRules.ADVANCE_TIME, s.isDoDaylightCycle(), server);
-        rules.set(GameRules.LOG_ADMIN_COMMANDS, s.isLogAdminCommands(), server);
-        rules.set(GameRules.SHOW_DEATH_MESSAGES, s.isShowDeathMessages(), server);
-        rules.set(GameRules.SEND_COMMAND_FEEDBACK, s.isSendCommandFeedback(), server);
-        rules.set(GameRules.SPECTATORS_GENERATE_CHUNKS, s.isSpectatorsGenerateChunks(), server);
-        rules.set(GameRules.ELYTRA_MOVEMENT_CHECK, !s.isDisableElytraMovementCheck(), server);
-        rules.set(GameRules.ADVANCE_WEATHER, s.isDoWeatherCycle(), server);
-        rules.set(GameRules.LIMITED_CRAFTING, s.isDoLimitedCrafting(), server);
-        rules.set(GameRules.SHOW_ADVANCEMENT_MESSAGES, s.isAnnounceAdvancements(), server);
-        rules.set(GameRules.RAIDS, !s.isDisableRaids(), server);
-        rules.set(GameRules.SPAWN_PHANTOMS, s.isDoInsomnia(), server);
-        rules.set(GameRules.DROWNING_DAMAGE, s.isDrowningDamage(), server);
-        rules.set(GameRules.FALL_DAMAGE, s.isFallDamage(), server);
-        rules.set(GameRules.FIRE_DAMAGE, s.isFireDamage(), server);
-        rules.set(GameRules.SPAWN_PATROLS, s.isDoPatrolSpawning(), server);
-        rules.set(GameRules.SPAWN_WANDERING_TRADERS, s.isDoTraderSpawning(), server);
-        rules.set(GameRules.FORGIVE_DEAD_PLAYERS, s.isForgiveDeadPlayers(), server);
-        rules.set(GameRules.UNIVERSAL_ANGER, s.isUniversalAnger(), server);
-        rules.set(GameRules.PROJECTILES_CAN_BREAK_BLOCKS, s.isProjectilesCanBreakBlocks(), server);
-        rules.set(GameRules.REDUCED_DEBUG_INFO, s.isReducedDebugInfo(), server);
-        rules.set(GameRules.IMMEDIATE_RESPAWN, s.isDoImmediateRespawn(), server);
-        rules.set(GameRules.FREEZE_DAMAGE, s.isFreezeDamage(), server);
-        rules.set(GameRules.SPAWN_WARDENS, s.isDoWardenSpawning(), server);
-        rules.set(GameRules.BLOCK_EXPLOSION_DROP_DECAY, s.isBlockExplosionDropDecay(), server);
-        rules.set(GameRules.MOB_EXPLOSION_DROP_DECAY, s.isMobExplosionDropDecay(), server);
-        rules.set(GameRules.TNT_EXPLOSION_DROP_DECAY, s.isTntExplosionDropDecay(), server);
-        rules.set(GameRules.WATER_SOURCE_CONVERSION, s.isWaterSourceConversion(), server);
-        rules.set(GameRules.LAVA_SOURCE_CONVERSION, s.isLavaSourceConversion(), server);
-        rules.set(GameRules.GLOBAL_SOUND_EVENTS, s.isGlobalSoundEvents(), server);
-        rules.set(GameRules.SPREAD_VINES, s.isDoVinesSpread(), server);
-        rules.set(GameRules.ENDER_PEARLS_VANISH_ON_DEATH, s.isEnderPearlsVanishOnDeath(), server);
+        set(rules, GameRules.MOB_GRIEFING, s.isMobGriefing(), server);
+        set(rules, GameRules.KEEP_INVENTORY, s.isKeepInventory(), server);
+        set(rules, GameRules.SPAWN_MOBS, s.isDoMobSpawning(), server);
+        set(rules, GameRules.MOB_DROPS, s.isDoMobLoot(), server);
+        set(rules, GameRules.BLOCK_DROPS, s.isDoTileDrops(), server);
+        set(rules, GameRules.ENTITY_DROPS, s.isDoEntityDrops(), server);
+        set(rules, GameRules.COMMAND_BLOCK_OUTPUT, s.isCommandBlockOutput(), server);
+        set(rules, GameRules.NATURAL_HEALTH_REGENERATION, s.isNaturalRegeneration(), server);
+        set(rules, GameRules.ADVANCE_TIME, s.isDoDaylightCycle(), server);
+        set(rules, GameRules.LOG_ADMIN_COMMANDS, s.isLogAdminCommands(), server);
+        set(rules, GameRules.SHOW_DEATH_MESSAGES, s.isShowDeathMessages(), server);
+        set(rules, GameRules.SEND_COMMAND_FEEDBACK, s.isSendCommandFeedback(), server);
+        set(rules, GameRules.SPECTATORS_GENERATE_CHUNKS, s.isSpectatorsGenerateChunks(), server);
+        set(rules, GameRules.ELYTRA_MOVEMENT_CHECK, !s.isDisableElytraMovementCheck(), server);
+        set(rules, GameRules.ADVANCE_WEATHER, s.isDoWeatherCycle(), server);
+        set(rules, GameRules.LIMITED_CRAFTING, s.isDoLimitedCrafting(), server);
+        set(rules, GameRules.SHOW_ADVANCEMENT_MESSAGES, s.isAnnounceAdvancements(), server);
+        set(rules, GameRules.RAIDS, !s.isDisableRaids(), server);
+        set(rules, GameRules.SPAWN_PHANTOMS, s.isDoInsomnia(), server);
+        set(rules, GameRules.DROWNING_DAMAGE, s.isDrowningDamage(), server);
+        set(rules, GameRules.FALL_DAMAGE, s.isFallDamage(), server);
+        set(rules, GameRules.FIRE_DAMAGE, s.isFireDamage(), server);
+        set(rules, GameRules.SPAWN_PATROLS, s.isDoPatrolSpawning(), server);
+        set(rules, GameRules.SPAWN_WANDERING_TRADERS, s.isDoTraderSpawning(), server);
+        set(rules, GameRules.FORGIVE_DEAD_PLAYERS, s.isForgiveDeadPlayers(), server);
+        set(rules, GameRules.UNIVERSAL_ANGER, s.isUniversalAnger(), server);
+        set(rules, GameRules.PROJECTILES_CAN_BREAK_BLOCKS, s.isProjectilesCanBreakBlocks(), server);
+        set(rules, GameRules.REDUCED_DEBUG_INFO, s.isReducedDebugInfo(), server);
+        set(rules, GameRules.IMMEDIATE_RESPAWN, s.isDoImmediateRespawn(), server);
+        set(rules, GameRules.FREEZE_DAMAGE, s.isFreezeDamage(), server);
+        set(rules, GameRules.SPAWN_WARDENS, s.isDoWardenSpawning(), server);
+        set(rules, GameRules.BLOCK_EXPLOSION_DROP_DECAY, s.isBlockExplosionDropDecay(), server);
+        set(rules, GameRules.MOB_EXPLOSION_DROP_DECAY, s.isMobExplosionDropDecay(), server);
+        set(rules, GameRules.TNT_EXPLOSION_DROP_DECAY, s.isTntExplosionDropDecay(), server);
+        set(rules, GameRules.WATER_SOURCE_CONVERSION, s.isWaterSourceConversion(), server);
+        set(rules, GameRules.LAVA_SOURCE_CONVERSION, s.isLavaSourceConversion(), server);
+        set(rules, GameRules.GLOBAL_SOUND_EVENTS, s.isGlobalSoundEvents(), server);
+        set(rules, GameRules.SPREAD_VINES, s.isDoVinesSpread(), server);
+        set(rules, GameRules.ENDER_PEARLS_VANISH_ON_DEATH, s.isEnderPearlsVanishOnDeath(), server);
 
         setInt(rules, GameRules.RANDOM_TICK_SPEED, s.getRandomTickSpeed(), server);
         setInt(rules, GameRules.RESPAWN_RADIUS, s.getSpawnRadius(), server);
@@ -203,45 +208,45 @@ public final class GameRuleApplier {
     // Only applies fields explicitly set in YAML (non-null). Unset fields keep preset values.
     private static void applyFromWorldPresetConfig(GameRules rules, WorldPresetConfig.GameRules dc, MinecraftServer server) {
         if (dc.DoFireTick != null) setFireTick(rules, dc.DoFireTick, server);
-        if (dc.MobGriefing != null) rules.set(GameRules.MOB_GRIEFING, dc.MobGriefing, server);
-        if (dc.KeepInventory != null) rules.set(GameRules.KEEP_INVENTORY, dc.KeepInventory, server);
-        if (dc.DoMobSpawning != null) rules.set(GameRules.SPAWN_MOBS, dc.DoMobSpawning, server);
-        if (dc.DoMobLoot != null) rules.set(GameRules.MOB_DROPS, dc.DoMobLoot, server);
-        if (dc.DoTileDrops != null) rules.set(GameRules.BLOCK_DROPS, dc.DoTileDrops, server);
-        if (dc.DoEntityDrops != null) rules.set(GameRules.ENTITY_DROPS, dc.DoEntityDrops, server);
-        if (dc.CommandBlockOutput != null) rules.set(GameRules.COMMAND_BLOCK_OUTPUT, dc.CommandBlockOutput, server);
-        if (dc.NaturalRegeneration != null) rules.set(GameRules.NATURAL_HEALTH_REGENERATION, dc.NaturalRegeneration, server);
-        if (dc.DoDaylightCycle != null) rules.set(GameRules.ADVANCE_TIME, dc.DoDaylightCycle, server);
-        if (dc.LogAdminCommands != null) rules.set(GameRules.LOG_ADMIN_COMMANDS, dc.LogAdminCommands, server);
-        if (dc.ShowDeathMessages != null) rules.set(GameRules.SHOW_DEATH_MESSAGES, dc.ShowDeathMessages, server);
-        if (dc.SendCommandFeedback != null) rules.set(GameRules.SEND_COMMAND_FEEDBACK, dc.SendCommandFeedback, server);
-        if (dc.SpectatorsGenerateChunks != null) rules.set(GameRules.SPECTATORS_GENERATE_CHUNKS, dc.SpectatorsGenerateChunks, server);
-        if (dc.DisableElytraMovementCheck != null) rules.set(GameRules.ELYTRA_MOVEMENT_CHECK, !dc.DisableElytraMovementCheck, server);
-        if (dc.DoWeatherCycle != null) rules.set(GameRules.ADVANCE_WEATHER, dc.DoWeatherCycle, server);
-        if (dc.DoLimitedCrafting != null) rules.set(GameRules.LIMITED_CRAFTING, dc.DoLimitedCrafting, server);
-        if (dc.AnnounceAdvancements != null) rules.set(GameRules.SHOW_ADVANCEMENT_MESSAGES, dc.AnnounceAdvancements, server);
-        if (dc.DisableRaids != null) rules.set(GameRules.RAIDS, !dc.DisableRaids, server);
-        if (dc.DoInsomnia != null) rules.set(GameRules.SPAWN_PHANTOMS, dc.DoInsomnia, server);
-        if (dc.DrowningDamage != null) rules.set(GameRules.DROWNING_DAMAGE, dc.DrowningDamage, server);
-        if (dc.FallDamage != null) rules.set(GameRules.FALL_DAMAGE, dc.FallDamage, server);
-        if (dc.FireDamage != null) rules.set(GameRules.FIRE_DAMAGE, dc.FireDamage, server);
-        if (dc.DoPatrolSpawning != null) rules.set(GameRules.SPAWN_PATROLS, dc.DoPatrolSpawning, server);
-        if (dc.DoTraderSpawning != null) rules.set(GameRules.SPAWN_WANDERING_TRADERS, dc.DoTraderSpawning, server);
-        if (dc.ForgiveDeadPlayers != null) rules.set(GameRules.FORGIVE_DEAD_PLAYERS, dc.ForgiveDeadPlayers, server);
-        if (dc.UniversalAnger != null) rules.set(GameRules.UNIVERSAL_ANGER, dc.UniversalAnger, server);
-        if (dc.ProjectilesCanBreakBlocks != null) rules.set(GameRules.PROJECTILES_CAN_BREAK_BLOCKS, dc.ProjectilesCanBreakBlocks, server);
-        if (dc.ReducedDebugInfo != null) rules.set(GameRules.REDUCED_DEBUG_INFO, dc.ReducedDebugInfo, server);
-        if (dc.DoImmediateRespawn != null) rules.set(GameRules.IMMEDIATE_RESPAWN, dc.DoImmediateRespawn, server);
-        if (dc.FreezeDamage != null) rules.set(GameRules.FREEZE_DAMAGE, dc.FreezeDamage, server);
-        if (dc.DoWardenSpawning != null) rules.set(GameRules.SPAWN_WARDENS, dc.DoWardenSpawning, server);
-        if (dc.BlockExplosionDropDecay != null) rules.set(GameRules.BLOCK_EXPLOSION_DROP_DECAY, dc.BlockExplosionDropDecay, server);
-        if (dc.MobExplosionDropDecay != null) rules.set(GameRules.MOB_EXPLOSION_DROP_DECAY, dc.MobExplosionDropDecay, server);
-        if (dc.TntExplosionDropDecay != null) rules.set(GameRules.TNT_EXPLOSION_DROP_DECAY, dc.TntExplosionDropDecay, server);
-        if (dc.WaterSourceConversion != null) rules.set(GameRules.WATER_SOURCE_CONVERSION, dc.WaterSourceConversion, server);
-        if (dc.LavaSourceConversion != null) rules.set(GameRules.LAVA_SOURCE_CONVERSION, dc.LavaSourceConversion, server);
-        if (dc.GlobalSoundEvents != null) rules.set(GameRules.GLOBAL_SOUND_EVENTS, dc.GlobalSoundEvents, server);
-        if (dc.DoVinesSpread != null) rules.set(GameRules.SPREAD_VINES, dc.DoVinesSpread, server);
-        if (dc.EnderPearlsVanishOnDeath != null) rules.set(GameRules.ENDER_PEARLS_VANISH_ON_DEATH, dc.EnderPearlsVanishOnDeath, server);
+        if (dc.MobGriefing != null) set(rules, GameRules.MOB_GRIEFING, dc.MobGriefing, server);
+        if (dc.KeepInventory != null) set(rules, GameRules.KEEP_INVENTORY, dc.KeepInventory, server);
+        if (dc.DoMobSpawning != null) set(rules, GameRules.SPAWN_MOBS, dc.DoMobSpawning, server);
+        if (dc.DoMobLoot != null) set(rules, GameRules.MOB_DROPS, dc.DoMobLoot, server);
+        if (dc.DoTileDrops != null) set(rules, GameRules.BLOCK_DROPS, dc.DoTileDrops, server);
+        if (dc.DoEntityDrops != null) set(rules, GameRules.ENTITY_DROPS, dc.DoEntityDrops, server);
+        if (dc.CommandBlockOutput != null) set(rules, GameRules.COMMAND_BLOCK_OUTPUT, dc.CommandBlockOutput, server);
+        if (dc.NaturalRegeneration != null) set(rules, GameRules.NATURAL_HEALTH_REGENERATION, dc.NaturalRegeneration, server);
+        if (dc.DoDaylightCycle != null) set(rules, GameRules.ADVANCE_TIME, dc.DoDaylightCycle, server);
+        if (dc.LogAdminCommands != null) set(rules, GameRules.LOG_ADMIN_COMMANDS, dc.LogAdminCommands, server);
+        if (dc.ShowDeathMessages != null) set(rules, GameRules.SHOW_DEATH_MESSAGES, dc.ShowDeathMessages, server);
+        if (dc.SendCommandFeedback != null) set(rules, GameRules.SEND_COMMAND_FEEDBACK, dc.SendCommandFeedback, server);
+        if (dc.SpectatorsGenerateChunks != null) set(rules, GameRules.SPECTATORS_GENERATE_CHUNKS, dc.SpectatorsGenerateChunks, server);
+        if (dc.DisableElytraMovementCheck != null) set(rules, GameRules.ELYTRA_MOVEMENT_CHECK, !dc.DisableElytraMovementCheck, server);
+        if (dc.DoWeatherCycle != null) set(rules, GameRules.ADVANCE_WEATHER, dc.DoWeatherCycle, server);
+        if (dc.DoLimitedCrafting != null) set(rules, GameRules.LIMITED_CRAFTING, dc.DoLimitedCrafting, server);
+        if (dc.AnnounceAdvancements != null) set(rules, GameRules.SHOW_ADVANCEMENT_MESSAGES, dc.AnnounceAdvancements, server);
+        if (dc.DisableRaids != null) set(rules, GameRules.RAIDS, !dc.DisableRaids, server);
+        if (dc.DoInsomnia != null) set(rules, GameRules.SPAWN_PHANTOMS, dc.DoInsomnia, server);
+        if (dc.DrowningDamage != null) set(rules, GameRules.DROWNING_DAMAGE, dc.DrowningDamage, server);
+        if (dc.FallDamage != null) set(rules, GameRules.FALL_DAMAGE, dc.FallDamage, server);
+        if (dc.FireDamage != null) set(rules, GameRules.FIRE_DAMAGE, dc.FireDamage, server);
+        if (dc.DoPatrolSpawning != null) set(rules, GameRules.SPAWN_PATROLS, dc.DoPatrolSpawning, server);
+        if (dc.DoTraderSpawning != null) set(rules, GameRules.SPAWN_WANDERING_TRADERS, dc.DoTraderSpawning, server);
+        if (dc.ForgiveDeadPlayers != null) set(rules, GameRules.FORGIVE_DEAD_PLAYERS, dc.ForgiveDeadPlayers, server);
+        if (dc.UniversalAnger != null) set(rules, GameRules.UNIVERSAL_ANGER, dc.UniversalAnger, server);
+        if (dc.ProjectilesCanBreakBlocks != null) set(rules, GameRules.PROJECTILES_CAN_BREAK_BLOCKS, dc.ProjectilesCanBreakBlocks, server);
+        if (dc.ReducedDebugInfo != null) set(rules, GameRules.REDUCED_DEBUG_INFO, dc.ReducedDebugInfo, server);
+        if (dc.DoImmediateRespawn != null) set(rules, GameRules.IMMEDIATE_RESPAWN, dc.DoImmediateRespawn, server);
+        if (dc.FreezeDamage != null) set(rules, GameRules.FREEZE_DAMAGE, dc.FreezeDamage, server);
+        if (dc.DoWardenSpawning != null) set(rules, GameRules.SPAWN_WARDENS, dc.DoWardenSpawning, server);
+        if (dc.BlockExplosionDropDecay != null) set(rules, GameRules.BLOCK_EXPLOSION_DROP_DECAY, dc.BlockExplosionDropDecay, server);
+        if (dc.MobExplosionDropDecay != null) set(rules, GameRules.MOB_EXPLOSION_DROP_DECAY, dc.MobExplosionDropDecay, server);
+        if (dc.TntExplosionDropDecay != null) set(rules, GameRules.TNT_EXPLOSION_DROP_DECAY, dc.TntExplosionDropDecay, server);
+        if (dc.WaterSourceConversion != null) set(rules, GameRules.WATER_SOURCE_CONVERSION, dc.WaterSourceConversion, server);
+        if (dc.LavaSourceConversion != null) set(rules, GameRules.LAVA_SOURCE_CONVERSION, dc.LavaSourceConversion, server);
+        if (dc.GlobalSoundEvents != null) set(rules, GameRules.GLOBAL_SOUND_EVENTS, dc.GlobalSoundEvents, server);
+        if (dc.DoVinesSpread != null) set(rules, GameRules.SPREAD_VINES, dc.DoVinesSpread, server);
+        if (dc.EnderPearlsVanishOnDeath != null) set(rules, GameRules.ENDER_PEARLS_VANISH_ON_DEATH, dc.EnderPearlsVanishOnDeath, server);
         if (dc.RandomTickSpeed != null) setInt(rules, GameRules.RANDOM_TICK_SPEED, dc.RandomTickSpeed, server);
         if (dc.SpawnRadius != null) setInt(rules, GameRules.RESPAWN_RADIUS, dc.SpawnRadius, server);
         if (dc.MaxEntityCramming != null) setInt(rules, GameRules.MAX_ENTITY_CRAMMING, dc.MaxEntityCramming, server);
@@ -257,7 +262,7 @@ public final class GameRuleApplier {
 
     // doFireTick became fire_spread_radius_around_player: false -> 0 (no spread), true -> 128 (the old default behavior).
     private static void setFireTick(GameRules rules, boolean doFireTick, MinecraftServer server) {
-        rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, doFireTick ? FIRE_TICK_RADIUS : 0, server);
+        set(rules, GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, doFireTick ? FIRE_TICK_RADIUS : 0, server);
     }
 
     // 26.x integer rules carry a valid range (their codec rejects values outside it); clamp like GameRuleRegistryFix does.
@@ -266,7 +271,7 @@ public final class GameRuleApplier {
         if (clamped != value) {
             OTGLog.warn("GameRule {} value {} is out of range, using {}", rule.getIdentifier(), value, clamped);
         }
-        rules.set(rule, clamped, server);
+        set(rules, rule, clamped, server);
     }
 
     private static int clampToRange(GameRule<?> rule, int value) {
@@ -323,7 +328,7 @@ public final class GameRuleApplier {
                 // GameRuleRegistryFix: doFireTick=false -> 0, allowFireTicksAwayFromPlayer=true -> -1 (unlimited), else 128
                 boolean doFireTick = Boolean.parseBoolean(String.valueOf(map.get("doFireTick")));
                 boolean awayFromPlayer = Boolean.parseBoolean(String.valueOf(map.getOrDefault("allowFireTicksAwayFromPlayer", "false")));
-                rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, !doFireTick ? 0 : awayFromPlayer ? -1 : FIRE_TICK_RADIUS, null);
+                set(rules, GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, !doFireTick ? 0 : awayFromPlayer ? -1 : FIRE_TICK_RADIUS, null);
             }
             if (migrated > 0) {
                 OTGLog.info("Migrated {} pre-26.1 GameRule entries from storage", migrated);
@@ -353,7 +358,7 @@ public final class GameRuleApplier {
         }
         Optional<T> parsed = rule.deserialize(value).result();
         if (parsed.isPresent()) {
-            rules.set(rule, parsed.get(), null);
+            set(rules, rule, parsed.get(), null);
         } else {
             OTGLog.warn("Ignoring invalid stored value '{}' for GameRule {}", raw, rule.getIdentifier());
         }
