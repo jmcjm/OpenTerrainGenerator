@@ -1,5 +1,23 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — Settings that had no effect work again**
+
+OTG read these settings and ignored them. They now do what they did in the last version in which they worked, on Fabric, NeoForge and Paper.
+
+- **`FrozenOcean` and `OceanFreezingTemperature`:** the ocean freezes where the coast cuts into a biome that is at most as warm as the limit, as in 1.12. `FrozenOcean: false` puts `DefaultColdOceanBiome` where `DefaultFrozenOceanBiome` would be. New chunks of presets with `FrozenOcean: true`, such as DefaultPreset, get more frozen ocean at cold coasts. In DefaultPreset that is about 0.3 % of the map, always in place of another ocean.
+- **`StrongholdDistance`, `StrongholdSpread`, `StrongholdCount`** and the `...Spacing` and `...Separation` settings of all other vanilla structures, so far applied to villages only. Defaults are the values of vanilla. `StrongholdSpacing` and `StrongholdSeparation` stay without effect. If a preset has values of its own, new chunks of an existing world place structures by them. Strongholds then get new positions, so `/locate` and eyes of ender can point into generated chunks where there is none.
+- **`DesertPyramidSpacing`** was written with the value of `DesertPyramidSeparation` when OTG rewrote a preset. That is fixed, but a rewritten preset can still hold `8` for both. OTG logs a warning then and keeps vanilla's placement; set the spacing back to `32`.
+- **`OreVeinsEnabled`:** switches vanilla's large copper and iron veins on and off. Together with `NoiseCaveVeinsEnabled` they now also generate with `UseModernCaves: false`, so presets with legacy caves and both settings `true` get them in new chunks. DefaultPreset and reBundled had the veins before, so their ore counts stay the same.
+- **`FogDensity`, `ParticleType` and `ParticleProbability`** of a biome. In DefaultPreset that shows in Dripstone Caves (dripping water), Lush Caves (spores) and Deep Dark (sculk particles, thicker fog), also in chunks that exist already.
+- **`PortalMob`:** the mob that spawns at a portal. The default is still the zombified piglin.
+- **`FixedSpawnPoint`, `SpawnPointX/Y/Z`, `SpawnPointAngle`:** the spawn point of a new world. Existing worlds keep theirs.
+- **`Sapling()`** of a biome: trees and BO2/BO3 objects grow from saplings, mushrooms and bamboo shoots.
+- **`CreateDragonFight`:** the whole dragon fight of vanilla, in the End slot and in every other OTG dimension with `DimensionType: OTG`. The exit portal of the fight leads to the respawn point, every other End portal in an OTG dimension to The End. An existing world whose preset has `CreateDragonFight: true` gets the dragon and the exit portal at 0, 0 at the next visit, but no pillars in chunks that exist already.
+- **`Seed` of a dimension in a WorldPreset:** OTG's biomes, terrain, caves and resources of that dimension come from this seed, vanilla structures, features, ore veins and aquifers from the world seed. It is stored when the world is created. Existing worlds keep generating from the world seed, and OTG logs a warning if their YAML has a `Seed`. An older version of OTG drops the stored seed when it saves the world, so do not go back to one.
+- **`RespawnInDimension` and the exit portal:** only a player who died respawns in the dimension; the exit portal of a dragon fight leads out.
+- **Example WorldPreset:** `Example 4.yaml` no longer sets the game rule `SpawnChunkRadius`, which Minecraft does not have any more and which logged two warnings per start.
+- **Still without effect:** `DecorationBoundsCheck`, `LegacyCarversEnabled`, `AquifersEnabled`. The docs say what to use instead.
+
 **2026-12-24 — DefaultPreset looks like the vanilla overworld**
 
 - **DefaultPreset was rebalanced against vanilla 26.4.1** (four seeds, 8192 × 8192 blocks each, and decorated worlds side by side). Only values of the preset changed, no code. `MinorVersion` is 29, so extracted copies are updated.
