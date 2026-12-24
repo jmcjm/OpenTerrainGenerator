@@ -71,7 +71,7 @@ public class ExportCommand {
 
     private static final SuggestionProvider<CommandSourceStack> FLAG_SUGGESTIONS = SuggestionProviders.serverOnly((server, ctx, builder) ->
         SuggestionContext.suggest(new String[]{
-            "-a", "-o", "-b", "-t", "-bo4",
+            "-a", "-o", "-b", "-bo4",
             "-a -o", "-a -b", "-o -b", "-a -o -b",
             "-a -bo4", "-o -bo4", "-b -bo4",
             "-e stone,dirt,gravel"
@@ -106,15 +106,6 @@ public class ExportCommand {
     private static int execute(CommandContext<CommandSourceStack> ctx, String templateName, String flagsStr) {
         CommandSourceStack source = ctx.getSource();
 
-        // Must be a player (we need WorldEdit selection)
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("This command must be run by a player."));
-            return 0;
-        }
-
-        String objectName = StringArgument.getString(ctx, "name");
-        String presetName = StringArgument.getString(ctx, "preset");
-
         Set<String> flags = new HashSet<>();
         String excludeBlocksStr = null;
         if (flagsStr != null && !flagsStr.isEmpty()) {
@@ -132,11 +123,26 @@ public class ExportCommand {
             }
         }
 
+        // -t was removed. Without a template before it, it arrives as the template name.
+        if (flags.contains("-t") || templateName.equalsIgnoreCase("-t")) {
+            source.sendFailure(Component.literal("The flag -t no longer exists: the contents of chests, signs and spawners"
+                + " are always exported. Run the command again without -t."));
+            return 0;
+        }
+
+        // Must be a player (we need WorldEdit selection)
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.literal("This command must be run by a player."));
+            return 0;
+        }
+
+        String objectName = StringArgument.getString(ctx, "name");
+        String presetName = StringArgument.getString(ctx, "preset");
+
         boolean includeAir = flags.contains("-a");
         boolean overwrite = flags.contains("-o");
         boolean isStructure = flags.contains("-b");
         boolean isBo4 = flags.contains("-bo4");
-        boolean includeTiles = flags.contains("-t");
         ObjectType type = isBo4 ? ObjectType.BO4 : ObjectType.BO3;
 
         boolean isGlobal = presetName.equalsIgnoreCase("global");

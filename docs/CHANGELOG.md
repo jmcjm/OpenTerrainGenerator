@@ -3,6 +3,7 @@
 **2026-12-24 — Options without effect removed**
 
 - **`DecorationBoundsCheck`** (`PopulationBoundsCheck` in old presets) is gone from the preset config. It had no effect. Presets that still have the line load as before, and OTG drops it when it rewrites the file (`SettingsMode` other than `WriteDisable`).
+- **The flag `-t` of `/otg export`** is gone. It had no effect: the contents of chests, signs and spawners are always exported. A command that still has it exports nothing and says so.
 
 **2026-12-24 — Settings that had no effect work again**
 
