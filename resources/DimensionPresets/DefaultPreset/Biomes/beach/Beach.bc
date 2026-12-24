@@ -47,7 +47,7 @@ BiomeIsBorder: Ocean, Lukewarm Ocean, Warm Ocean, Cold Ocean, Frozen Ocean
 
 OnlyBorderNear: 
 
-NotBorderNear: Deep Ocean, Deep Lukewarm Ocean, Deep Cold Ocean, Deep Frozen Ocean, Swamp, Mountain Edge, Mountains, Wooded Mountains, Ice Spikes, Snowy Mountains, Snowy Tundra, Snowy Taiga Hills, Snowy Taiga Mountains, Snowy Taiga, Mushroom Fields, Badlands, Badlands Plateau, Eroded Badlands, Modified Badlands Plateau, Modified Wooded Badlands Plateau, Wooded Badlands Plateau, Cherry Grove, Frozen Peaks, Grove, Jagged Peaks, Meadow, Snowy Slopes, Stony Peaks, Taiga Hills, Taiga Mountains, Giant Tree Taiga Hills, Giant Spruce Taiga Hills, Wooded Hills, Birch Forest Hills, Dark Forest Hills, Tall Birch Hills, Jungle Hills, Bamboo Jungle Hills, Desert Hills, Gravelly Mountains, Gravelly Mountains+, Savanna Plateau, Shattered Savanna, Shattered Savanna Plateau, Stone Shore
+NotBorderNear: Deep Ocean, Deep Lukewarm Ocean, Deep Cold Ocean, Deep Frozen Ocean, Swamp, Mountain Edge, Mountains, Wooded Mountains, Ice Spikes, Snowy Mountains, Snowy Tundra, Snowy Taiga Hills, Snowy Taiga Mountains, Snowy Taiga, Mushroom Fields, Badlands, Badlands Plateau, Eroded Badlands, Modified Badlands Plateau, Modified Wooded Badlands Plateau, Wooded Badlands Plateau, Cherry Grove, Frozen Peaks, Grove, Jagged Peaks, Meadow, Snowy Slopes, Stony Peaks, Taiga Hills, Taiga Mountains, Giant Tree Taiga Hills, Giant Spruce Taiga Hills, Tall Birch Hills, Jungle Hills, Bamboo Jungle Hills, Gravelly Mountains, Gravelly Mountains+, Savanna Plateau, Shattered Savanna, Shattered Savanna Plateau, Stone Shore
 
 BiomeSizeWhenBorder: 8
 
@@ -58,17 +58,19 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: 0.0
+BiomeHeight: 0.22
 
-BiomeVolatility: 0.0975
+BiomeVolatility: 0.05
+
+Jaggedness: 0.0
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 0.05
 
-ValleyFactor: 1.0
+ValleyFactor: 0.05
 
 Volatility1: 1.0
 

@@ -33,11 +33,11 @@ BiomeColor: 0xFF00FF
 # |                           Isle biomes                           | #
 #######################################################################
 
-IsleInBiome: Deep Ocean
+IsleInBiome: Ocean
 
-BiomeSizeWhenIsle: 4
+BiomeSizeWhenIsle: 3
 
-BiomeRarityWhenIsle: 80
+BiomeRarityWhenIsle: 88
 
 #################
 # Border biomes #
@@ -58,17 +58,17 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: 0.2
+BiomeHeight: 0.32
 
-BiomeVolatility: 1.17
+BiomeVolatility: 0.25
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 0.8
 
-ValleyFactor: 1.0
+ValleyFactor: 0.05
 
 Volatility1: 1.0
 
@@ -80,7 +80,7 @@ VolatilityWeight2: 46.8
 
 BiomeFractureHorizontal: 0.4
 
-Jaggedness: 2.5
+Jaggedness: 0.0
 
 JaggednessScale: 0.5
 

@@ -22,9 +22,9 @@ VanillaBiome: minecraft:mangrove_swamp
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeSize: 2
+BiomeSize: 3
 
-BiomeRarity: 13
+BiomeRarity: 10
 
 BiomeColor: 0x6A7039
 
@@ -58,17 +58,19 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: -0.2
+BiomeHeight: 0.15
 
-BiomeVolatility: 0.195
+BiomeVolatility: 0.1
+
+Jaggedness: 0.0
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 0.15
 
-ValleyFactor: 1.0
+ValleyFactor: 0.2
 
 Volatility1: 1.0
 

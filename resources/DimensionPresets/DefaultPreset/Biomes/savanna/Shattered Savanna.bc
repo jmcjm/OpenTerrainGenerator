@@ -24,7 +24,7 @@ VanillaBiome: minecraft:windswept_savanna
 
 BiomeSize: 4
 
-BiomeRarity: 4
+BiomeRarity: 8
 
 BiomeColor: 0x5B8015
 
@@ -68,7 +68,7 @@ CustomHeightControlSmoothRadius: 2
 
 PeakFactor: 1.0
 
-ValleyFactor: 1.0
+ValleyFactor: 0.1
 
 Volatility1: 1.0
 

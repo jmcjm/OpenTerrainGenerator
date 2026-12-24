@@ -24,7 +24,7 @@ VanillaBiome: minecraft:cherry_grove
 
 BiomeSize: 4
 
-BiomeRarity: 8
+BiomeRarity: 13
 
 BiomeColor: 0xB6DB61
 
@@ -58,17 +58,17 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: 1.3
+BiomeHeight: 1.45
 
-BiomeVolatility: 0.78
+BiomeVolatility: 0.2
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 0.8
 
-ValleyFactor: 1.0
+ValleyFactor: 0.3
 
 Volatility1: 1.0
 
@@ -80,7 +80,7 @@ VolatilityWeight2: 46.8
 
 BiomeFractureHorizontal: 0.4
 
-Jaggedness: 2.5
+Jaggedness: 0.0
 
 JaggednessScale: 0.5
 

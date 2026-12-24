@@ -47,7 +47,7 @@ BiomeIsBorder: Ocean, Lukewarm Ocean, Warm Ocean, Cold Ocean, Frozen Ocean
 
 OnlyBorderNear: 
 
-NotBorderNear: Deep Ocean, Deep Lukewarm Ocean, Deep Cold Ocean, Deep Frozen Ocean, Desert Lakes, Desert, Flower Forest, Forest, Tall Birch Forest, Ice Spikes, Snowy Tundra, Bamboo Jungle, Jungle Edge, Jungle, Badlands, Eroded Badlands, Modified Badlands Plateau, Modified Wooded Badlands Plateau, Wooded Badlands Plateau, Mushroom Fields, Plains, Sunflower Plains, Savanna, Swamp, Giant Spruce Taiga, Giant Tree Taiga, Snowy Taiga, Beach, Snowy Beach, Mangrove Swamp
+NotBorderNear: Deep Ocean, Deep Lukewarm Ocean, Deep Cold Ocean, Deep Frozen Ocean, Desert Lakes, Desert, Flower Forest, Forest, Tall Birch Forest, Ice Spikes, Snowy Tundra, Bamboo Jungle, Jungle Edge, Jungle, Badlands, Eroded Badlands, Modified Badlands Plateau, Modified Wooded Badlands Plateau, Wooded Badlands Plateau, Mushroom Fields, Plains, Sunflower Plains, Savanna, Swamp, Giant Spruce Taiga, Giant Tree Taiga, Snowy Taiga, Beach, Snowy Beach, Mangrove Swamp, Wooded Hills, Birch Forest Hills, Birch Forest, Dark Forest, Dark Forest Hills, Desert Hills, Taiga
 
 BiomeSizeWhenBorder: 7
 
@@ -58,17 +58,19 @@ BiomeSizeWhenBorder: 7
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: 0.25
+BiomeHeight: 0.35
 
-BiomeVolatility: 3.12
+BiomeVolatility: 0.5
+
+Jaggedness: 0.0
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 0.6
 
-ValleyFactor: 1.0
+ValleyFactor: 0.1
 
 Volatility1: 1.0
 

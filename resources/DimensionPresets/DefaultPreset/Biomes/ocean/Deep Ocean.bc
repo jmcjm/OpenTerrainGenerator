@@ -35,7 +35,7 @@ BiomeColor: 0x000030
 
 IsleInBiome: Ocean
 
-BiomeSizeWhenIsle: 3
+BiomeSizeWhenIsle: 5
 
 BiomeRarityWhenIsle: 100
 
@@ -58,17 +58,19 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: -1.8
+BiomeHeight: -0.65
 
 BiomeVolatility: 0.1
+
+Jaggedness: 0.0
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 0.25
 
-ValleyFactor: 2.0
+ValleyFactor: 0.25
 
 Volatility1: 1.0
 

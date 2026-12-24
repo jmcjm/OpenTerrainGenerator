@@ -22,9 +22,9 @@ VanillaBiome: minecraft:swamp
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeSize: 2
+BiomeSize: 3
 
-BiomeRarity: 40
+BiomeRarity: 20
 
 BiomeColor: 0x07F9B2
 
@@ -58,17 +58,19 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: 0.0
+BiomeHeight: 0.18
 
-BiomeVolatility: 0.078
+BiomeVolatility: 0.08
+
+Jaggedness: 0.0
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 0.1
 
-ValleyFactor: 1.0
+ValleyFactor: 0.15
 
 Volatility1: 1.0
 

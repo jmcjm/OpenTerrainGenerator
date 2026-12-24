@@ -24,7 +24,7 @@ VanillaBiome: minecraft:frozen_peaks
 
 BiomeSize: 4
 
-BiomeRarity: 6
+BiomeRarity: 5
 
 BiomeColor: 0xB0D0E0
 
@@ -35,9 +35,9 @@ BiomeColor: 0xB0D0E0
 
 IsleInBiome: Snowy Slopes
 
-BiomeSizeWhenIsle: 6
+BiomeSizeWhenIsle: 5
 
-BiomeRarityWhenIsle: 97
+BiomeRarityWhenIsle: 99
 
 #################
 # Border biomes #

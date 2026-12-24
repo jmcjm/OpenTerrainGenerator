@@ -22,9 +22,9 @@ VanillaBiome: minecraft:snowy_taiga
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeSize: 4
+BiomeSize: 3
 
-BiomeRarity: 55
+BiomeRarity: 50
 
 BiomeColor: 0x31554A
 
@@ -58,17 +58,17 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: 0.2
+BiomeHeight: 0.27
 
-BiomeVolatility: 0.78
+BiomeVolatility: 0.17
 
 SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 1.4
 
-ValleyFactor: 1.0
+ValleyFactor: 0.05
 
 Volatility1: 1.0
 
@@ -80,7 +80,7 @@ VolatilityWeight2: 46.8
 
 BiomeFractureHorizontal: 0.4
 
-Jaggedness: 2.5
+Jaggedness: 0.0
 
 JaggednessScale: 0.5
 

@@ -68,7 +68,7 @@ CustomHeightControlSmoothRadius: 2
 
 PeakFactor: 1.0
 
-ValleyFactor: 1.0
+ValleyFactor: 0.2
 
 Volatility1: 1.0
 

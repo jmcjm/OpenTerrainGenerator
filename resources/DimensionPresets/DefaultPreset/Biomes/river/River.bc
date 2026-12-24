@@ -58,7 +58,7 @@ BiomeSizeWhenBorder: 8
 # +-----------------------------------------------------------------+ #
 #######################################################################
 
-BiomeHeight: -0.6
+BiomeHeight: -0.27
 
 BiomeVolatility: 0.0
 
@@ -66,9 +66,9 @@ SmoothRadius: 4
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 1.0
+PeakFactor: 0.0
 
-ValleyFactor: 1.0
+ValleyFactor: 0.0
 
 Volatility1: 1.0
 

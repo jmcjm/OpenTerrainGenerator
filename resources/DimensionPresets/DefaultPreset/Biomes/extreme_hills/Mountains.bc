@@ -24,7 +24,7 @@ VanillaBiome: minecraft:windswept_hills
 
 BiomeSize: 4
 
-BiomeRarity: 10
+BiomeRarity: 13
 
 BiomeColor: 0x606060
 
@@ -66,9 +66,9 @@ SmoothRadius: 8
 
 CustomHeightControlSmoothRadius: 2
 
-PeakFactor: 2.0
+PeakFactor: 1.0
 
-ValleyFactor: 1.0
+ValleyFactor: 0.2
 
 Volatility1: 1.0
 
