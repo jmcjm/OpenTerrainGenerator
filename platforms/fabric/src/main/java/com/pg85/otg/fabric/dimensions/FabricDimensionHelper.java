@@ -59,7 +59,7 @@ public class FabricDimensionHelper extends SharedDimensionHelper {
                 new OTGFabricBiomeProvider(presetName, seed),
                 noiseSettings,
                 biomeRegistry,
-                java.util.Optional.empty()
+                java.util.Optional.of(seed)
         );
         return new LevelStem(dimTypeHolder, chunkGenerator);
     }

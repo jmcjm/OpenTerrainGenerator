@@ -125,7 +125,7 @@ OTG stores dimension metadata in `otg_world_data.json` inside the world folder:
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "dimensions": {
     "customdim": {
       "name": "customdim",

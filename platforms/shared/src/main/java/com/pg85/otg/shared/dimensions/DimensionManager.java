@@ -14,6 +14,7 @@ import com.pg85.otg.shared.gen.StructureCacheWarmer;
 import com.pg85.otg.shared.gamerules.GameRuleApplier;
 import com.pg85.otg.shared.gamerules.GameRuleManager;
 import com.pg85.otg.shared.portals.WorldPresetPortalResolver;
+import com.pg85.otg.shared.registry.OTGRegistryHelper;
 import com.pg85.otg.util.DimensionNameUtils;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.materials.LocalMaterialData;
@@ -59,13 +60,13 @@ public class DimensionManager {
         this.server = server;
         this.storage = new OTGWorldStorage(helper.getWorldPath(server));
         this.datapack = new DimensionDatapack(helper.getDatapackPath(server));
-        this.storage.load();
+        this.storage.load(server.overworld().getSeed());
 
         for (DimensionInfo info : storage.getAllDimensions()) {
             DimensionPreset preset = OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(info.getPreset());
             if (preset != null) {
                 try {
-                    datapack.createDimensionFiles(info, preset.getConfig().getDimensionSettings());
+                    datapack.createDimensionFiles(info, dimensionType(preset));
                 } catch (Exception e) {
                     OTGLog.error("Failed to regenerate datapack for {}: {}", info.getName(), e.getMessage());
                 }
@@ -145,6 +146,22 @@ public class DimensionManager {
         });
     }
 
+    private static String dimensionType(DimensionPreset preset) {
+        return OTGRegistryHelper.dimensionTypeKey(preset).identifier().toString();
+    }
+
+    /** Called before Minecraft reads the datapacks of a world, see {@link DimensionDatapack#repairDimensionFiles}. */
+    public static void repairDimensionFiles(Path worldPath, Path worldDatapacks) {
+        try {
+            new DimensionDatapack(worldDatapacks).repairDimensionFiles(OTGWorldStorage.readSeeds(worldPath), presetName -> {
+                DimensionPreset preset = OTG.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(presetName);
+                return preset == null ? null : dimensionType(preset);
+            });
+        } catch (IOException | RuntimeException e) {
+            OTGLog.error("Failed to repair the dimension files in {}: {}", worldDatapacks, e.getMessage());
+        }
+    }
+
     public CreateResult createDimension(String presetName) {
         String unsupported = helper.runtimeDimensionsUnsupported();
         if (unsupported != null) {
@@ -160,12 +177,16 @@ public class DimensionManager {
         if (storage.exists(normalizedName)) {
             return CreateResult.error("Dimension otg:" + normalizedName + " already exists");
         }
+        // Such as a dimension of the WorldPreset: it has a seed already, and a datapack file would replace its generator.
+        if (server.getLevel(DimensionKeys.otg(normalizedName)) != null) {
+            return CreateResult.error("Dimension otg:" + normalizedName + " already exists");
+        }
 
         long seed = new Random().nextLong();
         DimensionInfo info = DimensionInfo.create(presetName, seed);
 
         try {
-            datapack.createDimensionFiles(info, preset.getConfig().getDimensionSettings());
+            datapack.createDimensionFiles(info, dimensionType(preset));
             storage.addDimension(info);
 
             GameRuleSettings gameRuleSettings = preset.getConfig().getGameRuleSettings();

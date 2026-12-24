@@ -21,6 +21,7 @@
     "MinecraftServerAccessor",
     "MushroomBlockMixin",
     "RegistryLoadTaskAccessor",
+    "ServerPacksSourceMixin",
     "ServerPlayerRespawnMixin",
     "ServerPlayerRestoreFromMixin",
     "SpreadingPlacementAccessor",

@@ -15,6 +15,8 @@ import java.util.*;
 public class OTGWorldStorage {
     private static final String STORAGE_FILE = "otg_world_data.json";
     private static final String LEGACY_FILE = "otg_dimensions.json";
+    /** Since version 3 a dimension generates from its stored seed; before, from the seed of the world. */
+    private static final int VERSION = 3;
     private static final ObjectMapper mapper = new ObjectMapper()
             .enable(SerializationFeature.INDENT_OUTPUT);
 
@@ -22,7 +24,7 @@ public class OTGWorldStorage {
     @NoArgsConstructor
     public static class StorageData {
         @JsonProperty("version")
-        private int version = 2;
+        private int version = VERSION;
 
         @JsonProperty("dimensions")
         private Map<String, DimensionInfo> dimensions = new LinkedHashMap<>();
@@ -45,23 +47,48 @@ public class OTGWorldStorage {
         this.data = new StorageData();
     }
 
-    public void load() {
+    /**
+     * The stored seeds by dimension name, before the world is loaded; empty before version 3. An older version of OTG
+     * that opens the world rewrites the datapack files without them, but keeps the version and the seeds here.
+     */
+    public static Map<String, Long> readSeeds(Path worldPath) {
+        Path storagePath = worldPath.resolve(STORAGE_FILE);
+        Map<String, Long> seeds = new HashMap<>();
+        if (!Files.exists(storagePath)) return seeds;
+        try {
+            StorageData stored = mapper.readValue(Files.readString(storagePath), StorageData.class);
+            if (stored.getVersion() >= VERSION) {
+                stored.getDimensions().forEach((name, info) -> seeds.put(name, info.getSeed()));
+            }
+        } catch (IOException e) {
+            OTGLog.error("Failed to read the seeds in {}: {}", storagePath, e.getMessage());
+        }
+        return seeds;
+    }
+
+    /** @param worldSeed the seed of the world, which dimensions from before version 3 generate from */
+    public void load(long worldSeed) {
         Path storagePath = worldPath.resolve(STORAGE_FILE);
         Path legacyPath = worldPath.resolve(LEGACY_FILE);
 
         if (Files.exists(storagePath)) {
-            loadV2(storagePath);
+            loadCurrent(storagePath, worldSeed);
         } else if (Files.exists(legacyPath)) {
-            migrateFromV1(legacyPath);
+            migrateFromV1(legacyPath, worldSeed);
         } else {
             data = new StorageData();
         }
     }
 
-    private void loadV2(Path storagePath) {
+    private void loadCurrent(Path storagePath, long worldSeed) {
         try {
             String json = Files.readString(storagePath);
             data = mapper.readValue(json, StorageData.class);
+            if (data.getVersion() < VERSION) {
+                data.getDimensions().values().forEach(info -> info.setSeed(worldSeed));
+                data.setVersion(VERSION);
+                save();
+            }
             OTGLog.info("Loaded {} OTG dimensions from storage", data.getDimensions().size());
         } catch (IOException e) {
             OTGLog.error("Failed to load world storage, starting fresh: {}", e.getMessage());
@@ -74,8 +101,8 @@ public class OTGWorldStorage {
         }
     }
 
-    private void migrateFromV1(Path legacyPath) {
-        OTGLog.info("Migrating from v1 (otg_dimensions.json) to v2 (otg_world_data.json)");
+    private void migrateFromV1(Path legacyPath, long worldSeed) {
+        OTGLog.info("Migrating from otg_dimensions.json to otg_world_data.json");
         try {
             String json = Files.readString(legacyPath);
             var legacyData = mapper.readTree(json);
@@ -86,6 +113,7 @@ public class OTGWorldStorage {
                 for (var dimNode : dimsNode) {
                     try {
                         DimensionInfo info = mapper.treeToValue(dimNode, DimensionInfo.class);
+                        info.setSeed(worldSeed);
                         data.getDimensions().put(info.getName(), info);
                     } catch (Exception e) {
                         OTGLog.error("Skipping corrupt dimension entry during v1 migration: {}", e.getMessage());
@@ -106,7 +134,7 @@ public class OTGWorldStorage {
         Path storagePath = worldPath.resolve(STORAGE_FILE);
         try {
             String json = mapper.writeValueAsString(data);
-            Files.writeString(storagePath, json);
+            DimensionDatapack.replaceFile(storagePath, json);
         } catch (IOException e) {
             OTGLog.error("Failed to save world storage: {}", e.getMessage());
         }

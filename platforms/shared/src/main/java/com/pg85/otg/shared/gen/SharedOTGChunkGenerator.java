@@ -123,8 +123,9 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     private final Object structureCacheLock = new Object();
     protected Long seed = 0L;
     /**
-     * Seed of this dimension from the WorldPreset; empty when it generates from the seed of the world. It is saved with
-     * the world, so a Seed that is added to the YAML or changed later leaves existing worlds as they are.
+     * Seed of this dimension, from the WorldPreset or from {@code /otg dimension create}; empty when it generates from
+     * the seed of the world. It is saved with the world, so a Seed that is added to the YAML or changed later leaves
+     * existing worlds as they are.
      */
     private final Optional<Long> dimensionSeed;
     /** Not "seed": the biome provider writes that key into the same object, and its value has no meaning. */

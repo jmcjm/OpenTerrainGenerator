@@ -310,6 +310,17 @@ public final class OTGRegistryHelper {
         builder.addModifierTrack(attribute, track.modifier(), keyframes -> keyframes.addKeyframe(0, value));
     }
 
+    /** The dimension type of a preset, as {@link #registerDimensionTypes} registers it when a world loads. */
+    public static ResourceKey<DimensionType> dimensionTypeKey(DimensionPreset preset) {
+        return switch (preset.getConfig().getDimensionSettings().getDimensionType()) {
+            case OVERWORLD -> BuiltinDimensionTypes.OVERWORLD;
+            case NETHER -> BuiltinDimensionTypes.NETHER;
+            case END -> BuiltinDimensionTypes.END;
+            case OTG -> ResourceKey.create(Registries.DIMENSION_TYPE,
+                    Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName().toLowerCase(Locale.ROOT)));
+        };
+    }
+
     public static @NotNull HashMap<DimensionPreset, ResourceKey<DimensionType>> registerDimensionTypes(LoadContext context) {
         var map = new HashMap<DimensionPreset, ResourceKey<DimensionType>>();
         WritableRegistry<DimensionType> dimensionTypes = getRegistryOrThrow(context, Registries.DIMENSION_TYPE);
@@ -527,12 +538,7 @@ public final class OTGRegistryHelper {
                     continue;
                 }
 
-                ResourceKey<DimensionType> dimensionKey = switch (dimPreset.getConfig().getDimensionSettings().getDimensionType()) {
-                    case OTG -> ResourceKey.create(Registries.DIMENSION_TYPE, Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, dimPreset.getRegistryName()));
-                    case OVERWORLD -> BuiltinDimensionTypes.OVERWORLD;
-                    case NETHER -> BuiltinDimensionTypes.NETHER;
-                    case END -> BuiltinDimensionTypes.END;
-                };
+                ResourceKey<DimensionType> dimensionKey = dimensionTypeKey(dimPreset);
 
                 // Always use otg:<name> — registerNoiseGenSettings() registers ALL OTG presets under this key
                 ResourceKey<NoiseGeneratorSettings> noiseKey = ResourceKey.create(

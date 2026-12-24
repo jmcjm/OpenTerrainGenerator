@@ -37,6 +37,8 @@ Creates a new OTG dimension at runtime — no restart required. Not available on
 
 The dimension is registered as `otg:<name>` with a random seed and is immediately playable. Use `/otg tp` to visit it.
 
+The dimension generates from the seed in the message, also after a restart. The world seed still decides [a few things](../config/world-presets.md#seed-of-a-dimension), such as vanilla structures. Dimensions created before OTG applied this seed keep generating from the world seed, and `/otg dimension info` shows that one. Do not open the world with an older version of OTG: it generates new chunks of the dimension from the world seed, and they do not fit the others.
+
 **Permission:** Op (level 2)
 
 ### /otg dimension delete
@@ -48,7 +50,7 @@ Removes an OTG dimension. Players in the dimension are teleported to the overwor
 /otg dimension delete <dimension> --purge --confirm
 ```
 
-Without `--purge`, the dimension is unregistered but world data remains on disk. With `--purge --confirm`, world data is permanently deleted.
+Without `--purge`, the dimension is unregistered but world data remains on disk. A dimension created again from the same preset has a new seed, so its new chunks do not fit the old ones. With `--purge --confirm`, world data is permanently deleted.
 
 **Permission:** Op (level 2)
 
@@ -70,7 +72,7 @@ Shows detailed information about a specific OTG dimension.
 /otg dimension info <dimension>
 ```
 
-Displays: dimension key, preset used, seed, creation date.
+Displays: dimension key, preset used, the seed it generates from, creation date.
 
 **Permission:** All players
 

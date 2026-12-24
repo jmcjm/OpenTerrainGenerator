@@ -12,7 +12,6 @@ import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,8 +59,8 @@ public abstract class SharedDimensionHelper extends BaseDimensionHelper {
         DimensionSettings dimSettings = preset.getConfig().getDimensionSettings();
 
         ResourceKey<Level> levelKey = DimensionKeys.otg(name);
-        Identifier dimLocation = levelKey.identifier();
-        ResourceKey<DimensionType> dimTypeKey = ResourceKey.create(Registries.DIMENSION_TYPE, dimLocation);
+        // The type the dimension has after a restart, too. Only a preset added since the server started has none yet.
+        ResourceKey<DimensionType> dimTypeKey = OTGRegistryHelper.dimensionTypeKey(preset);
 
         if (server.getLevel(levelKey) != null) {
             OTGLog.warn("Dimension {} already loaded", name);

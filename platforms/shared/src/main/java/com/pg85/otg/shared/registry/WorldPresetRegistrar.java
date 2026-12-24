@@ -214,13 +214,7 @@ public class WorldPresetRegistrar {
         }
 
         // Dimension type: always respect the preset's own config, regardless of which slot it's in
-        ResourceKey<DimensionType> dimTypeKey = switch (preset.getConfig().getDimensionSettings().getDimensionType()) {
-            case OTG -> ResourceKey.create(Registries.DIMENSION_TYPE,
-                Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, preset.getRegistryName()));
-            case OVERWORLD -> BuiltinDimensionTypes.OVERWORLD;
-            case NETHER -> BuiltinDimensionTypes.NETHER;
-            case END -> BuiltinDimensionTypes.END;
-        };
+        ResourceKey<DimensionType> dimTypeKey = OTGRegistryHelper.dimensionTypeKey(preset);
 
         Optional<Holder.Reference<DimensionType>> dimType = dimensionTypes.get(dimTypeKey);
         if (dimType.isEmpty()) {
