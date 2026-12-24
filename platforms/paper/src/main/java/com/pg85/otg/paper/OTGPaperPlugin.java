@@ -1,6 +1,7 @@
 package com.pg85.otg.paper;
 
 import com.pg85.otg.paper.dimensions.PaperDimensionHelper;
+import com.pg85.otg.paper.portals.PaperPortals;
 import com.pg85.otg.shared.commands.OTGCommandRegistrar;
 import com.pg85.otg.shared.dimensions.DimensionManager;
 import com.pg85.otg.shared.dimensions.DimensionRespawn;
@@ -26,6 +27,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** The part of OTG that follows the running server; {@link OTGBootstrap} has already registered the generator. */
 public final class OTGPaperPlugin extends JavaPlugin implements Listener {
     private DimensionManager dimensionManager;
+    private PaperPortals portals;
 
     @Override
     public void onEnable() {
@@ -41,6 +43,7 @@ public final class OTGPaperPlugin extends JavaPlugin implements Listener {
         this.dimensionManager.initialize(MinecraftServer.getServer());
         OTGCommandRegistrar.setDimensionManager(this.dimensionManager);
         OTGLog.info("OTG Dimension Manager initialized");
+        this.portals = new PaperPortals(this, MinecraftServer.getServer());
     }
 
     @EventHandler
@@ -56,6 +59,10 @@ public final class OTGPaperPlugin extends JavaPlugin implements Listener {
         if (server != null) {
             server.getAllLevels().forEach(this::save);
             FinalStructureSave.schedule(server);
+        }
+        if (this.portals != null) {
+            this.portals.savePortalTimes();
+            this.portals = null;
         }
         if (this.dimensionManager != null) {
             this.dimensionManager.shutdown();

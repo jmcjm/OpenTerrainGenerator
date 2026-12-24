@@ -5,6 +5,7 @@ import com.pg85.otg.constants.Constants;
 import com.pg85.otg.paper.biome.OTGPaperBiomeProvider;
 import com.pg85.otg.paper.commands.PaperCommandWorldAccessor;
 import com.pg85.otg.paper.gen.OTGPaperChunkGenerator;
+import com.pg85.otg.paper.portals.ModPortalBlocks;
 import com.pg85.otg.paper.registry.BiomeTagHandler;
 import com.pg85.otg.paper.registry.PresetDatapack;
 import com.pg85.otg.shared.biome.SharedDimensionPresetBiomeLoader;
@@ -44,6 +45,7 @@ public final class OTGBootstrap implements PluginBootstrap {
         Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, Constants.MOD_ID_SHORT);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, id, OTGPaperBiomeProvider.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id, OTGPaperChunkGenerator.CODEC);
+        ModPortalBlocks.addAliases();
 
         var events = context.getLifecycleManager();
         PresetDatapack datapack = new PresetDatapack(context.getDataDirectory().resolve("generated-datapack"), () -> startEngine(context));

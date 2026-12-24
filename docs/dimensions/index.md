@@ -48,6 +48,8 @@ OTG dimensions are connected through colored portals, similar to Nether portals 
 
 Portal routing is color-based — each dimension has a unique color, and entering a portal of that color takes you to that dimension. Returning through the same portal sends you back.
 
+On Paper, every portal has the purple fill of a Nether portal and the plugin remembers its destination. See [OTG on Paper](../getting-started/paper.md#portals).
+
 ### Portal Configuration
 
 Each DimensionPreset defines its portal properties in `DimensionPresetConfig.ini`:

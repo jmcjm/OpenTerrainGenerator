@@ -1,10 +1,21 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — OTG portals on Paper**
+
+- **New: portals between OTG dimensions work in the Paper plugin, with a vanilla client.** Frame, ignition, destination, linking and the exit portal follow the mod and use its code. The fill is `minecraft:nether_portal`; `PortalColor` is not visible.
+- **Destination:** in the mod the colour of the portal block says where a portal leads. The plugin keeps a record per portal in `otg_paper_portals.json` in the world folder (level, position, size, frame blocks, dimension). A record is only used while the blocks still match it: it is checked before every use and every 20 ticks in loaded chunks, and a portal that is no longer whole is removed.
+- **Nether portals are left alone.** OTG cancels `EntityPortalEnterEvent` for its own portals only, keeps them out of vanilla's search for a return portal, and cancels the zombified piglins that vanilla would spawn at them. Obsidian frame: a click with the ignition item makes an OTG portal if a dimension uses obsidian, any other fire makes a Nether portal.
+- **Frame blocks that change their state** (grass under snow, a redstone lamp) do not break a portal. Vanilla's portal block looks for obsidian when a block of its frame changes, so while the frame is whole OTG tells only the other neighbours about the new state. Redstone and other updates that reach a frame block, and all blocks beside a portal, work as usual. The listener for `BlockPhysicsEvent` is registered only while a portal has such a frame.
+- **Other plugins** can cancel or redirect ignition and travel through the usual Bukkit events; the list is in `docs/getting-started/paper.md`.
+- **Worlds from the mod:** the ids `otg:otg_portal_<color>` are read as `minecraft:nether_portal` when a chunk loads, without being entries of the block registry, and the portals keep their destination through the mod's list in `otg_world_data.json`. On the way back to the mod they are Nether portals and have to be lit again.
+- **Not as in the mod:** a dimension that does not exist is not created, the portal does not light; nothing spawns from an OTG portal.
+- **For the mods nothing changes.** The shared code now separates finding a frame from lighting it, and choosing a place for the exit from registering it.
+
 **2026-12-24 — OTG as a Paper plugin**
 
 - **New: `otg-paper-<version>.jar`, a plugin for Paper 26.4.1 (build 88 or newer).** It generates OTG worlds and dimensions with the same code and presets as the mod; players join with a vanilla client. `./gradlew build` and the release workflow put it next to the Fabric and NeoForge jar. Setup and limits: `docs/getting-started/paper.md`.
 - **How it works:** a plugin has no mixins and no hook in the registry load. The bootstrapper registers the `otg:otg` generator and biome source before the built-in registries freeze. At the first scan of the datapacks OTG loads private copies of the world registries, runs the mods' registration on them and writes the entries it added (biomes, dimension types, timelines, noise settings, world presets) to a datapack, which Paper then loads. Biome tags are added in Paper's tag events, at startup and on `/reload`.
-- **Not in the plugin:** OTG portals, creating or deleting dimensions while the server runs (the commands say so), the editor and preview, biome colours that need OTG on the client.
+- **Not in the plugin:** creating or deleting dimensions while the server runs (the commands say so), the editor and preview, biome colours that need OTG on the client.
 - **GameRules:** Paper keeps them per world and saves them itself, so OTG writes a preset's rules into the world once and later changes with `/gamerule` stay. A world that comes from the mod, for the first time or again, brings the rules the mod stored in `otg_world_data.json`; the level remembers which version of them it has seen.
 - **`VillageSpacing` on Paper:** the structure state cannot be subclassed there, so the exclusion zones of other structure sets are rebuilt to point at the preset's village grid. A mod-style placement type with its own exclusion logic would still see vanilla's grid.
 - **Decoration on Paper** goes through `addVanillaDecorations`: block populators of other plugins still run after it, and Paper's configurable feature seeds apply. Paper's `fix-missing-tree-snow` option has no effect on OTG biomes, as OTG places its own snow.

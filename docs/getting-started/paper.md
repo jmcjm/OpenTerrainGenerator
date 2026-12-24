@@ -42,9 +42,35 @@ An existing world can get one from a datapack, with a file such as `data/mypack/
 
 `preset_name` is the folder of the DimensionPreset; `otg_default` is its `RegistryName`. The files OTG writes to `generated-datapack/data/otg/worldgen/world_preset/` are good examples.
 
+## Portals
+
+The [portals of the mod](../dimensions/index.md#portals) work, for players with an unmodified client: build a frame from the `PortalBlocks` of a dimension, click it with the `PortalIgnitionSource`, walk in. The way back leads through the same two portals.
+
+What differs from the mod:
+
+- **All portals have the purple fill of a Nether portal.** `PortalColor` is not visible. The plugin remembers where each portal leads in `otg_paper_portals.json` in the world folder. Back up that file together with the world.
+- **The dimension has to exist.** The mod creates a missing dimension when someone walks into the portal. Here the player gets a message and the portal does not light.
+- **Nothing spawns from an OTG portal**, not even the zombified piglins of a Nether portal.
+
+**Obsidian frames.** If a dimension uses obsidian as its `PortalBlocks`, a player who clicks the frame with the ignition item gets an OTG portal, as in the mod. Fire from any other source, such as lava or a dispenser, makes a Nether portal. A frame of any other block is never a Nether portal. Nether portals and OTG portals do not link to each other.
+
+**Breaking a portal.** A portal goes out when its frame or its fill is broken. The plugin also checks portals in loaded chunks every second and before every use, so a portal damaged by a world editor goes out too. A portal that is pasted from somewhere else has no record. It leads to the dimension whose `PortalBlocks` match its frame; if they match several dimensions, it leads nowhere and tells the player to light it again. A pasted portal with an obsidian frame is a Nether portal.
+
+**For other plugins.** These events can be cancelled:
+
+| Event | Details |
+|---|---|
+| `PlayerInteractEvent` | the click that lights a portal |
+| `BlockIgniteEvent` | only when the ignition item is flint and steel or a fire charge |
+| `PortalCreateEvent` | reason `FIRE` for a portal that is lit, `NETHER_PAIR` for the exit that OTG builds |
+| `EntityPortalEnterEvent` | an entity touches the portal |
+| `PlayerPortalEvent` | cause `PLUGIN`, not `NETHER_PORTAL`; destination, search radius and `canCreatePortal` can be changed |
+| `EntityPortalEvent` | the same for other entities, with portal type `CUSTOM` |
+| `PlayerTeleportEvent`, `EntityTeleportEvent` | the teleport itself; if it is cancelled, no exit portal is placed |
+
 ## Differences from the mod
 
-- **No OTG portals.** Use `/otg tp <dimension>`, `/execute in`, or a teleport plugin.
+- **Portals look like Nether portals** and differ in a few more points, see [Portals](#portals).
 - **No dimensions at runtime.** `/otg dimension create` and `/otg dimension delete` say so and do nothing.
 - **No editor and no preview**, which are part of the client.
 - **GameRules** from presets are set when the world is created. After that they are ordinary Paper game rules of that world: change them with `/gamerule`. A world from the mod keeps the rules it had there, with one exception for [worlds that return to Paper](#moving-a-world-between-the-mod-and-paper).
@@ -59,7 +85,9 @@ Block populators of other plugins run after OTG's decoration. `/otg export` need
 Make a backup first. In both directions, the presets and WorldPresets have to be the same in `config/OpenTerrainGenerator/` and `plugins/OpenTerrainGenerator/`.
 
 - **From Fabric or NeoForge to Paper:** copy the world folder. Paper converts it at the first start. It does so only once: if the world has been on Paper before, Paper keeps its own older copy of the time, the weather, scheduled events and the GameRules that OTG does not manage, and ignores what the mod changed since. The GameRules that OTG manages are carried over every time.
+- **Portals from the mod** become portals of the plugin. The mod's portal blocks turn into Nether portal blocks when their chunk loads, and OTG takes their destination from the mod's own list in `otg_world_data.json`, or from the frame if they are not listed there.
 - **From Paper back to the mod:** Paper keeps the data of the world in the folder of the overworld, where Fabric and NeoForge do not look for it. The server then stops with `Overworld settings missing`. Copy `world_gen_settings.dat`, `game_rules.dat`, `weather.dat`, `world_clocks.dat`, `scheduled_events.dat` and `wandering_trader.dat`, as far as they exist, from `world/dimensions/minecraft/overworld/data/minecraft/` to `world/data/minecraft/`.
+- **Portals on the way back to the mod** do not become OTG portals again. The mod sees ordinary Nether portal blocks, and they lead to the Nether. Break them and light them again.
 
 ## Large worlds
 

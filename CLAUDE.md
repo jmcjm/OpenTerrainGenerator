@@ -84,6 +84,8 @@ classes that it replaces with its own version under the same name (list in `plat
   `shared.mixin` must not use a mixin accessor, a widened member or a method Paper changes directly; add it here, in both versions.
 - `OTGBootstrap` registers the generator codecs; `PresetDatapack` runs the shared registration on private copies of the
   world registries and writes the result to a datapack, which the server loads; `BiomeTagHandler` adds the biome tags.
+- `paper.portals`: OTG portals with the vanilla portal block as fill. `PaperPortals` has the event listeners and the travel, `PortalStore`
+  the record per portal (`otg_paper_portals.json` in the world folder), which replaces the colour of the mod's portal blocks.
 
 #### Shared module key packages (`platforms/shared/`)
 
