@@ -6,6 +6,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,18 +36,7 @@ public class SharedOTGTeleporter {
     }
 
     private static BlockPos findOrCreatePortal(Entity entity, ServerLevel destination, String portalColor) {
-        WorldBorder border = destination.getWorldBorder();
-
-        double sourceScale = entity.level().dimensionType().coordinateScale();
-        double destScale = destination.dimensionType().coordinateScale();
-        double scale = sourceScale / destScale;
-
-        BlockPos sourcePos = entity.blockPosition();
-        int destX = Math.clamp((int)(sourcePos.getX() * scale),
-                (int)border.getMinX() + 16, (int)border.getMaxX() - 16);
-        int destZ = Math.clamp((int)(sourcePos.getZ() * scale),
-                (int)border.getMinZ() + 16, (int)border.getMaxZ() - 16);
-        BlockPos searchPos = new BlockPos(destX, sourcePos.getY(), destZ);
+        BlockPos searchPos = searchPosition(entity.level(), entity.blockPosition(), destination);
 
         // Registered portals first: every portal is created via ignition or by this
         // teleporter, so the registry normally knows the portal the player came from.
@@ -61,8 +53,23 @@ public class SharedOTGTeleporter {
         return createPortal(destination, searchPos, portalColor);
     }
 
+    /** Where in {@code destination} the exit of a portal at {@code sourcePos} belongs. */
+    public static BlockPos searchPosition(Level source, BlockPos sourcePos, ServerLevel destination) {
+        WorldBorder border = destination.getWorldBorder();
+
+        double sourceScale = source.dimensionType().coordinateScale();
+        double destScale = destination.dimensionType().coordinateScale();
+        double scale = sourceScale / destScale;
+
+        int destX = Math.clamp((int)(sourcePos.getX() * scale),
+                (int)border.getMinX() + 16, (int)border.getMaxX() - 16);
+        int destZ = Math.clamp((int)(sourcePos.getZ() * scale),
+                (int)border.getMinZ() + 16, (int)border.getMaxZ() - 16);
+        return new BlockPos(destX, sourcePos.getY(), destZ);
+    }
+
     /** Portals link within this horizontal distance of the scaled coordinates, like vanilla. */
-    private static final int LINK_RADIUS = 128;
+    public static final int LINK_RADIUS = 128;
 
     private static Optional<BlockPos> findRegisteredPortal(ServerLevel level, BlockPos searchPos, String portalColor) {
         SharedOTGPortalBlock targetBlock = SharedOTGPortalBlock.lookupPortalBlock(portalColor);
@@ -123,8 +130,21 @@ public class SharedOTGTeleporter {
         SharedOTGPortalBlock portalBlock = SharedOTGPortalBlock.lookupPortalBlock(portalColor);
         if (portalBlock == null) return null;
 
+        BlockPos fillPos = buildPortal(level, pos, portalColor, portalBlock.defaultBlockState(), level).pos();
+        SharedPortalRegistry.register(level.dimension(), portalColor, fillPos);
+        return fillPos;
+    }
+
+    /** The portal blocks inside a frame: the corner with the lowest coordinates, and the size along the X axis. */
+    public record Fill(BlockPos pos, int width, int height) {}
+
+    /**
+     * Builds a portal along the X axis at a safe place near {@code pos}, with the frame that {@code portalColor} stands for.
+     * {@code target} receives the blocks: the level itself, or a buffer on top of it.
+     */
+    public static Fill buildPortal(ServerLevel level, BlockPos pos, String portalColor, BlockState fillBlock, LevelAccessor target) {
         BlockState frameBlock = SharedPortalConfigResolver.getFrameBlock(level, portalColor);
-        BlockPos portalPos = findSuitableLocation(level, pos);
+        BlockPos portalPos = findSuitableLocation(level, pos, target);
 
         Direction.Axis axis = Direction.Axis.X;
         Direction facing = Direction.get(Direction.AxisDirection.POSITIVE, axis);
@@ -133,30 +153,29 @@ public class SharedOTGTeleporter {
         int height = SharedPortalConfigResolver.getPortalMinHeight(level, portalColor);
 
         for (int i = -1; i <= width; i++) {
-            level.setBlockAndUpdate(portalPos.relative(facing, i), frameBlock);
+            target.setBlock(portalPos.relative(facing, i), frameBlock, Block.UPDATE_ALL);
         }
 
         for (int i = -1; i <= width; i++) {
-            level.setBlockAndUpdate(portalPos.relative(facing, i).above(height), frameBlock);
+            target.setBlock(portalPos.relative(facing, i).above(height), frameBlock, Block.UPDATE_ALL);
         }
 
         for (int h = 0; h <= height; h++) {
-            level.setBlockAndUpdate(portalPos.relative(facing, -1).above(h), frameBlock);
-            level.setBlockAndUpdate(portalPos.relative(facing, width).above(h), frameBlock);
+            target.setBlock(portalPos.relative(facing, -1).above(h), frameBlock, Block.UPDATE_ALL);
+            target.setBlock(portalPos.relative(facing, width).above(h), frameBlock, Block.UPDATE_ALL);
         }
 
-        BlockState portalState = portalBlock.defaultBlockState().setValue(NetherPortalBlock.AXIS, axis);
+        BlockState portalState = fillBlock.setValue(NetherPortalBlock.AXIS, axis);
         for (int w = 0; w < width; w++) {
             for (int h = 1; h < height; h++) {
-                level.setBlockAndUpdate(portalPos.relative(facing, w).above(h), portalState);
+                target.setBlock(portalPos.relative(facing, w).above(h), portalState, Block.UPDATE_ALL);
             }
         }
 
-        SharedPortalRegistry.register(level.dimension(), portalColor, portalPos.above());
-        return portalPos.above();
+        return new Fill(portalPos.above(), width, height - 1);
     }
 
-    private static BlockPos findSuitableLocation(ServerLevel level, BlockPos searchPos) {
+    private static BlockPos findSuitableLocation(ServerLevel level, BlockPos searchPos, LevelAccessor target) {
         BlockPos safe = PlatformDimensionHelper.findSafeSpawnNear(level, searchPos, 128);
         if (safe != null) {
             return safe;
@@ -170,7 +189,7 @@ public class SharedOTGTeleporter {
         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos(searchPos.getX(), 70, searchPos.getZ());
         for (int x = -1; x <= 4; x++) {
             for (int z = -1; z <= 1; z++) {
-                level.setBlockAndUpdate(mutable.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+                target.setBlock(mutable.offset(x, -1, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
 

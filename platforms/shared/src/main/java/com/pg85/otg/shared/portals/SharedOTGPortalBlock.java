@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -184,7 +185,7 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
      * of its PortalTarget — via the preset for OTG levels (works in any slot), via the
      * level key for non-OTG custom dimensions. Vanilla levels have no color ("default").
      */
-    private String getPortalColorOfLevel(ServerLevel level) {
+    public static String getPortalColorOfLevel(ServerLevel level) {
         if (level.getChunkSource().getGenerator() instanceof SharedOTGChunkGenerator gen) {
             DimensionPreset preset = gen.getPreset();
             if (preset != null) {
@@ -200,31 +201,22 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
                 .orElse("default");
     }
 
-    public static boolean tryCreatePortal(LevelAccessor level, BlockPos pos, List<LocalMaterialData> frameBlocks, String portalColor) {
-        return tryCreatePortal(level, pos, frameBlocks, portalColor, 2, 21, 3, 21);
-    }
-
-    public static boolean tryCreatePortal(LevelAccessor level, BlockPos pos, List<LocalMaterialData> frameBlocks, String portalColor,
-                                          int minWidth, int maxWidth, int minHeight, int maxHeight) {
-        PortalSize sizeX = new PortalSize(level, pos, Direction.Axis.X, frameBlocks, minWidth, maxWidth, minHeight, maxHeight);
-        if (sizeX.isValid() && sizeX.portalBlockCount == 0) {
-            sizeX.placePortalBlocks(portalColor);
-            return true;
+    /** The complete frame around {@code pos} that has no portal in it yet, or null. */
+    public static @Nullable PortalSize findEmptyFrame(LevelAccessor level, BlockPos pos, List<LocalMaterialData> frameBlocks,
+                                                      int minWidth, int maxWidth, int minHeight, int maxHeight) {
+        for (Direction.Axis axis : List.of(Direction.Axis.X, Direction.Axis.Z)) {
+            PortalSize size = new PortalSize(level, pos, axis, frameBlocks, minWidth, maxWidth, minHeight, maxHeight);
+            if (size.isValid() && size.portalBlockCount == 0) {
+                return size;
+            }
         }
-
-        PortalSize sizeZ = new PortalSize(level, pos, Direction.Axis.Z, frameBlocks, minWidth, maxWidth, minHeight, maxHeight);
-        if (sizeZ.isValid() && sizeZ.portalBlockCount == 0) {
-            sizeZ.placePortalBlocks(portalColor);
-            return true;
-        }
-
-        return false;
+        return null;
     }
 
     public static class PortalSize {
         private final LevelAccessor level;
-        private final Direction.Axis axis;
-        private final Direction rightDir;
+        public final Direction.Axis axis;
+        public final Direction rightDir;
         private final Direction leftDir;
         private final List<LocalMaterialData> frameBlocks;
         private final int minWidth;

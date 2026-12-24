@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -57,6 +58,19 @@ public final class SharedPortalRegistry {
         synchronized (positions) {
             return List.copyOf(positions);
         }
+    }
+
+    /** All positions known in a level, by color. */
+    public static Map<String, List<BlockPos>> getAll(ResourceKey<Level> level) {
+        String prefix = key(level, "");
+        Map<String, List<BlockPos>> result = new HashMap<>();
+        for (String key : RUNTIME.keySet()) {
+            if (key.startsWith(prefix)) {
+                String color = key.substring(prefix.length());
+                result.put(color, get(level, color));
+            }
+        }
+        return result;
     }
 
     public static void load(Map<String, List<String>> stored) {

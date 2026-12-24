@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -25,12 +26,25 @@ public final class SharedPortalIgnitionHandler {
         if (level.isClientSide()) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel serverLevel)) return InteractionResult.PASS;
 
+        Ignition ignition = findIgnition(player, serverLevel, hand, hitResult);
+        if (ignition == null) return InteractionResult.PASS;
+
+        ignition.frame().placePortalBlocks(ignition.target().color());
+        useIgnitionSource(player, hand);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** An empty frame that a click lights, and the destination its blocks and the item stand for. */
+    public record Ignition(PortalTarget target, SharedOTGPortalBlock.PortalSize frame) {}
+
+    /** What a click on a block with the held item would light, or null. Changes nothing. */
+    public static @Nullable Ignition findIgnition(Player player, ServerLevel serverLevel, InteractionHand hand, BlockHitResult hitResult) {
         List<PortalTarget> targets = PortalTargetResolver.resolveTargets();
 
         if (serverLevel.dimension() != Level.OVERWORLD &&
             !(serverLevel.getChunkSource().getGenerator() instanceof SharedOTGChunkGenerator) &&
             targets.stream().noneMatch(t -> t.levelKey().equals(serverLevel.dimension()))) {
-            return InteractionResult.PASS;
+            return null;
         }
 
         ItemStack stack = player.getItemInHand(hand);
@@ -54,27 +68,32 @@ public final class SharedPortalIgnitionHandler {
                 continue;
             }
 
-            if (SharedOTGPortalBlock.tryCreatePortal(serverLevel, portalPos, target.frameBlocks(), target.color(),
-                    target.minWidth(), target.maxWidth(), target.minHeight(), target.maxHeight())) {
-                player.playSound(SoundEvents.FLINTANDSTEEL_USE, 1.0F, 1.0F);
-                player.swing(hand, SwingAnimation.DEFAULT, false);
-
-                if (!player.isCreative()) {
-                    if (stack.isDamageableItem()) {
-                        stack.hurtAndBreak(1, player,
-                                hand == InteractionHand.MAIN_HAND
-                                        ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
-                                        : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
-                    } else {
-                        stack.shrink(1);
-                    }
-                }
-
-                return InteractionResult.SUCCESS;
+            SharedOTGPortalBlock.PortalSize frame = SharedOTGPortalBlock.findEmptyFrame(serverLevel, portalPos, target.frameBlocks(),
+                    target.minWidth(), target.maxWidth(), target.minHeight(), target.maxHeight());
+            if (frame != null) {
+                return new Ignition(target, frame);
             }
         }
 
-        return InteractionResult.PASS;
+        return null;
+    }
+
+    /** The sound, the swing and the wear of lighting a portal with the held item. */
+    public static void useIgnitionSource(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        player.playSound(SoundEvents.FLINTANDSTEEL_USE, 1.0F, 1.0F);
+        player.swing(hand, SwingAnimation.DEFAULT, false);
+
+        if (!player.isCreative()) {
+            if (stack.isDamageableItem()) {
+                stack.hurtAndBreak(1, player,
+                        hand == InteractionHand.MAIN_HAND
+                                ? net.minecraft.world.entity.EquipmentSlot.MAINHAND
+                                : net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+            } else {
+                stack.shrink(1);
+            }
+        }
     }
 
     private static boolean isIgnitionSource(ItemStack stack, String ignitionSource) {
