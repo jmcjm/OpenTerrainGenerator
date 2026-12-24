@@ -80,7 +80,7 @@ Version: 1
 DisplayName: "Example World"
 
 # Description: optional, shown in the world creation GUI tooltip.
-Description: "An example WorldPreset with a flat overworld, OTG nether and end, plus two custom dimensions."
+Description: "An example WorldPreset with an OTG overworld, vanilla nether and end, plus a flat custom dimension."
 
 # ModpackName: optional, for modpack identification.
 ModpackName: "My Awesome Modpack"
@@ -152,8 +152,7 @@ GameRules:
 #   NonOTGWorldType: "flat"
 #   NonOTGGeneratorSettings: (optional JSON string)
 Overworld:
-  NonOTGWorldType: "flat"
-  NonOTGGeneratorSettings:
+  PresetFolderName: "DefaultPreset"
 
 # ============================================================
 # Nether
@@ -161,34 +160,43 @@ Overworld:
 # Set PresetFolderName to an OTG DimensionPreset name.
 # Omit the entire section or set PresetFolderName to null
 # for vanilla nether generation.
-Nether:
-  PresetFolderName: "AlienJungle"
+# Nether:
+#   PresetFolderName: "MyNetherPreset"
 
 # ============================================================
 # End
 # ============================================================
 # Same as Nether — set PresetFolderName or omit for vanilla.
-End:
-  PresetFolderName: "Skylands"
+# End:
+#   PresetFolderName: "MyEndPreset"
 
 # ============================================================
 # Custom Dimensions
 # ============================================================
-# Each entry creates an additional OTG dimension.
+# Each entry creates an additional dimension.
 #
-# Required:
+# Required, one of:
 #   PresetFolderName — which DimensionPreset to use
+#   NonOTGWorldType — a world type without an OTG preset, together
+#                     with DimensionName, the name of the dimension
 #
 # Optional:
-#   Seed — world seed for this dimension (random if omitted)
+#   Seed — world seed for this dimension (random if omitted,
+#          only with PresetFolderName)
 #   PortalColor — portal frame color
 #   PortalMob — mob that spawns from portal
 #   PortalIgnitionSource — item to ignite portal
 #   PortalBlocks — block type for portal frame
+#   RespawnInDimension — if true, players without a bed respawn
+#                        in this dimension (default: false,
+#                        only with PresetFolderName)
 #   GameRules — per-dimension GameRules override
+#
+# Use a different preset than the overworld: a portal to the
+# overworld's own preset leads nowhere.
 Dimensions:
-- PresetFolderName: "Wildlands"
-  Seed: 14
+- NonOTGWorldType: "flat"
+  DimensionName: "flatlands"
   PortalColor: "beige"
   PortalMob: "minecraft:zombified_piglin"
   PortalIgnitionSource: "minecraft:flint_and_steel"
@@ -198,13 +206,15 @@ Dimensions:
     DoWeatherCycle: false
     DoFireTick: false
 
-- PresetFolderName: "VanillaVistas"
-  Seed: 14
-  PortalColor: "gold"
-  PortalMob: "minecraft:zombified_piglin"
-  PortalIgnitionSource: "minecraft:flint_and_steel"
-  PortalBlocks: "minecraft:diamond_block"
-  # No GameRules = uses world-level defaults
+# A dimension from another preset in DimensionPresets/:
+# - PresetFolderName: "MyPreset"
+#   Seed: 14
+#   PortalColor: "gold"
+#   PortalMob: "minecraft:zombified_piglin"
+#   PortalIgnitionSource: "minecraft:flint_and_steel"
+#   PortalBlocks: "minecraft:diamond_block"
+#   RespawnInDimension: false
+#   # No GameRules = uses world-level defaults
 
 # ============================================================
 # World Settings
