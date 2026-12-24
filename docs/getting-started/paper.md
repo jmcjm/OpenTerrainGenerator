@@ -44,8 +44,8 @@ An existing world can get one from a datapack, with a file such as `data/mypack/
 
 [Portals](#portals) reach a dimension from a datapack only under these conditions:
 
-- **Its id is `otg:<preset folder name>`, in lower case.** For the preset folder `MyPreset` the file is `data/otg/dimension/mypreset.json`. A portal always leads to that id, so a dimension such as `mypack:mydimension` cannot be reached through one.
-- **Its preset is listed under `Dimensions` in the YAML of the world's active WorldPreset**, the one the world was created from. OTG reads the YAML at every start of the server. A world without an active WorldPreset does not need this.
+- **Its id is `otg:<preset folder name>`, in lower case with `_` in place of spaces and special characters.** For the preset folder `My Preset` the file is `data/otg/dimension/my_preset.json`. A portal always leads to that id, so a dimension such as `mypack:mydimension` cannot be reached through one.
+- **Its preset is listed in the YAML of the world's active WorldPreset, normally under `Dimensions`**, the one the world was created from. OTG reads the YAML at every start of the server. A world without an active WorldPreset does not need this.
 - **Its preset is not the one of the overworld.** A portal to the overworld's own preset leads nowhere.
 
 If the preset is not listed, a frame of its `PortalBlocks` cannot be lit, and a portal that is pasted together with its frame is an ordinary Nether portal: it leads to the Nether.
@@ -61,7 +61,7 @@ What differs from the mod:
 
 **Zombified piglins** spawn at OTG portals as they do in the mod, and as at a Nether portal: the chance grows with the difficulty, and `/gamerule spawn_mobs false`, `/gamerule spawn_monsters false`, peaceful difficulty or `Natural: false` in the dimension's preset turn it off. As in the mod, `PortalMob` has no effect. Paper's own settings `portal-zombified-piglins` in `paper-world-defaults.yml` apply too.
 
-**Obsidian frames.** If a dimension uses obsidian as its `PortalBlocks`, a player who clicks the frame with the ignition item gets an OTG portal, as in the mod. Fire from any other source, such as lava or a dispenser, makes a Nether portal. A frame of any other block is never a Nether portal. Nether portals and OTG portals do not link to each other.
+**Obsidian frames.** If a dimension uses obsidian as its `PortalBlocks`, a player who clicks the frame with the ignition item gets an OTG portal, as in the mod. Fire from any other source, such as lava or a dispenser, makes a Nether portal. A frame of any other block is never a Nether portal, except one that is pasted with its fill and whose preset is [not listed](#more-dimensions). Nether portals and OTG portals do not link to each other.
 
 **Breaking a portal.** A portal goes out when its frame or its fill is broken. The plugin also checks portals in loaded chunks every second and before every use, so a portal damaged by a world editor goes out too. A portal that is pasted from somewhere else has no record. It leads to the dimension whose `PortalBlocks` match its frame; if they match several dimensions, it leads nowhere and tells the player to light it again. A pasted portal with an obsidian frame is a Nether portal.
 

@@ -94,7 +94,7 @@ Used for `Overworld`, `Nether`, `End`, and each entry in `Dimensions`.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `PresetFolderName` | `string` | — | DimensionPreset folder name (omit for vanilla) |
-| `Seed` | `long` | — | Per-dimension seed offset |
+| `Seed` | `long` | — | Has no effect; every dimension uses the world seed |
 | `PortalBlocks` | `string` | — | Portal frame block (custom dimensions only) |
 | `PortalColor` | `string` | — | Portal color name |
 | `PortalMob` | `string` | — | Has no effect; zombified piglins spawn |

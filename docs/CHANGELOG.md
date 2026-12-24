@@ -5,6 +5,8 @@
 - **Removed code that nothing uses:** nine classes, among them `BiomeConfigWriter`, `FifoMap` and `SettingsSchemaGenerator`, and about 40 methods. Worlds, configs and commands do not change.
 - **Removed the terrain snapshot and benchmark CLI** in `common/common-test`. The module now only holds the fixtures of the JUnit tests.
 - **Removed working notes and leftovers:** old plans and benchmark results in `docs/`, the dead code audit, disabled Gradle files, the 1.21 biome tag generator in `tags/` and the issue templates of the Forge and Spigot versions.
+- **Example WorldPresets:** `Example 1` to `3` are gone and `Example 4` only uses `DefaultPreset`. They named presets that are not shipped, which logged errors at every start. An existing install keeps its old copies in `WorldPresets/`; delete them there.
+- **Removed 13 block tags of the Fabric mod** in `tags/blocks`, a folder that Minecraft has not read since 1.21.
 - **Docs checked against the code of 26.4:** versions, jar names, Paper, commands, editor and settings. Settings that OTG reads but does not use now say so. The site is deployed from the branch `26.4`.
 
 **2026-12-24 — Exit portals can be lit again**

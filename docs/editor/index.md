@@ -103,7 +103,7 @@ Manage BiomeGroups — groups control where biomes spawn geographically and can 
 
 **Property Overrides**
 
-Opened with **Overrides ▶**; **◀ Group** goes back.
+The third column. In a narrow window it is hidden: **Overrides ▶** opens it, **◀ Group** goes back.
 
 Set per-group property overrides that apply to all biomes in the group:
 
