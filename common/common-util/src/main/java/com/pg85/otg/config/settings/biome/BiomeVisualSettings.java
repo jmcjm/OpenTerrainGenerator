@@ -61,7 +61,8 @@ public class BiomeVisualSettings extends ConfigSection {
     public static final Setting<String> PARTICLE_TYPE = Settings.stringSetting(
             "ParticleType", "",
             t -> ((BiomeVisualSettings) t).getParticleType(),
-            "Has no effect: the particle is not added to the biome. Kept so existing configs load."
+            "A particle that floats in the air of this biome, for example minecraft:white_ash. ParticleProbability has to be above 0.",
+            "Only particles without options can be used: minecraft:dust, for example, cannot."
     );
     public static final Setting<String> MUSIC = Settings.stringSetting(
             "Music", "",
@@ -176,12 +177,14 @@ public class BiomeVisualSettings extends ConfigSection {
     public static final Setting<Float> PARTICLE_PROBABILITY = Settings.floatSetting(
             "ParticleProbability", 0f, 0, 1f,
             t -> ((BiomeVisualSettings) t).getParticleProbability(),
-            "Has no effect, like ParticleType. Kept so existing configs load."
+            "How often the particle of ParticleType appears, from 0.0 to 1.0. Vanilla uses about 0.118 for the ash of the basalt deltas",
+            "and 0.014 for the spores of the warped forest."
     );
     public static final Setting<Float> FOG_DENSITY = Settings.floatSetting(
             "FogDensity", 0.0f, 0f, 1f,
             t -> ((BiomeVisualSettings) t).getFogDensity(),
-            "Has no effect: OTG does not pass it to the game. Kept so existing configs load."
+            "How thick the fog of this biome is, from 0.0 to 1.0. 0.0 keeps the fog of the dimension. Above that the view ends at",
+            "520 * (1 - FogDensity) blocks: 260 for 0.5, 52 for 0.9."
     );
     public static final Setting<ColorSet> WATER_COLOR_CONTROL = Settings.colorSetSetting(
             "WaterColorControl",

@@ -685,7 +685,7 @@ The colour of the fog in this biome.
 
 ### FogDensity
 
-Has no effect: OTG reads the value but never passes it to the game. Kept so existing configs load.
+How thick the fog of this biome is. `0.0` keeps the fog of the dimension. Above that the view ends at `520 * (1 - FogDensity)` blocks: 260 for `0.5`, 52 for `0.9`. A fog that ends behind the render distance is not visible, so low values only matter with a large render distance. It needs no mod on the client.
 
 | Property | Value |
 |----------|-------|
@@ -704,7 +704,7 @@ The colour of the fog rendered below the water surface in this biome.
 
 ### ParticleType
 
-Has no effect: OTG reads the value but does not add it to the biome, so no ambient particles appear. Kept so existing configs load.
+A particle that floats in the air of this biome. `ParticleProbability` has to be above `0.0`. Only particles without options can be used, so `minecraft:dust` or `minecraft:block` cannot; OTG logs a warning for those. When the setting is empty, a biome with `VanillaBiome` keeps the particles of that biome.
 
 | Property | Value |
 |----------|-------|
@@ -717,7 +717,7 @@ ParticleType: minecraft:white_ash
 
 ### ParticleProbability
 
-Has no effect, like `ParticleType`. Kept so existing configs load.
+How often the particle of `ParticleType` appears. Vanilla uses about `0.118` for the ash of the basalt deltas and `0.014` for the spores of the warped forest.
 
 | Property | Value |
 |----------|-------|

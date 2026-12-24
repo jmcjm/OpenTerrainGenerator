@@ -13,6 +13,9 @@ import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.biome.WeightedMobSpawnGroup;
 import com.pg85.otg.util.logging.LogCategory;
 
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.world.attribute.AmbientParticle;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
@@ -574,6 +577,38 @@ public final class BiomeFactory {
     }
 
     /**
+     * FogDensity as the client of OTG 1.12 and 1.16 drew it: the fog ends at 520 blocks for a density of 0 and
+     * closes in as the density rises, and it starts at 75% of that distance, or 10% for a density of 1.
+     * The sky and the clouds used the same fog. 0 keeps the fog distances of the dimension.
+     */
+    private static void setFogDistance(Biome.BiomeBuilder biomeBuilder, float density) {
+        if (density <= 0) {
+            return;
+        }
+        float end = Math.max(1, 520 * (1 - density));
+        biomeBuilder.setAttribute(EnvironmentAttributes.FOG_START_DISTANCE, end * (0.1f * density + 0.75f * (1 - density)));
+        biomeBuilder.setAttribute(EnvironmentAttributes.FOG_END_DISTANCE, end);
+        biomeBuilder.setAttribute(EnvironmentAttributes.SKY_FOG_END_DISTANCE, end);
+        biomeBuilder.setAttribute(EnvironmentAttributes.CLOUD_FOG_END_DISTANCE, end);
+    }
+
+    /** Without a ParticleType the particles of the vanilla counterpart stay. */
+    private static void setAmbientParticle(Biome.BiomeBuilder biomeBuilder, BiomeVisualSettings settings, String biomeName) {
+        String name = settings.getParticleType();
+        if (name == null || name.isBlank()) {
+            return;
+        }
+        Identifier id = Identifier.tryParse(name.trim().toLowerCase(Locale.ROOT));
+        ParticleType<?> type = id == null ? null : BuiltInRegistries.PARTICLE_TYPE.getOptional(id).orElse(null);
+        // Particles with options, such as minecraft:dust, need more than a name.
+        if (type instanceof ParticleOptions particle) {
+            biomeBuilder.setAttribute(EnvironmentAttributes.AMBIENT_PARTICLES, AmbientParticle.of(particle, settings.getParticleProbability()));
+        } else {
+            OTGLog.warn("Biome {}: ParticleType {} is not a particle that can be used by name, ignoring it", biomeName, name);
+        }
+    }
+
+    /**
      * Whether the .bc configures a colour. OTG writes every setting into the file, so the
      * default value is what marks a colour as not configured (the same convention as
      * {@code ConfigSection#getAlteredSettings}).
@@ -619,6 +654,9 @@ public final class BiomeFactory {
         } else if (vanillaBiome == null || !VanillaBiomeInheritance.hasAttribute(vanillaBiome, EnvironmentAttributes.SKY_COLOR)) {
             biomeBuilder.setAttribute(EnvironmentAttributes.SKY_COLOR, ARGB.vector3fFromRGB24(getSkyColorForTemp(safeTemperature)));
         }
+
+        setFogDistance(biomeBuilder, biomeVisualSettings.getFogDensity());
+        setAmbientParticle(biomeBuilder, biomeVisualSettings, biomeConfig.getIdentitySettings().getBiomeName());
 
         BiomeSpecialEffects.Builder specialEffects =
                 new BiomeSpecialEffects.Builder()
