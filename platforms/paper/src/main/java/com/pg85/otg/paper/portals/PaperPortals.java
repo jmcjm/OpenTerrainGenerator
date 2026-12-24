@@ -50,7 +50,6 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPhysicsEvent;
-import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityPortalEnterEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -534,15 +533,6 @@ public final class PaperPortals implements Listener {
             }
         }
         return true;
-    }
-
-    /** Vanilla spawns zombified piglins at its portal blocks. */
-    @EventHandler(ignoreCancelled = true)
-    public void onSpawn(CreatureSpawnEvent event) {
-        if (event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.NETHER_PORTAL) {
-            ServerLevel level = ((CraftWorld) event.getLocation().getWorld()).getHandle();
-            event.setCancelled(find(level, CraftLocation.toBlockPos(event.getLocation())) != null);
-        }
     }
 
     /**

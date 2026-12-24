@@ -1,14 +1,18 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — Zombified piglins at OTG portals on Paper**
+
+- **OTG portals in the Paper plugin spawn zombified piglins, as in the mod.** The plugin used to cancel them. The mod's portal block inherits the spawning from vanilla's, and on Paper the fill is vanilla's block, so chance, difficulty, game rules, the `Natural` setting of the dimension and the portal cooldown of a new piglin are the same without code of OTG's own. Other plugins see a `CreatureSpawnEvent` with reason `NETHER_PORTAL`.
+
 **2026-12-24 — OTG portals on Paper**
 
 - **New: portals between OTG dimensions work in the Paper plugin, with a vanilla client.** Frame, ignition, destination, linking and the exit portal follow the mod and use its code. The fill is `minecraft:nether_portal`; `PortalColor` is not visible.
 - **Destination:** in the mod the colour of the portal block says where a portal leads. The plugin keeps a record per portal in `otg_paper_portals.json` in the world folder (level, position, size, frame blocks, dimension). A record is only used while the blocks still match it: it is checked before every use and every 20 ticks in loaded chunks, and a portal that is no longer whole is removed.
-- **Nether portals are left alone.** OTG cancels `EntityPortalEnterEvent` for its own portals only, keeps them out of vanilla's search for a return portal, and cancels the zombified piglins that vanilla would spawn at them. Obsidian frame: a click with the ignition item makes an OTG portal if a dimension uses obsidian, any other fire makes a Nether portal.
+- **Nether portals are left alone.** OTG cancels `EntityPortalEnterEvent` for its own portals only and keeps them out of vanilla's search for a return portal. Obsidian frame: a click with the ignition item makes an OTG portal if a dimension uses obsidian, any other fire makes a Nether portal.
 - **Frame blocks that change their state** (grass under snow, a redstone lamp) do not break a portal. Vanilla's portal block looks for obsidian when a block of its frame changes, so while the frame is whole OTG tells only the other neighbours about the new state. Redstone and other updates that reach a frame block, and all blocks beside a portal, work as usual. The listener for `BlockPhysicsEvent` is registered only while a portal has such a frame.
 - **Other plugins** can cancel or redirect ignition and travel through the usual Bukkit events; the list is in `docs/getting-started/paper.md`.
 - **Worlds from the mod:** the ids `otg:otg_portal_<color>` are read as `minecraft:nether_portal` when a chunk loads, without being entries of the block registry, and the portals keep their destination through the mod's list in `otg_world_data.json`. On the way back to the mod they are Nether portals and have to be lit again.
-- **Not as in the mod:** a dimension that does not exist is not created, the portal does not light; nothing spawns from an OTG portal.
+- **Not as in the mod:** a dimension that does not exist is not created, the portal does not light.
 - **For the mods nothing changes.** The shared code now separates finding a frame from lighting it, and choosing a place for the exit from registering it.
 
 **2026-12-24 — OTG as a Paper plugin**
