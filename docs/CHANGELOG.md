@@ -2,7 +2,7 @@
 
 **2026-12-24 — Names of the release jars**
 
-- **The jars are now called `unofficial-otg-forge-fabric-<minecraft version>-<version>.jar`** (Fabric and NeoForge) and `unofficial-otg-paper-<minecraft version>-<version>.jar`, for example `unofficial-otg-forge-fabric-26.4.1-0.1.jar`. Before, they were `otg-<version>.jar` and `otg-paper-<version>.jar`. When you update, delete the old jar from `mods/` or `plugins/`.
+- **The jars are now called `unofficial-otg-neoforge-fabric-<minecraft version>-<version>.jar`** (Fabric and NeoForge) and `unofficial-otg-paper-<minecraft version>-<version>.jar`, for example `unofficial-otg-neoforge-fabric-26.4.1-0.1.jar`. Before, they were `otg-<version>.jar` and `otg-paper-<version>.jar`. When you update, delete the old jar from `mods/` or `plugins/`.
 
 **2026-12-24 — Zombified piglins at OTG portals on Paper**
 
