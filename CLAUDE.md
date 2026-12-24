@@ -25,9 +25,8 @@ The build needs **Java 25** and uses the Gradle 9.6 wrapper. If the default JDK 
 ./gradlew publishToMavenLocal
 ```
 
-No unit tests exist - gameplay testing is done manually in-game. `common/common-test` is a standalone
-terrain snapshot CLI (`./gradlew :common:common-test:run --args="verify --seed <seed> --baseline <file.json> --preset DefaultPreset"`)
-that compares generated terrain against a recorded baseline without starting Minecraft.
+`./gradlew build` runs the JUnit tests in `common/common-core` and `platforms/shared`; `common/common-test` holds their
+fixtures, which load presets without Minecraft. Gameplay testing is done manually in-game.
 
 ### Toolchain (MC 26.4)
 
@@ -54,7 +53,7 @@ common/
 ├── common-customobject/  # BO2/BO3/BO4 objects, TreeObject (depends on util)
 ├── common-generator/     # Carvers: caves, ravines (depends on util)
 ├── common-core/          # Chunk generation, integrates all above
-└── common-test/          # Standalone terrain snapshot CLI (not shipped in the mod)
+└── common-test/          # Test fixtures (not shipped in the mod)
 
 platforms/
 ├── fabric/               # Fabric-specific code
@@ -161,7 +160,6 @@ Although the code in `sampleNoise()` compares `delta` (0-1) with `volatilityWeig
 
 ### World Height (1.18+)
 - Overworld: MinY=-64, MaxY=319, Height=384
-- Default constants in `Constants.DEFAULT_WORLD_INFO = new OTGWorldInfo(-64, 319)`
 
 ### Block Name Changes
 - `Blocks.SHORT_GRASS` = short grass plant (NOT soil); `Blocks.GRASS` no longer exists
