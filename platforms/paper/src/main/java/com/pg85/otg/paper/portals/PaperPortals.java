@@ -20,6 +20,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -50,6 +52,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPhysicsEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityPortalEnterEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -97,6 +100,7 @@ public final class PaperPortals implements Listener {
     private final Map<UUID, PortalTime> portalTimes = new HashMap<>();
     private final FrameUpdates frameUpdates = new FrameUpdates();
     private boolean frameUpdatesRegistered;
+    private boolean spawningMob;
 
     public PaperPortals(Plugin plugin, MinecraftServer server) {
         this.plugin = plugin;
@@ -323,6 +327,32 @@ public final class PaperPortals implements Listener {
                 updateFrameListener();
                 OTGLog.info("Removed the OTG portal at {}: another portal is created there", portal);
             }
+        }
+    }
+
+    // ---- The mob ----
+
+    /** Vanilla lets its portal block spawn a zombified piglin. An OTG portal spawns the PortalMob of its dimension. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPortalSpawn(CreatureSpawnEvent event) {
+        if (event.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NETHER_PORTAL || this.spawningMob) return;
+
+        ServerLevel level = ((CraftWorld) event.getLocation().getWorld()).getHandle();
+        BlockPos pos = CraftLocation.toBlockPos(event.getLocation());
+        Portal portal = this.store.at(level.dimension(), pos);
+        if (portal == null) return;
+
+        EntityType<?> mob = PortalTargetResolver.resolveTargets().stream()
+                .filter(target -> dimensionOf(target, level).equals(portal.dimension()))
+                .findFirst().<EntityType<?>>map(PortalTarget::mob).orElse(EntityTypes.ZOMBIFIED_PIGLIN);
+        if (mob == EntityTypes.ZOMBIFIED_PIGLIN) return;
+
+        event.setCancelled(true);
+        this.spawningMob = true;
+        try {
+            SharedOTGPortalBlock.spawnMob(mob, level, pos);
+        } finally {
+            this.spawningMob = false;
         }
     }
 

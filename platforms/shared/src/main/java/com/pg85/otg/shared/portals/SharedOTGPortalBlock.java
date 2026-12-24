@@ -12,7 +12,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -53,6 +59,37 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
 
     public String getPortalColor() {
         return portalColor;
+    }
+
+    /** Vanilla's spawning, with the PortalMob of the dimension the color belongs to. */
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.isSpawningMonsters()
+                && level.getLevelData().getDifficulty() != Difficulty.PEACEFUL
+                && level.environmentAttributes().getValue(EnvironmentAttributes.NETHER_PORTAL_SPAWNS_PIGLINS, pos)
+                && random.nextInt(2000) < level.getDifficulty().getId()
+                && level.anyPlayerCloseEnoughForSpawning(pos)) {
+            while (level.getBlockState(pos).is(this)) {
+                pos = pos.below();
+            }
+            EntityType<?> mob = PortalTargetResolver.findByColor(this.portalColor)
+                    .<EntityType<?>>map(PortalTarget::mob).orElse(EntityTypes.ZOMBIFIED_PIGLIN);
+            if (level.getBlockState(pos).isValidSpawn(level, pos, mob)) {
+                spawnMob(mob, level, pos.above());
+            }
+        }
+    }
+
+    /** Spawns a mob that does not go through the portal at once. */
+    public static void spawnMob(EntityType<?> mob, ServerLevel level, BlockPos pos) {
+        Entity entity = mob.spawn(level, pos, EntitySpawnReason.STRUCTURE);
+        if (entity != null) {
+            entity.setPortalCooldown();
+            Entity vehicle = entity.getVehicle();
+            if (vehicle != null) {
+                vehicle.setPortalCooldown();
+            }
+        }
     }
 
     @Override

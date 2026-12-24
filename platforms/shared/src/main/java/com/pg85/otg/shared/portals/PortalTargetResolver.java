@@ -7,17 +7,22 @@ import com.pg85.otg.config.settings.preset.PortalColors;
 import com.pg85.otg.config.settings.preset.PortalSettings;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.dimensions.DimensionKeys;
+import com.pg85.otg.shared.util.EntityTypeResolver;
 import com.pg85.otg.util.DimensionNameUtils;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Builds the list of portal destinations for the active world: every OTG DimensionPreset
@@ -36,6 +41,9 @@ public final class PortalTargetResolver {
     private static final int DEFAULT_MIN_HEIGHT = 3;
     private static final int DEFAULT_MAX_HEIGHT = 21;
     private static final String DEFAULT_IGNITION_SOURCE = "minecraft:flint_and_steel";
+
+    // The targets are resolved for every use of a portal; an unknown mob is reported once.
+    private static final Set<String> REPORTED_MOBS = ConcurrentHashMap.newKeySet();
 
     private PortalTargetResolver() {}
 
@@ -59,6 +67,7 @@ public final class PortalTargetResolver {
             List<LocalMaterialData> frameBlocks = portalSettings.getPortalBlocks();
             String ignitionSource = portalSettings.getPortalIgnitionSource();
             String rawColor = portalSettings.getPortalColor();
+            String mob = portalSettings.getPortalMob();
 
             if (activeWorldPreset != null) {
                 OTGDimension dimEntry = WorldPresetPortalResolver.findDimensionEntry(activeWorldPreset, preset.getFolderName());
@@ -72,6 +81,9 @@ public final class PortalTargetResolver {
                     }
                     if (WorldPresetPortalResolver.hasOverride(dimEntry.PortalIgnitionSource)) {
                         ignitionSource = dimEntry.PortalIgnitionSource;
+                    }
+                    if (WorldPresetPortalResolver.hasOverride(dimEntry.PortalMob)) {
+                        mob = dimEntry.PortalMob;
                     }
                 }
             }
@@ -87,7 +99,8 @@ public final class PortalTargetResolver {
                     portalSettings.getPortalMinWidth(),
                     portalSettings.getPortalMaxWidth(),
                     portalSettings.getPortalMinHeight(),
-                    portalSettings.getPortalMaxHeight()
+                    portalSettings.getPortalMaxHeight(),
+                    mobType(mob, preset.getFolderName())
             ));
         }
 
@@ -114,7 +127,8 @@ public final class PortalTargetResolver {
                         DEFAULT_MIN_WIDTH,
                         DEFAULT_MAX_WIDTH,
                         DEFAULT_MIN_HEIGHT,
-                        DEFAULT_MAX_HEIGHT
+                        DEFAULT_MAX_HEIGHT,
+                        mobType(dim.PortalMob, dim.DimensionName)
                 ));
             }
         }
@@ -139,6 +153,18 @@ public final class PortalTargetResolver {
         return resolveTargets().stream()
                 .filter(t -> presetFolderName.equals(t.presetFolderName()))
                 .findFirst();
+    }
+
+    private static EntityType<?> mobType(@Nullable String mob, String dimension) {
+        if (!WorldPresetPortalResolver.hasOverride(mob)) {
+            return EntityTypes.ZOMBIFIED_PIGLIN;
+        }
+        return EntityTypeResolver.resolve(mob).orElseGet(() -> {
+            if (REPORTED_MOBS.add(dimension + " " + mob)) {
+                OTGLog.warn("PortalMob '{}' of {} is not an entity type, using minecraft:zombified_piglin", mob, dimension);
+            }
+            return EntityTypes.ZOMBIFIED_PIGLIN;
+        });
     }
 
     private static String claimColor(String rawColor, List<String> usedColors) {

@@ -2,6 +2,7 @@ package com.pg85.otg.shared.portals;
 
 import com.pg85.otg.util.materials.LocalMaterialData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 import org.jspecify.annotations.Nullable;
@@ -21,7 +22,8 @@ public record PortalTarget(
         int minWidth,
         int maxWidth,
         int minHeight,
-        int maxHeight
+        int maxHeight,
+        EntityType<?> mob
 ) {
     /** True for dimensions backed by a non-OTG generator (no DimensionPreset). */
     public boolean isNonOTG() {
