@@ -37,7 +37,6 @@ import com.pg85.otg.config.settings.biome.SurfaceSettings;
 import com.pg85.otg.shared.materials.SharedMaterialData;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
-import it.unimi.dsi.fastutil.shorts.ShortList;
 import lombok.Getter;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
@@ -312,6 +311,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
     @Override
     public void applyBiomeDecoration(WorldGenLevel worldGenLevel, ChunkAccess chunkAccess, StructureManager structureManager) {
         long t0 = System.nanoTime();
+        TerrainFluidFlow.markAcrossBorders(worldGenLevel, chunkAccess, this.internalGenerator.getCachedBiomeProvider());
         if (!OTG.getEngine().getPluginConfig().getDecorationEnabled()) {
             return;
         }
@@ -526,10 +526,11 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * carvers and, with RavinesEnabled, the vanilla canyon.
      */
     private void applyCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState,
-                              @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager) {
+                              @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager,
+                              TerrainFluidFlow fluidFlow) {
         long t0 = System.nanoTime();
         if (this.preset.getConfig().getCarverSettings().isUseModernCaves()) {
-            applyVanillaCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager, true);
+            applyVanillaCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager, true, fluidFlow);
             long elapsed = System.nanoTime() - t0;
             carversTotalNs.addAndGet(elapsed);
             int count = carversCount.incrementAndGet();
@@ -541,7 +542,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         }
 
         handleOTGCarvers(randomState.seed(), chunkAccess);
-        applyVanillaCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager, false);
+        applyVanillaCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager, false, fluidFlow);
     }
 
     /**
@@ -554,7 +555,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      *                    The legacy path counts carved carvers only.
      */
     private void applyVanillaCarvers(ChunkAccess chunkAccess, Blender blender, RandomState randomState,
-                                     @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager, boolean modernCaves) {
+                                     @Nullable WorldGenRegion carverBiomeRegion, StructureManager structureManager, boolean modernCaves,
+                                     TerrainFluidFlow fluidFlow) {
         NoiseBiomeResolver biomeResolver = this.getBiomeSource().createUncachedResolver(randomState);
         WorldgenRandom worldgenRandom = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
         ChunkPos chunkPos = chunkAccess.getPos();
@@ -619,23 +621,9 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
         if (carvingMask != null && !carvingMask.isEmpty()) {
             try (NoiseChunk noiseChunk = this.createNoiseChunk(chunkAccess, structureManager, blender, randomState)) {
                 applyCarvingMask(chunkAccess, carvingMask, randomState, this.settings.value().materialRule().value(),
-                        noiseChunk, blender.getCarvingFilter());
+                        noiseChunk, blender.getCarvingFilter(), fluidFlow);
             }
         }
-    }
-
-    /**
-     * Marks a position for post-processing unless it already is: the chunk's list keeps duplicates, and
-     * carving masks often cross noise caves whose aquifer already marked the same fluid.
-     */
-    private static void markForPostProcessingOnce(ChunkAccess chunk, BlockPos pos) {
-        int section = chunk.getSectionIndex(pos.getY());
-        ShortList[] lists = chunk.getPostProcessing();
-        if (section >= 0 && section < lists.length && lists[section] != null
-                && lists[section].contains(ProtoChunk.packOffsetCoordinates(pos))) {
-            return;
-        }
-        chunk.markPosForPostProcessing(pos);
     }
 
     /** Vanilla carver seeding: one large-feature seed per carver index and start chunk. */
@@ -690,7 +678,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      * the material rule's top material.
      */
     private static void applyCarvingMask(ChunkAccess chunk, CarvingMask mask, RandomState randomState, MaterialRule materialRule,
-                                         NoiseChunk noiseChunk, CarvingMask.@Nullable Filter filter) {
+                                         NoiseChunk noiseChunk, CarvingMask.@Nullable Filter filter, TerrainFluidFlow fluidFlow) {
         if (filter != null) {
             mask.applyFilter(filter);
         }
@@ -719,8 +707,13 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     BlockState state = aquifer.computeSubstance(worldX, worldY, worldZ, 0.0);
                     if (state == NoiseColumn.SOLID) continue;
                     chunk.setBlockState(blockPos, state);
+                    if (!state.getFluidState().isEmpty()) {
+                        fluidFlow.aquiferFluid(x, worldY, z);
+                    } else if (!blockState.isAir()) {
+                        fluidFlow.carvedDry(x, worldY, z);
+                    }
                     if (aquifer.shouldScheduleFluidUpdate() && !state.getFluidState().isEmpty()) {
-                        markForPostProcessingOnce(chunk, blockPos);
+                        TerrainFluidFlow.markOnce(chunk, blockPos);
                     }
                     if (hasGrass) {
                         helperPos.setWithOffset(blockPos, Direction.DOWN);
@@ -730,7 +723,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                             if (topMaterial != null) {
                                 chunk.setBlockState(helperPos, topMaterial);
                                 if (!topMaterial.getFluidState().isEmpty()) {
-                                    markForPostProcessingOnce(chunk, helperPos);
+                                    TerrainFluidFlow.markOnce(chunk, helperPos);
                                 }
                             }
                         }
@@ -1044,6 +1037,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             }
         }
 
+        TerrainFluidFlow fluidFlow = new TerrainFluidFlow(chunkAccess);
         ChunkBuffer buffer = createChunkBuffer(chunkAccess);
         Random random = getRandomFromChunkCoord(chunkCoord);
         long tNoise = System.nanoTime();
@@ -1075,7 +1069,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                 NoiseCaveSettings caveCfg = this.preset.getConfig().getNoiseCaveSettings();
                 Beardifier thinBeardifier = caveCfg.isVanillaEvaluation() && caveCfg.isCavesEnabled()
                         ? carveSideBeardifier(structureManager, pos, adjustment -> adjustment == TerrainAdjustment.BEARD_THIN) : null;
-                carveWithNoise(randomState, chunkAccess, buffer, veinPlacer, oreVeins, beardifier, thinBeardifier);
+                carveWithNoise(randomState, chunkAccess, buffer, veinPlacer, oreVeins, beardifier, thinBeardifier, fluidFlow);
                 long carveElapsed = System.nanoTime() - tCarve;
                 carveWithNoiseTotalNs.addAndGet(carveElapsed);
             }
@@ -1093,7 +1087,8 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                     String.format("%.1f", carveWithNoiseTotalNs.get() / 1_000_000.0 / count));
         }
 
-        applyCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager);
+        applyCarvers(chunkAccess, blender, randomState, carverBiomeRegion, structureManager, fluidFlow);
+        fluidFlow.markInsideChunk();
 
         return chunkAccess;
     }
@@ -1185,7 +1180,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      */
     private void carveWithNoise(RandomState randomState, ChunkAccess targetChunk,
                                 ChunkBuffer terrainBuffer, OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins,
-                                @Nullable Beardifier beardifier, @Nullable Beardifier thinBeardifier) {
+                                @Nullable Beardifier beardifier, @Nullable Beardifier thinBeardifier, TerrainFluidFlow fluidFlow) {
         initCaveComponents(randomState);
 
         NoiseSettings noiseSettings = this.settings.value().noiseSettings();
@@ -1244,15 +1239,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                         this.preset.getFolderName());
             }
         }
-        // Carved air written by the aquifer pass, packed as local x, z and y - minY, so that
-        // terrain fluids next to it (oceans, lakes) can be made to flow in instead of floating.
-        int[] carvedAir = aquifer != null ? new int[1024] : null;
-        int carvedAirCount = 0;
-        // Positions marked for post-processing, packed the same way: a fluid block is marked at most once
-        // (the chunk's list does not deduplicate), and fluid the aquifer placed is never marked again by the
-        // terrain-fluid pass, which vanilla does not do either.
-        BitSet postProcessed = aquifer != null ? new BitSet() : null;
-        BitSet aquiferFluid = aquifer != null ? new BitSet() : null;
         // The aquifer covers the chunk's generation height only: a chunk upgraded from before 1.18 generates
         // Y -64..-1, and its grid holds no cells above that. Blocks outside are carved as plain air.
         NoiseSettings aquiferBounds = noiseSettings.clampToHeightAccessor(targetChunk.getHeightAccessorForGeneration());
@@ -1315,15 +1301,10 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
                             if (aquifer != null) {
                                 targetChunk.setBlockState(blockPos, carvedState);
                                 if (carvedState.isAir()) {
-                                    if (carvedAirCount == carvedAir.length) {
-                                        carvedAir = Arrays.copyOf(carvedAir, carvedAirCount * 2);
-                                    }
-                                    carvedAir[carvedAirCount++] = (worldY - minY) << 8 | z << 4 | x;
+                                    fluidFlow.carvedDry(x, worldY, z);
                                 } else {
-                                    int packed = (worldY - minY) << 8 | z << 4 | x;
-                                    aquiferFluid.set(packed);
+                                    fluidFlow.aquiferFluid(x, worldY, z);
                                     if (aquifer.shouldScheduleFluidUpdate()) {
-                                        postProcessed.set(packed);
                                         targetChunk.markPosForPostProcessing(blockPos);
                                     }
                                 }
@@ -1368,10 +1349,7 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
             }
         }
 
-        if (aquifer != null && lowestTerrainFluidY != Integer.MAX_VALUE) {
-            letTerrainFluidsFlow(targetChunk, carvedAir, carvedAirCount, minX, minY, minZ, lowestTerrainFluidY,
-                    postProcessed, aquiferFluid);
-        }
+        fluidFlow.setLowestTerrainFluidY(lowestTerrainFluidY);
 
         if (firstChunk) {
             OTGLog.info(LogCategory.PERFORMANCE, "carveWithNoise chunk(0,0): carved={} skippedSolid={}", carved, skippedSolid);
@@ -1384,53 +1362,6 @@ public abstract class SharedOTGChunkGenerator extends ChunkGenerator {
      */
     private static double finalDensity(@Nullable NoiseCaveLattice lattice, double density) {
         return lattice == null ? NoiseCaveLattice.squeeze(density) : lattice.finalDensity(density);
-    }
-
-    /**
-     * Terrain fluids (oceans, rivers, lakes) are placed by OTG's terrain fill, not by the aquifer, so
-     * nothing schedules them to flow. Where the aquifer left a carved block dry beside or under one, the
-     * fluid is marked for post-processing, which makes it flow into the cave when the chunk is promoted
-     * (vanilla's own aquifer marks its fluid in the same way where two fluid levels meet). Only
-     * neighbours inside this chunk are visible here.
-     *
-     * @param marked       positions already marked, updated here; each is marked at most once
-     * @param aquiferFluid fluid the aquifer placed, left to the aquifer's own marking
-     */
-    private static void letTerrainFluidsFlow(ChunkAccess chunk, int[] carvedAir, int count, int minX, int minY, int minZ,
-                                             int lowestTerrainFluidY, BitSet marked, BitSet aquiferFluid) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        FluidMarker marker = new FluidMarker(chunk, pos, marked, aquiferFluid, minX, minY, minZ);
-        for (int i = 0; i < count; i++) {
-            int packed = carvedAir[i];
-            int x = packed & 15;
-            int z = (packed >> 4) & 15;
-            int y = (packed >> 8) + minY;
-            if (y + 1 < lowestTerrainFluidY) {
-                continue;
-            }
-            marker.mark(x, y + 1, z);
-            if (x > 0) marker.mark(x - 1, y, z);
-            if (x < 15) marker.mark(x + 1, y, z);
-            if (z > 0) marker.mark(x, y, z - 1);
-            if (z < 15) marker.mark(x, y, z + 1);
-        }
-    }
-
-    private record FluidMarker(ChunkAccess chunk, BlockPos.MutableBlockPos pos, BitSet marked, BitSet aquiferFluid,
-                               int minX, int minY, int minZ) {
-        /** Marks the fluid at local x, z and world y for post-processing, once, unless the aquifer placed it. */
-        void mark(int x, int y, int z) {
-            int packed = (y - this.minY) << 8 | z << 4 | x;
-            if (this.marked.get(packed) || this.aquiferFluid.get(packed)) {
-                return;
-            }
-            this.pos.set(this.minX + x, y, this.minZ + z);
-            if (!this.chunk.getBlockState(this.pos).getFluidState().isEmpty()) {
-                this.marked.set(packed);
-                // The material rule pass may already have marked fluid it placed.
-                markForPostProcessingOnce(this.chunk, this.pos);
-            }
-        }
     }
 
     private OreVeinPlacer getOreVeinPlacer() {

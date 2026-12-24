@@ -1,5 +1,13 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-24 — Lakes flow into ravines that cut them**
+
+- **Fixed: lake, river and sea water stood as a vertical wall where a ravine cut it.** Terrain water is placed by OTG's terrain fill and only moves if it is marked for post-processing. Noise caves marked the terrain fluid beside the blocks they left dry; the vanilla carvers (the ravine, `NoiseCaveVanillaCarvers`, modded carvers) did not. Both now record what they carved and share one marking pass, which runs after the last carver.
+- **Fixed: the same at chunk borders, for carvers and noise caves.** The marking only saw blocks of its own chunk. When a chunk is decorated, the first stage at which its neighbours' terrain is guaranteed to exist, it now also marks its own fluid beside a dry carved block of a direct neighbour. It reads only the four direct neighbours and writes only its own chunk. Air counts as carved when it lies between the neighbour column's `WaterLevelMin` and `WaterLevelMax`, where the terrain fill leaves none, so water that meets a biome with another water level stays as it was.
+- The carved shape and the aquifer's fluids do not change. A ravine the aquifer leaves dry is still dry when it is carved; the water beside it now runs down its walls.
+- **Existing worlds:** only chunks generated from now on. Water in finished chunks still stands until a block update reaches it, also beside a new chunk.
+- **Measured** on a headless NeoForge 26.4.1 server, reBundled, seed 6987069000685363364, water sources beside or above air with neither a fluid tick nor a mark, after ticking: ravine at -6281 63 3469 79 before, 0 after (3 of them open only across a chunk border); ravine at -6190 62 3800 67 before, 0 after. With decoration off, 588 chunks that had not ticked yet were block for block identical to the previous build.
+
 **2026-12-21 — `MinDistance` for BO3 objects**
 
 - **New BO3 setting `MinDistance`** (blocks, default `0` = off): the minimum distance between two placements of the same BO3, measured between their origins. `CustomObject()` rolls `Rarity` in every chunk independently, so a preset had no way to keep copies of one object apart; six identical huts within 260 x 200 blocks were reported.
