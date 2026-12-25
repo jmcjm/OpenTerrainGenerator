@@ -107,6 +107,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
 
     private final ThreadLocal<NoiseCache> noiseCache;
     private final ThreadLocal<double[][][]> noiseDataBuffer;
+    /** The noise columns around the block column of {@link #getSolidBlocks}. */
+    private final ThreadLocal<double[][]> farCorners;
     private NoiseGeneratorPerlinMesaBlocks biomeBlocksNoiseGen;
     // Carvers
     private final Carver caves;
@@ -156,6 +158,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
             }
             return buffer;
         });
+
+        this.farCorners = ThreadLocal.withInitial(() -> new double[4][this.noiseSizeY + 1]);
 
         this.caves = new CaveCarver(preset.getConfig());
         this.ravines = new RavineCarver(preset.getConfig());
@@ -916,6 +920,86 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 ;
             }
         }
+    }
+
+    // Distant terrain: single columns without a chunk
+
+    /**
+     * Marks the solid blocks of one column, exactly as {@link #populateNoise} fills them: the four noise columns
+     * around it, interpolated in Y, X, Z order. Structures, which can raise the ground around them, are not seen.
+     *
+     * @param solid  receives {@link FarColumn#solidWords} words from {@code offset} on, one bit per block from the bottom
+     */
+    public void getSolidBlocks(long[] solid, int offset, int blockX, int blockZ) {
+        int noiseX = blockX >> 2;
+        int noiseZ = blockZ >> 2;
+        double xLerp = (blockX & 3) / 4.0;
+        double zLerp = (blockZ & 3) / 4.0;
+        double[][] corners = this.farCorners.get();
+        getNoiseColumn(corners[0], noiseX, noiseZ);
+        // On the noise grid the neighbours have no weight.
+        double[] x1z0 = corners[0];
+        double[] x0z1 = corners[0];
+        double[] x1z1;
+        if (xLerp != 0.0) {
+            getNoiseColumn(x1z0 = corners[1], noiseX + 1, noiseZ);
+        }
+        if (zLerp != 0.0) {
+            getNoiseColumn(x0z1 = corners[2], noiseX, noiseZ + 1);
+        }
+        if (xLerp != 0.0 && zLerp != 0.0) {
+            getNoiseColumn(x1z1 = corners[3], noiseX + 1, noiseZ + 1);
+        } else {
+            x1z1 = xLerp != 0.0 ? x1z0 : x0z1;
+        }
+        double[] x0z0 = corners[0];
+        Arrays.fill(solid, offset, offset + FarColumn.solidWords(this.otgWorldInfo), 0L);
+        for (int noiseY = 0; noiseY < this.noiseSizeY; noiseY++) {
+            for (int pieceY = 0; pieceY < 8; pieceY++) {
+                double yLerp = pieceY / 8.0;
+                double z0 = MathHelper.lerp(xLerp,
+                        MathHelper.lerp(yLerp, x0z0[noiseY], x0z0[noiseY + 1]), MathHelper.lerp(yLerp, x1z0[noiseY], x1z0[noiseY + 1]));
+                double z1 = MathHelper.lerp(xLerp,
+                        MathHelper.lerp(yLerp, x0z1[noiseY], x0z1[noiseY + 1]), MathHelper.lerp(yLerp, x1z1[noiseY], x1z1[noiseY + 1]));
+                if (MathHelper.lerp(zLerp, z0, z1) > 0.0) {
+                    int index = noiseY * 8 + pieceY;
+                    solid[offset + (index >> 6)] |= 1L << index;
+                }
+            }
+        }
+    }
+
+    /**
+     * Turns the solid mask of {@code column} into blocks as a real chunk does: stone, the biome's water between its
+     * own levels, then SurfaceAndGroundControl. The noisy edge between stone and deepslate is a flat one here.
+     *
+     * @param random only decides details that a real chunk also leaves to chance, such as the depth of the ground
+     */
+    public void buildFarColumn(FarColumn column, IBiome biome, int blockX, int blockZ, Random random) {
+        SurfaceSettings surfaceSettings = biome.getBiomeSettings().getSurfaceSettings();
+        int waterMax = surfaceSettings.getWaterLevelMax();
+        int waterMin = surfaceSettings.getWaterLevelMin();
+        int minY = this.otgWorldInfo.minY();
+        column.begin(blockX, blockZ);
+        for (int index = 0; index < column.height(); index++) {
+            int y = minY + index;
+            LocalMaterialData block = LocalMaterials.AIR;
+            if (column.isSolid(index)) {
+                block = surfaceSettings.getStoneBlockReplaced(y);
+                column.setHighestBlockForColumn(blockX, blockZ, y);
+            } else if (y < waterMax && y > waterMin) {
+                block = surfaceSettings.getWaterBlockReplaced(y);
+                column.setHighestBlockForColumn(blockX, blockZ, y);
+            }
+            column.setBlockAt(index, block);
+        }
+        int localX = blockX & 15;
+        int localZ = blockZ & 15;
+        // The layouts GeneratingChunk reads: water by x, noise by z.
+        column.waterLevel[localZ + localX * Constants.CHUNK_SIZE] = waterMax;
+        column.surfaceNoise[localX + localZ * Constants.CHUNK_SIZE] = getBiomeBlocksNoiseValue(blockX, blockZ);
+        surfaceSettings.doSurfaceAndGroundControl(this.seed,
+                new GeneratingChunk(random, column.waterLevel, column.surfaceNoise, this.otgWorldInfo), column, blockX, blockZ, biome);
     }
 
     // Used by sagc for generating surface/ground block patterns

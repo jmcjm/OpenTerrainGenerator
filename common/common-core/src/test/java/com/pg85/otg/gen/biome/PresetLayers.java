@@ -22,7 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** The biome layers of a preset on disk, resolved the way the biome loader does it, without the Minecraft registry. */
-record PresetLayers(ILayerSampler sampler, Map<Integer, String> names) {
+record PresetLayers(ILayerSampler sampler, Map<Integer, String> names, DimensionPreset preset, IBiome[] biomes) {
 
     static PresetLayers load(Path presetDir, long worldSeed) {
         DimensionPreset preset = LocalDimensionPresetLoader.loadPreset(presetDir);
@@ -49,7 +49,7 @@ record PresetLayers(ILayerSampler sampler, Map<Integer, String> names) {
 
         // The game hands the layers the obfuscated world seed.
         long seed = Hashing.sha256().hashLong(worldSeed).asLong();
-        return new PresetLayers(BiomeLayers.create(seed, data, OTG.getEngine().getLogger()), names);
+        return new PresetLayers(BiomeLayers.create(seed, data, OTG.getEngine().getLogger()), names, preset, biomes);
     }
 
     String biomeAt(int x, int z) {
