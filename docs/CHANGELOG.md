@@ -1,5 +1,7 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+- **Paper:** a server that was stopped soon after its start no longer floods the log with "zip file closed". Minecraft still searched the positions of the strongholds after Paper had closed the plugin jar, and OTG then needed a class it had not loaded yet; it now loads its remaining classes when it is disabled.
+
 ### Release: 0.4
 
 ---

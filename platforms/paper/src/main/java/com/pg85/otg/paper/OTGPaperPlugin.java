@@ -31,8 +31,12 @@ import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldSaveEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.IOException;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 
 /** The part of OTG that follows the running server; {@link OTGBootstrap} has already registered the generator. */
 public final class OTGPaperPlugin extends JavaPlugin implements Listener {
@@ -104,6 +108,31 @@ public final class OTGPaperPlugin extends JavaPlugin implements Listener {
             this.dimensionManager.shutdown();
             OTGCommandRegistrar.setDimensionManager(null);
             this.dimensionManager = null;
+        }
+        loadRemainingClasses();
+    }
+
+    /**
+     * Paper closes the plugin jar right after {@link #onDisable()}, but OTG is needed until the server exits: chunks
+     * still generate, and Minecraft still searches the positions of the strongholds on its own threads. That work
+     * cannot be cut short without wrong structures in the saved chunks. A class it needs for the first time could no
+     * longer be loaded, such as the one Caffeine uses when a cache overflows, and Caffeine then tries again without end.
+     */
+    private void loadRemainingClasses() {
+        try (JarFile jar = new JarFile(getFile())) {
+            for (JarEntry entry : Collections.list(jar.entries())) {
+                String name = entry.getName();
+                if (!name.startsWith("com/pg85/") || !name.endsWith(".class")) {
+                    continue;
+                }
+                try {
+                    Class.forName(name.substring(0, name.length() - ".class".length()).replace('/', '.'), false, getClassLoader());
+                } catch (ClassNotFoundException | LinkageError ignored) {
+                    // A class that cannot be loaded now could not be loaded later either.
+                }
+            }
+        } catch (IOException e) {
+            OTGLog.warn("Could not read the classes of the plugin before Paper closes it: {}", e);
         }
     }
 
