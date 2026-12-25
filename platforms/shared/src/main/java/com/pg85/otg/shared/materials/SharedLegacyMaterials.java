@@ -46,33 +46,34 @@ class SharedLegacyMaterials
             case "grass_path" -> Blocks.DIRT_PATH.defaultBlockState();
             case "daylight_detector_inverted" -> Blocks.DAYLIGHT_DETECTOR.defaultBlockState().setValue(DaylightDetectorBlock.INVERTED, true);
             case "double_plant" -> Blocks.SUNFLOWER.defaultBlockState();
+            // Stairs without data are the default state, which faces north (data 3). STAIRS:0 faces east.
             case "wood_stairs", "oak_stairs" ->
-                    Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.OAK_STAIRS.defaultBlockState();
             case "birch_wood_stairs", "birch_stairs" ->
-                    Blocks.BIRCH_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.BIRCH_STAIRS.defaultBlockState();
             case "spruce_wood_stairs", "spruce_stairs" ->
-                    Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.SPRUCE_STAIRS.defaultBlockState();
             case "jungle_wood_stairs", "jungle_stairs" ->
-                    Blocks.JUNGLE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.JUNGLE_STAIRS.defaultBlockState();
             case "cobblestone_stairs", "stone_stairs" ->
-                    Blocks.COBBLESTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.COBBLESTONE_STAIRS.defaultBlockState();
             case "nether_brick_stairs" ->
-                    Blocks.NETHER_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.NETHER_BRICK_STAIRS.defaultBlockState();
             case "sandstone_stairs" ->
-                    Blocks.SANDSTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.SANDSTONE_STAIRS.defaultBlockState();
             case "quartz_stairs" ->
-                    Blocks.QUARTZ_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.QUARTZ_STAIRS.defaultBlockState();
             case "acacia_stairs" ->
-                    Blocks.ACACIA_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.ACACIA_STAIRS.defaultBlockState();
             case "dark_oak_stairs" ->
-                    Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.DARK_OAK_STAIRS.defaultBlockState();
             case "red_sandstone_stairs" ->
-                    Blocks.RED_SANDSTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.RED_SANDSTONE_STAIRS.defaultBlockState();
             case "purpur_stairs" ->
-                    Blocks.PURPUR_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
-            case "brick_stairs" -> Blocks.BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.PURPUR_STAIRS.defaultBlockState();
+            case "brick_stairs" -> Blocks.BRICK_STAIRS.defaultBlockState();
             case "stone_brick_stairs", "smooth_stairs" ->
-                    Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+                    Blocks.STONE_BRICK_STAIRS.defaultBlockState();
             case "quartz_ore" -> Blocks.NETHER_QUARTZ_ORE.defaultBlockState();
             case "yellow_flower" -> Blocks.DANDELION.defaultBlockState();
             case "web" -> Blocks.COBWEB.defaultBlockState();

@@ -3,10 +3,12 @@ package com.pg85.otg.shared.materials;
 import com.pg85.otg.exceptions.AmbiguousMaterialException;
 import com.pg85.otg.util.minecraft.PlantType;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.junit.jupiter.api.BeforeAll;
@@ -55,6 +57,20 @@ class SharedMaterialReaderTest {
         assertSame(Blocks.DANDELION, read("37"));
         // A 1.12 double plant upper half (data 8-11) is an upper half; its species comes from the lower half.
         assertSame(DoubleBlockHalf.UPPER, ((SharedMaterialData) new SharedMaterialReader().readMaterial("175:8")).getState().getValue(DoublePlantBlock.HALF));
+    }
+
+    // OTG 1.12 exported a block in its default state without data, so bare stairs face north and only data 0 faces east.
+    @Test
+    void bareStairsFaceNorth() throws Exception {
+        for (String stairs : new String[] {"BRICK_STAIRS", "WOOD_STAIRS", "SMOOTH_STAIRS", "COBBLESTONE_STAIRS", "53"}) {
+            assertSame(Direction.NORTH, stairsFacing(stairs), stairs);
+            assertSame(Direction.EAST, stairsFacing(stairs + ":0"), stairs + ":0");
+            assertSame(Direction.NORTH, stairsFacing(stairs + ":3"), stairs + ":3");
+        }
+    }
+
+    private static Direction stairsFacing(String material) throws Exception {
+        return ((SharedMaterialData) new SharedMaterialReader().readMaterial(material)).getState().getValue(StairBlock.FACING);
     }
 
     // Biome Bundle writes 1.12's bare LONG_GRASS as Grass(minecraft:tall_grass,...).

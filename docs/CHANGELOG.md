@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-25 — Stairs in old BO2/BO3/BO4 files face the right way**
+
+- **Stairs written without data** (`BRICK_STAIRS`) face north again, as in 1.12. OTG read them as `BRICK_STAIRS:0`, which faces east, so single flights of stairs in old structures were turned by 90 degrees. Only new chunks change.
+
 **2026-12-24 — `/otg export` finds the WorldEdit selection again**
 
 - **Fabric and NeoForge:** WorldEdit renamed the method that OTG used, so the command found no selection. OTG now finds it by its types, not by its name.
