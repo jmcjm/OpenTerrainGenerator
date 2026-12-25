@@ -5,6 +5,7 @@ import com.pg85.otg.fabric.gen.OTGFabricChunkGenerator;
 import com.pg85.otg.shared.mixin.MappedRegistryAccessor;
 import com.pg85.otg.shared.mixin.MinecraftServerAccessor;
 import com.pg85.otg.shared.dimensions.SharedDimensionHelper;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
@@ -46,6 +47,11 @@ public class FabricDimensionHelper extends SharedDimensionHelper {
     @Override
     protected void setRegistryFrozen(MappedRegistry<?> registry, boolean frozen) {
         ((MappedRegistryAccessor) registry).setFrozen(frozen);
+    }
+
+    @Override
+    protected void fireLevelUnload(MinecraftServer server, ServerLevel level) {
+        ServerLevelEvents.UNLOAD.invoker().onLevelUnload(server, level);
     }
 
     @Override

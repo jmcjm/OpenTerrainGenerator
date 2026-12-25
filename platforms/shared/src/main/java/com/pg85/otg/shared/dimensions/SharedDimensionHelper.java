@@ -42,6 +42,9 @@ public abstract class SharedDimensionHelper extends BaseDimensionHelper {
 
     protected abstract void setRegistryFrozen(MappedRegistry<?> registry, boolean frozen);
 
+    /** Tells other mods that the level goes away, as the loader does for every level when the server stops. */
+    protected abstract void fireLevelUnload(MinecraftServer server, ServerLevel level);
+
     protected abstract LevelStem createOTGLevelStem(
             String presetName, long seed,
             Holder<DimensionType> dimTypeHolder,
@@ -143,6 +146,7 @@ public abstract class SharedDimensionHelper extends BaseDimensionHelper {
         }
 
         level.save(null, true, false);
+        fireLevelUnload(server, level);
 
         try {
             level.getChunkSource().close();

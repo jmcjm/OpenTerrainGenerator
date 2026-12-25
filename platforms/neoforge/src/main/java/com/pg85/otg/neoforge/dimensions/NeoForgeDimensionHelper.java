@@ -17,6 +17,8 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.storage.LevelStorageSource;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -46,6 +48,11 @@ public class NeoForgeDimensionHelper extends SharedDimensionHelper {
     @Override
     protected void setRegistryFrozen(MappedRegistry<?> registry, boolean frozen) {
         ((MappedRegistryAccessor) registry).setFrozen(frozen);
+    }
+
+    @Override
+    protected void fireLevelUnload(MinecraftServer server, ServerLevel level) {
+        NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
     }
 
     @Override

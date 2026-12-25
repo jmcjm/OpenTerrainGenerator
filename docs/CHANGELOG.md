@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-25 — Deleting a dimension unloads it for other mods too**
+
+- **`/otg dimension delete`** on Fabric and NeoForge now fires the unload event of the level, as a server stop does. Mods that keep data per level, such as Distant Horizons, went on working on the deleted dimension until the server stopped.
+
 **2026-12-25 — OTG draws its own distant terrain for Distant Horizons**
 
 - **Fabric and NeoForge, with Distant Horizons 3.5.0:** far terrain of OTG dimensions now comes from OTG. Distant Horizons cannot read OTG's noise, so its fast path drew water without any land until the slow chunk pass arrived. Shape, ground blocks, `SurfaceAndGroundControl`, the water level and water block of each biome, ice and snow come from the code that makes real chunks. The finest level of detail is still made by Distant Horizons from chunks, with all structures and caves.
