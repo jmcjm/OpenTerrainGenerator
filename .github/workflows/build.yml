@@ -44,6 +44,30 @@ jobs:
     - name: Build with Gradle
       run: ./gradlew build --no-daemon
 
+    - name: Set up Go
+      if: github.ref_type == 'tag'
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: tools/worldpacker/go.mod
+        cache-dependency-path: tools/worldpacker/go.sum
+
+    - name: Build WorldPacker
+      if: github.ref_type == 'tag'
+      working-directory: tools/worldpacker
+      env:
+        CGO_ENABLED: "0"
+      run: |
+        go test -count=1 ./...
+        property() { sed -n "s/^$1=//p" ../../gradle.properties; }
+        build=$(property otg_build)
+        name="unofficial-otg-worldpacker-$(property minecraft_version)-$(property otg_version)${build:+-$build}"
+        for target in linux/amd64/linux-x86_64 linux/arm64/linux-arm64 \
+                      windows/amd64/windows-x86_64.exe windows/arm64/windows-arm64.exe \
+                      darwin/amd64/macos-x86_64 darwin/arm64/macos-arm64; do
+          IFS=/ read -r os arch suffix <<< "$target"
+          GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "../../build/distributions/$name-$suffix" .
+        done
+
     - name: Upload Artifacts
       uses: actions/upload-artifact@v4
       with:
@@ -87,4 +111,5 @@ jobs:
         body_path: .github/release-notes/${{ github.ref_name }}.md
         files: |
           build/distributions/*.jar
+          build/distributions/unofficial-otg-worldpacker-*
         fail_on_unmatched_files: true
