@@ -76,7 +76,8 @@ Settings:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `Version` | `int` | Yes | Always `1` |
+| `Version` | `int` | Yes | Always `1`, the version of the file format |
+| `MajorVersion`, `MinorVersion` | `int` | No | The version of this WorldPreset, see [below](#version-of-a-worldpreset) |
 | `DisplayName` | `string` | Yes | Name shown in world creation GUI |
 | `Description` | `string` | No | Tooltip description |
 | `ModpackName` | `string` | No | Modpack identifier |
@@ -86,6 +87,21 @@ Settings:
 | `Dimensions` | `array` | No | Custom dimension list |
 | `Settings` | `object` | No | World creation settings |
 | `GameRules` | `object` | No | World-level GameRule overrides |
+
+### Version of a WorldPreset
+
+`MajorVersion` and `MinorVersion` matter for a WorldPreset that comes in a [jar](../getting-started/sharing-a-preset.md), and mean the same as in a DimensionPreset. OTG replaces the installed file when a jar brings a newer version, major compared first. The same or an older version never replaces it.
+
+- **Without both lines the file is yours**, and no jar replaces it. If a jar brings a WorldPreset with the same file name, OTG logs a warning and leaves yours.
+- **To keep your changes to a WorldPreset from a jar,** copy it to another file name with another `DisplayName`, and remove both lines. A copy made in the editor has no version either.
+- **`Default.yaml` and `Example 4.yaml`** belong to OTG. Without a version, as in OTG 0.4, they are replaced when OTG updates DefaultPreset.
+
+### Missing DimensionPresets
+
+Install all DimensionPresets of a WorldPreset before you create or open a world with it.
+
+- **Overworld:** without its DimensionPreset, OTG does not offer the WorldPreset and says so in the log. A server whose `level-type` names it then creates a normal Minecraft world, with only `Failed to parse level-type` in the log, and that world stays as it is when you install the preset later. An existing world does not start until the preset is back.
+- **Any other dimension** is left out of a new world. In an existing world, Minecraft removes the dimension from the world settings at the first start without its DimensionPreset, and it does not come back with the preset.
 
 ### Dimension Object
 

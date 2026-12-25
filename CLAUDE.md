@@ -142,6 +142,17 @@ name classes that are not inside it.
 - **\*.bc files**: Biome configurations in `resources/DimensionPresets/DefaultPreset/Biomes/`
 - **WorldPresets/\*.yaml**: World preset configs — compose full worlds from multiple DimensionPresets with per-dimension GameRules
 
+### Preset Jars
+
+`PresetUnpacker` (common-core) copies the presets in OTG's jar and in every jar that depends on OTG to the OTG folder. Each
+DimensionPreset and each WorldPreset has its own `MajorVersion` / `MinorVersion`: raise `MinorVersion` after a change to a
+bundled one, or installed copies stay as they are. OTG's WorldPresets had no version up to 0.4. Those copies, and deleted
+ones, are only written together with a new DefaultPreset.
+
+`tools/worldpacker/` is the program for preset authors that makes such jars, a Go module (1.27 or newer) outside the Gradle
+build. Test and build it in that folder with `go test ./...` and `CGO_ENABLED=0 go build -trimpath`; it uses
+`encoding/json/v2`, which needs no `GOEXPERIMENT` since Go 1.27. The workflow builds it for all systems on a version tag.
+
 ### Naming Conventions
 
 - **DimensionPreset** (formerly "Preset"): defines terrain generation for a single dimension. Class: `DimensionPreset`, config: `DimensionPresetConfig.ini`, folder: `DimensionPresets/`

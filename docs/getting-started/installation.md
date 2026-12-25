@@ -27,7 +27,11 @@ One jar works on both Fabric and NeoForge: `unofficial-otg-neoforge-fabric-<mine
 
 ## Install a DimensionPreset
 
-OTG ships with a built-in **DefaultPreset** — no extra downloads required. To use a custom preset:
+OTG ships with a built-in **DefaultPreset** — no extra downloads required.
+
+**A preset that comes as a jar** goes into `mods/`, next to OTG. OTG unpacks it at the next start. The same jar works on Fabric, NeoForge and, in `plugins/`, on Paper. On a server only the server needs it; players who have it too see the names of its biomes in other mods.
+
+**A preset that comes as a folder:**
 
 1. Locate your Minecraft instance folder (where `mods/` lives)
 2. Navigate to `.minecraft/config/OpenTerrainGenerator/DimensionPresets/`

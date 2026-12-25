@@ -15,3 +15,5 @@ The simplest way to start is a copy of a preset that works. The [in-game editor]
 2. In its `DimensionPresetConfig.ini`, give it its own `DisplayName` and `RegistryName`. In a copy of DefaultPreset, replace the line `ShortPresetName` with `RegistryName`: it is the old name of the same setting and wins when both are there. Of two presets with the same `RegistryName` only one is loaded
 3. Change the [world settings](../config/dimension-preset-config.md) and the [biomes](../config/biome-config.md) in `Biomes/`
 4. Restart Minecraft and create a new world
+
+To give the preset to others, [pack it into a jar](sharing-a-preset.md).

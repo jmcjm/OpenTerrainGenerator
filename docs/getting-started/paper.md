@@ -18,7 +18,7 @@ OTG has a plugin for **Paper 26.4.1** (build 88 or newer). It generates the same
     `server.properties` of Minecraft 26.4 has the whitelist on by default (`white-list=true`).
 3. Start the server.
 
-OTG keeps its files in `plugins/OpenTerrainGenerator/`, with the same layout as `config/OpenTerrainGenerator/` in the mod. To add a preset, copy its folder to `plugins/OpenTerrainGenerator/DimensionPresets/` and restart.
+OTG keeps its files in `plugins/OpenTerrainGenerator/`, with the same layout as `config/OpenTerrainGenerator/` in the mod. To add a preset, put its jar into `plugins/`, or copy its folder to `plugins/OpenTerrainGenerator/DimensionPresets/`, and restart.
 
 The folder `generated-datapack` in there is written by OTG at every start, from the presets. Do not edit it.
 

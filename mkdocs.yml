@@ -55,6 +55,7 @@ nav:
     - Paper: getting-started/paper.md
     - Your First World: getting-started/your-first-world.md
     - Creating a Preset: getting-started/creating-a-preset.md
+    - Sharing a Preset: getting-started/sharing-a-preset.md
     - Updating an Older Preset: getting-started/updating-older-presets.md
   - Configuration:
     - DimensionPresetConfig.ini: config/dimension-preset-config.md

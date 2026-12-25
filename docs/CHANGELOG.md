@@ -5,6 +5,7 @@
 **2026-12-25 — Presets as jars**
 
 - **Drop a preset jar into `mods/`, or `plugins/` on Paper**, and OTG unpacks its DimensionPresets and WorldPresets at the next start. OTG looks into every jar that depends on it, and unpacks its own presets with the same code. Jars inside other jars are not searched.
+- **WorldPacker** makes such a jar from any mix of DimensionPreset folders and WorldPreset files: one jar for Fabric, NeoForge and Paper. It is a single program for Windows, Linux and macOS, needs no installation, and is part of each release. Source in `tools/worldpacker`, instructions in `docs/getting-started/sharing-a-preset.md`.
 - **Versions:** each preset is updated on its own. A newer `MajorVersion` or `MinorVersion` replaces the installed files, as OTG already did for DefaultPreset. The same or an older version writes nothing. After a new `MajorVersion`, the log warns that new chunks in existing worlds can look different from the old ones.
 - **WorldPresets can have a version too:** `MajorVersion` and `MinorVersion` in the YAML. A WorldPreset without one belongs to the player, and no jar replaces it. `Default.yaml` and `Example 4.yaml` have a version now. Copies from 0.4 have none and are replaced when DefaultPreset is updated, as before.
 - **A WorldPreset whose overworld preset is not installed** is not offered any more, and the log says what is missing. Creating a world with it stopped the server.

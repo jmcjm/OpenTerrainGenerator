@@ -58,7 +58,7 @@ Shortened name used in biome resource locations (e.g. `otg:<registry_name>/biome
 
 ### MajorVersion
 
-Incrementing this makes PresetPacker save a new copy of the preset.
+Increase it when new chunks no longer fit the old ones in existing worlds. OTG then overwrites the files of the installed preset with those in the preset jar and logs a warning, see [Updating](../getting-started/sharing-a-preset.md#updating).
 
 | Property | Value |
 |----------|-------|
@@ -67,7 +67,7 @@ Incrementing this makes PresetPacker save a new copy of the preset.
 
 ### MinorVersion
 
-Incrementing this makes PresetPacker overwrite the existing copy.
+Increase it with every other update. OTG then overwrites the files of the installed preset with those in the preset jar.
 
 | Property | Value |
 |----------|-------|
