@@ -1,5 +1,10 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-25 — Chunks generate faster**
+
+- **The same worlds, bit for bit.** Terrain, ores, objects and structures of new chunks stay as they were.
+- **Noise columns** are cheaper to compute: each octave runs over the whole column at once, and the noise that chooses between the two volatilities is skipped where `VolatilityWeight1` is above 1, as in nearly all biomes.
+
 ### Release: 0.3
 
 ---

@@ -3,6 +3,7 @@ package com.pg85.otg.gen.noise;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.util.helpers.MathHelper;
 
+import java.util.Arrays;
 import java.util.Random;
 import java.util.stream.IntStream;
 
@@ -92,63 +93,104 @@ public record TerrainNoisePipeline(
         return new NoiseSamplers(interpolation, lower, upper, depth);
     }
 
-    // Inverted amplitude pattern: later octaves contribute exponentially more.
-    // Normalized by theoretical max (2^octaveCount - 1) and clamped to [-1, 1].
-    public double accumulateOctaves(
+    /**
+     * Octave noise of the wanted cells of one column, normalized by its theoretical maximum (2^octaveCount - 1)
+     * and clamped to [-1, 1]. Inverted amplitude pattern: later octaves contribute exponentially more.
+     */
+    double[] octaveColumn(
             OctavePerlinNoiseSampler sampler,
-            int x, int y, int z,
+            int x, int z,
             double horizontalScale, double verticalScale,
-            int octaveCount
+            int octaveCount,
+            boolean[] wanted
     ) {
-        double noise = 0.0D;
+        double[] noise = new double[this.noiseSizeY + 1];
+        double[] scaledY = new double[noise.length];
         double amplitude = 1.0D;
         for (int i = 0; i < octaveCount; ++i) {
-            double scaledX = OctavePerlinNoiseSampler.maintainPrecision((double) x * horizontalScale * amplitude);
-            double scaledY = OctavePerlinNoiseSampler.maintainPrecision((double) y * verticalScale * amplitude);
-            double scaledZ = OctavePerlinNoiseSampler.maintainPrecision((double) z * horizontalScale * amplitude);
-            double scaledVerticalScale = verticalScale * amplitude;
-
-            PerlinNoiseSampler perlinNoiseSampler = sampler.getOctave(i);
-            if (perlinNoiseSampler != null) {
-                noise += perlinNoiseSampler.sample(
-                        scaledX, scaledY, scaledZ,
-                        scaledVerticalScale,
-                        (double) y * scaledVerticalScale
-                ) / amplitude;
+            PerlinNoiseSampler octave = sampler.getOctave(i);
+            if (octave != null) {
+                for (int y = 0; y < scaledY.length; y++) {
+                    scaledY[y] = OctavePerlinNoiseSampler.maintainPrecision((double) y * verticalScale * amplitude);
+                }
+                octave.addColumn(
+                        OctavePerlinNoiseSampler.maintainPrecision((double) x * horizontalScale * amplitude),
+                        scaledY,
+                        OctavePerlinNoiseSampler.maintainPrecision((double) z * horizontalScale * amplitude),
+                        verticalScale * amplitude,
+                        amplitude, wanted, noise
+                );
             }
             amplitude /= 2.0D;
         }
         double theoreticalMax = Math.pow(2, octaveCount) - 1;
-        return MathHelper.clamp(noise / theoreticalMax, -1.0, 1.0);
-    }
-
-    // Maps normalized [-1,1] noise to [0,1] for use as volatility blend weight.
-    public double interpolate(int x, int y, int z, double horizontalStretch, double verticalStretch) {
-        double raw = accumulateOctaves(this.interpolationNoise, x, y, z, horizontalStretch, verticalStretch, INTERPOLATION_OCTAVES);
-        return MathHelper.clamp((raw * 25.5 + 1.0) / 2.0, 0.0, 1.0); // 25.5 = 255/10, restores old range
-    }
-
-    // Noise is [-1,1], volatility controls per-biome amplitude, noiseAmplitude scales globally.
-    public double selectVolatility(
-            double delta,
-            int x, int y, int z,
-            double horizontalScale, double verticalScale,
-            double volatility1, double volatility2,
-            double volatilityWeight1, double volatilityWeight2
-    ) {
-        double result;
-        if (delta < volatilityWeight1) {
-            double noise = accumulateOctaves(this.lowerNoise, x, y, z, horizontalScale, verticalScale, TERRAIN_OCTAVES);
-            result = noise * volatility1;
-        } else if (delta > volatilityWeight2) {
-            double noise = accumulateOctaves(this.upperNoise, x, y, z, horizontalScale, verticalScale, TERRAIN_OCTAVES);
-            result = noise * volatility2;
-        } else {
-            double noise1 = accumulateOctaves(this.lowerNoise, x, y, z, horizontalScale, verticalScale, TERRAIN_OCTAVES);
-            double noise2 = accumulateOctaves(this.upperNoise, x, y, z, horizontalScale, verticalScale, TERRAIN_OCTAVES);
-            result = MathHelper.lerp(delta, noise1 * volatility1, noise2 * volatility2);
+        for (int y = 0; y < noise.length; y++) {
+            noise[y] = MathHelper.clamp(noise[y] / theoreticalMax, -1.0, 1.0);
         }
-        return result * LEGACY_NOISE_SCALE * this.noiseAmplitude;
+        return noise;
+    }
+
+    /**
+     * Volatility-blended 3D terrain noise of one column at one fracture (horizontal/vertical noise scale). A selector
+     * noise in [0, 1] picks the lower noise below VolatilityWeight1, the upper noise above VolatilityWeight2 and a mix
+     * in between. The noise is [-1, 1], volatility is its amplitude per biome, noiseAmplitude scales globally.
+     */
+    private double[] terrainNoiseColumn(int x, int z, double horizontalScale, double verticalScale, BlendedBiomeParams params) {
+        double weight1 = params.volatilityWeight1();
+        double weight2 = params.volatilityWeight2();
+        int size = this.noiseSizeY + 1;
+        boolean[] useLower = new boolean[size];
+        boolean[] useUpper = new boolean[size];
+        boolean anyUpper = false;
+        double[] selector = null;
+        if (weight1 > 1.0D) {
+            // The selector never gets there, so it need not be sampled. Most presets have weights far above 1.
+            Arrays.fill(useLower, true);
+        } else {
+            boolean[] everywhere = new boolean[size];
+            Arrays.fill(everywhere, true);
+            selector = octaveColumn(this.interpolationNoise, x, z, horizontalScale / 80, verticalScale / 160, INTERPOLATION_OCTAVES, everywhere);
+            for (int y = 0; y < size; y++) {
+                selector[y] = MathHelper.clamp((selector[y] * 25.5 + 1.0) / 2.0, 0.0, 1.0); // 25.5 = 255/10, restores old range
+                useLower[y] = selector[y] < weight1 || !(selector[y] > weight2);
+                useUpper[y] = !(selector[y] < weight1);
+                anyUpper |= useUpper[y];
+            }
+        }
+
+        double[] lower = octaveColumn(this.lowerNoise, x, z, horizontalScale, verticalScale, TERRAIN_OCTAVES, useLower);
+        double[] upper = anyUpper ? octaveColumn(this.upperNoise, x, z, horizontalScale, verticalScale, TERRAIN_OCTAVES, useUpper) : null;
+        double[] noise = new double[size];
+        for (int y = 0; y < size; y++) {
+            double value;
+            if (!useUpper[y]) {
+                value = lower[y] * params.volatility1();
+            } else if (!useLower[y]) {
+                value = upper[y] * params.volatility2();
+            } else {
+                value = MathHelper.lerp(selector[y], lower[y] * params.volatility1(), upper[y] * params.volatility2());
+            }
+            noise[y] = value * LEGACY_NOISE_SCALE * this.noiseAmplitude;
+        }
+        return noise;
+    }
+
+    /** The 3D noise of a column. With several fractures around it, the noise of each is blended, not the fracture. */
+    private double[] blendedTerrainNoiseColumn(int x, int z, BlendedBiomeParams params) {
+        BlendedBiomeParams.FractureSample[] fractureSamples = params.fractureSamples();
+        if (fractureSamples == null) {
+            return terrainNoiseColumn(x, z,
+                    WORLD_GEN_CONSTANT * params.horizontalFracture(), WORLD_GEN_CONSTANT * params.verticalFracture(), params);
+        }
+        double[] blended = new double[this.noiseSizeY + 1];
+        for (BlendedBiomeParams.FractureSample sample : fractureSamples) {
+            double[] noise = terrainNoiseColumn(x, z,
+                    WORLD_GEN_CONSTANT * sample.horizontal(), WORLD_GEN_CONSTANT * sample.vertical(), params);
+            for (int y = 0; y < blended.length; y++) {
+                blended[y] += sample.weight() * noise[y];
+            }
+        }
+        return blended;
     }
 
     // Continental height: large-scale vertical offset to terrain surface, then * continentalScale in centerHeight.
@@ -238,17 +280,6 @@ public record TerrainNoisePipeline(
         return falloff;
     }
 
-    // Volatility-blended 3D terrain noise at one fracture (horizontal/vertical noise scale).
-    private double sampleTerrainNoise(int x, int y, int z, double horizontalScale, double verticalScale, BlendedBiomeParams params) {
-        double delta = interpolate(x, y, z, horizontalScale / 80, verticalScale / 160);
-        return selectVolatility(
-                delta, x, y, z,
-                horizontalScale, verticalScale,
-                params.volatility1(), params.volatility2(),
-                params.volatilityWeight1(), params.volatilityWeight2()
-        );
-    }
-
     /** Column centre in noise cells from the bottom of the world (MinY): biome height, continental extra height and jaggedness. */
     public double centerHeight(int noiseX, int noiseZ, BlendedBiomeParams params) {
         float extraHeight = (float) (computeExtraHeight(noiseX, noiseZ, params.valleyFactor(), params.peakFactor()) * this.continentalScale);
@@ -281,22 +312,11 @@ public record TerrainNoisePipeline(
         // RoughnessMask: scales how far the 3D noise moves the surface from the height centre.
         double roughness = params.roughness();
 
-        double horizontalScale = WORLD_GEN_CONSTANT * params.horizontalFracture();
-        double verticalScale = WORLD_GEN_CONSTANT * params.verticalFracture();
-        BlendedBiomeParams.FractureSample[] fractureSamples = params.fractureSamples();
+        double[] terrainNoise = blendedTerrainNoiseColumn(noiseX, noiseZ, params);
 
         for (int y = 0; y <= this.noiseSizeY; ++y) {
             double falloff = computeFalloff(centerHeight, y, biomeVolatility);
-            double noise;
-            if (fractureSamples == null) {
-                noise = sampleTerrainNoise(noiseX, y, noiseZ, horizontalScale, verticalScale, params);
-            } else {
-                noise = 0.0D;
-                for (BlendedBiomeParams.FractureSample sample : fractureSamples) {
-                    noise += sample.weight() * sampleTerrainNoise(noiseX, y, noiseZ,
-                            WORLD_GEN_CONSTANT * sample.horizontal(), WORLD_GEN_CONSTANT * sample.vertical(), params);
-                }
-            }
+            double noise = terrainNoise[y];
             if (roughness != 1.0D) {
                 noise *= roughness;
             }

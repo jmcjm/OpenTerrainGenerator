@@ -55,16 +55,79 @@ public class PerlinNoiseSampler
 		double d6 = MathHelper.smoothstep(d3);
 		double d7 = MathHelper.smoothstep(d4);
 		double d8 = MathHelper.smoothstep(d5);
-		double d9;
-		if (yScale != 0.0D)
-		{
-			double d10 = Math.min(yOffset, d4);
-			d9 = (double) MathHelper.floor(d10 / yScale) * yScale;
-		} else {
-			d9 = 0.0D;
-		}
+		double d9 = snappedOffset(yScale, yOffset, d4);
 
 		return this.sample(i, j, k, d3, d4 - d9, d5, d6, d7, d8);
+	}
+
+	/**
+	 * Adds {@code sample(x, ys[n], z, yScale, n * yScale) / divisor} to {@code out[n]} for each wanted n. The
+	 * arithmetic is that of {@link #sample(double, double, double, double, double)}, operation by operation, so the
+	 * results are bit for bit the same; what does not depend on y is only computed once.
+	 */
+	void addColumn(double x, double[] ys, double z, double yScale, double divisor, boolean[] wanted, double[] out)
+	{
+		double shiftedX = x + this.xOffset;
+		double shiftedZ = z + this.zOffset;
+		int sectionX = MathHelper.floor(shiftedX);
+		int sectionZ = MathHelper.floor(shiftedZ);
+		double localX = shiftedX - (double) sectionX;
+		double localZ = shiftedZ - (double) sectionZ;
+		double smoothedX = MathHelper.smoothstep(localX);
+		double smoothedZ = MathHelper.smoothstep(localZ);
+		int x0 = this.permute(sectionX);
+		int x1 = this.permute(sectionX + 1);
+
+		// The gradients of the 8 corners stay the same while y stays in one section.
+		boolean hasGradients = false;
+		int gradientSectionY = 0;
+		int g000 = 0, g100 = 0, g010 = 0, g110 = 0, g001 = 0, g101 = 0, g011 = 0, g111 = 0;
+		for (int n = 0; n < out.length; n++)
+		{
+			if (!wanted[n])
+			{
+				continue;
+			}
+			double shiftedY = ys[n] + this.yOffset;
+			int sectionY = MathHelper.floor(shiftedY);
+			double fractionY = shiftedY - (double) sectionY;
+			if (!hasGradients || sectionY != gradientSectionY)
+			{
+				int x0y0 = this.permute(x0 + sectionY) + sectionZ;
+				int x0y1 = this.permute(x0 + sectionY + 1) + sectionZ;
+				int x1y0 = this.permute(x1 + sectionY) + sectionZ;
+				int x1y1 = this.permute(x1 + sectionY + 1) + sectionZ;
+				g000 = this.permute(x0y0);
+				g100 = this.permute(x1y0);
+				g010 = this.permute(x0y1);
+				g110 = this.permute(x1y1);
+				g001 = this.permute(x0y0 + 1);
+				g101 = this.permute(x1y0 + 1);
+				g011 = this.permute(x0y1 + 1);
+				g111 = this.permute(x1y1 + 1);
+				gradientSectionY = sectionY;
+				hasGradients = true;
+			}
+			double localY = fractionY - snappedOffset(yScale, (double) n * yScale, fractionY);
+			out[n] += MathHelper.lerp3(smoothedX, MathHelper.smoothstep(fractionY), smoothedZ,
+				grad(g000, localX, localY, localZ),
+				grad(g100, localX - 1.0D, localY, localZ),
+				grad(g010, localX, localY - 1.0D, localZ),
+				grad(g110, localX - 1.0D, localY - 1.0D, localZ),
+				grad(g001, localX, localY, localZ - 1.0D),
+				grad(g101, localX - 1.0D, localY, localZ - 1.0D),
+				grad(g011, localX, localY - 1.0D, localZ - 1.0D),
+				grad(g111, localX - 1.0D, localY - 1.0D, localZ - 1.0D)) / divisor;
+		}
+	}
+
+	private static double snappedOffset(double yScale, double yOffset, double fractionY)
+	{
+		if (yScale == 0.0D)
+		{
+			return 0.0D;
+		}
+		return (double) MathHelper.floor(Math.min(yOffset, fractionY) / yScale) * yScale;
 	}
 
 	private int permute(int idx)

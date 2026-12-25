@@ -98,13 +98,36 @@ class TerrainNoisePipelineTest {
         assertEquals(expected, p.computeExtraHeight(x, z, valleyFactor, peakFactor), 1e-12);
     }
 
-    @Test
-    void accumulateOctavesIsBounded() {
+    /**
+     * Terrain of existing worlds depends on every bit of these columns: a hash that changes means seams between old
+     * and new chunks. Covers all three branches of the volatility selector and columns with several fractures.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "48, -46.8, 46837fb4f6e3df4d",
+            "0.45, 0.5, 796d42715228b37a",
+            "0.7, 0.3, fe14bfc9d97de8a1",
+            "-0.1, 1.5, b11b541388c2abe5",
+            "1.0, 1.0, ad2491990548108c",
+    })
+    void columnsStayBitForBitTheSame(double volatilityWeight1, double volatilityWeight2, String expected) {
         TerrainNoisePipeline p = defaultPipeline();
-        for (int i = 0; i < 50; i++) {
-            double v = p.accumulateOctaves(p.lowerNoise(), i * 17, i % 12, -i * 31, 684.412, 684.412, 16);
-            assertTrue(v >= -1.0 && v <= 1.0, "unbounded at i=" + i + ": " + v);
+        Random random = new Random(5L);
+        BlendedBiomeParams.FractureSample[] fractures = {
+                new BlendedBiomeParams.FractureSample(1.2, 0.33, 0.4), new BlendedBiomeParams.FractureSample(0.5, 0.7, 0.6)};
+        double[] column = new double[49];
+        long hash = 7;
+        for (int i = 0; i < 200; i++) {
+            BlendedBiomeParams params = new BlendedBiomeParams(
+                    random.nextFloat() * 2, random.nextFloat() + 0.1f, random.nextDouble() * 2, random.nextDouble() * 2,
+                    1.2, i % 7 == 0 ? 0 : 1 / 3.0, volatilityWeight1, volatilityWeight2, 1.0, 1.0,
+                    i % 3 == 0 ? fractures : null, null, i % 5 == 0 ? 0.7 : 1.0);
+            p.generateColumn(column, random.nextInt(2_000_000) - 1_000_000, random.nextInt(20_000) - 10_000, params, new double[49], i % 11 == 0);
+            for (double value : column) {
+                hash = hash * 31 + Double.doubleToRawLongBits(value);
+            }
         }
+        assertEquals(expected, Long.toHexString(hash));
     }
 
     @Test
