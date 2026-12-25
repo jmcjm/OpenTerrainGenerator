@@ -10,6 +10,7 @@ import com.pg85.otg.util.minecraft.TreeType;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Represents a collection of custom objects. Those objects can be loaded from a
@@ -20,12 +21,13 @@ public class CustomObjectCollection {
     private final Object indexingFilesLock = new Object();
 
     private final ArrayList<CustomObject> objectsGlobalObjects = new ArrayList<>();
-    private final HashMap<String, CustomObject> objectsByNameGlobalObjects = new HashMap<>();
-    private final HashSet<String> objectsNotFoundGlobalObjects = new HashSet<>();
+    // findLoaded and isKnownMissing read the four name maps without the lock.
+    private final Map<String, CustomObject> objectsByNameGlobalObjects = new ConcurrentHashMap<>();
+    private final Set<String> objectsNotFoundGlobalObjects = ConcurrentHashMap.newKeySet();
 
     private final HashMap<String, ArrayList<CustomObject>> objectsPerPreset = new HashMap<>();
-    private final HashMap<String, HashMap<String, CustomObject>> objectsByNamePerPreset = new HashMap<>();
-    private final HashMap<String, HashSet<String>> objectsNotFoundPerPreset = new HashMap<>();
+    private final Map<String, Map<String, CustomObject>> objectsByNamePerPreset = new ConcurrentHashMap<>();
+    private final Map<String, Set<String>> objectsNotFoundPerPreset = new ConcurrentHashMap<>();
 
     private HashMap<String, File> customObjectFilesGlobalObjects = null;
     private HashMap<String, File> globalTemplates = null;
@@ -91,7 +93,7 @@ public class CustomObjectCollection {
             return;
         }
 
-        HashMap<String, CustomObject> presetObjectsByName = this.objectsByNamePerPreset.get(presetFolderName);
+        Map<String, CustomObject> presetObjectsByName = this.objectsByNamePerPreset.get(presetFolderName);
         if (presetObjectsByName != null) {
             presetObjectsByName.remove(object.getName());
             if (presetObjectsByName.isEmpty()) {
@@ -222,16 +224,45 @@ public class CustomObjectCollection {
     // Adds an object to a preset, if it has been loaded
     // Does not add the object if the preset's BO's have not yet been indexed
     public void addObjectToPreset(String presetFolderName, String objectName, File boFile, CustomObject object) {
-        HashMap<String, CustomObject> objectsByName = this.objectsByNamePerPreset.get(presetFolderName);
+        Map<String, CustomObject> objectsByName = this.objectsByNamePerPreset.get(presetFolderName);
         if (objectsByName != null) objectsByName.put(objectName.toLowerCase(), object);
         HashMap<String, File> customObjectFiles = this.customObjectFilesPerPreset.get(presetFolderName);
         if (customObjectFiles != null) customObjectFiles.put(objectName.toLowerCase(), boFile);
     }
 
     public CustomObject getObjectByName(String name, String presetFolderName, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) {
-        synchronized (this.indexingFilesLock) {
-            return getObjectByName(name, presetFolderName, true, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
+        // Worldgen asks for every object it places, from all of its threads. Only the first lookup of a name, which
+        // may have to load the file, takes the lock.
+        CustomObject loaded = findLoaded(name, presetFolderName);
+        if (loaded != null || isKnownMissing(name, presetFolderName)) {
+            return loaded;
         }
+        synchronized (this.indexingFilesLock) {
+            return loadObjectByName(name, presetFolderName, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
+        }
+    }
+
+    private CustomObject findLoaded(String name, String presetFolderName) {
+        String nameLower = name.toLowerCase();
+        if (presetFolderName != null) {
+            Map<String, CustomObject> presetObjects = this.objectsByNamePerPreset.get(presetFolderName);
+            CustomObject object = presetObjects != null ? presetObjects.get(nameLower) : null;
+            // An object of the preset hides a global one, so the preset must have been searched first.
+            if (object != null || !isMissingInPreset(name, presetFolderName)) {
+                return object;
+            }
+        }
+        return this.objectsByNameGlobalObjects.get(nameLower);
+    }
+
+    private boolean isMissingInPreset(String name, String presetFolderName) {
+        Set<String> notFound = this.objectsNotFoundPerPreset.get(presetFolderName);
+        return notFound != null && notFound.contains(name);
+    }
+
+    private boolean isKnownMissing(String name, String presetFolderName) {
+        return this.objectsNotFoundGlobalObjects.contains(name)
+                && (presetFolderName == null || isMissingInPreset(name, presetFolderName));
     }
 
     void indexGlobalObjectsFolder(Path otgRootFolder) {
@@ -294,7 +325,7 @@ public class CustomObjectCollection {
      * @param name Name of the object.
      * @return The object, or null if not found.
      */
-    private CustomObject getObjectByName(String name, String presetFolderName, boolean searchGlobalObjects, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) {
+    private CustomObject loadObjectByName(String name, String presetFolderName, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) {
         synchronized (this.indexingFilesLock) {
             // UseWorld/UseBiome are legacy special objects not used by OTG, skip them.
             if (LEGACY_OBJECT_NAMES.contains(name.toLowerCase())) {
@@ -306,27 +337,14 @@ public class CustomObjectCollection {
 
             String nameLower = name.toLowerCase();
 
-            boolean presetSearched = false;
-            if (presetFolderName != null) {
-                HashMap<String, CustomObject> cached = this.objectsByNamePerPreset.get(presetFolderName);
-                if (cached != null) {
-                    CustomObject object = cached.get(nameLower);
-                    if (object != null) return object;
-                }
-                // TODO: If a user adds a new object while the game is running, it won't be picked up, even when developermode:true.
-                HashSet<String> notFound = this.objectsNotFoundPerPreset.get(presetFolderName);
-                presetSearched = notFound != null && notFound.contains(name);
+            // Another thread may have loaded the object while this one waited for the lock.
+            CustomObject loaded = findLoaded(name, presetFolderName);
+            // TODO: If a user adds a new object while the game is running, it won't be picked up, even when developermode:true.
+            if (loaded != null || isKnownMissing(name, presetFolderName)) {
+                return loaded;
             }
-
-            if (searchGlobalObjects && (presetFolderName == null || presetSearched)) {
-                CustomObject object = this.objectsByNameGlobalObjects.get(nameLower);
-                if (object != null) return object;
-            }
-
+            boolean presetSearched = presetFolderName != null && isMissingInPreset(name, presetFolderName);
             boolean globalSearched = this.objectsNotFoundGlobalObjects.contains(name);
-            if ((!searchGlobalObjects || globalSearched) && (presetFolderName == null || presetSearched)) {
-                return null;
-            }
 
             indexGlobalObjectsFolder(otgRootFolder);
             indexPresetObjectsFolder(presetFolderName, otgRootFolder);
@@ -339,18 +357,18 @@ public class CustomObjectCollection {
                 if (file != null) {
                     CustomObject object = loadObject(file, presetFolderName, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
                     if (object != null) {
-                        this.objectsByNamePerPreset.computeIfAbsent(presetFolderName, k -> new HashMap<>()).put(nameLower, object);
+                        this.objectsByNamePerPreset.computeIfAbsent(presetFolderName, k -> new ConcurrentHashMap<>()).put(nameLower, object);
                         return object;
                     }
                     OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Could not load custom object, it likely contains errors: {}", file);
                     return null;
                 }
 
-                this.objectsNotFoundPerPreset.computeIfAbsent(presetFolderName, k -> new HashSet<>()).add(name);
+                this.objectsNotFoundPerPreset.computeIfAbsent(presetFolderName, k -> ConcurrentHashMap.newKeySet()).add(name);
             }
 
             // Search GlobalObjects
-            if (searchGlobalObjects && !globalSearched) {
+            if (!globalSearched) {
                 CustomObject object = this.objectsByNameGlobalObjects.get(nameLower);
                 if (object != null) return object;
 

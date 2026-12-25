@@ -7,6 +7,7 @@
 - **Terrain noise:** all threads of a dimension share one cache of finished noise columns, at most 8 MB. Each thread had a small one of its own, so every column was computed six to eight times. Those caches also kept a deleted dimension in memory until the server stopped; the shared one goes with its dimension.
 - **`Ore()`** tests each block of a blob once, not once for each of the overlapping spheres.
 - **Block shapes:** plain blocks, ores and logs are no longer asked how they connect to their neighbours. They never do.
+- **BO2/BO3/BO4 objects** that are already loaded are found without a lock, so threads that decorate in parallel (C2ME) do not wait for each other.
 
 ### Release: 0.3
 
