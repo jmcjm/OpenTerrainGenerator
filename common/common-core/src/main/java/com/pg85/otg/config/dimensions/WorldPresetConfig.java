@@ -22,6 +22,9 @@ public class WorldPresetConfig
 	public boolean isModpackConfig = false;
 	// Use capitals since we're serialising to yaml and want to make it look nice.
 	public int Version;
+	/** The version of this WorldPreset for updates from a jar, see PresetUnpacker. Without one it belongs to the player. */
+	public Integer MajorVersion;
+	public Integer MinorVersion;
 	public String DisplayName;
 	public String Description;
 	public String ModpackName;
@@ -57,6 +60,8 @@ public class WorldPresetConfig
 
 		clone.isModpackConfig = this.isModpackConfig;
 		clone.Version = this.Version;
+		clone.MajorVersion = this.MajorVersion;
+		clone.MinorVersion = this.MinorVersion;
 		clone.DisplayName = this.DisplayName;
 		clone.Description = this.Description;
 		clone.ModpackName = this.ModpackName;

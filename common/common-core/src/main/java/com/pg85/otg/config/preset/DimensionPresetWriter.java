@@ -34,13 +34,13 @@ public class DimensionPresetWriter {
         );
 
         writer.putSetting(DimensionPresetInfo.MAJOR_VERSION, presetConfig.getPresetInfo().getMajorVersion(),
-                "The preset major version. Increasing the minor version makes the PresetPacker overwrite,",
-                "while increasing the major version will make the PresetPacker save a new copy"
+                "The preset major version. Increase it when new chunks no longer fit the old ones in existing worlds.",
+                "OTG then overwrites the files of the installed preset with those in the preset jar and logs a warning."
         );
 
         writer.putSetting(DimensionPresetInfo.MINOR_VERSION, presetConfig.getPresetInfo().getMinorVersion(),
-                "The preset minor version. Increasing the minor version makes the PresetPacker overwrite,",
-                "while increasing the major version will make the PresetPacker save a new copy"
+                "The preset minor version. Increase it with every other update.",
+                "OTG then overwrites the files of the installed preset with those in the preset jar."
         );
 
         writer.putSetting(DimensionPresetInfo.REGISTRY_NAME, presetConfig.getPresetInfo().getRegistryName(),

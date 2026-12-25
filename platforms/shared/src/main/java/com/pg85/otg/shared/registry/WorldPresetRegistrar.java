@@ -29,6 +29,20 @@ import java.util.*;
 /** Registers WorldPreset YAML configs as MC WorldPresets, after the individual DimensionPresets are registered. */
 public class WorldPresetRegistrar {
 
+    /**
+     * False, with a log line, when the DimensionPreset of the overworld is not installed: Minecraft stops when a world
+     * without an overworld is created.
+     */
+    public static boolean isAvailable(WorldPresetConfig config, Map<String, DimensionPreset> loadedPresets) {
+        if (config.Overworld == null || !config.Overworld.hasPreset() || config.Overworld.isNonOTG()
+                || loadedPresets.containsKey(config.Overworld.PresetFolderName)) {
+            return true;
+        }
+        OTGLog.error("WorldPreset '{}' is not available: its overworld needs the DimensionPreset '{}', which is not installed",
+            config.DisplayName, config.Overworld.PresetFolderName);
+        return false;
+    }
+
     /** @param loadedPresets presetFolderName → DimensionPreset */
     public static void register(
             List<WorldPresetConfig> configs,

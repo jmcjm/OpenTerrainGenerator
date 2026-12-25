@@ -60,6 +60,9 @@ public final class WorldPresetTemplates {
                 template.sourcePath());
             return blank();
         }
+        // The new WorldPreset belongs to the player, see WorldPresetOperations.cloneFrom.
+        config.MajorVersion = null;
+        config.MinorVersion = null;
         return config;
     }
 

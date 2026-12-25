@@ -26,6 +26,9 @@ public final class WorldPresetOperations {
         }
         WorldPresetConfig clone = sourceConfig.clone();
         clone.DisplayName = newDisplayName;
+        // With the version of its source, a jar could take the player's copy for its own file and replace it.
+        clone.MajorVersion = null;
+        clone.MinorVersion = null;
         Path target = resolveUniquePath(otgRoot, newDisplayName);
         if (WorldPresetYamlIO.save(target, clone)) {
             return target;

@@ -632,8 +632,12 @@ public final class OTGRegistryHelper {
 
         // Collect the otg:<id> keys the WorldPreset YAMLs claim, so the per-DimensionPreset
         // auto-registration below defers to them.
+        Map<String, DimensionPreset> presetMap = new HashMap<>();
+        for (DimensionPreset p : OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresets()) {
+            presetMap.put(p.getFolderName(), p);
+        }
         List<WorldPresetConfig> worldPresetConfigs = WorldPresetConfigLoader.loadAll(
-            OTG.getEngine().getOTGRootFolder());
+            OTG.getEngine().getOTGRootFolder()).stream().filter(config -> WorldPresetRegistrar.isAvailable(config, presetMap)).toList();
         Set<String> yamlClaimedIds = new HashSet<>();
         for (WorldPresetConfig config : worldPresetConfigs) {
             if (config.DisplayName != null && !config.DisplayName.isBlank()) {
@@ -654,10 +658,6 @@ public final class OTGRegistryHelper {
         }
 
         if (!worldPresetConfigs.isEmpty()) {
-            Map<String, DimensionPreset> presetMap = new HashMap<>();
-            for (DimensionPreset p : OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresets()) {
-                presetMap.put(p.getFolderName(), p);
-            }
             WorldPresetRegistrar.register(worldPresetConfigs, presetMap, context, chunkGeneratorFactory);
         }
     }

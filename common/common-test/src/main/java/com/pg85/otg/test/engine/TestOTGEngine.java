@@ -13,6 +13,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 
 /** Minimal OTGEngine for headless terrain generation without Minecraft. */
@@ -30,6 +31,11 @@ public class TestOTGEngine extends OTGEngine {
     @Override
     public File getJarFileFromModLoader() {
         return null;
+    }
+
+    @Override
+    public List<File> getPresetJarsFromModLoader() {
+        return List.of();
     }
 
     @Override

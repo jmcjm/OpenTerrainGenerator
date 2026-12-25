@@ -74,6 +74,12 @@
 ---
 Version: 1
 
+# MajorVersion / MinorVersion: the version of this file, for updates.
+# OTG replaces the file when it brings a newer one. Remove both lines
+# in your own copy.
+MajorVersion: 0
+MinorVersion: 1
+
 # DisplayName: shown in the MC world creation GUI.
 # REQUIRED — YAMLs without DisplayName are not registered in the GUI.
 DisplayName: "Example World"

@@ -54,14 +54,14 @@ public class DimensionPresetInfo extends ConfigSection {
     public static final Setting<Integer> MAJOR_VERSION = Settings.intSetting(
             "MajorVersion", 0 , 0, Integer.MAX_VALUE,
             t -> ((DimensionPresetInfo) t).getMajorVersion(),
-            "The preset major version. Increasing the minor version makes the PresetPacker overwrite,",
-            "while increasing the major version will make the PresetPacker save a new copy"
+            "The preset major version. Increase it when new chunks no longer fit the old ones in existing worlds.",
+            "OTG then overwrites the files of the installed preset with those in the preset jar and logs a warning."
     );
     public static final Setting<Integer> MINOR_VERSION = Settings.intSetting(
             "MinorVersion", 0 , 0, Integer.MAX_VALUE,
             t -> ((DimensionPresetInfo) t).getMinorVersion(),
-            "The preset minor version. Increasing the minor version makes the PresetPacker overwrite,",
-            "while increasing the major version will make the PresetPacker save a new copy"
+            "The preset minor version. Increase it with every other update.",
+            "OTG then overwrites the files of the installed preset with those in the preset jar."
     );
 
     public static final Setting<Boolean> SELECTABLE_IN_WORLD_CREATION = Settings.booleanSetting(

@@ -3,7 +3,6 @@ package com.pg85.otg;
 import com.pg85.otg.config.PluginConfig;
 import com.pg85.otg.config.io.FileSettingsReader;
 import com.pg85.otg.config.io.FileSettingsWriter;
-import com.pg85.otg.config.settings.preset.DimensionPresetInfo;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.customobject.CustomObjectManager;
 import com.pg85.otg.customobject.config.CustomObjectResourcesManager;
@@ -12,17 +11,16 @@ import com.pg85.otg.interfaces.ILogger;
 import com.pg85.otg.interfaces.IModLoadedChecker;
 import com.pg85.otg.interfaces.IPluginConfig;
 import com.pg85.otg.presets.LocalDimensionPresetLoader;
+import com.pg85.otg.presets.PresetUnpacker;
 import com.pg85.otg.util.OTGMaterialReader;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.util.logging.LogLevel;
 import lombok.Getter;
 
-import java.io.*;
+import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Enumeration;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
+import java.util.List;
 
 /**
  * Implemented and provided by the platform-specific layer on app start and accessed via OTG.startEngine()/OTG.getEngine(),
@@ -70,7 +68,10 @@ public abstract class OTGEngine
 	
 	// Get jar file that's running OTG, where we will find our default preset
 	public abstract File getJarFileFromModLoader();
-	
+
+	/** The jar files of all other mods or plugins that depend on OTG, which can contain presets. */
+	public abstract List<File> getPresetJarsFromModLoader();
+
 	// Startup / shutdown
 
 	public void onStart()
@@ -125,19 +126,13 @@ public abstract class OTGEngine
 			globalObjectsDir.mkdirs();
 		}
 
-		var jarFile = getJarFile();
-		if (jarFile == null)
+		File jarFile = getJarFileFromModLoader();
+		if (jarFile == null || !jarFile.isFile())
 		{
-			this.logger.warn(LogCategory.MAIN, "Error getting the jar file. Skipping default preset unpack (copy manually for development).");
+			this.logger.warn(LogCategory.MAIN, "OTG does not run from a jar file ({}). Skipping default preset unpack (copy manually for development).", jarFile);
+			jarFile = null;
 		}
-		else if (shouldSkipDefaultPresetUnpack(presetsDir, jarFile))
-		{
-			this.logger.info(LogCategory.MAIN, "Default preset is up-to-date. Skipping unpacking.");
-		}
-		else
-		{
-			UnpackDefaultPresetAndExamples(jarFile);
-		}
+		new PresetUnpacker(getOTGRootFolder(), this.logger).unpack(jarFile, getPresetJarsFromModLoader());
 
         this.customObjectManager = new CustomObjectManager(
 			getPluginConfig().getDeveloperModeEnabled(),
@@ -146,163 +141,6 @@ public abstract class OTGEngine
 			this.customObjectResourcesManager
 		);
 		// Presets are loaded on first use, see LocalDimensionPresetLoader.ensureLoaded().
-	}
-
-	private JarFile getJarFile() {
-		JarFile jarFile;
-
-		File jarFileLocation = getJarFileFromModLoader();
-		if (jarFileLocation == null || !jarFileLocation.exists()) {
-			this.logger.warn(LogCategory.MAIN, "Given location for jar file is null or the file does not exist. Location: {}", jarFileLocation);
-			return null;
-		}
-
-		try {
-			jarFile = new JarFile(jarFileLocation);
-		} catch (IOException e) {
-			this.logger.warn(LogCategory.MAIN, "Could not open root jar file {}. Error: {}", jarFileLocation, e.getMessage());
-			return null;
-		}
-
-		return jarFile;
-	}
-
-	/**
-	 * Copies the default preset and the WorldPresets folder from the OTG jar into the OTG root folder,
-	 * overwriting existing files. Always closes the jar.
-	 */
-	private void UnpackDefaultPresetAndExamples(JarFile jarFile)
-	{
-		try
-		{
-			String rootDir = getOTGRootFolder().toString();
-			String defaultPresetPath = "resources/" + Constants.DIMENSION_PRESETS_FOLDER + "/" + Constants.DEFAULT_PRESET_NAME + "/";
-			String dimensionConfigsPath = "resources/" + Constants.WORLD_PRESETS_FOLDER + "/";
-			Enumeration<JarEntry> entries = jarFile.entries();
-
-			while (entries.hasMoreElements())
-			{
-				JarEntry entry = entries.nextElement();
-				if (
-					entry.getName().startsWith(dimensionConfigsPath) ||
-					entry.getName().startsWith(defaultPresetPath)
-				)
-				{
-					File file = new File(rootDir + File.separator + (entry.getName().substring(10)));
-
-					if (entry.isDirectory())
-					{
-						file.mkdirs();
-					} else {
-						// Directory entries are not guaranteed to precede their files (Shadow 9 writes them last)
-						file.getParentFile().mkdirs();
-						file.createNewFile();
-						FileOutputStream fos = new FileOutputStream(file);
-						byte[] byteArray = new byte[4096];
-						int i;
-						java.io.InputStream is = jarFile.getInputStream(entry);
-						while ((i = is.read(byteArray)) > 0)
-						{
-							fos.write(byteArray, 0, i);
-						}
-						is.close();
-						fos.close();
-					}
-				}
-			}
-		}
-		catch (IOException e)
-		{
-			this.logger.error(LogCategory.MAIN, "Failed to extract jar file", e);
-		} finally {
-			if(jarFile != null)
-			{
-				try {
-					jarFile.close();
-				} catch (IOException e) {
-					this.logger.error(LogCategory.MAIN, "Failed to close jar file", e);
-				}
-			}
-		}
-	}
-
-	/** True when the installed default preset is the same version as the bundled one or newer. */
-	private boolean shouldSkipDefaultPresetUnpack(File presetsDir, JarFile jarFile)
-	{
-		File presetDir = new File(presetsDir.getPath() + File.separator + Constants.DEFAULT_PRESET_NAME);
-		if (!presetDir.exists())
-		{
-			return false;
-		}
-
-		File presetConfigFile = new File(presetDir, Constants.DIMENSION_PRESET_CONFIG_FILE);
-		if (!presetConfigFile.exists())
-		{
-			return false;
-		}
-
-		try (BufferedReader existingConfigReader = new BufferedReader(new FileReader(presetConfigFile)))
-		{
-			int existingMajorVer = parseMajorVersion(existingConfigReader);
-			int existingMinorVer = parseMinorVersion(existingConfigReader);
-
-			int bundledMajorVer = 0;
-			int bundledMinorVer = 0;
-
-			Enumeration<JarEntry> entries = jarFile.entries();
-			while (entries.hasMoreElements())
-			{
-				JarEntry jarEntry = entries.nextElement();
-				if (jarEntry.getName().contains(Constants.DEFAULT_PRESET_NAME + "/" + Constants.DIMENSION_PRESET_CONFIG_FILE))
-				{
-					try (BufferedReader jarConfigReader = new BufferedReader(new InputStreamReader(jarFile.getInputStream(jarEntry))))
-					{
-						bundledMajorVer = parseMajorVersion(jarConfigReader);
-						bundledMinorVer = parseMinorVersion(jarConfigReader);
-					}
-					break;
-				}
-			}
-
-			return (bundledMajorVer < existingMajorVer) ||
-				   (bundledMajorVer == existingMajorVer && bundledMinorVer <= existingMinorVer);
-		}
-		catch (IOException e)
-		{
-			this.logger.warn(LogCategory.MAIN, "Error reading default preset config file {}. Error: {}", presetConfigFile, e.getMessage());
-			return false;
-		}
-	}
-	
-	private int parseMajorVersion(BufferedReader reader) throws IOException
-	{
-		return parseVersion(reader, DimensionPresetInfo.MAJOR_VERSION.getName());
-	}
-	
-	private int parseMinorVersion(BufferedReader reader) throws IOException
-	{
-		return parseVersion(reader, DimensionPresetInfo.MINOR_VERSION.getName());
-	}
-	
-	private int parseVersion(BufferedReader reader, String name) throws IOException
-	{
-		int version = -1;
-		String line;
-		// Filter out the line with Version in it
-		while ((line = reader.readLine()) != null)
-		{
-			if (line.contains(name))
-			{
-				break;
-			}
-		}
-		if (line != null)
-		{
-			String v = line.split(":")[1];
-			v = v.trim();
-			version = Integer.parseInt(v);
-		}
-		return version;
 	}
 
 	public void onShutdown()
