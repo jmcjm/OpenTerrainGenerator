@@ -59,15 +59,16 @@ The default is `true`. The setting only affects distant terrain, never the chunk
 ### Drawing stored distant terrain again
 
 Distant Horizons keeps the distant terrain it has seen and does not draw it again by itself. Areas that were seen before OTG drew
-them therefore stay sea, and after a change to the preset they keep their old look. To have them drawn again, delete the data of
-Distant Horizons. The world itself is not touched, but distant terrain is empty until it has been drawn again.
+them therefore stay sea, also those seen after an error switched OTG's far terrain off (OTG logs a warning then), and after a change
+to the preset they keep their old look. To have them drawn again, delete the data of Distant Horizons. The world itself is not touched, but distant terrain is empty until it has been drawn again.
 
 1. Stop the server, or leave the singleplayer world.
 2. In the world folder, delete `DistantHorizons.sqlite` and, if they exist, `DistantHorizons.sqlite-wal` and
    `DistantHorizons.sqlite-shm` from the `data` folder of the dimension, for the overworld
    `dimensions/minecraft/overworld/data/`.
 3. For a server, every player also closes the game and deletes the folder of that server in
-   `Distant_Horizons_server_data/` in their game folder. A client does not ask for terrain it already has, so the server would not
+   `Distant_Horizons_server_data/` in their game folder. Special characters in its name are codes: `10%2E0%2E0%2E525565` is
+   `10.0.0.5:25565`. A client does not ask for terrain it already has, so the server would not
    draw it again for them.
 
 ## Recommended Mods
