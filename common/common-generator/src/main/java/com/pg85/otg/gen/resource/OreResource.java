@@ -13,6 +13,7 @@ import com.pg85.otg.util.helpers.RandomHelper;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.MaterialSet;
 
+import java.util.BitSet;
 import java.util.List;
 import java.util.Random;
 
@@ -143,6 +144,16 @@ public class OreResource extends BiomeResourceBase implements IBasicResource
         int highestSolidBlock;
         boolean hasSpawned = false;
 
+        // The spheres overlap a lot. A block that one of them has tested is done: it was no source block, or it is
+        // ore now. The box holds every sphere, whose radius is at most numberOfBlocks / 16 + 0.5.
+        double maxRadius = this.numberOfBlocks / 16.0D + 0.5D;
+        int boxX = MathHelper.floor(Math.min(randomX1, randomX2) - maxRadius) - 1;
+        int boxY = MathHelper.floor(Math.min(randomY1, randomY2) - maxRadius) - 1;
+        int boxZ = MathHelper.floor(Math.min(randomZ1, randomZ2) - maxRadius) - 1;
+        int boxSizeY = MathHelper.floor(Math.max(randomY1, randomY2) + maxRadius) + 2 - boxY;
+        int boxSizeZ = MathHelper.floor(Math.max(randomZ1, randomZ2) + maxRadius) + 2 - boxZ;
+        BitSet tested = new BitSet();
+
         // NumberOfBlocks determines the radius we try to place ore blobs in, each blob has a
         // random diameter between 0 and numberOfBlocks / 16, so numberOfBlocks does two things.
         for (int currentNumberOfBlocks = 0; currentNumberOfBlocks < this.numberOfBlocks; currentNumberOfBlocks++) {
@@ -226,6 +237,11 @@ public class OreResource extends BiomeResourceBase implements IBasicResource
                                     + yDistanceToCenterFraction * yDistanceToCenterFraction
                                     + zDistanceToCenterFraction * zDistanceToCenterFraction < 1.0D)
                                 {
+                                    int blockInBox = ((worldX - boxX) * boxSizeZ + worldZ - boxZ) * boxSizeY + worldY - boxY;
+                                    if (tested.get(blockInBox)) {
+                                        continue;
+                                    }
+                                    tested.set(blockInBox);
                                     if (this.sourceBlocks.contains(worldGenRegion.getMaterial(
                                         worldX,
                                         worldY,
