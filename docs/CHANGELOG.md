@@ -1,6 +1,8 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
-- **Paper:** a server that was stopped soon after its start no longer floods the log with "zip file closed". Minecraft still searched the positions of the strongholds after Paper had closed the plugin jar, and OTG then needed a class it had not loaded yet; it now loads its remaining classes when it is disabled.
+### Release: 0.5
+
+---
 
 **2026-12-25 — Presets as jars**
 
@@ -10,6 +12,10 @@
 - **WorldPresets can have a version too:** `MajorVersion` and `MinorVersion` in the YAML. A WorldPreset without one belongs to the player, and no jar replaces it. `Default.yaml` and `Example 4.yaml` have a version now. Copies from 0.4 have none and are replaced when DefaultPreset is updated, as before.
 - **A WorldPreset whose overworld preset is not installed** is not offered any more, and the log says what is missing. Creating a world with it stopped the server.
 - **A damaged jar changes nothing.** All files are extracted before the first installed one is replaced, and an interrupted update is repeated at the next start. Two jars with the same preset give a warning, and the newer version is used.
+
+**2026-12-25 — Quick stops on Paper**
+
+- **Paper:** a server that was stopped soon after its start no longer floods the log with "zip file closed". Minecraft still searched the positions of the strongholds after Paper had closed the plugin jar, and OTG then needed a class it had not loaded yet; it now loads its remaining classes when it is disabled.
 
 ### Release: 0.4
 
