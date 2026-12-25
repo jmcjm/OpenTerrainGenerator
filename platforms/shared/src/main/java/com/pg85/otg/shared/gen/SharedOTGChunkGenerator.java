@@ -996,8 +996,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             return cached;
         }
         int noiseSizeY = this.internalGenerator.getNoiseSizeY();
-        double[] column = new double[noiseSizeY + 1];
-        this.internalGenerator.getNoiseColumn(column, quartX, quartZ);
+        double[] column = this.internalGenerator.getNoiseColumn(quartX, quartZ);
         int minY = this.settings.value().noiseSettings().minY();
         int level = minY;
         for (int noiseY = noiseSizeY - 1; noiseY >= 0; noiseY--) {
@@ -1496,11 +1495,10 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     private float[] terrainCorners(int noiseX, int noiseZ, DensityVolume cornerVolume) {
         int cornersXZ = cornerVolume.sizeX();
         int cornersY = cornerVolume.sizeY();
-        double[] column = new double[this.internalGenerator.getNoiseSizeY() + 1];
         float[] terrain = new float[cornerVolume.size()];
         for (int cx = 0; cx < cornersXZ; cx++) {
             for (int cz = 0; cz < cornersXZ; cz++) {
-                this.internalGenerator.getNoiseColumn(column, noiseX + cx, noiseZ + cz);
+                double[] column = this.internalGenerator.getNoiseColumn(noiseX + cx, noiseZ + cz);
                 for (int cy = 0; cy < cornersY; cy++) {
                     terrain[cornerVolume.indexUnchecked(cx, cy, cz)] =
                             (float) (column[Math.min(cy, column.length - 1)] / TerrainNoisePipeline.LEGACY_NOISE_SCALE);
@@ -1679,16 +1677,11 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     private NoiseColumnCorners noiseColumnCorners(int x, int z) {
         int noiseX = Math.floorDiv(x, 4);
         int noiseZ = Math.floorDiv(z, 4);
-        int size = this.internalGenerator.getNoiseSizeY() + 1;
-        double[] x0z0 = new double[size];
-        double[] x0z1 = new double[size];
-        double[] x1z0 = new double[size];
-        double[] x1z1 = new double[size];
-        this.internalGenerator.getNoiseColumn(x0z0, noiseX, noiseZ);
-        this.internalGenerator.getNoiseColumn(x0z1, noiseX, noiseZ + 1);
-        this.internalGenerator.getNoiseColumn(x1z0, noiseX + 1, noiseZ);
-        this.internalGenerator.getNoiseColumn(x1z1, noiseX + 1, noiseZ + 1);
-        return new NoiseColumnCorners(x0z0, x0z1, x1z0, x1z1,
+        return new NoiseColumnCorners(
+                this.internalGenerator.getNoiseColumn(noiseX, noiseZ),
+                this.internalGenerator.getNoiseColumn(noiseX, noiseZ + 1),
+                this.internalGenerator.getNoiseColumn(noiseX + 1, noiseZ),
+                this.internalGenerator.getNoiseColumn(noiseX + 1, noiseZ + 1),
                 Math.floorMod(x, 4) / 4.0, Math.floorMod(z, 4) / 4.0);
     }
 
@@ -1745,16 +1738,12 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         int zProgress = Math.floorMod(z, 4);
         double xLerp = (double) xProgress / 4.0;
         double zLerp = (double) zProgress / 4.0;
-        double[][] noiseData = new double[4][this.internalGenerator.getNoiseSizeY() + 1];
-
-        for (int i = 0; i < noiseData.length; i++) {
-            noiseData[i] = new double[this.internalGenerator.getNoiseSizeY() + 1];
-        }
-
-        this.internalGenerator.getNoiseColumn(noiseData[0], xStart, zStart);
-        this.internalGenerator.getNoiseColumn(noiseData[1], xStart, zStart + 1);
-        this.internalGenerator.getNoiseColumn(noiseData[2], xStart + 1, zStart);
-        this.internalGenerator.getNoiseColumn(noiseData[3], xStart + 1, zStart + 1);
+        double[][] noiseData = {
+                this.internalGenerator.getNoiseColumn(xStart, zStart),
+                this.internalGenerator.getNoiseColumn(xStart, zStart + 1),
+                this.internalGenerator.getNoiseColumn(xStart + 1, zStart),
+                this.internalGenerator.getNoiseColumn(xStart + 1, zStart + 1)
+        };
 
         for (int noiseY = this.internalGenerator.getNoiseSizeY() - 1; noiseY >= 0; --noiseY) {
             double val000 = noiseData[0][noiseY];

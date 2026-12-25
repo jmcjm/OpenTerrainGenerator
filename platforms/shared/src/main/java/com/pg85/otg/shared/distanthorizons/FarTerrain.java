@@ -74,7 +74,7 @@ final class FarTerrain {
                 if (detail == 0 && (x == width || z == width)) {
                     continue;
                 }
-                internal.getSolidBlocks(solid, corner * words, startX + (x << detail), startZ + (z << detail));
+                internal.getSolidBlocks(solid, corner * words, startX + (x << detail), startZ + (z << detail), detail < 2);
                 tops[corner] = FarColumn.solidTop(solid, corner * words, words);
             }
         }

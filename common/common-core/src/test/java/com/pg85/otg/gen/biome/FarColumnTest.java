@@ -50,7 +50,7 @@ class FarColumnTest {
                     for (int column = 0; column < 256; column += 7) {
                         int x = chunkX * 16 + (column >> 4);
                         int z = chunkZ * 16 + (column & 15);
-                        generator.getSolidBlocks(solid, 0, x, z);
+                        generator.getSolidBlocks(solid, 0, x, z, true);
                         far.setSolid(solid, 0);
                         generator.buildFarColumn(far, generator.getCachedBiomeProvider().getBiome(x, z), x, z, new Random(column));
                         int top = 383;

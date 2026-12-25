@@ -27,7 +27,6 @@ import com.pg85.otg.util.helpers.MathHelper;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.util.logging.LogLevel;
-import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import lombok.Getter;
@@ -105,10 +104,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     private final int noiseSizeY;
     private static final int NOISE_SIZE_Z = 4;
 
-    private final ThreadLocal<NoiseCache> noiseCache;
-    private final ThreadLocal<double[][][]> noiseDataBuffer;
-    /** The noise columns around the block column of {@link #getSolidBlocks}. */
-    private final ThreadLocal<double[][]> farCorners;
+    private volatile NoiseColumnCache noiseColumns;
     private NoiseGeneratorPerlinMesaBlocks biomeBlocksNoiseGen;
     // Carvers
     private final Carver caves;
@@ -149,17 +145,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         this.undergroundBiomesById = biomesById;
 
         this.noiseSizeY = otgWorldInfo.getHeight() / Constants.PIECE_Y_SIZE;
-        this.noiseCache = ThreadLocal.withInitial(() -> new NoiseCache(128, this.noiseSizeY + 1));
-        this.noiseDataBuffer = ThreadLocal.withInitial(() -> {
-            double[][][] buffer = new double[2][NOISE_SIZE_Z + 1][];
-            for (int z = 0; z < NOISE_SIZE_Z + 1; z++) {
-                buffer[0][z] = new double[this.noiseSizeY + 1];
-                buffer[1][z] = new double[this.noiseSizeY + 1];
-            }
-            return buffer;
-        });
-
-        this.farCorners = ThreadLocal.withInitial(() -> new double[4][this.noiseSizeY + 1]);
+        this.noiseColumns = new NoiseColumnCache(this.noiseSizeY + 1);
 
         this.caves = new CaveCarver(preset.getConfig());
         this.ravines = new RavineCarver(preset.getConfig());
@@ -200,6 +186,8 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
                 terrainSettings.getRoughnessMaskFloor(),
                 terrainSettings.getRoughnessMaskCoverage(),
                 terrainSettings.getRoughnessMaskTransition());
+        // Last, so that no column of the old seed gets into the new cache.
+        this.noiseColumns = new NoiseColumnCache(this.noiseSizeY + 1);
     }
 
     private static final int DEEPSLATE_BAND = 8;
@@ -338,19 +326,38 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         return yOffset * density;
     }
 
-    public void getNoiseColumn(double[] buffer, int x, int z) {
-        // TODO: check only for edges
-        this.noiseCache.get().get(buffer, x, z);
+    /**
+     * Terrain density of one noise column, one value per 8 blocks from the bottom of the world.
+     *
+     * @return an array shared with other threads: read it, never write to it
+     */
+    public double[] getNoiseColumn(int noiseX, int noiseZ) {
+        return getNoiseColumn(noiseX, noiseZ, true);
     }
 
-    private void generateNoiseColumn(double[] noiseColumn, int noiseX, int noiseZ) {
+    /** @param keep false for a column nobody will ask for again, which would only push a useful one out of the cache */
+    private double[] getNoiseColumn(int noiseX, int noiseZ, boolean keep) {
+        NoiseColumnCache cache = this.noiseColumns;
+        double[] column = cache.get(noiseX, noiseZ);
+        if (column == null) {
+            column = generateNoiseColumn(noiseX, noiseZ);
+            if (keep) {
+                cache.put(noiseX, noiseZ, column);
+            }
+        }
+        return column;
+    }
+
+    private double[] generateNoiseColumn(int noiseX, int noiseZ) {
         BiomeSettings center = this.cachedBiomeProvider.getNoiseBiomeConfig(noiseX, noiseZ, true);
         double[] chc = new double[this.noiseSizeY + 1];
         BlendedBiomeParams params = blendBiomeParams(center, noiseX, noiseZ, chc);
+        double[] noiseColumn = new double[this.noiseSizeY + 1];
         this.noisePipeline.generateColumn(
                 noiseColumn, noiseX, noiseZ, params, chc,
                 center.getTerrainSettings().isDisableBiomeHeight()
         );
+        return noiseColumn;
     }
 
     /**
@@ -618,12 +625,11 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         }
         long biomeTime = System.currentTimeMillis() - biomeStart;
 
-        double[][][] noiseData = this.noiseDataBuffer.get();
+        double[][][] noiseData = new double[2][NOISE_SIZE_Z + 1][];
         long noiseStart = System.currentTimeMillis();
         // Initialize noise data on the x0 column.
         for (int noiseZ = 0; noiseZ < NOISE_SIZE_Z + 1; ++noiseZ) {
-            this.getNoiseColumn(
-                    noiseData[0][noiseZ],
+            noiseData[0][noiseZ] = this.getNoiseColumn(
                     chunkCoord.getChunkX() * NOISE_SIZE_X,
                     chunkCoord.getChunkZ() * NOISE_SIZE_Z + noiseZ
             );
@@ -666,8 +672,7 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
         for (int noiseX = 0; noiseX < NOISE_SIZE_X; ++noiseX) {
             // Initialize noise data on the x1 column
             for (noiseZ = 0; noiseZ < NOISE_SIZE_Z + 1; ++noiseZ) {
-                this.getNoiseColumn(
-                        noiseData[1][noiseZ],
+                noiseData[1][noiseZ] = this.getNoiseColumn(
                         chunkCoord.getChunkX() * NOISE_SIZE_X + noiseX + 1,
                         chunkCoord.getChunkZ() * NOISE_SIZE_Z + noiseZ
                 );
@@ -929,30 +934,23 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
      * around it, interpolated in Y, X, Z order. Structures, which can raise the ground around them, are not seen.
      *
      * @param solid  receives {@link FarColumn#solidWords} words from {@code offset} on, one bit per block from the bottom
+     * @param dense  whether the caller also asks for columns less than a noise cell away, which need the same noise
      */
-    public void getSolidBlocks(long[] solid, int offset, int blockX, int blockZ) {
+    public void getSolidBlocks(long[] solid, int offset, int blockX, int blockZ, boolean dense) {
         int noiseX = blockX >> 2;
         int noiseZ = blockZ >> 2;
         double xLerp = (blockX & 3) / 4.0;
         double zLerp = (blockZ & 3) / 4.0;
-        double[][] corners = this.farCorners.get();
-        getNoiseColumn(corners[0], noiseX, noiseZ);
+        double[] x0z0 = getNoiseColumn(noiseX, noiseZ, dense);
         // On the noise grid the neighbours have no weight.
-        double[] x1z0 = corners[0];
-        double[] x0z1 = corners[0];
+        double[] x1z0 = xLerp != 0.0 ? getNoiseColumn(noiseX + 1, noiseZ, dense) : x0z0;
+        double[] x0z1 = zLerp != 0.0 ? getNoiseColumn(noiseX, noiseZ + 1, dense) : x0z0;
         double[] x1z1;
-        if (xLerp != 0.0) {
-            getNoiseColumn(x1z0 = corners[1], noiseX + 1, noiseZ);
-        }
-        if (zLerp != 0.0) {
-            getNoiseColumn(x0z1 = corners[2], noiseX, noiseZ + 1);
-        }
         if (xLerp != 0.0 && zLerp != 0.0) {
-            getNoiseColumn(x1z1 = corners[3], noiseX + 1, noiseZ + 1);
+            x1z1 = getNoiseColumn(noiseX + 1, noiseZ + 1, dense);
         } else {
             x1z1 = xLerp != 0.0 ? x1z0 : x0z1;
         }
-        double[] x0z0 = corners[0];
         Arrays.fill(solid, offset, offset + FarColumn.solidWords(this.otgWorldInfo), 0L);
         for (int noiseY = 0; noiseY < this.noiseSizeY; noiseY++) {
             for (int pieceY = 0; pieceY < 8; pieceY++) {
@@ -1021,51 +1019,5 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
             cache.lastZ = blockZ;
         }
         return cache.lastNoise;
-    }
-
-    private class NoiseCache {
-        private final long[] keys;
-        private final double[] values;
-        private final int mask;
-
-        private NoiseCache(int size, int noiseSize) {
-            size = MathHelper.smallestEncompassingPowerOfTwo(size);
-            this.mask = size - 1;
-
-            this.keys = new long[size];
-            Arrays.fill(this.keys, Long.MIN_VALUE);
-            this.values = new double[size * noiseSize];
-        }
-
-        public double[] get(double[] buffer, int noiseX, int noiseZ) {
-            long key = key(noiseX, noiseZ);
-            int idx = hash(key) & this.mask;
-
-            // if the entry here has a key that matches ours, we have a cache hit
-            if (this.keys[idx] == key) {
-                // Copy values into buffer
-                System.arraycopy(this.values, idx * buffer.length, buffer, 0, buffer.length);
-            } else {
-                // cache miss: sample and put the result into our cache entry
-
-                // Sample the noise column to store the new values
-                generateNoiseColumn(buffer, noiseX, noiseZ);
-
-                // Create copy of the array
-                System.arraycopy(buffer, 0, this.values, idx * buffer.length, buffer.length);
-
-                this.keys[idx] = key;
-            }
-
-            return buffer;
-        }
-
-        private int hash(long key) {
-            return (int) HashCommon.mix(key);
-        }
-
-        private long key(int x, int z) {
-            return MathHelper.toLong(x, z);
-        }
     }
 }
