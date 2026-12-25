@@ -11,7 +11,7 @@ class MultipleLayersSurfaceGeneratorLayer implements Comparable<MultipleLayersSu
 	protected final LocalMaterialData groundBlock;
 	final float maxNoise;
 
-	private boolean initialized = false;
+	private volatile boolean initialized = false;
 	private boolean surfaceBlockIsReplaced;
 	private boolean underWaterSurfaceBlockIsReplaced;
 	private boolean groundBlockIsReplaced;
@@ -63,10 +63,11 @@ class MultipleLayersSurfaceGeneratorLayer implements Comparable<MultipleLayersSu
 	{
 		if(!initialized)
 		{
-			initialized = true;
 			surfaceBlockIsReplaced = replacedBlocks.replacesBlock(surfaceBlock);
 			underWaterSurfaceBlockIsReplaced = replacedBlocks.replacesBlock(underWaterSurfaceBlock);
 			groundBlockIsReplaced = replacedBlocks.replacesBlock(groundBlock);
+			// Several threads generate chunks of one biome, so the flag is raised after the values it stands for.
+			initialized = true;
 		}
 	}
 	

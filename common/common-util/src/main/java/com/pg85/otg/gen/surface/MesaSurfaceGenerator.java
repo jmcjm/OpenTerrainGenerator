@@ -1,7 +1,9 @@
 package com.pg85.otg.gen.surface;
 
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 
 import com.pg85.otg.config.settings.biome.SurfaceSettings;
@@ -20,13 +22,17 @@ import com.pg85.otg.util.materials.LocalMaterials;
 @SuppressWarnings("deprecation")
 public class MesaSurfaceGenerator implements ISurfaceGenerator
 {
-	private LocalMaterialData[] clayBands;
-	private long worldSeed;
+	/** The clay layers of one world seed and the noise that shifts them up and down. */
+	private record ClayBands(LocalMaterialData[] layers, OctaveSimplexNoiseSampler offsetNoise) { }
+
+	private final Map<Long, ClayBands> clayBandsBySeed = new ConcurrentHashMap<>();
+	/** Bands of the last spawned column, for the callers that ask for a block without a seed; null before. */
+	private volatile ClayBands lastClayBands;
 	private final boolean hasForest;
 	private final boolean brycePillars;
-	private OctaveSimplexNoiseSampler pillarNoise;
-	private OctaveSimplexNoiseSampler pillarRoofNoise;
-	private OctaveSimplexNoiseSampler clayBandsOffsetNoise;
+	// The pillars have always been built from seed 0, in every world.
+	private final OctaveSimplexNoiseSampler pillarNoise;
+	private final OctaveSimplexNoiseSampler pillarRoofNoise;
 	
 	private final LocalMaterialData hardClay = LocalMaterials.TERRACOTTA;
 	private final LocalMaterialData orangeClay = LocalMaterials.ORANGE_TERRACOTTA;
@@ -37,7 +43,7 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 	private final LocalMaterialData silverClay = LocalMaterials.SILVER_TERRACOTTA;
 	private final LocalMaterialData redSand = LocalMaterials.RED_SAND;
 	
-	private boolean initialized;
+	private volatile boolean initialized;
 	private boolean hardClayIsReplaced;
 	private boolean orangeClayIsReplaced;
 	private boolean yellowClayIsReplaced;
@@ -51,6 +57,9 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 	{
 		this.brycePillars = mountainMesa;
 		this.hasForest = forestMesa;
+		Random random = new Random(0L);
+		this.pillarNoise = new OctaveSimplexNoiseSampler(random, IntStream.of(0, 1, 2, 3));
+		this.pillarRoofNoise = new OctaveSimplexNoiseSampler(random, IntStream.of(0));
 	}
 
 	/**
@@ -78,11 +87,11 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 		return null;
 	}
 
+	// Several threads generate chunks of one biome, so the flag is raised after the values it stands for.
 	private void Init(ReplaceBlockMatrix replacedBlocks)
 	{
 		if(!this.initialized)
 		{
-			this.initialized = true;
 			this.hardClayIsReplaced = replacedBlocks.replacesBlock(this.hardClay);
 			this.orangeClayIsReplaced = replacedBlocks.replacesBlock(this.orangeClay);
 			this.yellowClayIsReplaced = replacedBlocks.replacesBlock(this.yellowClay);
@@ -91,26 +100,32 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 			this.whiteClayIsReplaced = replacedBlocks.replacesBlock(this.whiteClay);
 			this.silverClayIsReplaced = replacedBlocks.replacesBlock(this.silverClay);
 			this.redSandIsReplaced = replacedBlocks.replacesBlock(this.redSand);
+			this.initialized = true;
 		}
 	}
 	
-	private int lastX = Integer.MAX_VALUE;
-	private int lastZ = Integer.MAX_VALUE;
-	private int lastNoise = 0;
+	private static int bandOffset(ClayBands bands, int xInWorld, int zInWorld)
+	{
+		return (int) Math.round(bands.offsetNoise().sample((double) xInWorld / 512.0D, (double) zInWorld / 512.0D, false) * 2.0D);
+	}
+
 	private LocalMaterialData getBand(ReplaceBlockMatrix replacedBlocks, int xInWorld, int yInWorld, int zInWorld)
 	{
-		int noise = this.lastNoise;
-		if(this.lastX != xInWorld || this.lastZ != zInWorld)
+		ClayBands bands = this.lastClayBands;
+		if(bands == null)
 		{
-			// Use OctaveSimplexNoiseSampler for offset noise
-			noise = (int) Math.round(this.clayBandsOffsetNoise.sample((double) xInWorld / 512.0D, (double) zInWorld / 512.0D, false) * 2.0D);
-			this.lastX = xInWorld;
-			this.lastZ = zInWorld;
-			this.lastNoise = noise;
+			// Nothing of this biome has been generated yet, so there is no seed for the layers.
+			Init(replacedBlocks);
+			return !this.hardClayIsReplaced ? this.hardClay : replacedBlocks.replaceBlock(yInWorld, this.hardClay);
 		}
+		return getBand(bands, bandOffset(bands, xInWorld, zInWorld), replacedBlocks, yInWorld);
+	}
+
+	private LocalMaterialData getBand(ClayBands bands, int noise, ReplaceBlockMatrix replacedBlocks, int yInWorld)
+	{
 		//int l = 0; // TODO: Fix the mesa noise pattern (it's broken for vanilla too).
 
-		LocalMaterialData material = this.clayBands[(yInWorld + noise + 64) % 64];
+		LocalMaterialData material = bands.layers()[(yInWorld + noise + 64) % 64];
 		if(material == this.hardClay)
 		{
 			return !this.hardClayIsReplaced ? this.hardClay : replacedBlocks.replaceBlock(yInWorld, this.hardClay);
@@ -159,14 +174,14 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 	}
 	
 	// net.minecraft.world.biome.BiomeMesa.generateBands
-	private void generateBands(long seed)
+	private ClayBands generateBands(long seed)
 	{
-		this.clayBands = new LocalMaterialData[64];
-		Arrays.fill(this.clayBands, this.hardClay);
+		LocalMaterialData[] clayBands = new LocalMaterialData[64];
+		Arrays.fill(clayBands, this.hardClay);
 		Random random = new Random(seed);
 
 		// Replace legacy noise with OctaveSimplexNoiseSampler
-		this.clayBandsOffsetNoise = new OctaveSimplexNoiseSampler(random, IntStream.of(0));
+		OctaveSimplexNoiseSampler offsetNoise = new OctaveSimplexNoiseSampler(random, IntStream.of(0));
 
 		for (int l1 = 0; l1 < 64; ++l1)
 		{
@@ -174,7 +189,7 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 
 			if (l1 < 64)
 			{
-				this.clayBands[l1] = orangeClay;
+				clayBands[l1] = orangeClay;
 			}
 		}
 
@@ -187,7 +202,7 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 
 			for (int l = 0; k + l < 64 && l < j; ++l)
 			{
-				this.clayBands[k + l] = yellowClay;
+				clayBands[k + l] = yellowClay;
 			}
 		}
 
@@ -200,7 +215,7 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 
 			for (int i1 = 0; l3 + i1 < 64 && i1 < i3; ++i1)
 			{
-				this.clayBands[l3 + i1] = brownClay;
+				clayBands[l3 + i1] = brownClay;
 			}
 		}
 
@@ -213,7 +228,7 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 
 			for (int j1 = 0; k4 + j1 < 64 && j1 < i4; ++j1)
 			{
-				this.clayBands[k4 + j1] = redClay;
+				clayBands[k4 + j1] = redClay;
 			}
 		}
 
@@ -226,30 +241,29 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 
 			for (int k1 = 0; j4 + k1 < 64 && k1 < 1; ++k1)
 			{
-				this.clayBands[j4 + k1] = whiteClay;
+				clayBands[j4 + k1] = whiteClay;
 
 				if (j4 + k1 > 1 && random.nextBoolean())
 				{
-					this.clayBands[j4 + k1 - 1] = silverClay;
+					clayBands[j4 + k1 - 1] = silverClay;
 				}
 
 				if (j4 + k1 < 63 && random.nextBoolean())
 				{
-					this.clayBands[j4 + k1 + 1] = silverClay;
+					clayBands[j4 + k1 + 1] = silverClay;
 				}
 			}
 		}
+		return new ClayBands(clayBands, offsetNoise);
 	}
 
-	private boolean clayBandsGenerated = false;
 	// net.minecraft.world.biome.BiomeMesa.genTerrainBlocks
 	@Override
 	public void spawn(long worldSeed, GeneratingChunk generatingChunk, ChunkBuffer chunkBuffer, IBiome biome, int xInWorld, int zInWorld)
 	{				
-		if (this.clayBands == null || !this.clayBandsGenerated)
-		{
-			this.generateBands(worldSeed);
-		}
+		ClayBands bands = this.clayBandsBySeed.computeIfAbsent(worldSeed, this::generateBands);
+		this.lastClayBands = bands;
+		int bandOffset = bandOffset(bands, xInWorld, zInWorld);
 
 		BiomeSettings biomeConfig = biome.getBiomeSettings();
 		SurfaceSettings surfaceSettings = biomeConfig.getSurfaceSettings();
@@ -258,20 +272,10 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 		// Make this prettier?
 		Init(surfaceSettings.getReplacedBlocks());
 		
-		if (this.pillarNoise == null || this.pillarRoofNoise == null || !this.clayBandsGenerated)
-		{
-			Random random = new Random(this.worldSeed);
-			this.pillarNoise = new OctaveSimplexNoiseSampler(random, IntStream.of(0, 1, 2, 3));
-			this.pillarRoofNoise = new OctaveSimplexNoiseSampler(random, IntStream.of(0));
-		}
-		
-		this.clayBandsGenerated = true;
-		
 		int x = xInWorld & 15;
 		int z = zInWorld & 15;
 		double noise = generatingChunk.getNoise(x, z);
 		
-		this.worldSeed = worldSeed;
 		// Bryce spike calculations
 		double bryceHeight = 0.0D;
 		if (this.brycePillars)
@@ -343,7 +347,7 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 			}
 			if (y < (int) bryceHeight  && worldMaterial.isAir())
 			{
-				chunkBuffer.setBlock(x, y, z, getBand(surfaceSettings.getReplacedBlocks(), x, y, z));
+				chunkBuffer.setBlock(x, y, z, getBand(bands, bandOffset(bands, x, z), surfaceSettings.getReplacedBlocks(), y));
 			}
 
 			if (generatingChunk.mustCreateBedrockAt(surfaceSettings.getBlockSettings().isFlatBedrock(), surfaceSettings.getBlockSettings().isDisableBedrock(), surfaceSettings.getBlockSettings().isCeilingBedrock(), y))
@@ -395,7 +399,7 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 							{
 								if (y >= 64 && y <= 127)
 								{
-									worldMaterial = this.getBand(surfaceSettings.getReplacedBlocks(), xInWorld, y, zInWorld);
+									worldMaterial = this.getBand(bands, bandOffset, surfaceSettings.getReplacedBlocks(), y);
 								} else {
 									worldMaterial = !this.orangeClayIsReplaced ? this.orangeClay : surfaceSettings.getReplacedBlocks().replaceBlock(y, orangeClay);
 								}
@@ -436,7 +440,7 @@ public class MesaSurfaceGenerator implements ISurfaceGenerator
 						{
 							chunkBuffer.setBlock(x, y, z, !this.orangeClayIsReplaced ? this.orangeClay : surfaceSettings.getReplacedBlocks().replaceBlock(y, orangeClay));
 						} else {
-							worldMaterial = this.getBand(surfaceSettings.getReplacedBlocks(), xInWorld, y, zInWorld);
+							worldMaterial = this.getBand(bands, bandOffset, surfaceSettings.getReplacedBlocks(), y);
 							chunkBuffer.setBlock(x, y, z, worldMaterial);
 						}
 					}

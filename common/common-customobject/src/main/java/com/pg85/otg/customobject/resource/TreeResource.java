@@ -28,7 +28,7 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 	private CustomObject[] treeObjects;
 	private int[] treeObjectMinChances;
 	private int[] treeObjectMaxChances;
-	private boolean treesLoaded = false;
+	private volatile boolean treesLoaded = false;
 	private final boolean useExtendedParams;
 	private final int maxSpawn;
 	private final MaterialSet sourceBlocks;
@@ -97,7 +97,10 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 	@Override
 	public void spawnForChunkDecoration(CustomStructureCache structureCache, IWorldGenRegion worldGenRegion, Random random, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker)
 	{
-		loadTrees(worldGenRegion.getPresetFolderName(), otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
+		if(!this.treesLoaded)
+		{
+			loadTrees(worldGenRegion.getPresetFolderName(), otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
+		}
 
 		int x;
 		int z;
@@ -132,12 +135,10 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 	}
 
 	// TODO: Could this cause problems for developer mode / flushcache, trees not updating during a session?
-	private void loadTrees(String presetFolderName, Path otgRootFolder,  CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker)
+	private synchronized void loadTrees(String presetFolderName, Path otgRootFolder,  CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker)
 	{
 		if(!this.treesLoaded)
 		{
-			this.treesLoaded = true;
-
 			this.treeObjects = new CustomObject[this.treeNames.size()];
 			this.treeObjectMinChances = new int[this.treeNames.size()];
 			this.treeObjectMaxChances = new int[this.treeNames.size()];
@@ -190,6 +191,8 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 					}
 				}
 			}
+			// Raised last: another thread that decorates a chunk must not see half a list.
+			this.treesLoaded = true;
 		}
 	}
 

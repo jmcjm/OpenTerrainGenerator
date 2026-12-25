@@ -19,8 +19,9 @@ import com.pg85.otg.util.materials.LocalMaterials;
 
 public class IcebergSurfaceGenerator extends MultipleLayersSurfaceGenerator
 {
-	private OctaveSimplexNoiseSampler icebergNoise;
-	private OctaveSimplexNoiseSampler icebergCutoffNoise;
+	private record IcebergNoise(long seed, OctaveSimplexNoiseSampler height, OctaveSimplexNoiseSampler cutoff) { }
+
+	private volatile IcebergNoise noise;
 
 	IcebergSurfaceGenerator(String[] args, IMaterialReader materialReader) throws InvalidConfigException
 	{
@@ -33,11 +34,13 @@ public class IcebergSurfaceGenerator extends MultipleLayersSurfaceGenerator
 		int internalX = xInWorld & 0xf;
 		int internalZ = zInWorld & 0xf;
 
-		if (this.icebergNoise == null || this.icebergCutoffNoise == null)
+		IcebergNoise samplers = this.noise;
+		if (samplers == null || samplers.seed() != worldSeed)
 		{
-			Random random = new Random(worldSeed);
-			this.icebergNoise = new OctaveSimplexNoiseSampler(random, IntStream.rangeClosed(-3, 0));
-			this.icebergCutoffNoise = new OctaveSimplexNoiseSampler(random, ImmutableList.of(0));
+			Random noiseRandom = new Random(worldSeed);
+			OctaveSimplexNoiseSampler heightNoise = new OctaveSimplexNoiseSampler(noiseRandom, IntStream.rangeClosed(-3, 0));
+			samplers = new IcebergNoise(worldSeed, heightNoise, new OctaveSimplexNoiseSampler(noiseRandom, ImmutableList.of(0)));
+			this.noise = samplers;
 		}
 
 		Random random = generatingChunk.random;
@@ -57,11 +60,11 @@ public class IcebergSurfaceGenerator extends MultipleLayersSurfaceGenerator
 
 		double noise = generatingChunk.getNoise(internalX, internalZ);
 		float temperature = biome.getTemperatureAt(xInWorld, surfaceSettings.getWaterLevelMax(), zInWorld);
-		double icebergNoise = Math.min(Math.abs(noise), this.icebergNoise.sample((double)xInWorld * 0.1D, (double)zInWorld * 0.1D, false) * 15.0D);
+		double icebergNoise = Math.min(Math.abs(noise), samplers.height().sample((double)xInWorld * 0.1D, (double)zInWorld * 0.1D, false) * 15.0D);
 
 		if (icebergNoise > 1.8D)
 		{
-			double icebergCutoff = Math.abs(this.icebergCutoffNoise.sample((double) xInWorld * 0.09765625D, (double) zInWorld * 0.09765625D, false));
+			double icebergCutoff = Math.abs(samplers.cutoff().sample((double) xInWorld * 0.09765625D, (double) zInWorld * 0.09765625D, false));
 			icebergHeight = icebergNoise * icebergNoise * 1.2D;
 
 			double maxHeight = Math.ceil(icebergCutoff * 40.0D) + 14.0D;

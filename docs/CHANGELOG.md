@@ -1,5 +1,10 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-25 — Surface generators and `Tree()` are safe for several threads**
+
+- **Mesa, iceberg and layered surfaces and `Tree()`** set themselves up on first use, and a second thread could use them half ready: a chunk could then get blocks without `ReplacedBlocks`, wrong clay bands or no trees. Chunks that were generated correctly do not change.
+- **Clay bands of a mesa** belong to the seed now. In one session with several worlds, the later ones had the bands of the first.
+
 ### Release: 0.2
 
 ---
