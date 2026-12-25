@@ -361,8 +361,12 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         long superElapsed = System.nanoTime() - tSuper;
         UndergroundBiomeMap undergroundMap =
                 this.internalGenerator.buildUndergroundBiomeMap(chunkBeingDecorated, this.otgWorldInfo);
+        CustomStructureCache structures = getStructureCache(worldSaveFolder);
+        if (!GameInternals.isChunkOfWorld(worldGenLevel, chunkAccess)) {
+            structures = structures.forThrowawayChunks();
+        }
         worldGenRegion.deferShapes();
-        this.chunkDecorator.decorate(chunkBeingDecorated, worldGenRegion, biome.getBiomeSettings(), getStructureCache(worldSaveFolder), undergroundMap);
+        this.chunkDecorator.decorate(chunkBeingDecorated, worldGenRegion, biome.getBiomeSettings(), structures, undergroundMap);
         worldGenRegion.finishShapes();
         tSuper = System.nanoTime();
         vanillaDecoration.placeSteps(vanillaDecoration.lastStructureStep() + 1, vanillaDecoration.stepCount() - 1);

@@ -66,6 +66,8 @@ public interface IWorldGenRegion extends ISurfaceGeneratorNoiseProvider
 	void placeFossil(Random random, int x, int y, int z);
 	boolean isInsideWorldBorder(ChunkCoordinate chunkCoordinate);
 	DecorationArea getDecorationArea();
+	/** The object that holds the blocks of a chunk in the decorated area: the same one as long as they are kept. */
+	Object getChunkIdentity(ChunkCoordinate chunkCoordinate);
 
 	// Shadowgen
 

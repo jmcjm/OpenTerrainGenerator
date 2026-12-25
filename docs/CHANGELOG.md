@@ -4,6 +4,10 @@
 
 - **Stairs written without data** (`BRICK_STAIRS`) face north again, as in 1.12. OTG read them as `BRICK_STAIRS:0`, which faces east, so single flights of stairs in old structures were turned by 90 degrees. Only new chunks change.
 
+**2026-12-25 — BO4 structures survive Distant Horizons**
+
+- **Chunks that are generated and thrown away**, such as the distant terrain of Distant Horizons, used up the BO4 structures of the area, so the real chunks had none later. They now have a structure cache of their own, which reads the structures of the world, changes nothing in it and is never saved. Distant terrain still shows BO4 structures. In places the world has not reached yet they are a preview, and the real structures can stand elsewhere. Structures that are already lost in an existing world do not come back.
+
 **2026-12-24 — `/otg export` finds the WorldEdit selection again**
 
 - **Fabric and NeoForge:** WorldEdit renamed the method that OTG used, so the command found no selection. OTG now finds it by its types, not by its name.

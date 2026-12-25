@@ -84,6 +84,11 @@ public final class GameInternals {
         return Runnable::run;
     }
 
+    /** Always true: a plugin cannot see who asks for the decoration, and distant terrain plugins let the server generate. */
+    public static boolean isChunkOfWorld(WorldGenLevel level, ChunkAccess chunk) {
+        return true;
+    }
+
     @SuppressWarnings("unchecked")
     public static HolderGetter<NormalNoise> noises(RandomState randomState) {
         try {

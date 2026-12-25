@@ -12,6 +12,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.util.Util;
 import net.minecraft.world.attribute.EnvironmentAttribute;
@@ -56,6 +57,16 @@ public final class GameInternals {
     /** The background executor, as in vanilla: the calling thread runs one task at a time, so working inline would serialise terrain generation. */
     public static Executor terrainExecutor() {
         return Util.backgroundExecutor().forName("buildTerrain");
+    }
+
+    /**
+     * True when the world itself decorates this chunk and keeps it. Everybody else who calls the generator, for example
+     * a mod that draws distant terrain or a tool with a temporary level, throws the chunk away.
+     */
+    public static boolean isChunkOfWorld(WorldGenLevel level, ChunkAccess chunk) {
+        ServerLevel serverLevel = level.getLevel();
+        return WorldChunkDecoration.isRunningFor(chunk)
+                && serverLevel.getServer().getLevel(serverLevel.dimension()) == serverLevel;
     }
 
     public static HolderGetter<NormalNoise> noises(RandomState randomState) {

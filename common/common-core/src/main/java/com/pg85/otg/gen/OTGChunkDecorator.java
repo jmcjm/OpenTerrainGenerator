@@ -131,7 +131,9 @@ public class OTGChunkDecorator implements IChunkDecorator
 		}
 
 		this.decorating.incrementAndGet();
-		this.saveRequired = true;
+		if (!structureCache.isForThrowawayChunks()) {
+			this.saveRequired = true;
+		}
 
 		try {
 			Path otgRootFolder = OTG.getEngine().getOTGRootFolder();

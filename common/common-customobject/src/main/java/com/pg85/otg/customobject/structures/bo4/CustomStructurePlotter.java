@@ -3,10 +3,13 @@ package com.pg85.otg.customobject.structures.bo4;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.customobject.CustomObjectManager;
@@ -33,6 +36,13 @@ import com.pg85.otg.util.logging.LogLevel;
 
 public class CustomStructurePlotter
 {
+	// How many regions (100x100 chunks) a plotter for throwaway chunks remembers. A region that is dense with structures
+	// takes about 18 MB.
+	private static final int MAX_THROWAWAY_REGIONS = 16;
+
+	// Null for the plotter of the world. A plotter for throwaway chunks reads the plotter of the world and never changes it.
+	private final CustomStructurePlotter world;
+
 	// Structurecache holds plotted structures/branches/smoothing areas in undecorated chunks.
 	private final Map<ChunkCoordinate, BO4CustomStructure[][]> bo4StructureCache; // Per region
 	
@@ -49,11 +59,14 @@ public class CustomStructurePlotter
 	private final HashMap<String, ArrayList<ChunkCoordinate>> spawnedStructuresByName;  // structure name -> start chunk coords. Saved to disk.
 	private final HashMap<String, HashMap<ChunkCoordinate, Integer>> spawnedStructuresByGroup; // group name -> Map<ChunkCoord, Radius>. Saved to disk.	
 
-	// Locking objects to ensure plotting code can
-	// never run multiple times asynchronously, or recursively.
-	private final Object processingLock = new Object();
-	private boolean processing = false;
-	//
+	// Ensures plotting code can never run multiple times asynchronously, or recursively.
+	// Shared with the plotter for throwaway chunks, which reads the maps above while it plots.
+	private final AtomicBoolean processing;
+
+	// Only for throwaway chunks: the regions with plotted chunks, least recently used first, and how often each
+	// structure was plotted (the world counts that in BO4Config.timesSpawned). Guarded by processing.
+	private final LinkedHashMap<ChunkCoordinate, Boolean> throwawayRegions = new LinkedHashMap<>(16, 0.75f, true);
+	private final HashMap<String, Integer> throwawayTimesSpawned = new HashMap<>();
 	
 	private boolean structurePlottedAtSpawn; // Used to make sure the structureatspawn is plotted first.
 	
@@ -63,6 +76,17 @@ public class CustomStructurePlotter
 
 	public CustomStructurePlotter()
 	{
+		this(null);
+	}
+
+	/**
+	 * @param world the plotter of the world for a plotter that serves throwaway chunks, null for the plotter of the world
+	 */
+	public CustomStructurePlotter(CustomStructurePlotter world)
+	{
+		this.world = world;
+		this.processing = world == null ? new AtomicBoolean() : world.processing;
+
 		// Non-persistent caches
 		this.structureNamesPerChunk = new ThreadSafeLRUCache<>(2048);
 		this.plottedChunksFastCache = new ThreadSafeLRUCache<>(2048);
@@ -70,8 +94,8 @@ public class CustomStructurePlotter
 		// Persistent caches
 		this.spawnedStructuresByName = new HashMap<>();
 		this.spawnedStructuresByGroup = new HashMap<>();
-		this.bo4StructureCache = new HashMap<>();
-		this.plottedChunks = new HashMap<>();
+		this.bo4StructureCache = new ConcurrentHashMap<>();
+		this.plottedChunks = new ConcurrentHashMap<>();
 	}
 
 	// Structure cache
@@ -106,6 +130,12 @@ public class CustomStructurePlotter
 	
 	private BO4CustomStructure getFromStructureCache(ChunkCoordinate chunkCoordinate)
 	{
+		// Where the world has plotted, a throwaway chunk shows the structures of the world.
+		if(this.world != null && this.world.plottedChunksContainsKey(chunkCoordinate))
+		{
+			return this.world.getFromStructureCache(chunkCoordinate);
+		}
+
 		ChunkCoordinate regionCoord = chunkCoordinate.toRegionCoord();		
 		BO4CustomStructure[][] chunkRegion = this.bo4StructureCache.get(regionCoord);
 		if(chunkRegion != null)
@@ -129,7 +159,48 @@ public class CustomStructurePlotter
 		ChunkCoordinate regionCoord = chunkCoordinate.toRegionCoord();
         PlottedChunksRegion chunkRegion = this.plottedChunks.computeIfAbsent(regionCoord, k -> new PlottedChunksRegion());
         chunkRegion.setChunk(chunkCoordinate.getRegionInternalX(), chunkCoordinate.getRegionInternalZ());
-	}	
+		if(this.world != null)
+		{
+			this.throwawayRegions.put(regionCoord, Boolean.TRUE);
+			if(this.throwawayRegions.size() > MAX_THROWAWAY_REGIONS)
+			{
+				forgetThrowawayRegion(this.throwawayRegions.keySet().iterator().next());
+			}
+		}
+	}
+
+	private void forgetThrowawayRegion(ChunkCoordinate regionCoord)
+	{
+		this.throwawayRegions.remove(regionCoord);
+		this.plottedChunks.remove(regionCoord);
+		this.bo4StructureCache.remove(regionCoord);
+		for(ArrayList<ChunkCoordinate> chunkCoords : this.spawnedStructuresByName.values())
+		{
+			chunkCoords.removeIf(chunkCoord -> chunkCoord.toRegionCoord().equals(regionCoord));
+		}
+		for(HashMap<ChunkCoordinate, Integer> chunkCoords : this.spawnedStructuresByGroup.values())
+		{
+			chunkCoords.keySet().removeIf(chunkCoord -> chunkCoord.toRegionCoord().equals(regionCoord));
+		}
+		this.plottedChunksFastCache.clear();
+		this.structureNamesPerChunk.clear();
+	}
+
+	private int getTimesSpawned(BO4 structure)
+	{
+		int timesSpawned = structure.getConfig().timesSpawned;
+		return this.world == null ? timesSpawned : timesSpawned + this.throwawayTimesSpawned.getOrDefault(structure.getName(), 0);
+	}
+
+	private void countSpawned(BO4 structure)
+	{
+		if(this.world == null)
+		{
+			structure.getConfig().timesSpawned += 1;
+		} else {
+			this.throwawayTimesSpawned.merge(structure.getName(), 1, Integer::sum);
+		}
+	}
 	
 	// Used while calculating branches
 	public boolean isBo4ChunkPlotted(ChunkCoordinate chunkCoordinate)
@@ -138,7 +209,8 @@ public class CustomStructurePlotter
 		boolean bFound =
 			// TODO: Optimise this using regions, mark regions when completed so we can skip checks.
 			this.plottedChunksFastCache.containsKey(chunkCoordinate) || // Has been plotted recently, still cached (fast cache).
-			plottedChunksContainsKey(chunkCoordinate) // Has been plotted (slow cache).
+			plottedChunksContainsKey(chunkCoordinate) || // Has been plotted (slow cache).
+			(this.world != null && this.world.isBo4ChunkPlotted(chunkCoordinate))
 		;
 		if(bFound)
 		{
@@ -180,7 +252,11 @@ public class CustomStructurePlotter
 		// Safe to remove chunk from bo4StructureCache now, 
 		// it has been decorated by ChunkDecorator (not just 
 		// plotted/spawned while decorating a neighbouring chunk).
-		removeFromStructureCache(chunkCoordinate);
+		// Throwaway chunks may be generated any number of times, so their pieces stay until the region is forgotten.
+		if(this.world == null)
+		{
+			removeFromStructureCache(chunkCoordinate);
+		}
 		
 		// Let plotter know the chunk is taken (fast cache, optimisation)
 		setChunkOccupied(chunkCoordinate);
@@ -226,18 +302,14 @@ public class CustomStructurePlotter
 		// TODO: Can this thread be paused without issues, for how long?
 		while(true)
 		{
-			synchronized(this.processingLock)
+			if(this.processing.compareAndSet(false, true))
 			{
-				if(!this.processing)
-				{				
-					this.processing = true;
-					break;
-				}				
-				else if(targetStructure != null)
-				{
-					return null;
-				}
-			}  		
+				break;
+			}
+			else if(targetStructure != null)
+			{
+				return null;
+			}
 			try {
 				Thread.sleep(20);
 			}
@@ -248,6 +320,17 @@ public class CustomStructurePlotter
 			}
 		}
 
+		try
+		{
+			return plotStructuresExclusively(targetStructure, targetBiomes, structureCache, worldGenRegion, rand, chunkCoord, spawningStructureAtSpawn, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, force);
+		} finally {
+			this.processing.set(false);
+		}
+	}
+
+	// Only called while this.processing is held.
+	private ChunkCoordinate plotStructuresExclusively(BO4 targetStructure, ArrayList<String> targetBiomes, CustomStructureCache structureCache, IWorldGenRegion worldGenRegion, Random rand, ChunkCoordinate chunkCoord, boolean spawningStructureAtSpawn, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker, boolean force)
+	{
 		long startTime = System.currentTimeMillis();
 		if (!isBo4ChunkPlotted(chunkCoord))
 		{
@@ -348,7 +431,7 @@ public class CustomStructurePlotter
 										int i = 0;
 										for(Object[] entry : bo4sBySize)
 										{
-											if(((BO4)bo4AndRarity.getKey()).getConfig().timesSpawned < ((BO4)entry[0]).getConfig().timesSpawned || (BO3size > (Double)entry[2] && ((BO4)bo4AndRarity.getKey()).getConfig().timesSpawned == ((BO4)entry[0]).getConfig().timesSpawned))
+											if(getTimesSpawned((BO4)bo4AndRarity.getKey()) < getTimesSpawned((BO4)entry[0]) || (BO3size > (Double)entry[2] && getTimesSpawned((BO4)bo4AndRarity.getKey()) == getTimesSpawned((BO4)entry[0])))
 											{
 												insertAtIndex = i;
 												break;
@@ -907,7 +990,7 @@ public class CustomStructurePlotter
 
 												BO4 structureCoordConfig = ((BO4)structureCoord.getObject(otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker));
 												
-												structureCoordConfig.getConfig().timesSpawned += 1;
+												countSpawned(structureCoordConfig);
 												if(OTGLog.isEnabled(LogLevel.INFO, LogCategory.STRUCTURE_PLOTTING))
 												{
 													OTGLog.info(LogCategory.STRUCTURE_PLOTTING, "Plotted structure " + structureCoordConfig.getName() + " at chunk " + spawnCoordX + " " + spawnCoordZ + " ("+ (spawnCoordX * 16) + " 100 " + (spawnCoordZ * 16) + ")");
@@ -971,7 +1054,6 @@ public class CustomStructurePlotter
 												
 												if(structureCacheContainsKey(chunkCoord) || targetStructure != null)
 												{
-													this.processing = false;
 													return spawnChunk;
 												}
 												break;
@@ -993,8 +1075,6 @@ public class CustomStructurePlotter
 		this.addToPlottedChunks(chunkCoord);
 		// Let plotter know the chunk is taken (fast cache, optimisation)
 		setChunkOccupied(chunkCoord);
-		
-		this.processing = false;
 		
 		if(OTGLog.isEnabled(LogLevel.INFO, LogCategory.PERFORMANCE) && (System.currentTimeMillis() - startTime) > 50)
 		{
@@ -1059,7 +1139,7 @@ public class CustomStructurePlotter
 			}
 		}
 
-		return true;
+		return this.world == null || this.world.isBO4AllowedToSpawnAtByFrequency(chunkCoord, BO3ToSpawn);
 	}
 	
 	// Persistence

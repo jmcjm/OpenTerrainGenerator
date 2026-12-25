@@ -923,6 +923,17 @@ public class SmoothingAreaGenerator
 		ArrayList<SmoothingAreaLine> smoothingAreaInChunk = smoothingAreasToSpawn.get(chunkCoordinate);
 		if(smoothingAreaInChunk != null && chunkCoordinate != null)
 		{
+			if(structureCache.isForThrowawayChunks())
+			{
+				// Spawning fills in the heights of the lines, so a throwaway chunk works on copies.
+				ArrayList<SmoothingAreaLine> copies = new ArrayList<>();
+				for(SmoothingAreaLine line : smoothingAreaInChunk)
+				{
+					copies.add(new SmoothingAreaLine(line.beginPointX, line.beginPointY, line.beginPointZ, line.endPointX, line.endPointY, line.endPointZ, line.originPointX, line.originPointY, line.originPointZ, line.finalDestinationPointX, line.finalDestinationPointY, line.finalDestinationPointZ));
+				}
+				smoothingAreaInChunk = copies;
+			}
+
 			// Merge all smooth areas (lines) so that in one x + z coordinate there can be a maximum of 2 smoothing area blocks, 1 going up and 1 going down (first pass and second pass)
 			mergeAndSpawnSmoothingAreas(startBO4Config, chunkCoordinate, smoothingAreaInChunk, structureCache, worldGenRegion, start,  materialReader);
 
@@ -963,7 +974,7 @@ public class SmoothingAreaGenerator
 				
 				// Set the y coord for every smoothing line that uses this coord as an end point, so we don't have to do multiple height checks.
 				destinationCoords = ChunkCoordinate.fromChunkCoords(smoothingBeginAndEndPoints.finalDestinationPointX, smoothingBeginAndEndPoints.finalDestinationPointZ);
-				smoothingAreaLinesAtEndPoint = this.smoothingAreasToSpawnPerLineDestination.get(destinationCoords);
+				smoothingAreaLinesAtEndPoint = structureCache.isForThrowawayChunks() ? null : this.smoothingAreasToSpawnPerLineDestination.get(destinationCoords);
 				if(smoothingAreaLinesAtEndPoint != null) // smoothingAreaLinesAtEndPoint can be null when Pitman deletes and re-generates region files (sigh).
 				{			
 					for(SmoothingAreaLine lineAtEndPoint : new ArrayList<>(smoothingAreaLinesAtEndPoint))

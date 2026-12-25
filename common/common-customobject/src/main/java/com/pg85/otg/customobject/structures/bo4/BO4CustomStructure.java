@@ -2176,6 +2176,9 @@ public class BO4CustomStructure extends CustomStructure
 			return;
 		}	
 		
+		// A throwaway chunk must not advance the random of a structure of the world.
+		Random random = !structureCache.isForThrowawayChunks() ? this.random : RandomHelper.getRandomForCoords(chunkCoordinate.getChunkX(), this.start.getY(), chunkCoordinate.getChunkZ(), worldGenRegion.getSeed());
+
 		// Get all BO3's that should spawn in the given chunk, if any
 		// Note: The given chunk may not necessarily be the chunkCoordinate of this.Start
 		Stack<BO4CustomStructureCoordinate> objectsInChunk = this.objectsToSpawn.get(chunkCoordinate);
@@ -2237,12 +2240,7 @@ public class BO4CustomStructure extends CustomStructure
 					{
 						OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Could not spawn chunk " + coordObject.bo3Name + " for structure " + config.getName());
 					}
-					this.objectsToSpawn.remove(chunkCoordinate);
-					this.smoothingAreaManager.clearChunkFromCache(chunkCoordinate);
-					// Mark the structurecache region for saving.
-					// TODO: Make this prettier?
-					structureCache.markRegionForSaving(ChunkCoordinate.fromChunkCoords(this.start.getChunkX(), this.start.getChunkZ()).toRegionCoord());
-					structureCache.markRegionForSaving(chunkCoordinate.toRegionCoord());					
+					removeSpawnedChunk(chunkCoordinate, structureCache);
 					return;
 				}
 			}
@@ -2293,21 +2291,30 @@ public class BO4CustomStructure extends CustomStructure
 					{
 						OTGLog.error(LogCategory.CUSTOM_OBJECTS, "Could not spawn chunk " + coordObject.bo3Name + " for structure " + config.getName());
 					}
-					this.objectsToSpawn.remove(chunkCoordinate);
-					this.smoothingAreaManager.clearChunkFromCache(chunkCoordinate);
-					// Mark the structurecache region for saving.
-					// TODO: Make this prettier?
-					structureCache.markRegionForSaving(ChunkCoordinate.fromChunkCoords(this.start.getChunkX(), this.start.getChunkZ()).toRegionCoord());
-					structureCache.markRegionForSaving(chunkCoordinate.toRegionCoord());					
+					removeSpawnedChunk(chunkCoordinate, structureCache);
 					return;
 				} else {
 					this.entitiesManager.spawnEntities(worldGenRegion, objectConfig.getEntityData(), coordObject, chunkCoordinate, structureCache);
-					coordObject.isSpawned = true;
+					if(!structureCache.isForThrowawayChunks())
+					{
+						coordObject.isSpawned = true;
+					}
 				}
 			}
 		} else {
 			// Spawn smooth areas in this chunk if any exist
 			smoothingAreaManager.spawnSmoothAreas(config, chunkCoordinate, this.start, structureCache, worldGenRegion,  materialReader);
+		}
+
+		removeSpawnedChunk(chunkCoordinate, structureCache);
+	}
+
+	private void removeSpawnedChunk(ChunkCoordinate chunkCoordinate, CustomStructureCache structureCache)
+	{
+		// The world still has to spawn this chunk when a throwaway chunk was generated.
+		if(structureCache.isForThrowawayChunks())
+		{
+			return;
 		}
 
 		this.objectsToSpawn.remove(chunkCoordinate);

@@ -9,6 +9,7 @@
     "BiomeDataMixin",
     "ChunkAccessAccessor",
     "ChunkGeneratorAccessor",
+    "ChunkStatusTasksMixin",
     "ClimateSettingsAccessor",
     "CocoaDecoratorMixin",
     "DragonFightAccessor",

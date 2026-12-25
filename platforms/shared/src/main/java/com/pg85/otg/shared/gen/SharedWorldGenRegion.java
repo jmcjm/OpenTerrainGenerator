@@ -831,6 +831,11 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
     }
 
     @Override
+    public Object getChunkIdentity(ChunkCoordinate chunkCoordinate) {
+        return worldGenLevel.getChunk(chunkCoordinate.getChunkX(), chunkCoordinate.getChunkZ());
+    }
+
+    @Override
     public boolean isInsideWorldBorder(ChunkCoordinate chunkCoordinate) {
         return worldGenLevel.getWorldBorder().isWithinBounds(chunkCoordinate.getChunkX(), chunkCoordinate.getChunkZ());
     }

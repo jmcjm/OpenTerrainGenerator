@@ -26,10 +26,13 @@ import com.pg85.otg.util.logging.LogLevel;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 // TODO: spawners/particles/moddata for customobjects also use this, so not just structures. refactor?
 /**
@@ -59,6 +62,13 @@ public class CustomStructureCache
 	// not yet decorated branches) is assembled from WorldInfoChunks when loaded from disk.
 	// WorldInfoChunks is used as little as possible, due to its size and slowness.
 	private Map<ChunkCoordinate, StructureDataRegion> worldInfoChunks;
+
+	// Throwaway chunks
+
+	private final boolean isForThrowawayChunks;
+	private CustomStructureCache throwawayChunksCache;
+	// Chunks that have their BO4 pieces, only as long as somebody else holds the chunk.
+	private final Set<Object> throwawayChunksWithBo4s;
 	
 	public CustomStructureCache(String presetFolderName, Path worldSaveDir, long worldSeed, boolean isBO4Enabled, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker)
 	{
@@ -69,9 +79,47 @@ public class CustomStructureCache
 		this.isBO4Enabled = isBO4Enabled;
 		this.presetFolderName = presetFolderName;
 		this.worldSeed = worldSeed;
+		this.isForThrowawayChunks = false;
+		this.throwawayChunksWithBo4s = null;
 		loadStructureCache(otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
 	}
 	
+	private CustomStructureCache(CustomStructureCache world)
+	{
+		this.worldInfoChunks = new HashMap<>();
+		this.plotter = new CustomStructurePlotter(world.plotter);
+		this.bo3StructureCache = new ThreadSafeLRUCache<>(400);
+		this.worldSaveDir = world.worldSaveDir;
+		this.isBO4Enabled = world.isBO4Enabled;
+		this.presetFolderName = world.presetFolderName;
+		this.worldSeed = world.worldSeed;
+		this.isForThrowawayChunks = true;
+		this.throwawayChunksWithBo4s = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<>()));
+	}
+
+	/**
+	 * The cache for chunks that are generated and then thrown away, for example by a mod that draws distant terrain.
+	 * It shows the structures that the world has plotted and plots its own everywhere else, but it changes nothing in
+	 * the cache of the world and is never saved. It keeps the most recently used regions only.
+	 */
+	public synchronized CustomStructureCache forThrowawayChunks()
+	{
+		if(this.isForThrowawayChunks)
+		{
+			return this;
+		}
+		if(this.throwawayChunksCache == null)
+		{
+			this.throwawayChunksCache = new CustomStructureCache(this);
+		}
+		return this.throwawayChunksCache;
+	}
+
+	public boolean isForThrowawayChunks()
+	{
+		return this.isForThrowawayChunks;
+	}
+
 	// WorldInfoChunks
 	
 	private boolean worldInfoChunksContainsKey(ChunkCoordinate chunkCoordinate)
@@ -115,6 +163,11 @@ public class CustomStructureCache
 	
 	private void addToWorldInfoChunks(ChunkCoordinate chunkCoord, CustomStructure structure, boolean canOverride)
 	{		
+		if(this.isForThrowawayChunks)
+		{
+			return;
+		}
+
 		// Add Structure  to worldInfoChunks for /otg structure and spawners/particles/moddata
 		// Make sure not to override any ModData/Spawner/Particle data added by CustomObjects
 		if(worldInfoChunksContainsKey(chunkCoord))
@@ -231,6 +284,11 @@ public class CustomStructureCache
 	// Only used by ChunkDecorator during decoration
 	public void spawnBo4Chunk(IWorldGenRegion worldGenRegion, ChunkCoordinate chunkCoord, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker)
 	{
+		// The pieces of a throwaway chunk are not used up, so each decoration of a neighbour would place them again.
+		if(this.isForThrowawayChunks && !this.throwawayChunksWithBo4s.add(worldGenRegion.getChunkIdentity(chunkCoord)))
+		{
+			return;
+		}
 		this.plotter.spawnBO4Chunk(chunkCoord, this, worldGenRegion, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
 	}
 	
