@@ -379,7 +379,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         // temperature-based snow height would fight vanilla's one-layer rule. Vanilla decides once per chunk
         // by the biome at the chunk origin (minimum x and z, bottom of the world), so the same biome decides here.
         BlockPos decorationOrigin = SectionPos.of(chunkAccess.getPos(), worldGenLevel.getMinSectionY()).origin();
-        if (!skipOTGFreezing(worldGenLevel, worldGenLevel.getBiome(decorationOrigin))) {
+        if (!isFrozenByVanilla(worldGenLevel.registryAccess(), worldGenLevel.getBiome(decorationOrigin))) {
             worldGenRegion.deferShapes();
             this.chunkDecorator.doSnowAndIce(worldGenRegion, chunkBeingDecorated);
             worldGenRegion.finishShapes();
@@ -415,12 +415,12 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
      * generation settings, exactly like the feature's BiomeFilter), or it is a template biome, which
      * keeps vanilla's own decoration.
      */
-    private boolean skipOTGFreezing(WorldGenLevel worldGenLevel, Holder<Biome> originBiome) {
+    public boolean isFrozenByVanilla(RegistryAccess registryAccess, Holder<Biome> originBiome) {
         return this.skipOTGFreezing.computeIfAbsent(originBiome, biome -> {
             if (isTemplateBiome(biome)) {
                 return true;
             }
-            PlacedFeature freezeTopLayer = worldGenLevel.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE)
+            PlacedFeature freezeTopLayer = registryAccess.lookupOrThrow(Registries.PLACED_FEATURE)
                     .getValue(FREEZE_TOP_LAYER);
             return freezeTopLayer != null && getBiomeGenerationSettings(biome).hasFeature(freezeTopLayer);
         });

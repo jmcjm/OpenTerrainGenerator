@@ -10,6 +10,7 @@ import com.pg85.otg.fabric.commands.FabricCommandWorldAccessor;
 import com.pg85.otg.fabric.dimensions.FabricDimensionHelper;
 import com.pg85.otg.shared.commands.OTGCommandRegistrar;
 import com.pg85.otg.shared.dimensions.DimensionManager;
+import com.pg85.otg.shared.distanthorizons.DistantHorizonsSupport;
 import com.pg85.otg.fabric.portals.FabricPortalBlocks;
 import com.pg85.otg.fabric.portals.PortalIgnitionHandler;
 import com.pg85.otg.fabric.events.WorldSaveCallback;
@@ -69,6 +70,8 @@ public class OTGPlugin implements ModInitializer {
 	}
 
 	void registerServerEvents() {
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> DistantHorizonsSupport.start());
+
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			dimensionManager = new DimensionManager(new FabricDimensionHelper());
 			dimensionManager.initialize(server);

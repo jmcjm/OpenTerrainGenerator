@@ -29,6 +29,7 @@ public abstract class PluginConfigBase implements IPluginConfig, ConfigFile {
 	protected boolean logDecoration;
 	protected boolean logBiomeRegistry;
 	protected boolean decorationEnabled;
+	protected boolean distantHorizonsTerrain;
 	protected boolean logMobs;
 	protected String logPresets;
 	protected String configName;
@@ -101,6 +102,12 @@ public abstract class PluginConfigBase implements IPluginConfig, ConfigFile {
 	public boolean getDecorationEnabled()
 	{
 		return this.decorationEnabled;
+	}
+
+	@Override
+	public boolean getDistantHorizonsTerrain()
+	{
+		return this.distantHorizonsTerrain;
 	}
 
 	@Override

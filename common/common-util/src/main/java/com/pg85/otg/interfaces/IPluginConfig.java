@@ -25,6 +25,7 @@ public interface IPluginConfig
 	boolean logDecoration();
 	boolean logBiomeRegistry();
 	boolean getDecorationEnabled();
+	boolean getDistantHorizonsTerrain();
 	boolean logMobs();
 	String logPresets();
 	ConfigMode getSettingsMode();

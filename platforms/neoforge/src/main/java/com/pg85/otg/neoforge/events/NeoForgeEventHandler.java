@@ -8,6 +8,7 @@ import com.pg85.otg.neoforge.commands.NeoForgeCommandWorldAccessor;
 import com.pg85.otg.neoforge.dimensions.NeoForgeDimensionHelper;
 import com.pg85.otg.shared.commands.OTGCommandRegistrar;
 import com.pg85.otg.shared.dimensions.DimensionManager;
+import com.pg85.otg.shared.distanthorizons.DistantHorizonsSupport;
 import com.pg85.otg.neoforge.gen.OTGNeoForgeChunkGenerator;
 import com.pg85.otg.neoforge.portals.OTGAttachments;
 import com.pg85.otg.neoforge.portals.OTGPlayerData;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -34,6 +36,11 @@ public class NeoForgeEventHandler {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         OTGCommandRegistrar.register(event.getDispatcher(), new NeoForgeCommandWorldAccessor());
         OTGLog.info("Registered OTG commands");
+    }
+
+    @SubscribeEvent
+    public static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        DistantHorizonsSupport.start();
     }
 
     @SubscribeEvent

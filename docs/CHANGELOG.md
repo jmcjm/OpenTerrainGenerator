@@ -1,5 +1,14 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-25 — OTG draws its own distant terrain for Distant Horizons**
+
+- **Fabric and NeoForge, with Distant Horizons 3.5.0:** far terrain of OTG dimensions now comes from OTG. Distant Horizons cannot read OTG's noise, so its fast path drew water without any land until the slow chunk pass arrived. Shape, ground blocks, `SurfaceAndGroundControl`, the water level and water block of each biome, ice and snow come from the code that makes real chunks. The finest level of detail is still made by Distant Horizons from chunks, with all structures and caves.
+- **Forests are not bald:** each biome decorates a small flat world once, with its trees, BO2/BO3 objects, boulders and vanilla features, and that sample is repeated over the distance. Single trees therefore stand elsewhere than in the real chunks. Structures and cave entrances only appear in the finest level.
+- **Nothing in the world changes:** real chunks, structure positions and saved data stay the same. If Distant Horizons changes its API or drawing fails, OTG logs one warning, and Distant Horizons draws that dimension by itself as before.
+- **`DistantHorizonsTerrain`** in `OTG.ini`, `true` by default, switches it off.
+- **Distant terrain that is already stored is not drawn again.** Distant Horizons only asks for what is missing, so areas that were seen before this update stay sea until its data is deleted, on the server and on every client. `docs/getting-started/installation.md` lists the files.
+- **Other mods and the samples:** they are taken on threads of their own, for which the real level has no chunks and no structures. A mod that looks for a village around a tree finds none there and never waits for the server.
+
 **2026-12-25 — Surface generators and `Tree()` are safe for several threads**
 
 - **Mesa, iceberg and layered surfaces and `Tree()`** set themselves up on first use, and a second thread could use them half ready: a chunk could then get blocks without `ReplacedBlocks`, wrong clay bands or no trees. Chunks that were generated correctly do not change.

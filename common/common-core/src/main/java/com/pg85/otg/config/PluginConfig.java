@@ -46,6 +46,7 @@ public final class PluginConfig extends PluginConfigBase
 		this.logMobs = reader.getSetting(PluginConfigStandardValues.LOG_MOBS);
 		this.logPresets = reader.getSetting(PluginConfigStandardValues.LOG_PRESETS);
 		this.decorationEnabled = reader.getSetting(PluginConfigStandardValues.DECORATION_ENABLED);
+		this.distantHorizonsTerrain = reader.getSetting(PluginConfigStandardValues.DISTANT_HORIZONS_TERRAIN);
 		this.developerMode = reader.getSetting(PluginConfigStandardValues.DEVELOPER_MODE);
 		this.workerThreads = reader.getSetting(PluginConfigStandardValues.WORKER_THREADS);
 	}
@@ -77,6 +78,13 @@ public final class PluginConfig extends PluginConfigBase
 			"Default: min(4, CPU cores - 1). Max: CPU cores - 1."
 		);
 		
+		writer.putSetting(PluginConfigStandardValues.DISTANT_HORIZONS_TERRAIN, this.distantHorizonsTerrain,
+			"With the mod Distant Horizons on Fabric or NeoForge, OTG draws the far terrain of its dimensions itself,",
+			"faster and closer to the real chunks. Set this to false to leave it to Distant Horizons.",
+			"Only distant terrain changes, never real chunks. Takes effect after a restart.",
+			"Defaults to: true"
+		);
+
 		writer.header2("Logging");
 
 		writer.putSetting(PluginConfigStandardValues.LOG_LEVEL, this.logLevel,

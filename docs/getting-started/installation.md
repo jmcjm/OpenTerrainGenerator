@@ -42,6 +42,34 @@ OTG ships with a built-in **DefaultPreset** — no extra downloads required. To 
 3. Under **World Type**, you should see OTG presets listed (e.g. "OTG Default")
 4. If OTG presets appear in the list, the mod is installed correctly
 
+## Distant Horizons
+
+With [Distant Horizons](https://modrinth.com/mod/distanthorizons) 3.5.0 on Fabric or NeoForge, OTG draws the far terrain of its
+dimensions itself, because Distant Horizons cannot read OTG's terrain noise. Near terrain is still made from real chunks. On a
+server, players only need Distant Horizons to see it.
+
+To leave all distant terrain to Distant Horizons, set this in `config/OpenTerrainGenerator/OTG.ini` and restart:
+
+```ini
+DistantHorizonsTerrain: false
+```
+
+The default is `true`. The setting only affects distant terrain, never the chunks of the world.
+
+### Drawing stored distant terrain again
+
+Distant Horizons keeps the distant terrain it has seen and does not draw it again by itself. Areas that were seen before OTG drew
+them therefore stay sea, and after a change to the preset they keep their old look. To have them drawn again, delete the data of
+Distant Horizons. The world itself is not touched, but distant terrain is empty until it has been drawn again.
+
+1. Stop the server, or leave the singleplayer world.
+2. In the world folder, delete `DistantHorizons.sqlite` and, if they exist, `DistantHorizons.sqlite-wal` and
+   `DistantHorizons.sqlite-shm` from the `data` folder of the dimension, for the overworld
+   `dimensions/minecraft/overworld/data/`.
+3. For a server, every player also closes the game and deletes the folder of that server in
+   `Distant_Horizons_server_data/` in their game folder. A client does not ask for terrain it already has, so the server would not
+   draw it again for them.
+
 ## Recommended Mods
 
 === "Fabric"
