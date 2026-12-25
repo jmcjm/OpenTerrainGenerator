@@ -1,10 +1,14 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.6
+
+---
+
 **2026-12-25 — The in-game editor packs presets**
 
 - **Pack Presets into a Jar** in the editor hub, or **Pack** in the two Manage screens, makes the same jars as WorldPacker, from any mix of your DimensionPresets and WorldPresets. It fills in the details, can write missing versions without touching the rest of the file, notices presets that changed without a higher version, and puts the jar into `PresetJars/` in the OTG folder.
 - **WorldPacker and the editor** follow the same rules; one shared list of cases tests both. WorldPacker now also reads configs with old Mac line ends, and refuses jar versions with a number above 2147483647, configs and language files above 1 MB, other files above 512 MB, and language files with a `null`.
-- **Saving in the editor** keeps the permissions of the config file.
+- **Saving in the editor** keeps the permissions of the config file. A read-only config is no longer replaced on Linux: saving it fails, and the file stays as it is.
 
 ### Release: 0.5
 
