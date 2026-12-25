@@ -51,7 +51,8 @@ func readDimensionPreset(folder string, out io.Writer) (preset, error) {
 		return p, err
 	}
 	settings := map[string]string{}
-	for line := range strings.Lines(text) {
+	// OTG also reads files in which lines end with a carriage return alone.
+	for line := range strings.Lines(strings.ReplaceAll(text, "\r", "\n")) {
 		line = strings.TrimSpace(line)
 		if key, value, found := strings.Cut(line, ":"); found && !strings.HasPrefix(line, "#") && !strings.HasPrefix(line, "<") {
 			settings[strings.ToLower(strings.TrimSpace(key))] = strings.TrimSpace(value)
@@ -170,6 +171,8 @@ func (p *preset) collect(folder string) error {
 			return err
 		} else if info.IsDir() {
 			return fmt.Errorf("%s is a link to a folder. Put the folder itself there.", path)
+		} else if err := checkSize(path, info.Size(), maxFileBytes); err != nil {
+			return err
 		}
 		relative, err := filepath.Rel(root, path)
 		if err != nil {
@@ -199,9 +202,33 @@ func checkFileName(name, path string) error {
 	return nil
 }
 
+// maxConfigBytes is for configs and language files. OTG skips a jar with a larger config.
+const maxConfigBytes = 1 << 20
+
+// maxFileBytes is far above any file of a real preset.
+const maxFileBytes = 512 << 20
+
+func checkSize(path string, size, limit int64) error {
+	if size > limit {
+		return fmt.Errorf("%s is larger than %d MB and cannot be packed.", path, limit>>20)
+	}
+	return nil
+}
+
+func readSmallFile(path string) ([]byte, error) {
+	info, err := os.Stat(path)
+	if err == nil {
+		err = checkSize(path, info.Size(), maxConfigBytes)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return os.ReadFile(path)
+}
+
 // readText reads a config as OTG does, which takes every file for UTF-8.
 func readText(file string, out io.Writer) (string, error) {
-	content, err := os.ReadFile(file)
+	content, err := readSmallFile(file)
 	if err != nil {
 		return "", err
 	}
@@ -214,7 +241,7 @@ func readText(file string, out io.Writer) (string, error) {
 var notInWorldType = regexp.MustCompile(`[^a-z0-9_.-]+`)
 var underscores = regexp.MustCompile(`_+`)
 
-// worldType makes the id of the world type from the DisplayName of a WorldPreset, as WorldPresetRegistrar.normalizeId does.
+// worldType makes the id of the world type from the DisplayName of a WorldPreset, as DimensionNameUtils.worldTypeId does.
 func worldType(displayName string) string {
 	id := underscores.ReplaceAllString(notInWorldType.ReplaceAllString(strings.ToLower(displayName), "_"), "_")
 	return strings.TrimSuffix(strings.TrimPrefix(id, "_"), "_")

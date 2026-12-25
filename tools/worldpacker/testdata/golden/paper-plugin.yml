@@ -1,0 +1,12 @@
+name: "my_one"
+version: "1.2"
+main: otgpreset.my_one.PresetPlugin
+api-version: "1.21"
+description: "a: b # c <d> 😀"
+authors: ["Ann"]
+dependencies:
+  server:
+    OpenTerrainGenerator:
+      load: BEFORE
+      required: true
+      join-classpath: false

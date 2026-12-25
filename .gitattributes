@@ -12,3 +12,7 @@
 #
 # These are explicitly windows files and should use crlf
 *.bat           text eol=crlf
+
+# Read by the tests of both packers
+tools/worldpacker/testdata/**       text eol=lf
+tools/worldpacker/testdata/**/*.class binary

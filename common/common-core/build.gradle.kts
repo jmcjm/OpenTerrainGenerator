@@ -16,4 +16,6 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     workingDir = rootProject.projectDir
+    // The cases PresetPackerTest shares with the test of the WorldPacker
+    inputs.dir(rootProject.file("tools/worldpacker/testdata")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

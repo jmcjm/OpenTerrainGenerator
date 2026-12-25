@@ -3,134 +3,130 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"embed"
 	"encoding/json/v2"
 	"io"
+	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
 )
 
-func config(lines string) string { return "MajorVersion: 1\nMinorVersion: 2\n" + lines }
+//go:embed testdata
+var testdata embed.FS
 
-// input has the files every case can use.
-var input = map[string]string{
-	"One/DimensionPresetConfig.ini":   config("RegistryName: MyOne\nDisplayName: \"One\" \\ \x01ą\nAuthor: Ann"),
-	"One/Biomes/Plains.bc":            "plains",
-	"One/.git/config":                 "hidden",
-	"Two/WorldConfig.ini":             config("ShortPresetName: two\nRegistryName: other\nAuthor: Bob"),
-	"Dragon's Den #1/WorldConfig.ini": config("RegistryName: den"),
-	"Void/WorldConfig.ini":            config("RegistryName: void"),
-	"4 Seasons/WorldConfig.ini":       "MinorVersion: 3",
-	"NoVersion/WorldConfig.ini":       "RegistryName: noversion",
-	"BadVersion/WorldConfig.ini":      "MajorVersion: 1.2",
-	"SameId/WorldConfig.ini":          config("RegistryName: two"),
-	"Latin/WorldConfig.ini":           config("Author: J\xfcrgen"),
-	"Con/WorldConfig.ini":             config("RegistryName: con_lands"),
-	"NoConfig/readme.txt":             "",
-	"DefaultPreset/WorldConfig.ini":   config(""),
-	"both.yaml":                       config("DisplayName: Both\nOverworld:\n  PresetFolderName: One # x\nDimensions:\n- {PresetFolderName: 'Two'}\n"),
-	"den.yaml":                        config("DisplayName: Den\nOverworld:\n  PresetFolderName: 'Dragon''s Den #1'\n"),
-	"noversion.yaml":                  "DisplayName: World\n",
-	"noname.yaml":                     config(""),
-	"broken.yaml":                     "a: [",
-	"Default.yaml":                    config("DisplayName: X"),
-	"Upper.YAML":                      config("DisplayName: Upper\n"),
-	"samename.yaml":                   config("DisplayName: both!"),
-	"logo.png":                        "png",
-	"de_de.json":                      "\uFEFF{}",
-	"en_us.json":                      `{"biome.my_one.plains": "Plains"}`,
-	"text.txt":                        "",
+// cases are shared with PresetPackerTest, the test of the packer in the in-game editor.
+type cases struct {
+	Files             map[string]string `json:"files"`
+	Latin1Files       map[string]string `json:"latin1Files"`
+	FilesNotOnWindows map[string]string `json:"filesNotOnWindows"`
+	Cases             []struct {
+		Inputs       []string          `json:"inputs"`
+		Options      map[string]string `json:"options"`
+		Jar          string            `json:"jar"`
+		Has          []string          `json:"has"`
+		Name         string            `json:"name"`
+		Author       string            `json:"author"`
+		Missing      []string          `json:"missing"`
+		Golden       bool              `json:"golden"`
+		Says         string            `json:"says"`
+		NotOnWindows bool              `json:"notOnWindows"`
+	} `json:"cases"`
 }
 
-func TestPack(t *testing.T) {
-	work := t.TempDir()
-	for name, text := range input {
-		path := filepath.Join(work, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
+func TestSharedCases(t *testing.T) {
+	shared, work := prepare(t)
+	for _, test := range shared.Cases {
+		if test.NotOnWindows && runtime.GOOS == "windows" {
+			continue
 		}
-		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
+		args := slices.Clone(test.Inputs)
+		for _, name := range slices.Sorted(maps.Keys(test.Options)) {
+			args = append(args, "--"+name, test.Options[name])
 		}
-	}
-	if runtime.GOOS != "windows" {
-		if err := os.WriteFile(filepath.Join(work, "Con", "nul.bc"), nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	for _, test := range []struct {
-		args string // separated by |
-		jar  string // the file that is made, or none
-		says string // a part of the output
-		has  string // files in the jar, separated by |
-		meta string // name, authors
-	}{
-		{args: "One", jar: "my_one-1.2.jar", has: "resources/DimensionPresets/One/DimensionPresetConfig.ini|resources/DimensionPresets/One/Biomes/Plains.bc", meta: `"One" \ ą, Ann`},
-		{args: "One|both.yaml|logo.png|en_us.json", jar: "my_one-1.2.jar", has: "resources/WorldPresets/both.yaml|logo.png|assets/my_one/lang/en_us.json", says: "both.yaml needs the preset Two"},
-		{args: "both.yaml", jar: "both-1.2.jar", has: "resources/WorldPresets/both.yaml", says: "needs the preset One", meta: "Both, Unknown"},
-		{args: "One|--name|My Pack|both.yaml|Two|--version=3.0", jar: "my_pack-3.0.jar", has: "resources/DimensionPresets/One/Biomes/Plains.bc|resources/DimensionPresets/Two/WorldConfig.ini|resources/WorldPresets/both.yaml", meta: "My Pack, Ann, Bob"},
-		{args: "both.yaml|den.yaml|--name|Worlds|--version|1.0|--id|w2|--author|Me", jar: "w2-1.0.jar", has: "resources/WorldPresets/den.yaml", meta: "Worlds, Me"},
-		{args: "Dragon's Den #1|den.yaml", jar: "den-1.2.jar", has: "resources/DimensionPresets/Dragon's Den #1/WorldConfig.ini"},
-		{args: "4 Seasons", jar: "p4_seasons-0.3.jar"},
-		{args: "Upper.YAML", jar: "upper-1.2.jar", has: "resources/WorldPresets/Upper.yaml"},
-		{args: "One|de_de.json", jar: "my_one-1.2.jar", has: "assets/my_one/lang/de_de.json"},
-		{args: "Void|--id|void_lands", jar: "void_lands-1.2.jar"},
-		{args: "Latin", jar: "latin-1.2.jar", says: "not saved as UTF-8"},
-
-		{args: "", says: "Usage"},
-		{args: "One|Two", says: `Add --name "My Presets" and --version 1.0`},
-		{args: "One|Two|--name|X y", says: "Add --version 1.0"},
-		{args: "Void", says: "--id void_lands"},
-		{args: "One|--id|bukkit", says: "a loader would refuse the jar"},
-		{args: "NoVersion", says: "MajorVersion: 1\n  MinorVersion: 0"},
-		{args: "BadVersion", says: "must be a whole number"},
-		{args: "noversion.yaml", says: "MajorVersion: 1\n  MinorVersion: 0"},
-		{args: "noname.yaml", says: "DisplayName"},
-		{args: "broken.yaml", says: "not valid"},
-		{args: "Two|SameId|--name|X|--version|1.0", says: "same RegistryName"},
-		{args: "Two|Two|--name|X|--version|1.0", says: "same folder name"},
-		{args: "both.yaml|samename.yaml|--name|X|--version|1.0", says: "same DisplayName"},
-		{args: "NoConfig", says: "No DimensionPresetConfig.ini"},
-		{args: "DefaultPreset", says: "belongs to OTG"},
-		{args: "Default.yaml", says: "a WorldPreset of OTG"},
-		{args: "One|--out|One/Biomes/new", says: "part of the preset"},
-		{args: "text.txt", says: "Neither a preset folder"},
-		{args: "logo.png", says: "no preset folder"},
-		{args: "One|noversion.yaml|text.json", says: "MajorVersion"},
-		{args: "Missing", says: "Not found"},
-		{args: "One|--nope|x", says: "no option --nope"},
-		{args: "One|--name", says: "needs a value"},
-		{args: string(filepath.Separator), says: "Not a preset folder"},
-	} {
-		t.Run(test.args, func(t *testing.T) {
-			var args []string
-			if test.args != "" {
-				args = strings.Split(test.args, "|")
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			output, jar := pack(t, work, args, test.Jar)
+			if !strings.Contains(output, test.Says) {
+				t.Errorf("%q is not in the output: %s", test.Says, output)
 			}
-			output, jar := pack(t, work, args, test.jar)
-			if !strings.Contains(output, test.says) {
-				t.Errorf("%q is not in the output: %s", test.says, output)
+			if test.Jar == "" {
+				return
 			}
-			if test.jar != "" {
-				checkJar(t, jar, strings.TrimSuffix(test.jar, ".jar"), test.has, test.meta)
-				if _, again := pack(t, work, args, test.jar); !bytes.Equal(jar, again) {
-					t.Error("the second jar is different")
+			for _, name := range test.Missing {
+				if !strings.Contains(output, "needs the preset "+name+",") {
+					t.Errorf("no note about %s: %s", name, output)
 				}
+			}
+			files := checkJar(t, jar, strings.TrimSuffix(test.Jar, ".jar"), test.Has, test.Name, test.Author)
+			if test.Golden {
+				checkGolden(t, files)
+			}
+			if _, again := pack(t, work, args, test.Jar); !bytes.Equal(jar, again) {
+				t.Error("the second jar is different")
 			}
 		})
 	}
-	if runtime.GOOS != "windows" {
-		if output, _ := pack(t, work, []string{"Con"}, ""); !strings.Contains(output, `Windows cannot have the name "nul.bc"`) {
-			t.Error(output)
-		}
-		// Inside the preset, as the only argument.
-		pack(t, filepath.Join(work, "Two"), []string{"."}, "../two-1.2.jar")
+}
+
+// checkGolden compares the files for the loaders, which have to be the same in both packers.
+func checkGolden(t *testing.T, files map[string]string) {
+	t.Helper()
+	golden, err := testdata.ReadDir("testdata/golden")
+	if err != nil {
+		t.Fatal(err)
 	}
+	for _, file := range golden {
+		expected, err := testdata.ReadFile("testdata/golden/" + file.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for name, content := range files {
+			if path.Base(name) == file.Name() {
+				found = true
+				if content != string(expected) {
+					t.Errorf("%s differs from testdata/golden:\n%s", name, content)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s is not in the jar", file.Name())
+		}
+	}
+}
+
+func TestCommandLine(t *testing.T) {
+	_, work := prepare(t)
+	for _, test := range []struct {
+		args []string
+		jar  string // the file that is made, or none
+		says string // a part of the output
+	}{
+		{args: nil, says: "Usage"},
+		{args: []string{"One", "--name", "My Pack", "Two", "--version=3.0"}, jar: "my_pack-3.0.jar"},
+		{args: []string{"Latin"}, jar: "latin-1.2.jar", says: "not saved as UTF-8"},
+		{args: []string{"One", "--out", "One/Biomes/new"}, says: "part of the preset"},
+		{args: []string{"NoConfig/readme.txt"}, says: "Neither a preset folder"},
+		{args: []string{"logo.png"}, says: "no preset folder"},
+		{args: []string{"Missing"}, says: "Not found"},
+		{args: []string{"One", "--nope", "x"}, says: "no option --nope"},
+		{args: []string{"One", "--name"}, says: "needs a value"},
+		{args: []string{string(filepath.Separator)}, says: "Not a preset folder"},
+	} {
+		t.Run(strings.Join(test.args, " "), func(t *testing.T) {
+			if output, _ := pack(t, work, test.args, test.jar); !strings.Contains(output, test.says) {
+				t.Errorf("%q is not in the output: %s", test.says, output)
+			}
+		})
+	}
+	// Inside the preset, as the only argument.
+	pack(t, filepath.Join(work, "Two"), []string{"."}, "../two-1.2.jar")
 
 	// Dropped on the program in Windows: it asks for what is missing.
 	packInWindow(t, work, []string{"One", "Two"}, "dropped-2.0.jar", "Dropped\n2.0\n\n", true)
@@ -138,6 +134,45 @@ func TestPack(t *testing.T) {
 	if code := execute([]string{"--help"}, nil, &help, nil, false); code != 0 || !strings.Contains(help.String(), "Usage") {
 		t.Errorf("exit code %d: %s", code, &help)
 	}
+}
+
+// prepare reads the shared cases and writes their files into a new folder.
+func prepare(t *testing.T) (cases, string) {
+	t.Helper()
+	content, err := testdata.ReadFile("testdata/cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shared cases
+	if err := json.Unmarshal(content, &shared); err != nil {
+		t.Fatal(err)
+	}
+	work := t.TempDir()
+	write := func(name string, content []byte) {
+		file := filepath.Join(work, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, content, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, text := range shared.Files {
+		write(name, []byte(text))
+	}
+	for name, text := range shared.Latin1Files {
+		var content []byte
+		for _, letter := range text {
+			content = append(content, byte(letter))
+		}
+		write(name, content)
+	}
+	if runtime.GOOS != "windows" {
+		for name, text := range shared.FilesNotOnWindows {
+			write(name, []byte(text))
+		}
+	}
+	return shared, work
 }
 
 // pack runs the program and returns its output and the jar, which it deletes. Without a jar the program has to fail.
@@ -168,7 +203,8 @@ func packInWindow(t *testing.T, folder string, args []string, jar, input string,
 	return output.String(), content
 }
 
-func checkJar(t *testing.T, jar []byte, idAndVersion, has, meta string) {
+// checkJar returns the files in the jar. An empty name or author is not checked.
+func checkJar(t *testing.T, jar []byte, idAndVersion string, has []string, displayName, author string) map[string]string {
 	t.Helper()
 	archive, err := zip.NewReader(bytes.NewReader(jar), int64(len(jar)))
 	if err != nil {
@@ -185,12 +221,12 @@ func checkJar(t *testing.T, jar []byte, idAndVersion, has, meta string) {
 			t.Fatal(err)
 		}
 		files[file.Name] = string(content)
-		if strings.Contains(file.Name, ".git") {
+		if strings.Contains(file.Name, ".git") || strings.Contains(file.Name, "Thumbs.db") {
 			t.Errorf("%s is in the jar", file.Name)
 		}
 	}
-	for name := range strings.SplitSeq(has, "|") {
-		if _, found := files[name]; name != "" && !found {
+	for _, name := range has {
+		if _, found := files[name]; !found {
 			t.Errorf("%s is not in the jar", name)
 		}
 	}
@@ -220,7 +256,8 @@ func checkJar(t *testing.T, jar []byte, idAndVersion, has, meta string) {
 	if _, found := files[strings.ReplaceAll(paper.Main, ".", "/")+".class"]; !found || fabric.Depends["otg"] == "" {
 		t.Errorf("incomplete metadata: %v %v", paper, fabric)
 	}
-	if found := fabric.Name + ", " + strings.Join(fabric.Authors, ", "); meta != "" && found != meta {
-		t.Errorf("name and authors are %s", found)
+	if displayName != "" && fabric.Name != displayName || author != "" && fabric.Authors[0] != author {
+		t.Errorf("name and author are %s and %s", fabric.Name, fabric.Authors[0])
 	}
+	return files
 }

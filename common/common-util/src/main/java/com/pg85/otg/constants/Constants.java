@@ -21,6 +21,8 @@ public class Constants
 	public static final String DIMENSION_PRESETS_FOLDER = "DimensionPresets";
 	public static final String GLOBAL_OBJECTS_FOLDER = "GlobalObjects";
 	public static final String WORLD_PRESETS_FOLDER = "WorldPresets";
+	/** Where the editor puts the preset jars it makes. */
+	public static final String PRESET_JARS_FOLDER = "PresetJars";
 	public static final String DEFAULT_PRESET_NAME = "DefaultPreset";	
 
 	// Config constants

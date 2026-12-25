@@ -17,6 +17,14 @@ public final class DimensionNameUtils {
         return name.toLowerCase(Locale.ROOT).replace(" ", "_").replaceAll("[^a-z0-9_.-]", "_");
     }
 
+    /** The id of the world type for the DisplayName of a WorldPreset. */
+    public static String worldTypeId(String displayName) {
+        return displayName.toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-z0-9_.-]", "_")
+            .replaceAll("_+", "_")
+            .replaceAll("^_|_$", "");
+    }
+
     public static String normalizeColor(String color) {
         return color == null ? "default" : color.toLowerCase().trim();
     }

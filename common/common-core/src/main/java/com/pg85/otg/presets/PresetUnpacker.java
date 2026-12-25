@@ -32,6 +32,7 @@ import java.util.TreeMap;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
 import java.util.zip.CheckedInputStream;
@@ -51,9 +52,9 @@ public final class PresetUnpacker {
     private static final String RESOURCES = "resources/";
     private static final String STAGING_FOLDER = ".unpacking";
     /** Configs are read into memory at every start. Real ones have a few dozen kilobytes. */
-    private static final int MAX_CONFIG_BYTES = 1 << 20;
+    static final int MAX_CONFIG_BYTES = 1 << 20;
     /** Windows cannot have these names, or drops the end of them and so turns them into another name. */
-    private static final Pattern UNSAFE_NAME = Pattern.compile(
+    static final Pattern UNSAFE_NAME = Pattern.compile(
             "|.*[. ]|.*[<>:\"|?*\\x00-\\x1f].*|(con|prn|aux|nul|com\\d|lpt\\d)(\\..*)?", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final ObjectMapper YAML_MAPPER = new ObjectMapper(new YAMLFactory());
 
@@ -100,6 +101,10 @@ public final class PresetUnpacker {
             return this.isWorldPreset + this.name.toLowerCase(Locale.ROOT);
         }
 
+        String folder() {
+            return this.isWorldPreset ? Constants.WORLD_PRESETS_FOLDER : Constants.DIMENSION_PRESETS_FOLDER;
+        }
+
         String kind() {
             return this.isWorldPreset ? "WorldPreset" : "Preset";
         }
@@ -110,8 +115,11 @@ public final class PresetUnpacker {
         }
     }
 
-    /** @param otgJar OTG's own jar, whose presets win over those of the same name in other jars, or null */
-    public void unpack(File otgJar, List<File> presetJars) {
+    /**
+     * @param otgJar OTG's own jar, whose presets win over those of the same name in other jars, or null
+     * @return the names of the jars that bring presets, by the path of the preset in the OTG folder
+     */
+    public Map<String, String> unpack(File otgJar, List<File> presetJars) {
         Map<String, Bundled> chosen = new LinkedHashMap<>();
         if (otgJar != null) {
             read(otgJar, true).forEach(bundled -> choose(bundled, chosen));
@@ -128,6 +136,7 @@ public final class PresetUnpacker {
                         damaged ? "The jar is damaged, download it again." : "Check the free space and the write permissions of the OTG folder.", e);
             }
         }
+        return chosen.values().stream().collect(Collectors.toMap(bundled -> bundled.folder() + "/" + bundled.name(), bundled -> bundled.jar().getName()));
     }
 
     /** The DimensionPresets of the jar, then its WorldPresets, or nothing when a part of it is not usable. */
@@ -181,7 +190,7 @@ public final class PresetUnpacker {
         }
     }
 
-    private static byte[] readConfig(JarFile jar, JarEntry entry) throws IOException {
+    static byte[] readConfig(JarFile jar, JarEntry entry) throws IOException {
         try (InputStream in = jar.getInputStream(entry)) {
             byte[] config = in.readNBytes(MAX_CONFIG_BYTES + 1);
             if (config.length > MAX_CONFIG_BYTES) {

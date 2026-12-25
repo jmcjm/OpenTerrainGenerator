@@ -356,9 +356,6 @@ public class WorldPresetRegistrar {
     }
 
     public static String normalizeId(String displayName) {
-        return displayName.toLowerCase(Locale.ROOT)
-            .replaceAll("[^a-z0-9_.-]", "_")
-            .replaceAll("_+", "_")
-            .replaceAll("^_|_$", "");
+        return DimensionNameUtils.worldTypeId(displayName);
     }
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -50,6 +52,9 @@ func run(opts options, out io.Writer) error {
 			}
 			worlds = append(worlds, p)
 		case extension == ".png" && logo == "":
+			if err := checkSize(path, info.Size(), maxFileBytes); err != nil {
+				return err
+			}
 			logo = path
 		case extension == ".png":
 			return fmt.Errorf("There can be only one logo: %s and %s", logo, path)
@@ -114,12 +119,23 @@ func run(opts options, out io.Writer) error {
 var byteOrderMark = []byte("\uFEFF")
 
 func checkLanguageFile(path string) error {
-	content, err := os.ReadFile(path)
+	content, err := readSmallFile(path)
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(bytes.TrimPrefix(content, byteOrderMark), &map[string]string{}); err != nil {
+	// Minecraft takes the last of two texts with the same key, and refuses the whole file for a null.
+	var texts map[string]any
+	err = json.Unmarshal(bytes.TrimPrefix(content, byteOrderMark), &texts, jsontext.AllowDuplicateNames(true))
+	if err != nil {
 		return fmt.Errorf("%s is not a language file: %w", path, err)
+	}
+	for key, text := range texts {
+		if _, isText := text.(string); !isText {
+			return fmt.Errorf("%s is not a language file: %q has no text", path, key)
+		}
+	}
+	if texts == nil {
+		return fmt.Errorf("%s is not a language file", path)
 	}
 	return nil
 }
@@ -152,8 +168,8 @@ var notInId = regexp.MustCompile(`[^a-z0-9_]`)
 
 // describe finds the metadata of the jar: in the only preset, or else in the options.
 func describe(opts *options, dimensions, worlds []preset) (metadata, error) {
-	jar := metadata{name: opts.name, version: opts.version, author: opts.author}
-	id, idAdvice := opts.id, "Choose another one with --id."
+	jar := metadata{name: strings.TrimSpace(opts.name), version: strings.TrimSpace(opts.version), author: strings.TrimSpace(opts.author)}
+	id, idAdvice := strings.TrimSpace(opts.id), "Choose another one with --id."
 	var only *preset
 	if len(dimensions) == 1 {
 		only = &dimensions[0]
@@ -184,8 +200,10 @@ func describe(opts *options, dimensions, worlds []preset) (metadata, error) {
 		}
 		id = or(id, jar.name)
 	}
-	if !versionPattern.MatchString(jar.version) {
-		return jar, fmt.Errorf("The version of the jar has to look like 1.0 or 1.0.2, but is %q", jar.version)
+	// Fabric reads each number as an int.
+	tooLarge := func(number string) bool { _, err := strconv.ParseInt(number, 10, 32); return err != nil }
+	if !versionPattern.MatchString(jar.version) || slices.ContainsFunc(strings.Split(jar.version, "."), tooLarge) {
+		return jar, fmt.Errorf("The version of the jar has to look like 1.0 or 1.0.2, without a number above 2147483647, but is %q", jar.version)
 	}
 	if jar.author == "" {
 		var authors []string

@@ -21,6 +21,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Implemented and provided by the platform-specific layer on app start and accessed via OTG.startEngine()/OTG.getEngine(),
@@ -49,6 +50,9 @@ public abstract class OTGEngine
 	@Getter
     private final Path globalObjectsFolder;
 	protected PluginConfig pluginConfig;
+	/** The names of the jars that bring presets, by the path of the preset in the OTG folder. */
+	@Getter
+    private Map<String, String> presetSources = Map.of();
 
     // Create manager objects
 
@@ -132,7 +136,7 @@ public abstract class OTGEngine
 			this.logger.warn(LogCategory.MAIN, "OTG does not run from a jar file ({}). Skipping default preset unpack (copy manually for development).", jarFile);
 			jarFile = null;
 		}
-		new PresetUnpacker(getOTGRootFolder(), this.logger).unpack(jarFile, getPresetJarsFromModLoader());
+		this.presetSources = new PresetUnpacker(getOTGRootFolder(), this.logger).unpack(jarFile, getPresetJarsFromModLoader());
 
         this.customObjectManager = new CustomObjectManager(
 			getPluginConfig().getDeveloperModeEnabled(),

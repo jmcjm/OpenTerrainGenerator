@@ -1,0 +1,18 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "See the description of the preset"
+
+[[mods]]
+modId = "my_one"
+version = "1.2"
+displayName = "\"One\" \\ ą"
+authors = "Ann"
+description = "a: b # c <d> 😀"
+logoFile = "logo.png"
+
+[[dependencies.my_one]]
+modId = "otg"
+type = "required"
+versionRange = "[0.5,)"
+ordering = "NONE"
+side = "BOTH"

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "my_one",
+  "version": "1.2",
+  "name": "\"One\" \\ ą",
+  "description": "a: b # c <d> 😀",
+  "authors": [
+    "Ann"
+  ],
+  "icon": "logo.png",
+  "environment": "*",
+  "depends": {
+    "otg": ">=0.5-"
+  }
+}
