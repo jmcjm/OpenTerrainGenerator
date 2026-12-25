@@ -8,12 +8,14 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
+import java.util.Arrays;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -67,5 +69,16 @@ class ShapeUpdateKeepsBlockTest {
             level(Map.of(pos.north(), Blocks.STONE.defaultBlockState())), pos);
         assertTrue(fence.getValue(CrossCollisionBlock.NORTH));
 
+    }
+
+    // A Minecraft update can give one of these classes a shape of its own.
+    @Test
+    void classesThatIgnoreTheirNeighboursInheritTheEmptyShapeUpdate() {
+        for (Class<?> block : PlacedShapes.IGNORE_NEIGHBOURS) {
+            for (Class<?> type = block; type != BlockBehaviour.class; type = type.getSuperclass()) {
+                assertTrue(Arrays.stream(type.getDeclaredMethods()).noneMatch(method -> method.getName().equals("updateShape")),
+                    type + " overrides updateShape");
+            }
+        }
     }
 }

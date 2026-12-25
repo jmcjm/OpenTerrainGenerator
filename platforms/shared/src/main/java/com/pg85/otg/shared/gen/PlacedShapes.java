@@ -1,5 +1,6 @@
 package com.pg85.otg.shared.gen;
 
+import java.util.Set;
 import java.util.function.Predicate;
 
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -8,6 +9,10 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.RedStoneOreBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -22,6 +27,13 @@ final class PlacedShapes {
     private static final Direction[] NEIGHBOURS = Direction.values();
     // Shapes settle within a few steps; the cap only stops blocks whose shapes keep flipping each other.
     private static final int MAX_PROPAGATED_UPDATES = 4096;
+
+    /**
+     * Classes that inherit {@code BlockBehaviour.updateShape}, which returns the state unchanged. They are most of what
+     * OTG writes: stone, dirt, clay, ores, logs. Only the exact class counts, a subclass can react to its neighbours.
+     */
+    static final Set<Class<? extends Block>> IGNORE_NEIGHBOURS =
+        Set.of(Block.class, DropExperienceBlock.class, RedStoneOreBlock.class, RotatedPillarBlock.class);
 
     private final LevelAccessor level;
     private final Predicate<BlockPos> neighboursInWriteZone;
@@ -60,7 +72,10 @@ final class PlacedShapes {
             BlockPos pos = BlockPos.of(packed);
             // A write the region refused is queued too; reading it back outside the write zone would throw.
             if (this.neighboursInWriteZone.test(pos)) {
-                reshape(pos, this.level.getBlockState(pos));
+                BlockState state = this.level.getBlockState(pos);
+                if (!IGNORE_NEIGHBOURS.contains(state.getBlock().getClass())) {
+                    reshape(pos, state);
+                }
             }
         }
     }

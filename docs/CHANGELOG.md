@@ -6,6 +6,7 @@
 - **Noise columns** are cheaper to compute: each octave runs over the whole column at once, and the noise that chooses between the two volatilities is skipped where `VolatilityWeight1` is above 1, as in nearly all biomes.
 - **Terrain noise:** all threads of a dimension share one cache of finished noise columns, at most 8 MB. Each thread had a small one of its own, so every column was computed six to eight times. Those caches also kept a deleted dimension in memory until the server stopped; the shared one goes with its dimension.
 - **`Ore()`** tests each block of a blob once, not once for each of the overlapping spheres.
+- **Block shapes:** plain blocks, ores and logs are no longer asked how they connect to their neighbours. They never do.
 
 ### Release: 0.3
 
