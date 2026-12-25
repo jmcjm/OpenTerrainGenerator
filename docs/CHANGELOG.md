@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.4
+
+---
+
 **2026-12-25 — Chunks generate faster**
 
 - **The same worlds, bit for bit.** Terrain, ores, objects and structures of new chunks stay as they were.
