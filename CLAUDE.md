@@ -149,6 +149,9 @@ DimensionPreset and each WorldPreset has its own `MajorVersion` / `MinorVersion`
 bundled one, or installed copies stay as they are. OTG's WorldPresets had no version up to 0.4. Those copies, and deleted
 ones, are only written together with a new DefaultPreset.
 
+`PresetPacker` (common-core) makes such jars for the in-game editor. It and the WorldPacker below have the same rules: change both,
+and put the case into `tools/worldpacker/testdata/cases.json`, which both tests read.
+
 `tools/worldpacker/` is the program for preset authors that makes such jars, a Go module (1.27 or newer) outside the Gradle
 build. Test and build it in that folder with `go test ./...` and `CGO_ENABLED=0 go build -trimpath`; it uses
 `encoding/json/v2`, which needs no `GOEXPERIMENT` since Go 1.27. The workflow builds it for all systems on a version tag.

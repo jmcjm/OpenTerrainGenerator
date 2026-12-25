@@ -48,7 +48,7 @@ public class ManageWorldPresetsScreen extends Screen {
         int listX = 10;
         int listY = 30;
         int listW = listWidth();
-        int listH = height - 80;
+        int listH = height - 86;
 
         listWidget = new ScrollableListWidget(listX, listY, listW, listH, 16);
         listWidget.setItems(labels());
@@ -58,7 +58,7 @@ public class ManageWorldPresetsScreen extends Screen {
             rebuildWidgets();
         });
 
-        int btnY = height - 46;
+        int btnY = height - 52; // above Back, which starts at height - 30
         int bx = 10;
         addRenderableWidget(Button.builder(Component.literal("New"), b ->
             minecraft.gui.setScreen(new WorldPresetWizardScreen(this))
@@ -81,6 +81,11 @@ public class ManageWorldPresetsScreen extends Screen {
             .bounds(bx, btnY, 56, 20).build();
         deleteBtn.active = selectedIdx >= 0 && selectedIdx < entries.size();
         addRenderableWidget(deleteBtn);
+        bx += 60;
+
+        addRenderableWidget(Button.builder(Component.translatable("otg.pack.button"), b ->
+            minecraft.gui.setScreen(new PackPresetsScreen(this, validSelected() ? entries.get(selectedIdx).path() : null))
+        ).bounds(bx, btnY, 56, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose())
             .bounds(width - 80, height - 30, 70, 20).build());

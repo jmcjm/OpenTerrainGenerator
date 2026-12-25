@@ -5,8 +5,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class ConfigWriter {
 
@@ -24,9 +26,15 @@ public class ConfigWriter {
 
     // A save that fails partway must leave the old file whole, because the next save starts from what is on disk.
     private static void writeReplacing(Path path, List<String> lines) throws IOException {
+        writeReplacing(path, lines.stream().map(line -> line + System.lineSeparator()).collect(Collectors.joining()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    static void writeReplacing(Path path, byte[] content) throws IOException {
         Path temp = Files.createTempFile(path.toAbsolutePath().getParent(), path.getFileName().toString(), ".tmp");
         try {
-            Files.write(temp, lines);
+            // For the permissions: only the owner may read a new temporary file.
+            Files.copy(path, temp, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+            Files.write(temp, content);
             Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temp);

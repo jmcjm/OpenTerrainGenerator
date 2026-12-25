@@ -18,9 +18,13 @@ In the YAML of each WorldPreset, set `DisplayName`, `MajorVersion` and `MinorVer
 
 Do not rename the preset folder or the YAML file later: OTG would install it a second time. Choose names nobody else uses, and save the files as UTF-8.
 
-## Pack them
+## Pack them in the game
 
-Download WorldPacker from the [releases](https://github.com/jmcjm/OpenTerrainGenerator/releases). It is one file, `unofficial-otg-worldpacker-<version>-<system>`, and needs no installation. The commands below call it `worldpacker`.
+With the mod for Fabric or NeoForge, click **OTG Editor** on the title screen and then **Pack Presets into a Jar**. The [editor page](../editor/index.md#pack-presets-into-a-jar) describes the steps.
+
+## Pack them with WorldPacker
+
+WorldPacker makes the same jars without the game, for example in a script. Download it from the [releases](https://github.com/jmcjm/OpenTerrainGenerator/releases). It is one file, `unofficial-otg-worldpacker-<version>-<system>`, and needs no installation. The commands below call it `worldpacker`.
 
 **Windows:** drag your preset folders and files onto the program together. It asks for anything it cannot find out itself, and the jar appears next to them.
 

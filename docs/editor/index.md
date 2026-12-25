@@ -19,6 +19,7 @@ The hub is your starting point. It shows:
 - **Biome Editor** — edit individual biome .bc files
 - **Group Settings** — manage BiomeGroups and group property overrides
 - **BO Store** — browse and preview custom objects (BO2/BO3/BO4)
+- **Pack Presets into a Jar** — make a jar that other players can install
 - **Preview World** — generate a 3D terrain preview of the selected preset
 
 ## World Settings
@@ -167,6 +168,30 @@ Options:
 
 From the Biome Editor, you can preview a single biome's terrain heightmap. This uses OTG's actual noise pipeline (BiomeHeight, BiomeVolatility, Fracture settings) to generate a terrain surface preview without starting a full server.
 
+## Pack Presets into a Jar
+
+Makes one jar for Fabric, NeoForge and Paper from any of your presets. Open it from the hub, or with **Pack** in one of the two Manage screens, which chooses the selected preset for you. [Sharing a Preset](../getting-started/sharing-a-preset.md) explains versions and updates.
+
+1. **Choose** the WorldPresets and DimensionPresets. A WorldPreset also chooses the DimensionPresets it uses; take out those you do not want in the jar.
+2. **Name, Version, Id and Author** are filled in when they are clear from the presets. With several DimensionPresets, enter a name. Leave **Id** empty to have it made from the name. Later versions need the same id.
+3. **Logo and biome names** are optional: drop a `.png` and language files such as `en_us.json` onto the window.
+4. **Pack.** The jar goes to `PresetJars/` in the OTG folder, and **Open folder** shows it. It is not installed in your own game.
+
+The editor asks before it changes or replaces a file:
+
+- **A preset has no version:** it can write version 1.0 into the file.
+- **A preset has changed since the last jar, but its version is not higher:** it can raise the version of the preset and of the jar. It compares with the newest jar with the same id in `PresetJars/`.
+- **That jar is damaged:** it names the jar, and you can pack without the comparison.
+- **The jar exists already:** it can replace it.
+
+Only the version lines of a file change. If OTG would not read the file correctly afterwards, it stays as it is, and the editor says which lines to add yourself. Configs and language files can have up to 1 MB, other files up to 512 MB.
+
+**Escape** goes back one step. With the keyboard, **Tab** goes to the list, the arrow keys to a preset, and **Space** ticks it.
+
+The presets of OTG itself are not in the list, because OTG always uses its own; clone one to change it. Presets that came from another jar are marked. Ask their author before you share them.
+
+Packing uses the files on disk. Save your changes in the other editors first.
+
 ## File Reference
 
 | File | Location | Editor |
@@ -175,4 +200,5 @@ From the Biome Editor, you can preview a single biome's terrain heightmap. This 
 | *.bc biome configs | `DimensionPresets/{preset}/Biomes/` | Biome Editor |
 | BiomeGroup() lines | Inside DimensionPresetConfig.ini | Group Settings |
 | .otg-editor.json | `DimensionPresets/{preset}/` | Group Settings (overrides) |
+| Preset jars | `PresetJars/` | Pack Presets into a Jar |
 | BO2/BO3/BO4 objects | `DimensionPresets/{preset}/Objects/` | BO Store |

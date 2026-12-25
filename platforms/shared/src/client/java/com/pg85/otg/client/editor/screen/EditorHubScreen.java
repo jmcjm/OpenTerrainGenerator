@@ -122,6 +122,12 @@ public class EditorHubScreen extends Screen {
             minecraft.gui.setScreen(new BOBrowserScreen(getSelectedPreset(), this));
         }).bounds(rightX, y, cardW, cardH).build());
 
+        y += cardH + 4;
+
+        addRenderableWidget(Button.builder(Component.translatable("otg.pack.title"),
+            btn -> minecraft.gui.setScreen(new PackPresetsScreen(this, null))
+        ).bounds(leftX, y, 2 * cardW + gap, 20).build());
+
         addRenderableWidget(Button.builder(Component.literal("Preview World"), btn -> {
             var p = getSelectedPreset();
             minecraft.gui.setScreen(new PreviewScreen(this, p != null ? p.getFolderName() : null));
