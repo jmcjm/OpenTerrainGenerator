@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.3
+
+---
+
 **2026-12-25 — Deleting a dimension unloads it for other mods too**
 
 - **`/otg dimension delete`** on Fabric and NeoForge now fires the unload event of the level, as a server stop does. Mods that keep data per level, such as Distant Horizons, went on working on the deleted dimension until the server stopped.
