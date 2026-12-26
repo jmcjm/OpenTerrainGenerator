@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 /**
  * Gives blocks OTG writes with flag 18 (no neighbour updates) the shape their neighbours call for.
@@ -36,11 +38,14 @@ final class PlacedShapes {
         Set.of(Block.class, DropExperienceBlock.class, RedStoneOreBlock.class, RotatedPillarBlock.class);
 
     private final LevelAccessor level;
+    private final FluidsWithRoom ticks;
     private final Predicate<BlockPos> neighboursInWriteZone;
     private LongOpenHashSet pending;
+    private final LongOpenHashSet opened = new LongOpenHashSet();
 
     PlacedShapes(LevelAccessor level, Predicate<BlockPos> neighboursInWriteZone) {
         this.level = level;
+        this.ticks = new FluidsWithRoom(level);
         this.neighboursInWriteZone = neighboursInWriteZone;
     }
 
@@ -55,6 +60,18 @@ final class PlacedShapes {
             this.pending.add(pos.asLong());
         } else {
             reshape(pos, placedState);
+        }
+    }
+
+    /**
+     * A block became air. A fluid beside or above it may stand there since an earlier chunk, when it had no room to
+     * flow, and air has no shape update that would wake it.
+     */
+    void opened(BlockPos pos) {
+        if (this.pending != null) {
+            this.opened.add(pos.asLong());
+        } else {
+            wakeFluidsAround(pos);
         }
     }
 
@@ -78,13 +95,34 @@ final class PlacedShapes {
                 }
             }
         }
+        for (long packed : this.opened) {
+            wakeFluidsAround(BlockPos.of(packed));
+        }
+        this.opened.clear();
+    }
+
+    private void wakeFluidsAround(BlockPos pos) {
+        // A later block of the same object can have filled it again.
+        if (!this.level.getBlockState(pos).isAir()) {
+            return;
+        }
+        for (Direction direction : NEIGHBOURS) {
+            BlockPos beside = pos.relative(direction);
+            if (direction == Direction.DOWN || !this.neighboursInWriteZone.test(beside)) {
+                continue;
+            }
+            Fluid fluid = this.level.getBlockState(beside).getFluidState().getType();
+            if (fluid != Fluids.EMPTY) {
+                this.level.scheduleTick(beside, fluid, fluid.getTickDelay(this.level));
+            }
+        }
     }
 
     private void reshape(BlockPos pos, BlockState placedState) {
         if (!this.neighboursInWriteZone.test(pos)) {
             return;
         }
-        BlockState updatedState = SharedWorldGenRegion.updateShapeKeepingBlock(placedState, this.level, pos);
+        BlockState updatedState = SharedWorldGenRegion.updateShapeKeepingBlock(placedState, this.level, this.ticks, pos);
         if (updatedState == placedState) {
             return;
         }
@@ -102,7 +140,7 @@ final class PlacedShapes {
                     continue;
                 }
                 BlockState neighborState = this.level.getBlockState(neighborPos);
-                BlockState updatedNeighbor = SharedWorldGenRegion.updateShapeKeepingBlock(neighborState, this.level, neighborPos);
+                BlockState updatedNeighbor = SharedWorldGenRegion.updateShapeKeepingBlock(neighborState, this.level, this.ticks, neighborPos);
                 if (updatedNeighbor != neighborState && budget-- > 0) {
                     this.level.setBlock(neighborPos, updatedNeighbor, 18);
                     changed.enqueue(neighborPos.asLong());

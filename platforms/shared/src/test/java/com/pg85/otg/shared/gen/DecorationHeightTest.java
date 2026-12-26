@@ -42,6 +42,8 @@ import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.ticks.ScheduledTick;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -165,6 +167,26 @@ class DecorationHeightTest {
         assertEquals(layers, String.join(", ", found));
     }
 
+    // The chunk that writes the water finds rock around it; the next one cuts through that rock.
+    @Test
+    void waterFlowsWhenTheNextChunkOpensIt() {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        SharedWorldGenRegion first = region(chunks, 0.8f);
+        fill(first, Blocks.STONE.defaultBlockState(), 60, 70);
+        first.finishShapes();
+        first.deferShapes();
+        first.setBlock(17, 65, 8, SharedMaterialData.ofBlockState(Blocks.WATER.defaultBlockState()));
+        first.finishShapes();
+        ProtoChunk chunk = chunks.get(new ChunkPos(1, 0));
+        assertEquals(0, chunk.getFluidTicks().count(), "between rock");
+
+        SharedWorldGenRegion second = region(chunks, 0.8f);
+        second.setBlock(18, 65, 8, SharedMaterialData.ofBlockState(Blocks.AIR.defaultBlockState()));
+        second.finishShapes();
+
+        assertEquals(1, chunk.getFluidTicks().count(), "beside the opening");
+    }
+
     private static void fill(SharedWorldGenRegion region, BlockState state, int fromY, int toY) {
         for (int x = -16; x < 32; x++) {
             for (int z = -16; z < 32; z++) {
@@ -244,6 +266,14 @@ class DecorationHeightTest {
                 }
                 case "getHeight" -> chunks.get(new ChunkPos((int) args[1] >> 4, (int) args[2] >> 4))
                         .getHeight((Heightmap.Types) args[0], (int) args[1], (int) args[2]) + 1;
+                case "scheduleTick" -> {
+                    BlockPos pos = (BlockPos) args[0];
+                    chunks.get(ChunkPos.containing(pos)).getFluidTicks().schedule(new ScheduledTick<>((Fluid) args[1], pos.immutable(), 0, 0));
+                    yield null;
+                }
+                case "getRandom" -> null;
+                // Only asked for the delay of water, which does not depend on the level.
+                case "environmentAttributes", "dimensionType" -> null;
                 default -> throw new UnsupportedOperationException(method.toString());
             });
     }

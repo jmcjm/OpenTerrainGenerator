@@ -5,6 +5,7 @@
 - **`BetterSnowFall: true` works again,** as in OTG 1.12: 1 to 8 layers of snow, deeper where it is colder, and snow that falls through leaves onto the ground below. It always laid a single layer, and none under trees. The temperature now drops with height for this setting, so mountains of milder biomes (`BiomeTemperature` from 0.15 to about 0.4) get snow and ice, at the same height at which Minecraft lets it snow. Distant Horizons shows the same. Biomes with `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)` keep Minecraft's single layer. Nothing changes with `BetterSnowFall: false`.
 - **A world with `MinY: 0` or higher has no deepslate.** Specks of it reached up to Y 8, also in presets made before deepslate existed. Ores that only name `minecraft:stone` now fill these layers too. In new chunks of existing worlds, the specks end at the chunk border.
 - **`ReplacedBlocks: (minecraft:deepslate,...)` changes the terrain on its own.** It only did so if the same list also replaced the `StoneBlock` of the biome.
+- **Water around objects stays still.** Walls, fences, stairs and panes that connect after they are placed woke the water next to them, which then washed torches, pressure plates and plants off objects under water. Generation now only wakes water and lava that has air beside or below it, or meets another fluid. Springs and waterfalls flow as before, and so do lakes, also when an object of the next chunk cuts them open.
 
 **2026-12-26 — Presets from 1.12**
 

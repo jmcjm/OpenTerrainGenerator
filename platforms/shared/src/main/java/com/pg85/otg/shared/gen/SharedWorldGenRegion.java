@@ -46,6 +46,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -487,12 +488,12 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
      * {@link Block#updateFromNeighbourShapes} that may change properties but never removes the block:
      * mid-placement, vanilla would delete a double plant half before its other half is written.
      */
-    static BlockState updateShapeKeepingBlock(BlockState state, LevelAccessor level, BlockPos pos) {
+    static BlockState updateShapeKeepingBlock(BlockState state, LevelAccessor level, ScheduledTickAccess ticks, BlockPos pos) {
         BlockState result = state;
         BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
         for (Direction direction : UPDATE_SHAPE_ORDER) {
             neighbour.setWithOffset(pos, direction);
-            BlockState next = result.updateShape(level, level, pos, direction, neighbour,
+            BlockState next = result.updateShape(level, ticks, pos, direction, neighbour,
                 level.getBlockState(neighbour), level.getRandom());
             if (!next.isAir() && !(next.getBlock() instanceof LiquidBlock)) {
                 result = next;
@@ -575,11 +576,15 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             return;
         }
         placedState = matchDoublePlantHalves(placedState, pos);
+        boolean opens = placedState.isAir() && neighboursInWriteZone(pos) && !this.worldGenLevel.getBlockState(pos).isAir();
         // Notify world: (2 | 16) == update client, don't update observers
         this.worldGenLevel.setBlock(pos, placedState, 18);
 
         // Flag 18 skips neighbour updates, so connecting blocks (panes, bars, fences, walls) get their shape here.
         this.shapes.placed(pos, placedState);
+        if (opens) {
+            this.shapes.opened(pos);
+        }
 
         if (material.isLiquid()) {
             // TODO: Do fluid ticks
