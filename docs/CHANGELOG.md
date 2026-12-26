@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Water in the air**
+
+- **Fixed: winding tubes of water hung in the open air of deep valleys,** on Fabric, NeoForge and Paper. Minecraft's cave carvers (`NoiseCaveVanillaCarvers: true`), ravines (`RavinesEnabled`) and carvers of other mods also run where there is no rock, and OTG filled their path with water up to the water level of the preset, also in biomes with a lower `WaterLevelMax`. Carvers now leave air as it is, in valleys and in caves. Rock, lakes, rivers and seas are carved and flooded as before. Presets with `UseModernCaves: false` had no such tubes. Chunks that already exist keep them.
+
 **2026-12-26 — `/otg spawn` and `/otg structure`**
 
 - **Fixed: `/otg spawn` with a whole BO4 structure never placed it and could stop the server.** OTG generated every chunk before it tried it, and a generated chunk has no room for a new structure. Now it only asks about land that is not generated yet, so it usually finds a place at once. It searches for up to 30 seconds while the server keeps running, then says how far it looked. While many chunks generate it gets less far, and the message says so. A search that fails leaves the land as it was: its own structures still generate there. A command block counts a longer search as a success before it has ended.

@@ -745,8 +745,8 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
      * The aquifer decides what a carved block becomes, and dirt under carved-away grass gets
      * the material rule's top material.
      */
-    private static void applyCarvingMask(ChunkAccess chunk, CarvingMask mask, RandomState randomState, MaterialRule materialRule,
-                                         NoiseChunk noiseChunk, CarvingMask.@Nullable Filter filter, TerrainFluidFlow fluidFlow) {
+    static void applyCarvingMask(ChunkAccess chunk, CarvingMask mask, RandomState randomState, MaterialRule materialRule,
+                                 NoiseChunk noiseChunk, CarvingMask.@Nullable Filter filter, TerrainFluidFlow fluidFlow) {
         if (filter != null) {
             mask.applyFilter(filter);
         }
@@ -772,7 +772,9 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                     if (blockState.is(Blocks.GRASS_BLOCK) || blockState.is(Blocks.MYCELIUM)) {
                         hasGrass = true;
                     }
-                    BlockState state = aquifer.computeSubstance(worldX, worldY, worldZ, 0.0);
+                    // The mask also runs through finished caves and the open air of valleys, where fluid would hang
+                    // without support.
+                    BlockState state = blockState.isAir() ? blockState : aquifer.computeSubstance(worldX, worldY, worldZ, 0.0);
                     if (state == NoiseColumn.SOLID) continue;
                     chunk.setBlockState(blockPos, state);
                     if (!state.getFluidState().isEmpty()) {
