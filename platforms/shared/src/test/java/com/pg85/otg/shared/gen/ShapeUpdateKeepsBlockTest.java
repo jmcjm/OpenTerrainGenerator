@@ -115,7 +115,7 @@ class ShapeUpdateKeepsBlockTest {
         blocks.put(pane, Blocks.GLASS_PANE.defaultBlockState());
         blocks.put(pane.east(), Blocks.GLASS_PANE.defaultBlockState());
         Set<BlockPos> ticks = new HashSet<>();
-        PlacedShapes shapes = new PlacedShapes(level(blocks, ticks), pos -> true);
+        PlacedShapes shapes = new PlacedShapes(level(blocks, ticks), pos -> true, pos -> true);
         shapes.deferUntilFinish();
         // Water that an object writes itself, or water that was there and only touches a block with a new shape.
         shapes.placed(block(placed).is(Blocks.WATER) ? water : pane.below(3), block(placed));

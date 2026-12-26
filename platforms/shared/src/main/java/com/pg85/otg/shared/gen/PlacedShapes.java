@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
@@ -43,15 +44,17 @@ final class PlacedShapes {
 
     private final LevelAccessor level;
     private final GenerationTicks ticks;
+    private final Predicate<BlockPos> inWriteZone;
     private final Predicate<BlockPos> neighboursInWriteZone;
     private LongOpenHashSet pending;
     private final LongOpenHashSet opened = new LongOpenHashSet();
     private final LongOpenHashSet leaves = new LongOpenHashSet();
     private final LongOpenHashSet stillFluids = new LongOpenHashSet();
 
-    PlacedShapes(LevelAccessor level, Predicate<BlockPos> neighboursInWriteZone) {
+    PlacedShapes(LevelAccessor level, Predicate<BlockPos> inWriteZone, Predicate<BlockPos> neighboursInWriteZone) {
         this.level = level;
         this.ticks = new GenerationTicks(level, this.stillFluids);
+        this.inWriteZone = inWriteZone;
         this.neighboursInWriteZone = neighboursInWriteZone;
     }
 
@@ -121,24 +124,65 @@ final class PlacedShapes {
         PlacedLeaves.settle(this.level, this.leaves, this.neighboursInWriteZone);
         this.leaves.clear();
         long[] sorted = positions.toLongArray();
-        // Top down, so a block that hangs from the one above (vines) sees that block's final faces.
+        // Top down, so a block that hangs from the one above sees that block's final shape.
         LongArrays.quickSort(sorted, (a, b) -> Integer.compare(BlockPos.getY(b), BlockPos.getY(a)));
         for (long packed : sorted) {
             BlockPos pos = BlockPos.of(packed);
             // A write the region refused is queued too; reading it back outside the write zone would throw.
+            if (!this.inWriteZone.test(pos)) {
+                continue;
+            }
+            BlockState state = this.level.getBlockState(pos);
+            if (state.is(Blocks.VINE)) {
+                replace(pos, state, VineFaces.finished(state, this.level, pos));
+                continue;
+            }
+            // Leaves have their distance already; only the water in them can still need a tick.
+            boolean settledLeaves = state.getBlock() instanceof LeavesBlock && state.getFluidState().isEmpty();
+            if (settledLeaves || IGNORE_NEIGHBOURS.contains(state.getBlock().getClass())) {
+                continue;
+            }
             if (this.neighboursInWriteZone.test(pos)) {
-                BlockState state = this.level.getBlockState(pos);
-                // Leaves have their distance already; only the water in them can still need a tick.
-                boolean settledLeaves = state.getBlock() instanceof LeavesBlock && state.getFluidState().isEmpty();
-                if (!settledLeaves && !IGNORE_NEIGHBOURS.contains(state.getBlock().getClass())) {
-                    reshape(pos, state);
-                }
+                reshape(pos, state);
+            }
+            // An earlier chunk can have hung a vine from the block that stood here.
+            BlockPos below = pos.below();
+            BlockState stateBelow = this.level.getBlockState(below);
+            if (stateBelow.is(Blocks.VINE)) {
+                replace(below, stateBelow, VineFaces.withoutLooseTop(stateBelow, this.level, below));
             }
         }
         for (long packed : this.opened) {
             wakeFluidsAround(BlockPos.of(packed));
         }
         this.opened.clear();
+    }
+
+    private void replace(BlockPos pos, BlockState state, BlockState shaped) {
+        if (shaped == state) {
+            return;
+        }
+        this.level.setBlock(pos, shaped, 18);
+        // A changed block can change its neighbours, and theirs in turn (a dripstone column), until nothing changes.
+        LongArrayFIFOQueue changed = new LongArrayFIFOQueue();
+        changed.enqueue(pos.asLong());
+        BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
+        int budget = MAX_PROPAGATED_UPDATES;
+        while (!changed.isEmpty()) {
+            long from = changed.dequeueLong();
+            for (Direction dir : NEIGHBOURS) {
+                neighborPos.set(from).move(dir);
+                if (!this.neighboursInWriteZone.test(neighborPos)) {
+                    continue;
+                }
+                BlockState neighborState = this.level.getBlockState(neighborPos);
+                BlockState updatedNeighbor = SharedWorldGenRegion.updateShapeKeepingBlock(neighborState, this.level, this.ticks, neighborPos);
+                if (updatedNeighbor != neighborState && budget-- > 0) {
+                    this.level.setBlock(neighborPos, updatedNeighbor, 18);
+                    changed.enqueue(neighborPos.asLong());
+                }
+            }
+        }
     }
 
     private void wakeFluidsAround(BlockPos pos) {
@@ -162,30 +206,6 @@ final class PlacedShapes {
         if (!this.neighboursInWriteZone.test(pos)) {
             return;
         }
-        BlockState updatedState = SharedWorldGenRegion.updateShapeKeepingBlock(placedState, this.level, this.ticks, pos);
-        if (updatedState == placedState) {
-            return;
-        }
-        this.level.setBlock(pos, updatedState, 18);
-        // A changed block can change its neighbours, and theirs in turn (a dripstone column), until nothing changes.
-        LongArrayFIFOQueue changed = new LongArrayFIFOQueue();
-        changed.enqueue(pos.asLong());
-        BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
-        int budget = MAX_PROPAGATED_UPDATES;
-        while (!changed.isEmpty()) {
-            long from = changed.dequeueLong();
-            for (Direction dir : NEIGHBOURS) {
-                neighborPos.set(from).move(dir);
-                if (!this.neighboursInWriteZone.test(neighborPos)) {
-                    continue;
-                }
-                BlockState neighborState = this.level.getBlockState(neighborPos);
-                BlockState updatedNeighbor = SharedWorldGenRegion.updateShapeKeepingBlock(neighborState, this.level, this.ticks, neighborPos);
-                if (updatedNeighbor != neighborState && budget-- > 0) {
-                    this.level.setBlock(neighborPos, updatedNeighbor, 18);
-                    changed.enqueue(neighborPos.asLong());
-                }
-            }
-        }
+        replace(pos, placedState, SharedWorldGenRegion.updateShapeKeepingBlock(placedState, this.level, this.ticks, pos));
     }
 }

@@ -1,5 +1,12 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-27 — Vines no longer lie flat in the air**
+
+- **Fixed: vines hung as horizontal sheets in the air beside walls.** Presets converted from 1.12 write `up=true` for nearly every vine, because 1.12 did not store the top of a vine. OTG took it away only from vines that a full block held from the side, and not at the edge of the area a chunk decorates. Vines on cobblestone walls, stairs, other vines or nothing at all kept it.
+- Vines that OTG places now look as in 1.12: they keep every side the preset gives them, whether or not a block holds it, and have a top only below a block with a solid underside. Before, a vine could also lose a side whose block came with a later chunk.
+- A vine without any side (`VINE`, `VINE:0`, `minecraft:vine`) hangs on the south side when there is no block above, as 1.12 drew it. It was a box with vines on five sides, or a flat sheet.
+- This concerns all presets on Fabric, NeoForge and Paper, and they need no change. Only new chunks change.
+
 **2026-12-26 — Editor: the objects of a biome**
 
 - **New: "Objects" in the Biome Editor,** in place of "Browse BO3". It lists the BO2, BO3 and BO4 objects of the selected biome with their line and chance, shows them in 3D, and can add and remove them. Names without a file, lines OTG cannot read and lines it does not use are marked. The BO Store in the hub still shows the whole preset.

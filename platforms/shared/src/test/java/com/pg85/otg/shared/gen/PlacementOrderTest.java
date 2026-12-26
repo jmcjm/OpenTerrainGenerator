@@ -115,7 +115,8 @@ class PlacementOrderTest {
             Arguments.of("vine held only by its top", blocks(P, vine(Direction.UP), P.above(), STONE), null),
             Arguments.of("vine with nothing above loses its top", blocks(P, vine(Direction.UP, Direction.NORTH), P.north(), STONE),
                 blocks(P, vine(Direction.NORTH), P.north(), STONE)),
-            Arguments.of("vine with only its top and nothing above stays", blocks(P, vine(Direction.UP)), null),
+            Arguments.of("vine with only its top and nothing above hangs on the south side, as 1.12 drew it", blocks(P, vine(Direction.UP)),
+                blocks(P, vine(Direction.SOUTH))),
             Arguments.of("stalactite", blocks(P.above(), STONE, P, dripstone("frustum"), P.below(), dripstone("tip")), null),
             Arguments.of("stalactite written as tips", blocks(P.above(2), STONE, P.above(), dripstone("tip"), P, dripstone("tip"), P.below(), dripstone("tip")),
                 blocks(P.above(), dripstone("base"), P, dripstone("frustum"), P.below(), dripstone("tip")))
@@ -151,7 +152,7 @@ class PlacementOrderTest {
         for (List<BlockPos> order : orders) {
             Map<BlockPos, BlockState> world = new HashMap<>();
             LevelAccessor level = level(world);
-            PlacedShapes shapes = new PlacedShapes(level, pos -> true);
+            PlacedShapes shapes = new PlacedShapes(level, pos -> true, pos -> true);
             shapes.deferUntilFinish();
             for (BlockPos pos : order) {
                 level.setBlock(pos, written.get(pos), 18);

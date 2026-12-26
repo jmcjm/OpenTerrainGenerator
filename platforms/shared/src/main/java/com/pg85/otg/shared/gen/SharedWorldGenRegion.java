@@ -119,7 +119,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         this.worldGenLevel = worldGenLevel;
         this.chunkGenerator = chunkGenerator;
         this.EMPTY = otgWorldInfo.getEmptyChunkIndex();
-        this.shapes = new PlacedShapes(worldGenLevel, this::neighboursInWriteZone);
+        this.shapes = new PlacedShapes(worldGenLevel, this::inWriteZone, this::neighboursInWriteZone);
     }
 
     /** Block shapes wait for {@link #finishShapes()}, so they do not depend on the order blocks are written in. */
@@ -565,6 +565,9 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
      * mid-placement, vanilla would delete a double plant half before its other half is written.
      */
     static BlockState updateShapeKeepingBlock(BlockState state, LevelAccessor level, ScheduledTickAccess ticks, BlockPos pos) {
+        if (state.is(Blocks.VINE)) {
+            return VineFaces.withoutLooseTop(state, level, pos);
+        }
         BlockState result = state;
         BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
         for (Direction direction : UPDATE_SHAPE_ORDER) {
@@ -606,17 +609,18 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.DOWN, Direction.UP
     };
 
+    boolean inWriteZone(BlockPos pos) {
+        return !(this.worldGenLevel instanceof WorldGenRegion region) || region.isWithinWriteZone(pos);
+    }
+
     /**
      * Since 26.1 a WorldGenRegion logs an ERROR ("Detected unsafe terrain read during worldgen")
      * for every read outside its write zone, so shapes are only recomputed when all horizontal
      * neighbours of {@code pos} are inside it.
      */
     private boolean neighboursInWriteZone(BlockPos pos) {
-        if (!(this.worldGenLevel instanceof WorldGenRegion region)) {
-            return true;
-        }
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            if (!region.isWithinWriteZone(pos.relative(dir))) {
+            if (!inWriteZone(pos.relative(dir))) {
                 return false;
             }
         }

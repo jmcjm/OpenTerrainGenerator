@@ -42,6 +42,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -279,6 +280,41 @@ class DecorationHeightTest {
         assertEquals(0, chunk.getFluidTicks().count(), "water that runs into the room");
     }
 
+    // Presets converted from 1.12 write a top for every vine. Column 31 is the last one the region may write to.
+    @ParameterizedTest
+    @CsvSource({"8, false", "31, false", "8, true", "31, true"})
+    void vineWithoutAWallHasATopOnlyBelowASolidBlock(int x, boolean top) {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        SharedWorldGenRegion region = region(chunks, 0.8f);
+        BlockState vine = Blocks.VINE.defaultBlockState().setValue(VineBlock.EAST, true);
+        region.setBlock(x, 70, 8, SharedMaterialData.ofBlockState(vine.setValue(VineBlock.UP, true)));
+        if (top) {
+            region.setBlock(x, 71, 8, material(Blocks.STONE));
+        }
+
+        region.finishShapes();
+
+        BlockPos pos = new BlockPos(x, 70, 8);
+        assertEquals(vine.setValue(VineBlock.UP, top), chunks.get(ChunkPos.containing(pos)).getBlockState(pos));
+    }
+
+    @Test
+    void vineLosesItsTopWhenALaterChunkRemovesTheBlockAbove() {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        BlockState vine = Blocks.VINE.defaultBlockState().setValue(VineBlock.EAST, true);
+        SharedWorldGenRegion first = region(chunks, 0.8f);
+        first.setBlock(8, 70, 8, SharedMaterialData.ofBlockState(vine.setValue(VineBlock.UP, true)));
+        first.setBlock(8, 71, 8, material(Blocks.STONE));
+        first.finishShapes();
+
+        SharedWorldGenRegion second = region(chunks, 0.8f);
+        second.setBlock(8, 71, 8, material(Blocks.AIR));
+        second.finishShapes();
+
+        BlockPos pos = new BlockPos(8, 70, 8);
+        assertEquals(vine, chunks.get(ChunkPos.containing(pos)).getBlockState(pos));
+    }
+
     // What stood in the ruined cities of OTG 1.12 until somebody touched it. The gravel lies where a cave had marked the terrain.
     @Test
     void nothingOfAnObjectMovesOnceTheChunkTicks() {
@@ -345,6 +381,11 @@ class DecorationHeightTest {
             @Override
             protected OTGChunkGenerator getInternalGenerator() {
                 return generator;
+            }
+
+            @Override
+            boolean inWriteZone(BlockPos pos) {
+                return chunks.containsKey(ChunkPos.containing(pos));
             }
 
             @Override
