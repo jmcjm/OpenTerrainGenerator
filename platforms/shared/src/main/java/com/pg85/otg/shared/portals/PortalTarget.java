@@ -12,11 +12,14 @@ import java.util.List;
  * A resolved portal destination: the dimension's level key plus the effective portal
  * configuration (DimensionPreset settings with WorldPreset YAML overrides for OTG
  * dimensions; YAML-only for non-OTG dimensions).
+ *
+ * @param portalKey what stands for this destination in the portal registry: its color, or "color|dimension id"
+ *                  when another destination already has that color
  */
 public record PortalTarget(
         ResourceKey<Level> levelKey,
         @Nullable String presetFolderName,
-        String color,
+        String portalKey,
         List<LocalMaterialData> frameBlocks,
         String ignitionSource,
         int minWidth,
@@ -25,6 +28,22 @@ public record PortalTarget(
         int maxHeight,
         EntityType<?> mob
 ) {
+    static String portalKey(String color, ResourceKey<Level> levelKey) {
+        return color + "|" + levelKey.identifier();
+    }
+
+    /** The color of the portal block that {@code portalKey} asks for. */
+    public static String colorOf(String portalKey) {
+        int separator = portalKey.indexOf('|');
+        return separator < 0 ? portalKey : portalKey.substring(0, separator);
+    }
+
+    /** The id of the dimension in {@code portalKey}, or null when the color alone stands for it. */
+    static @Nullable String dimensionOf(String portalKey) {
+        int separator = portalKey.indexOf('|');
+        return separator < 0 ? null : portalKey.substring(separator + 1);
+    }
+
     /** True for dimensions backed by a non-OTG generator (no DimensionPreset). */
     public boolean isNonOTG() {
         return presetFolderName == null;

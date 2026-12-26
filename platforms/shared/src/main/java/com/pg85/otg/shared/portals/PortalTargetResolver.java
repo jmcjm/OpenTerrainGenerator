@@ -18,11 +18,14 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Builds the list of portal destinations for the active world: every OTG DimensionPreset
@@ -30,7 +33,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * WorldPreset YAML (portal config comes solely from the YAML entry).
  *
  * Color collisions are resolved deterministically (sorted iteration + getNextColor), so
- * every caller sees the same effective color for a given target.
+ * every caller sees the same effective color for a given target. Once every color is taken,
+ * the remaining targets keep their configured color and add their dimension to the portal key.
  */
 public final class PortalTargetResolver {
 
@@ -45,16 +49,22 @@ public final class PortalTargetResolver {
     // The targets are resolved for every use of a portal; an unknown mob is reported once.
     private static final Set<String> REPORTED_MOBS = ConcurrentHashMap.newKeySet();
 
+    private static final Set<String> REPORTED_SHARED_COLORS = ConcurrentHashMap.newKeySet();
+
     private PortalTargetResolver() {}
 
     public static List<PortalTarget> resolveTargets() {
-        List<PortalTarget> targets = new ArrayList<>();
-        List<String> usedColors = new ArrayList<>();
+        return resolveTargets(WorldPresetPortalResolver.getActiveWorldPreset(),
+                OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresets());
+    }
 
-        WorldPresetConfig activeWorldPreset = WorldPresetPortalResolver.getActiveWorldPreset();
+    static List<PortalTarget> resolveTargets(@Nullable WorldPresetConfig activeWorldPreset, Collection<DimensionPreset> installedPresets) {
+        List<PortalTarget> targets = new ArrayList<>();
+        Set<String> usedColors = new HashSet<>();
+
         Set<String> allowedPresets = WorldPresetPortalResolver.getAllowedPresetFolders(activeWorldPreset);
 
-        List<DimensionPreset> presets = new ArrayList<>(OTG.getEngine().getDimensionPresetLoader().getAllDimensionPresets());
+        List<DimensionPreset> presets = new ArrayList<>(installedPresets);
         presets.sort(Comparator.comparing(DimensionPreset::getFolderName));
 
         for (DimensionPreset preset : presets) {
@@ -90,10 +100,11 @@ public final class PortalTargetResolver {
 
             if (frameBlocks == null || frameBlocks.isEmpty()) continue;
 
+            ResourceKey<Level> levelKey = DimensionKeys.otg(preset.getFolderName());
             targets.add(new PortalTarget(
-                    DimensionKeys.otg(preset.getFolderName()),
+                    levelKey,
                     preset.getFolderName(),
-                    claimColor(rawColor, usedColors),
+                    claimKey(rawColor, levelKey, usedColors),
                     frameBlocks,
                     ignitionSource,
                     portalSettings.getPortalMinWidth(),
@@ -118,10 +129,11 @@ public final class PortalTargetResolver {
                 String ignitionSource = WorldPresetPortalResolver.hasOverride(dim.PortalIgnitionSource)
                         ? dim.PortalIgnitionSource : DEFAULT_IGNITION_SOURCE;
 
+                ResourceKey<Level> levelKey = DimensionKeys.otg(dim.DimensionName);
                 targets.add(new PortalTarget(
-                        DimensionKeys.otg(dim.DimensionName),
+                        levelKey,
                         null,
-                        claimColor(dim.PortalColor, usedColors),
+                        claimKey(dim.PortalColor, levelKey, usedColors),
                         frameBlocks,
                         ignitionSource,
                         DEFAULT_MIN_WIDTH,
@@ -133,13 +145,17 @@ public final class PortalTargetResolver {
             }
         }
 
+        reportSharedColors(targets);
         return targets;
     }
 
-    public static Optional<PortalTarget> findByColor(String portalColor) {
-        String normalized = DimensionNameUtils.normalizeColor(portalColor);
+    /** The target a portal with {@code portalKey} leads to. A key that names a dimension means it whatever its color is now. */
+    public static Optional<PortalTarget> findByPortalKey(String portalKey) {
+        String normalized = DimensionNameUtils.normalizeColor(portalKey);
+        String dimension = PortalTarget.dimensionOf(normalized);
         return resolveTargets().stream()
-                .filter(t -> t.color().equals(normalized))
+                .filter(t -> dimension == null ? t.portalKey().equals(normalized)
+                        : t.levelKey().identifier().toString().equals(dimension))
                 .findFirst();
     }
 
@@ -167,7 +183,7 @@ public final class PortalTargetResolver {
         });
     }
 
-    private static String claimColor(String rawColor, List<String> usedColors) {
+    private static String claimKey(String rawColor, ResourceKey<Level> levelKey, Set<String> usedColors) {
         String color = DimensionNameUtils.normalizeColor(rawColor);
         // A portal block exists only for colors in PortalColors.COLORS. An unknown color
         // would silently resolve to the "default" block, whose own color then no longer
@@ -177,10 +193,24 @@ public final class PortalTargetResolver {
                 rawColor, PortalColors.COLORS);
             color = PortalColors.COLORS.get(0);
         }
+        if (usedColors.size() == PortalColors.COLORS.size()) {
+            return PortalTarget.portalKey(color, levelKey);
+        }
         while (usedColors.contains(color)) {
             color = PortalColors.getNextColor(color);
         }
         usedColors.add(color);
         return color;
+    }
+
+    private static void reportSharedColors(List<PortalTarget> targets) {
+        String shared = targets.stream()
+                .filter(t -> PortalTarget.dimensionOf(t.portalKey()) != null)
+                .map(t -> t.levelKey().identifier() + " (" + PortalTarget.colorOf(t.portalKey()) + ")")
+                .collect(Collectors.joining(", "));
+        if (!shared.isEmpty() && REPORTED_SHARED_COLORS.add(shared)) {
+            OTGLog.info("{} dimensions have OTG portals and there are {} portal colors, so these share a color with another dimension: {}. Their portals still lead to the right one",
+                    targets.size(), PortalColors.COLORS.size(), shared);
+        }
     }
 }

@@ -1,5 +1,10 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — More than 20 dimensions with portals**
+
+- **Fixed: with more than 20 portal destinations, the server hung** at the first click on a block or the first use of an OTG portal, on Fabric, NeoForge and Paper. There are 20 portal colors, and OTG searched for a free one forever. Every DimensionPreset of the WorldPreset counts, also those of the overworld, Nether and End, and without a WorldPreset every installed one.
+- **From the 21st destination on, dimensions share a color,** the one they ask for, and the log names them once. Their portals still lead to their own dimension and back: on Fabric and NeoForge, OTG saves the destination of such a portal with its position in `otg_world_data.json`. The first 20 destinations keep the colors they had, and portals that stand today lead where they did as long as no preset is added or removed.
+
 ### Release: 0.9
 
 ---

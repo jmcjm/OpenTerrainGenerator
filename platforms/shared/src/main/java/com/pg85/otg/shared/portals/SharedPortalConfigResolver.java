@@ -33,12 +33,12 @@ public final class SharedPortalConfigResolver {
         return isFrameBlock(state.getBlock(), frameBlocks);
     }
 
-    public static BlockState getFrameBlock(ServerLevel level, String portalColor) {
-        // The frame of an auto-created portal matches the preset/dimension the color
-        // belongs to, so a portal leading to Biome Bundle is built from Biome Bundle's
+    public static BlockState getFrameBlock(ServerLevel level, String portalKey) {
+        // The frame of an auto-created portal matches the preset/dimension the key
+        // stands for, so a portal leading to Biome Bundle is built from Biome Bundle's
         // PortalBlocks regardless of which level it stands in. PortalTarget frame blocks
         // already carry the YAML overrides (R1).
-        Optional<BlockState> colorFrame = PortalTargetResolver.findByColor(portalColor)
+        Optional<BlockState> colorFrame = PortalTargetResolver.findByPortalKey(portalKey)
                 .filter(t -> !t.frameBlocks().isEmpty()
                         && t.frameBlocks().get(0) instanceof IBlockStateMaterial)
                 .map(t -> ((IBlockStateMaterial) t.frameBlocks().get(0)).getState());
@@ -58,15 +58,15 @@ public final class SharedPortalConfigResolver {
         return Blocks.QUARTZ_BLOCK.defaultBlockState();
     }
 
-    public static int getPortalMinWidth(ServerLevel level, String portalColor) {
-        return PortalTargetResolver.findByColor(portalColor)
+    public static int getPortalMinWidth(ServerLevel level, String portalKey) {
+        return PortalTargetResolver.findByPortalKey(portalKey)
                 .map(t -> Math.max(2, t.minWidth()))
                 .orElseGet(() -> level.getChunkSource().getGenerator() instanceof SharedOTGChunkGenerator gen
                         ? Math.max(2, gen.getPortalMinWidth()) : 2);
     }
 
-    public static int getPortalMinHeight(ServerLevel level, String portalColor) {
-        return PortalTargetResolver.findByColor(portalColor)
+    public static int getPortalMinHeight(ServerLevel level, String portalKey) {
+        return PortalTargetResolver.findByPortalKey(portalKey)
                 .map(PortalTarget::minHeight)
                 .orElseGet(() -> level.getChunkSource().getGenerator() instanceof SharedOTGChunkGenerator gen
                         ? gen.getPortalMinHeight() : 3);

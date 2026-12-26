@@ -211,6 +211,8 @@ Custom dimensions (entries in the `Dimensions` array) automatically get OTG port
 
 `default`, `beige`, `black`, `blue`, `crystalblue`, `darkblue`, `darkgreen`, `darkred`, `emerald`, `flame`, `gold`, `green`, `grey`, `lightblue`, `lightgreen`, `orange`, `pink`, `red`, `white`, `yellow`
 
+A color that is already taken is replaced by the next free one. With more than 20 dimensions some share a color, and their portals still lead to the right dimension. See [Available Portal Colors](../dimensions/index.md#available-portal-colors).
+
 ### Example
 
 ```yaml

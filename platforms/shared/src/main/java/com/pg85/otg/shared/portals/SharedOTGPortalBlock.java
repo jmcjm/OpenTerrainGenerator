@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -46,8 +47,8 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
         SharedOTGPortalBlock.playerDataAccessor = playerDataAccessor;
     }
 
-    public static SharedOTGPortalBlock lookupPortalBlock(String color) {
-        return portalBlockLookup != null ? portalBlockLookup.apply(color) : null;
+    public static SharedOTGPortalBlock lookupPortalBlock(String portalKey) {
+        return portalBlockLookup != null ? portalBlockLookup.apply(PortalTarget.colorOf(portalKey)) : null;
     }
 
     private final String portalColor;
@@ -61,7 +62,32 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
         return portalColor;
     }
 
-    /** Vanilla's spawning, with the PortalMob of the dimension the color belongs to. */
+    /**
+     * The key of the portal that the block at {@code pos} is part of: its color, unless the portal is registered for a
+     * dimension that shares the color.
+     */
+    String portalKeyAt(ServerLevel level, BlockPos pos) {
+        Map<String, List<BlockPos>> sharing = SharedPortalRegistry.getAll(level.dimension());
+        sharing.keySet().removeIf(key -> PortalTarget.dimensionOf(key) == null || !PortalTarget.colorOf(key).equals(this.portalColor));
+        if (sharing.isEmpty()) return this.portalColor;
+
+        BlockPos bottom = pos;
+        while (level.getBlockState(bottom.below()).is(this)) {
+            bottom = bottom.below();
+        }
+        Direction.Axis axis = level.getBlockState(bottom).getValue(AXIS);
+        for (Direction.AxisDirection side : Direction.AxisDirection.values()) {
+            Direction along = Direction.get(side, axis);
+            for (BlockPos p = bottom; level.getBlockState(p).is(this); p = p.relative(along)) {
+                for (Map.Entry<String, List<BlockPos>> entry : sharing.entrySet()) {
+                    if (entry.getValue().contains(p)) return entry.getKey();
+                }
+            }
+        }
+        return this.portalColor;
+    }
+
+    /** Vanilla's spawning, with the PortalMob of the dimension the portal belongs to. */
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (level.isSpawningMonsters()
@@ -69,10 +95,11 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
                 && level.environmentAttributes().getValue(EnvironmentAttributes.NETHER_PORTAL_SPAWNS_PIGLINS, pos)
                 && random.nextInt(2000) < level.getDifficulty().getId()
                 && level.anyPlayerCloseEnoughForSpawning(pos)) {
+            String portalKey = portalKeyAt(level, pos);
             while (level.getBlockState(pos).is(this)) {
                 pos = pos.below();
             }
-            EntityType<?> mob = PortalTargetResolver.findByColor(this.portalColor)
+            EntityType<?> mob = PortalTargetResolver.findByPortalKey(portalKey)
                     .<EntityType<?>>map(PortalTarget::mob).orElse(EntityTypes.ZOMBIFIED_PIGLIN);
             if (level.getBlockState(pos).isValidSpawn(level, pos, mob)) {
                 spawnMob(mob, level, pos.above());
@@ -111,58 +138,61 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
                     int waitTime = this.getPortalTransitionTime((ServerLevel) level, player);
 
                     if (portalTime >= waitTime) {
-                        doTeleport(player, (ServerLevel) level);
+                        doTeleport(player, (ServerLevel) level, pos);
                         data.setPortalTime(0);
                     }
                 } else {
-                    doTeleport(entity, (ServerLevel) level);
+                    doTeleport(entity, (ServerLevel) level, pos);
                 }
             }
         }
     }
 
-    private void doTeleport(Entity entity, ServerLevel serverLevel) {
+    private void doTeleport(Entity entity, ServerLevel serverLevel, BlockPos pos) {
         if (serverLevel == null) return;
 
-        ServerLevel destination = findDestination(entity, serverLevel);
+        ServerLevel destination = findDestination(serverLevel, pos);
 
         if (destination != null && !entity.isPassenger()) {
             entity.setPortalCooldown();
-            // The destination-side portal is the return trip, so it carries the color
+            // The destination-side portal is the return trip, so it carries the key
             // of the level the entity is leaving - that way travelling back finds the
             // portal the player originally came from.
-            String returnColor = getPortalColorOfLevel(serverLevel);
-            SharedOTGTeleporter.teleport(entity, destination, returnColor);
+            String returnKey = getPortalKeyOfLevel(serverLevel);
+            SharedOTGTeleporter.teleport(entity, destination, returnKey);
         }
     }
 
-    private ServerLevel findDestination(Entity entity, ServerLevel currentLevel) {
+    private ServerLevel findDestination(ServerLevel currentLevel, BlockPos pos) {
         MinecraftServer server = currentLevel.getServer();
 
-        String overworldColor = getPortalColorOfLevel(server.overworld());
+        // The dimension of a registered portal may have a color of its own by now.
+        String registeredKey = portalKeyAt(currentLevel, pos);
+        String portalKey = PortalTargetResolver.findByPortalKey(registeredKey).map(PortalTarget::portalKey).orElse(registeredKey);
+        String overworldKey = getPortalKeyOfLevel(server.overworld());
 
         if (currentLevel.dimension() == Level.OVERWORLD) {
             // A portal of the overworld preset's own color, standing in the overworld,
             // leads nowhere - don't spawn a second dimension of the overworld's preset.
-            if (this.portalColor.equals(overworldColor)) {
+            if (portalKey.equals(overworldKey)) {
                 return null;
             }
         } else {
             // A portal of the dimension's own color leads back to the overworld,
             // and so does a portal whose color belongs to the overworld's preset.
-            if (this.portalColor.equals(getPortalColorOfLevel(currentLevel))
-                    || this.portalColor.equals(overworldColor)) {
+            if (portalKey.equals(getPortalKeyOfLevel(currentLevel))
+                    || portalKey.equals(overworldKey)) {
                 return server.overworld();
             }
         }
 
-        // Any other color travels to the dimension the color belongs to (cross-dimension).
-        ServerLevel target = findOTGDimensionByColor(server, this.portalColor);
+        // Any other portal travels to the dimension it belongs to (cross-dimension).
+        ServerLevel target = findOTGDimension(server, portalKey);
         return target == currentLevel ? server.overworld() : target;
     }
 
-    private ServerLevel findOTGDimensionByColor(MinecraftServer server, String targetColor) {
-        Optional<PortalTarget> targetOpt = PortalTargetResolver.findByColor(targetColor);
+    private ServerLevel findOTGDimension(MinecraftServer server, String portalKey) {
+        Optional<PortalTarget> targetOpt = PortalTargetResolver.findByPortalKey(portalKey);
         if (targetOpt.isEmpty()) {
             return null;
         }
@@ -218,23 +248,23 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
     }
 
     /**
-     * The effective (deduplicated) portal color a level's own portals carry: the color
+     * The portal key a level's own portals carry: the one
      * of its PortalTarget — via the preset for OTG levels (works in any slot), via the
-     * level key for non-OTG custom dimensions. Vanilla levels have no color ("default").
+     * level key for non-OTG custom dimensions. Vanilla levels have none ("default").
      */
-    public static String getPortalColorOfLevel(ServerLevel level) {
+    public static String getPortalKeyOfLevel(ServerLevel level) {
         if (level.getChunkSource().getGenerator() instanceof SharedOTGChunkGenerator gen) {
             DimensionPreset preset = gen.getPreset();
             if (preset != null) {
                 Optional<PortalTarget> target = PortalTargetResolver.findByPresetFolder(preset.getFolderName());
                 if (target.isPresent()) {
-                    return target.get().color();
+                    return target.get().portalKey();
                 }
             }
             return "default";
         }
         return PortalTargetResolver.findByLevelKey(level.dimension())
-                .map(PortalTarget::color)
+                .map(PortalTarget::portalKey)
                 .orElse("default");
     }
 
@@ -368,8 +398,8 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
             return bottomLeft != null && width >= minWidth && width <= maxWidth && height >= minHeight && height <= maxHeight;
         }
 
-        public void placePortalBlocks(String portalColor) {
-            Block portalBlock = SharedOTGPortalBlock.lookupPortalBlock(portalColor);
+        public void placePortalBlocks(String portalKey) {
+            Block portalBlock = SharedOTGPortalBlock.lookupPortalBlock(portalKey);
             if (portalBlock == null) return;
 
             BlockState portalState = portalBlock.defaultBlockState().setValue(NetherPortalBlock.AXIS, this.axis);
@@ -384,7 +414,7 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
             }
 
             if (level instanceof Level realLevel) {
-                SharedPortalRegistry.register(realLevel.dimension(), portalColor, bottomLeft.immutable());
+                SharedPortalRegistry.register(realLevel.dimension(), portalKey, bottomLeft, rightDir, width);
             }
         }
     }

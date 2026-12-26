@@ -29,7 +29,7 @@ public final class SharedPortalIgnitionHandler {
         Ignition ignition = findIgnition(player, serverLevel, hand, hitResult);
         if (ignition == null) return InteractionResult.PASS;
 
-        ignition.frame().placePortalBlocks(ignition.target().color());
+        ignition.frame().placePortalBlocks(ignition.target().portalKey());
         useIgnitionSource(player, hand);
         return InteractionResult.SUCCESS;
     }

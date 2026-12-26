@@ -3,6 +3,7 @@ package com.pg85.otg.shared.portals;
 import com.pg85.otg.shared.commands.OTGCommandRegistrar;
 import com.pg85.otg.shared.dimensions.DimensionManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
@@ -13,12 +14,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tracks portal positions per (dimension, color) so the teleporter can reuse
+ * Tracks portal positions per (dimension, portal key) so the teleporter can reuse
  * the portal the player came from instead of scanning blocks (a sparse block
  * scan misses 1-block-thick portal planes). Every portal is created either by
  * ignition or by the teleporter, so both register here. Persisted through
  * {@link com.pg85.otg.dimensions.OTGWorldStorage} when the dimension manager
- * is available.
+ * is available. The key is the portal's color, with the destination behind it when
+ * several destinations share the color, see {@link PortalTarget#portalKey()}.
  */
 public final class SharedPortalRegistry {
 
@@ -26,22 +28,33 @@ public final class SharedPortalRegistry {
 
     private SharedPortalRegistry() {}
 
-    private static String key(ResourceKey<Level> level, String color) {
-        return level.identifier() + "|" + color.toLowerCase().trim();
+    private static String key(ResourceKey<Level> level, String portalKey) {
+        return level.identifier() + "|" + portalKey.toLowerCase().trim();
     }
 
-    public static void register(ResourceKey<Level> level, String color, BlockPos pos) {
-        List<BlockPos> positions = RUNTIME.computeIfAbsent(key(level, color), k -> new ArrayList<>());
-        synchronized (positions) {
-            if (!positions.contains(pos)) {
-                positions.add(pos.immutable());
+    /**
+     * Registers the portal whose lowest row of portal blocks starts at {@code pos} and has {@code width} blocks in
+     * {@code direction}, in place of any broken portal that is still registered in that row.
+     */
+    public static void register(ResourceKey<Level> level, String portalKey, BlockPos pos, Direction direction, int width) {
+        for (Map.Entry<String, List<BlockPos>> entry : RUNTIME.entrySet()) {
+            if (!entry.getKey().startsWith(key(level, ""))) continue;
+            List<BlockPos> others = entry.getValue();
+            synchronized (others) {
+                for (int i = 0; i < width; i++) {
+                    others.remove(pos.relative(direction, i));
+                }
             }
+        }
+        List<BlockPos> positions = RUNTIME.computeIfAbsent(key(level, portalKey), k -> new ArrayList<>());
+        synchronized (positions) {
+            positions.add(pos.immutable());
         }
         persist();
     }
 
-    public static void unregister(ResourceKey<Level> level, String color, BlockPos pos) {
-        List<BlockPos> positions = RUNTIME.get(key(level, color));
+    public static void unregister(ResourceKey<Level> level, String portalKey, BlockPos pos) {
+        List<BlockPos> positions = RUNTIME.get(key(level, portalKey));
         if (positions != null) {
             synchronized (positions) {
                 positions.remove(pos);
@@ -50,8 +63,8 @@ public final class SharedPortalRegistry {
         }
     }
 
-    public static List<BlockPos> get(ResourceKey<Level> level, String color) {
-        List<BlockPos> positions = RUNTIME.get(key(level, color));
+    public static List<BlockPos> get(ResourceKey<Level> level, String portalKey) {
+        List<BlockPos> positions = RUNTIME.get(key(level, portalKey));
         if (positions == null) {
             return List.of();
         }
@@ -60,14 +73,14 @@ public final class SharedPortalRegistry {
         }
     }
 
-    /** All positions known in a level, by color. */
+    /** All positions known in a level, by portal key. */
     public static Map<String, List<BlockPos>> getAll(ResourceKey<Level> level) {
         String prefix = key(level, "");
         Map<String, List<BlockPos>> result = new HashMap<>();
         for (String key : RUNTIME.keySet()) {
             if (key.startsWith(prefix)) {
-                String color = key.substring(prefix.length());
-                result.put(color, get(level, color));
+                String portalKey = key.substring(prefix.length());
+                result.put(portalKey, get(level, portalKey));
             }
         }
         return result;

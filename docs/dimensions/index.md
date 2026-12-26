@@ -46,7 +46,7 @@ OTG dimensions are connected through colored portals, similar to Nether portals 
 3. The portal activates with the dimension's **color**
 4. Step through to teleport
 
-Portal routing is color-based — each dimension has a unique color, and entering a portal of that color takes you to that dimension. Returning through the same portal sends you back.
+Portal routing is color-based — each dimension has a unique color, and entering a portal of that color takes you to that dimension. Returning through the same portal sends you back. With more than 20 dimensions some [share a color](#available-portal-colors), and OTG remembers where their portals lead.
 
 On Paper, every portal has the purple fill of a Nether portal and the plugin remembers its destination. See [OTG on Paper](../getting-started/paper.md#portals).
 
@@ -70,7 +70,9 @@ These can be overridden per-dimension in a [WorldPreset YAML](../config/world-pr
 
 `default`, `beige`, `black`, `blue`, `crystalblue`, `darkblue`, `darkgreen`, `darkred`, `emerald`, `flame`, `gold`, `green`, `grey`, `lightblue`, `lightgreen`, `orange`, `pink`, `red`, `white`, `yellow`
 
-If two dimensions share the same color, OTG auto-increments the second one to avoid conflicts.
+If two dimensions ask for the same color, the second one gets the next free color of this list. OTG goes through the DimensionPresets in alphabetical order, then through the non-OTG dimensions of the WorldPreset. The DimensionPresets of the overworld, Nether and End take a color too, unless their `PortalBlocks` is empty. So does every installed DimensionPreset in a world without a WorldPreset.
+
+There are 20 colors. From the 21st dimension on, a dimension keeps the color it asks for and shares it; the log names these dimensions once. Each portal still leads to its own dimension: OTG saves the destination of these portals in `otg_world_data.json` in the world folder. A portal that was not lit or built by OTG, such as one pasted with a world editor, has no saved destination and leads to the first dimension of its color. Light it again to correct that. Give each dimension its own `PortalBlocks`: if two have the same frame and ignition item, a click always lights the portal to the first one.
 
 ### Teleportation Details
 

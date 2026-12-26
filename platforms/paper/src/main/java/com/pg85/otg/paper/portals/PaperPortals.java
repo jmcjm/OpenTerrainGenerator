@@ -170,7 +170,7 @@ public final class PaperPortals implements Listener {
             List<BlockPos> registered = entry.getValue().stream().filter(portal::contains).toList();
             // The mod does not remove a broken portal from its list, and a Nether portal may stand there now.
             if (!registered.isEmpty() && (!obsidian || hasObsidianFrame(entry.getKey(), level))) {
-                portal = portal.leadingTo(dimensionOfColor(entry.getKey(), level));
+                portal = portal.leadingTo(dimensionOfKey(entry.getKey(), level));
                 record(portal);
                 registered.forEach(p -> SharedPortalRegistry.unregister(level.dimension(), entry.getKey(), p));
                 return portal;
@@ -192,9 +192,9 @@ public final class PaperPortals implements Listener {
         return portal;
     }
 
-    private static boolean hasObsidianFrame(String color, ServerLevel level) {
-        return SharedPortalConfigResolver.getFrameBlock(level, color).is(Blocks.OBSIDIAN)
-                || PortalTargetResolver.findByColor(color)
+    private static boolean hasObsidianFrame(String portalKey, ServerLevel level) {
+        return SharedPortalConfigResolver.getFrameBlock(level, portalKey).is(Blocks.OBSIDIAN)
+                || PortalTargetResolver.findByPortalKey(portalKey)
                 .filter(target -> SharedPortalConfigResolver.isFrameBlock(Blocks.OBSIDIAN, target.frameBlocks())).isPresent();
     }
 
@@ -219,13 +219,13 @@ public final class PaperPortals implements Listener {
     }
 
     /** The dimension that a portal of the mod in {@code level} belongs to. */
-    private @Nullable ResourceKey<Level> dimensionOfColor(String color, ServerLevel level) {
+    private @Nullable ResourceKey<Level> dimensionOfKey(String portalKey, ServerLevel level) {
         ServerLevel overworld = this.server.overworld();
-        if (level != overworld && !color.equals(SharedOTGPortalBlock.getPortalColorOfLevel(level))
-                && color.equals(SharedOTGPortalBlock.getPortalColorOfLevel(overworld))) {
+        if (level != overworld && !portalKey.equals(SharedOTGPortalBlock.getPortalKeyOfLevel(level))
+                && portalKey.equals(SharedOTGPortalBlock.getPortalKeyOfLevel(overworld))) {
             return overworld.dimension();
         }
-        Optional<PortalTarget> target = PortalTargetResolver.findByColor(color);
+        Optional<PortalTarget> target = PortalTargetResolver.findByPortalKey(portalKey);
         return target.map(t -> dimensionOf(t, level)).orElse(null);
     }
 
@@ -463,9 +463,9 @@ public final class PaperPortals implements Listener {
     }
 
     private static void forgetFromMod(ResourceKey<Level> level, BlockPos pos) {
-        SharedPortalRegistry.getAll(level).forEach((color, positions) -> {
+        SharedPortalRegistry.getAll(level).forEach((portalKey, positions) -> {
             if (positions.contains(pos)) {
-                SharedPortalRegistry.unregister(level, color, pos);
+                SharedPortalRegistry.unregister(level, portalKey, pos);
             }
         });
     }
@@ -479,7 +479,7 @@ public final class PaperPortals implements Listener {
     private void travelToNewExit(Entity entity, ServerLevel source, ServerLevel level, BlockPos searchPos) {
         BlockStateListPopulator blocks = new BlockStateListPopulator(level);
         SharedOTGTeleporter.Fill fill = SharedOTGTeleporter.buildPortal(level, searchPos,
-                SharedOTGPortalBlock.getPortalColorOfLevel(source), Blocks.NETHER_PORTAL.defaultBlockState(), blocks);
+                SharedOTGPortalBlock.getPortalKeyOfLevel(source), Blocks.NETHER_PORTAL.defaultBlockState(), blocks);
         if (!callCreateEvent(blocks, level, entity, PortalCreateEvent.CreateReason.NETHER_PAIR)) return;
 
         // The blocks come second, in the same tick: a plugin can still cancel the teleport, and then no portal is left there.
