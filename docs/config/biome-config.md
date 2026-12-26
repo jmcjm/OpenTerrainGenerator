@@ -7,7 +7,7 @@ Biome files live in the preset's biome folders, e.g. `DimensionPresets/<PresetNa
 For preset-wide (dimension-level) settings — biome distribution, world cave settings, dimension properties — see [DimensionPresetConfig.ini](dimension-preset-config.md). Resource spawning (ores, plants, trees, BO objects, dungeons, lakes) uses a separate syntax documented on the [Resource Queue](resource-queue.md) page.
 
 !!! tip "In-game editor"
-    Every setting on this page is also editable in the in-game **Biome Editor**, which reflects over the same config definitions — newly added settings appear automatically under the relevant tab.
+    Every setting on this page is also editable in the in-game [editor](../editor/index.md#biomes), which reflects over the same config definitions — newly added settings appear automatically under the relevant tab.
 
 ## Materials
 

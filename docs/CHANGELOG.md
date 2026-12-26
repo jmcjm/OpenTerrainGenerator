@@ -1,10 +1,28 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-27 — The editor has a new layout**
+
+- **One start screen** with the tabs Dimension Presets and World Presets: search, list, and what there is to know about the selected preset. The hub with its arrows and the two Manage screens are gone.
+- **A dimension preset is one screen** with the tabs Settings, Biomes, Groups and Objects, and one Save for all of them. Your edits stay when you go to another tab or biome, a `*` marks the tabs that have some, and leaving asks Save, Discard or Keep Editing and says what has changed. If a file cannot be written, the editor names it, and its edits stay in the editor.
+- **One button says where a setting of a biome comes from:** Own, Group, or Both for a list to which the group adds. It takes the place of Override and Merge in the Biome Editor, which did nothing there. In the tab Groups, the value itself says Replace, Add or Always (was OPV). `.otg-editor.json` files work as before.
+- **Changed: Save writes a new group value into all biomes of the group,** apart from those where the setting says Own. Before, a biome got it only when you saved that biome too. The tab Groups and the tooltip of Save say how many files that are. Biomes that did not get the value before are counted too, and show the value of their file in yellow until you save.
+- **New: a preset can have a banner,** a picture on the start screen. Drop a `.png` onto the window, or click "Use as Banner" in Preview World. It is the file `banner.png` in the preset, or `MyWorld.banner.png` beside `MyWorld.yaml`, and travels with the preset when it is cloned or packed. WorldPacker packs it too.
+- **The biome preview stands beside the settings** and follows your edits. "Large View" fills the window.
+- **The tab Objects says which biomes use an object,** and shows the objects in `GlobalObjects/` too.
+- **Create New Preset** is one screen for both kinds, in place of the two wizards. Presets whose config still has the name `WorldConfig.ini` can be copied too. **Pack into Jar** is one page; name, version, author and id come from the presets as long as you enter nothing.
+- **Preview World** starts at once with the selected preset, and shows the whole piece of the world. The field that showed an object by its name is gone; the tab Objects shows them all.
+- A world preset has the tabs Dimensions, Game Rules and General. Overworld, Nether and End can have game rules of their own now, like the other dimensions.
+- A save changes only the lines you changed, in the config of the preset too: comments, line ends and bytes that are not UTF-8 stay.
+- **Fixed: saving a world preset removed all comments and unknown keys from its file,** and wrote every empty field as `null`. Now only the lines of the values you changed are written, also when you add or remove a dimension. A cloned world preset keeps the comments too.
+- **Fixed: a damaged `.otg-editor.json` was treated as empty** and overwritten by the next save. It is left alone now, and the editor says that it is damaged.
+- **Fixed: a setting with a bracket in its value,** such as a Description, could not be edited in the config of the preset.
+- The editor uses the lists, tabs and buttons of the game, and fits into the smallest window. In a large one the pictures take more than a third of the width, and what they show always fits into them.
+
 **2026-12-27 — The biome preview shows the biome**
 
 - **Fixed: Terrain 3D in the Biome Editor showed a landscape of sand, dirt and grass, whatever the biome was.** It had a small generator of its own that read none of the blocks, no `CustomHeightControl` and no resources. Now the generator of real worlds makes the picture: surface and ground, `SurfaceAndGroundControl`, `ReplacedBlocks`, water and ice, caves, trees, plants, BO2, BO3 and BO4 objects, and features from `Registry()`. It uses the values in the editor, saved or not, and starts no world.
 - The biome is shown where it lies in a world with the chosen seed, between its real neighbours, so isle and border biomes have the right height. The preview gives the coordinates. If it finds no such place, it shows the biome alone and says so.
-- New button **Objects** for the bare terrain, which is faster. The picture is built bit by bit, so large sizes no longer freeze the screen. A block of another mod that cannot be drawn ends the picture with a message, not the game. [Biome Preview](editor/index.md#biome-preview) lists what is not shown, such as villages and mobs.
+- New button **Objects** for the bare terrain, which is faster. The picture is built bit by bit, so large sizes no longer freeze the screen. A block of another mod that cannot be drawn ends the picture with a message, not the game. [Preview Biome](editor/index.md#preview-biome) lists what is not shown, such as villages and mobs.
 - Custom objects are shown as they are on disk: after a change to a BO file, **Generate** is enough. Saving in the editor also lets the next world read changed objects, without a restart. The preview names objects and `Registry()` features that do not exist.
 - **Fixed: Load BO in Preview World and the 3D view of an object ended the game** when a block of another mod could not be drawn.
 - Worlds do not change.

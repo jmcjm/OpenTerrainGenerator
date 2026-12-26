@@ -4,10 +4,10 @@ The simplest way to start is a copy of a preset that works. The [in-game editor]
 
 ## In the Game
 
-1. On the title screen, click **OTG Editor** → **Manage DimensionPresets** → **New**
-2. Choose a template: one of the installed presets, or the blank one made from DefaultPreset
-3. Enter a display name, folder name and registry name that no other preset uses
-4. Finish the wizard, then open the preset with **World Settings** or **Biome Editor**
+1. On the title screen, click **OTG Editor** → **Create New Preset**
+2. Enter a name, and choose the installed preset to copy; at first it is DefaultPreset
+3. **More Options** has the folder name, registry name, author and description. Without them the names come from the first one.
+4. Click **Create and Edit**. The [editor](../editor/index.md) opens with the new preset.
 
 ## By Hand
 

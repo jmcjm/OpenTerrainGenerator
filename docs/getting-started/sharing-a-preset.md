@@ -20,7 +20,7 @@ Do not rename the preset folder or the YAML file later: OTG would install it a s
 
 ## Pack them in the game
 
-With the mod for Fabric or NeoForge, click **OTG Editor** on the title screen and then **Pack Presets into a Jar**. The [editor page](../editor/index.md#pack-presets-into-a-jar) describes the steps.
+With the mod for Fabric or NeoForge, click **OTG Editor** on the title screen, select the preset and click **Pack into Jar**. The [editor page](../editor/index.md#pack-presets-into-a-jar) describes the steps.
 
 ## Pack them with WorldPacker
 

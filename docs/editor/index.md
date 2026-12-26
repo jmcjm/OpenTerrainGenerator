@@ -1,190 +1,115 @@
 # In-Game Editor
 
-The mod for Fabric and NeoForge includes a built-in configuration editor accessible from Minecraft's title screen. Edit world settings, biome configs, biome groups, and browse custom objects — all without leaving the game.
+The mod for Fabric and NeoForge has an editor for presets, on Minecraft's title screen. You can change the settings of a preset, its biomes and biome groups, its custom objects, and the world presets that put dimensions together, without leaving the game.
 
-## Opening the Editor
-
-Click **OTG Editor** on the title screen. This opens the **Editor Hub** where you select a DimensionPreset and navigate to the editors.
+Click **OTG Editor** on the title screen.
 
 !!! note
-    The editor works on files on disk. Changes are saved to the preset's config files. To see changes in-game, you need to create a new world (or regenerate chunks).
+    The editor changes the files of the preset. In a world, the changes appear only in newly generated chunks.
 
-## Editor Hub
+## Start Screen
 
-The hub is your starting point. It shows:
+Two tabs, each with a search box, a list and what there is to know about the selected preset:
 
-- **Preset selector** — cycle through available DimensionPresets with ◀/▶ arrows
-- **Manage DimensionPresets** / **Manage WorldPresets** — create, clone, edit and delete presets
-- **World Settings** — edit DimensionPresetConfig.ini
-- **Biome Editor** — edit individual biome .bc files
-- **Group Settings** — manage BiomeGroups and group property overrides
-- **BO Store** — browse and preview custom objects (BO2/BO3/BO4)
-- **Pack Presets into a Jar** — make a jar that other players can install
-- **Preview World** — generate a 3D terrain preview of the selected preset
+- **Dimension Presets** — terrain, biomes and objects of one dimension, a folder in `DimensionPresets/`
+- **World Presets** — put dimensions together, a `.yaml` file in `WorldPresets/`. You choose one when you create a world.
 
-## World Settings
+| Button | What it does |
+|--------|--------------|
+| Edit Preset | Opens the preset. A double click on it does the same. |
+| Create New Preset | Makes a preset of either kind as a copy of another one |
+| Preview World | Shows a piece of a world with this preset. For a world preset it shows the overworld. |
+| Clone | Copies the preset under the name "... (copy)" |
+| Pack into Jar | Makes a jar that other players can install |
+| Delete | Deletes the preset, after a question that says which world presets use it |
 
-Edit the DimensionPresetConfig.ini file for the selected preset. Properties are organized into 8 category tabs:
+`DefaultPreset` cannot be deleted, because new presets are made from it.
 
-| Tab | What it controls |
-|-----|-----------------|
-| World | Height scale, water level, preset identity |
-| Biome Distribution | BiomeMode, GenerationDepth, land/sea ratios |
-| Terrain | Fracture settings, volatility |
-| Caves & Ravines | Cave frequency, depth, noise parameters |
-| Structures | Vanilla structure toggles (strongholds, villages, etc.) |
-| Dimensions | Dimension-specific settings |
-| Game Rules | Per-dimension GameRule overrides |
-| Advanced | Settings for `BiomeMode: FromImage` |
+### Banner
 
-**Search** — type in the search box to filter properties by name.
+A preset can have a picture on the start screen. Select the preset and drop a `.png` onto the window, or click **Use as Banner** in Preview World; a world of 32 chunks, zoomed in until the land fills the view, makes a good one. **Remove Banner** is there only when there is one. If the file is not a picture that can be shown, the start screen says so.
 
-**Save** — click Save to write changes to disk. The "● Unsaved changes" text shows when you have pending changes.
+The picture is the file `banner.png` in the folder of a dimension preset. For the world preset `MyWorld.yaml` it is `MyWorld.banner.png` beside it. It can have up to 8 MB and 4096 x 4096 pixels. Clone and Pack into Jar take it along.
 
-**Preview World** — makes a temporary world from the whole preset. You must Save first — preview uses the on-disk config.
+### Create New Preset
 
-## Biome Editor
+Choose the kind of preset, a name, and the preset to copy. **More Options** has the folder, registry name, author and description, or the modpack name of a world preset; what you leave empty comes from the name.
 
-Edit individual biome .bc files. The screen has two panels:
+## Editing a Dimension Preset
 
-### Left Panel — Biome List
+The preset opens in one screen with the tabs **Settings**, **Biomes**, **Groups** and **Objects**. All of them have one **Save**.
 
-- Scrollable list of all biomes in the preset
-- **Search** — filter biomes by name
-- **New** — create a new biome with default settings
-- **Clone** — copy the selected biome
-- **Delete** — remove the selected biome (click twice to confirm)
+- Your edits stay when you go to another tab or biome. A `*` marks the tabs with unsaved edits.
+- **Back** and Escape ask **Save**, **Discard** or **Keep Editing**, and say what has changed.
+- **Save** writes only the lines that you changed; its tooltip says what they are. Comments and everything else in the files stay as they are. If a file cannot be written, the editor names it, and its edits stay in the editor.
+- **Preview World** uses the saved files, so it asks to save first.
 
-### Center Panel — Property Grid
+In a small window the lists of biomes, groups and pages become buttons.
 
-Properties for the selected biome, organized by category:
+### Settings
 
-| Tab | What it controls |
-|-----|-----------------|
-| Biome Terrain | Height, volatility, surface/ground/stone blocks |
-| Placement | Biome size, rarity, isle/border biomes, map color |
-| Biome Structures | Vanilla structure toggles per biome |
-| Mobs | Mob spawning lists |
-| Advanced | Visual settings (sky/water/grass colors), underground biomes |
+The settings of the preset itself, in `DimensionPresetConfig.ini`. Hold the mouse over a name to read the whole description. The search goes through all categories.
 
-Each property row shows:
+| Category | What it controls |
+|----------|------------------|
+| General | Name, author, version |
+| Biome Distribution | BiomeMode, GenerationDepth, land and sea |
+| Terrain | Height, water level, fracture |
+| Caves & Ravines | How many, how deep, and the caves of the game |
+| Structures | Villages, strongholds and other structures of the game |
+| Dimension | Settings of the dimension and its portal |
+| Game Rules | Game rules of this dimension |
+| Image Map | Settings for `BiomeMode: FromImage` |
 
-- **Name** and **value** (type-dependent editor: text input, checkbox, dropdown)
-- **Override** toggle — marks this value as overriding the group default
-- **Merge** toggle — for list properties, append instead of replace
+### Biomes
 
-### Resource Queue
+Select a biome in the list. The search and **Group** shorten the list. **New**, **Clone** and **Delete** change the files at once, without Save; a clone has the unsaved edits of its source too.
 
-The **Resources (N)** button opens the biome's resource queue (Ore, Tree, CustomObject, etc.). There you can edit, reorder, add and delete entries. **Done** keeps the changes for the next Save, **Cancel** drops them.
+The pages of a biome:
 
-### Objects
+| Page | What it has |
+|------|-------------|
+| Terrain | Height, volatility, surface, ground and stone blocks; below them the name and tags of the biome |
+| Placement | Size, rarity, isle and border biomes, color on the map |
+| Look | Colors of sky, water, grass and leaves, and underground biomes |
+| Structures | Structures of the game in this biome |
+| Mobs | Mobs that spawn |
+| Objects | The custom objects of this biome |
+| Resources | All resource lines: ores, trees, plants, objects |
 
-The **Objects** button lists the BO2, BO3 and BO4 objects of the selected biome, line by line as they stand in its file: `CustomObject`, `Tree`, `Sapling` and `CustomStructure`. OTG takes these lines only from the file of the biome itself; biome groups do not add any.
+**Search settings** goes through the settings of all pages. A number in red is not one that OTG can use; the tooltip of the name has the range.
 
-- **Select an object** to see it in 3D, with its line, its chance and how often it is tried. `CustomObject` has no chance of its own, so the one from the object's file is shown.
-- **Marks** show what OTG will not place: a name without a file, an old name such as `UseWorld`, a line OTG cannot read, or a line it does not use. In presets with BO3 structures OTG uses only the last `CustomStructure` line of a biome. Trees of Minecraft and objects from `GlobalObjects/` are marked too.
-- **Remove** takes the object and its chance out of the line. The last object takes the line with it.
-- **Add...** opens all objects of the preset. **Add to (biome)** then asks for the kind of line, a new or an existing line, and the chance, and shows the line before you add it. In presets with BO4 structures the chance of `CustomStructure` only says whether the structure can start in the biome or only its branches may enter it; how often it comes is the `Frequency` of the BO4. In an existing line the object goes before the first one with 100%, because OTG tries nothing after that one.
-- **Undo** takes back the changes made on this screen.
+#### Own or Group
 
-Changes show at once in **Resources (N)**. **Save** in the Biome Editor writes them; all other lines and comments of the file stay as they are.
+Biome groups can set values for their biomes. Where a group does that, the setting has a button that says where the value comes from:
 
-### Bottom Bar
+- **Own** — the biome has its own value
+- **Group** — the value of the group, which you change in the tab Groups
+- **Both** — only for lists: the biome has its own list, and the group adds to it
 
-- **Save** — writes resolved values to the .bc file (applies group overrides automatically)
-- **Preview Biome** — shows this biome alone, with your unsaved changes
-- **Objects** — the custom objects of this biome, see above
-- **Resources (N)** — the resource queue, see above
-- **Preview World** — makes a temporary world from the whole preset, as it is on disk
+#### Objects
 
-## Group Settings
+The BO2, BO3 and BO4 objects that the biome names in its lines `CustomObject`, `Tree`, `Sapling` and `CustomStructure`. OTG takes these lines only from the file of the biome itself; biome groups do not add any.
 
-Manage BiomeGroups — groups control where biomes spawn geographically and can override biome properties.
+- **A line with several objects** opens with a click.
+- **Select an object** to see it in 3D, with its line and its chance. `CustomObject` has no chance of its own, so the one from the object's file is shown. **Show in Objects** finds it in the tab Objects.
+- **Colors** mark what OTG will not place: a name without a file, an old name such as `UseWorld`, a line OTG cannot read, or a line it does not use. The tooltip says why. In presets with BO3 structures OTG uses only the last `CustomStructure` line of a biome.
+- **X** takes an object and its chance out of its line, or the whole line. **Undo** takes back the changes made on this page.
+- **Add Object** asks for the object, the kind of line, a new or an existing line, and the chance, and shows the line before you add it. In presets with BO4 structures the chance of `CustomStructure` only says whether the structure can start in the biome or only its branches may enter it; how often it comes is the `Frequency` of the BO4. In an existing line the object goes before the first one with 100%, because OTG tries nothing after that one.
 
-### Layout
+#### Resources
 
-**Left — Group List**
+The lines in the order in which the game places them. **Show** and the search shorten the list, the arrows move a line past the next one you see, and **Add Line** puts a new one at the end.
 
-- All BiomeGroups from DimensionPresetConfig.ini
-- **New** / **Delete** buttons
+#### Preview Biome
 
-**Center — Biome Assignment**
+Beside the settings, or in a small window behind the button **Preview Biome**, you see a piece of the world around the biome. It uses the values as they are in the editor, saved or not, and the generator of real worlds, so ground, water, ice, caves, trees, plants and objects are those the biome gets in a world. No world is started. The first preview takes a few seconds longer, because the features of the game are loaded.
 
-- **Available** list — biomes not in the selected group
-- **In Group** list — biomes assigned to the group
-- ▶ / ◀ buttons to move biomes between lists
-- Group parameters: **Depth**, **Rarity**, **MinTemp**, **MaxTemp**
+- Drag to turn it, scroll to zoom. **Large View** fills the window and can show up to 256 x 256 blocks.
+- **Seed** — the line below the picture says where in a world with this seed the piece lies. Go there with `/tp` to compare.
+- **Show** — only the terrain is much faster
 
-**Property Overrides**
-
-The third column. In a narrow window it is hidden: **Overrides ▶** opens it, **◀ Group** goes back.
-
-Set per-group property overrides that apply to all biomes in the group:
-
-- **Override** — when enabled, this group's value replaces the biome's default
-- **Merge** — for list properties, append the group's value instead of replacing
-- **OPV** (OverrideParentValues) — cuts the inheritance chain; previous groups' overrides are discarded
-
-!!! info "How overrides work"
-    Override flags are stored in `.otg-editor.json` (editor-only file, not read by OTG engine). When you Save a biome in the Biome Editor, the editor resolves all group overrides and writes the **final values** to the .bc file. Groups are processed in their .ini file order.
-
-### Save
-
-Saves both:
-
-1. BiomeGroup() lines to DimensionPresetConfig.ini (name, depth, rarity, biomes, temps)
-2. Property overrides to `.otg-editor.json`
-
-## BO Store
-
-Browse and preview custom objects (BO2, BO3, BO4) from the preset's Objects/ folder.
-
-### Left Panel — File Tree
-
-- Collapsible folder tree with ▶/▼ expand/collapse
-- Folders sorted before files, both alphabetical
-- **Search** — filters by filename, auto-expands matching folders
-- Supports `.bo2`, `.bo3`, `.bo4` files
-
-### Right Panel — 3D Preview
-
-Select a file to see a 3D preview:
-
-- **Orbit** — drag to rotate the object
-- **Zoom** — scroll wheel
-
-Below the preview:
-
-- **Metadata** — object name, type, size (XxYxZ), block count
-
-### Assign to Biome
-
-Click **Assign to Biome** to add the selected object to a biome's resource queue. Select a biome from the picker — the editor appends `CustomObject(ObjectName)` to the .bc file.
-
-## Terrain Preview
-
-The preview system generates a 3D terrain view using a temporary world:
-
-1. Select a preset and click **Preview World** in the hub, the World Settings or the Biome Editor
-2. A temporary IntegratedServer starts and generates chunks
-3. Blocks are compiled into 3D meshes and rendered in a viewport
-4. **Orbit** (drag), **zoom** (scroll), and view the terrain
-
-Options:
-
-- **Seed** — world seed for generation
-- **Size** — 4x4, 8x8, 16x16, or 32x32 chunks
-- **Gen Level** — Terrain (no decoration) or Full generation
-- **Load BO** — show a BO3/BO4 object by name
-
-### Biome Preview
-
-**Terrain 3D** in the Biome Editor shows a piece of the world around the selected biome. It uses the values as they are in the editor, saved or not, and the generator of real worlds, so ground, water, ice, caves, trees, plants and objects are those the biome gets in a world. No world is started. The first preview takes a few seconds longer, because the features of the game are loaded.
-
-- **Seed** — the line below the title says where in a world with this seed the piece lies. Go there with `/tp` to compare.
-- **64 / 128 / 256** — blocks per side
-- **Objects** — turn off for the bare terrain, which is much faster
-- **Generate** — makes the preview again, for example with another seed or after you changed a BO2, BO3 or BO4 file
+Every new picture reads the BO2, BO3 and BO4 files again, so it shows what you changed in them meanwhile.
 
 The biome is shown between its real neighbours, so isle, border and river biomes have the height they have in a world. If OTG finds no place of the biome within a few seconds, it shows the biome alone and says so. Cave biomes are shown as if they lay on the surface.
 
@@ -192,14 +117,49 @@ Not shown: villages and other structures of the game, mobs, dungeons, fossils, t
 
 A world does not always generate its chunks in the same order. Where trees and objects of two chunks meet, it may therefore differ from the preview by a few blocks. In presets with BO4 structures, whole structures can stand elsewhere or be missing, because the first one to start takes the place.
 
+### Groups
+
+Biome groups decide where biomes come. Select a group to change its **Depth**, **Rarity** and temperatures, and the biomes in it. **Add Biomes** can add several at once.
+
+**Values for its biomes** are settings that the group sets for all of its biomes. The button beside a value says what it does:
+
+- **Replace** — replaces the value of the biome
+- **Add** — only for lists: adds to the list of the biome
+- **Always** — replaces the value of the biome, and those of its other groups too
+
+If a biome is in several groups, the later group in the file wins.
+
+Save writes the value into the files of all biomes of the group, apart from those that say **Own**. The tab and the tooltip of **Save** say how many files that are.
+
+Earlier versions of the editor wrote a new group value only into the biomes that were saved after it. Such a biome shows the value of its file in yellow, because that is what OTG uses. **Save** writes the value of the group into all of them; as long as you do not, nothing changes. OTG itself reads only the biome files; which value comes from where is in `.otg-editor.json`.
+
+### Objects
+
+All custom objects of the preset, and those in `GlobalObjects/`, in their folders. Select one to see it in 3D, with its size and the biomes that use it. A click on a biome goes there. **Add to Biome** adds the object to a biome; Save writes it.
+
+## Preview World
+
+Makes a temporary world from the saved files and shows a piece of it. Drag to turn it, scroll to zoom.
+
+- **Seed**, **Size** (4 to 32 chunks) and **Show** (with objects, or only the terrain) count for the next **Generate Again**. **New Seed** starts at once.
+- **Use as Banner** makes the view the picture of the preset.
+
+## Editing a World Preset
+
+- **Dimensions** — the preset of each dimension. The overworld can also have a world type of the game, such as Superflat, and Nether and End can stay vanilla. **Add Dimension** adds more. **Options** has the seed, the portal and whether players respawn there. **Game Rules** sets rules for this dimension only. Below are the structures and the bonus chest for new worlds.
+- **Game Rules** — for all dimensions of the world. A rule on **Default** stays as the world has it.
+- **General** — name, description and modpack name. **Undo All Changes** goes back to the saved file.
+
+**Save** writes only the lines of the values that you changed. Comments and settings that OTG does not know stay.
+
 ## Pack Presets into a Jar
 
-Makes one jar for Fabric, NeoForge and Paper from any of your presets. Open it from the hub, or with **Pack** in one of the two Manage screens, which chooses the selected preset for you. [Sharing a Preset](../getting-started/sharing-a-preset.md) explains versions and updates.
+Makes one jar for Fabric, NeoForge and Paper from any of your presets. Select a preset on the start screen and click **Pack into Jar**. [Sharing a Preset](../getting-started/sharing-a-preset.md) explains versions and updates.
 
-1. **Choose** the WorldPresets and DimensionPresets. A WorldPreset also chooses the DimensionPresets it uses; take out those you do not want in the jar.
-2. **Name, Version, Id and Author** are filled in when they are clear from the presets. With several DimensionPresets, enter a name. Leave **Id** empty to have it made from the name. Later versions need the same id.
+1. **Contents:** tick the presets. A world preset also ticks the dimension presets it uses; take out those you do not want in the jar.
+2. **Name, Version, Author and Id** come from the presets, in gray, as long as you enter nothing. With several dimension presets, enter a name. Later versions need the same id.
 3. **Logo and biome names** are optional: drop a `.png` and language files such as `en_us.json` onto the window.
-4. **Pack.** The jar goes to `PresetJars/` in the OTG folder, and **Open folder** shows it. It is not installed in your own game.
+4. **Pack.** The jar goes to `PresetJars/` in the OTG folder, and **Open Folder** shows it. It is not installed in your own game.
 
 The editor asks before it changes or replaces a file:
 
@@ -210,19 +170,16 @@ The editor asks before it changes or replaces a file:
 
 Only the version lines of a file change. If OTG would not read the file correctly afterwards, it stays as it is, and the editor says which lines to add yourself. Configs and language files can have up to 1 MB, other files up to 512 MB.
 
-**Escape** goes back one step. With the keyboard, **Tab** goes to the list, the arrow keys to a preset, and **Space** ticks it.
-
 The presets of OTG itself are not in the list, because OTG always uses its own; clone one to change it. Presets that came from another jar are marked. Ask their author before you share them.
-
-Packing uses the files on disk. Save your changes in the other editors first.
 
 ## File Reference
 
-| File | Location | Editor |
-|------|----------|--------|
-| DimensionPresetConfig.ini | `DimensionPresets/{preset}/` | World Settings |
-| *.bc biome configs | `DimensionPresets/{preset}/Biomes/` | Biome Editor |
-| BiomeGroup() lines | Inside DimensionPresetConfig.ini | Group Settings |
-| .otg-editor.json | `DimensionPresets/{preset}/` | Group Settings (overrides) |
-| Preset jars | `PresetJars/` | Pack Presets into a Jar |
-| BO2/BO3/BO4 objects | `DimensionPresets/{preset}/Objects/` | BO Store |
+| File | Location | Where in the editor |
+|------|----------|---------------------|
+| DimensionPresetConfig.ini | `DimensionPresets/{preset}/` | Settings, and the groups in Groups |
+| *.bc | `DimensionPresets/{preset}/Biomes/` | Biomes |
+| .otg-editor.json | `DimensionPresets/{preset}/` | Values of the groups, and Own or Group in Biomes |
+| BO2, BO3, BO4 | `DimensionPresets/{preset}/Objects/` | Objects |
+| banner.png, *.banner.png | `DimensionPresets/{preset}/`, `WorldPresets/` | Start screen |
+| *.yaml | `WorldPresets/` | World Presets |
+| Preset jars | `PresetJars/` | Pack into Jar |
