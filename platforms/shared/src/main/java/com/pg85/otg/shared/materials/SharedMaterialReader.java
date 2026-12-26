@@ -30,12 +30,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class SharedMaterialReader implements IMaterialReader {
     private final LRUCache<String, LocalMaterialData> cachedMaterials = new LRUCache<>(4096);
     private final LRUCache<String, LocalMaterialTag> cachedTags = new LRUCache<>(4096);
     // One exception per id, thrown again for every line that uses it.
     private final Map<String, UnresolvedMaterialException> unresolvedIds = new ConcurrentHashMap<>();
+    private static final Pattern MODERN_NAME_AND_DATA = Pattern.compile("(?:minecraft:)?([a-z_]+):([0-9]{1,9})");
     private static final HolderLookup.Provider vanillaRegistries = VanillaRegistries.createWorldLookup();
 
     // Ids that no longer exist and whose old meaning differs from what the 1.12 name fallback would read.
@@ -150,13 +153,7 @@ public class SharedMaterialReader implements IMaterialReader {
             return null;
         }
 
-        if (input.matches("minecraft:[A-Za-z_]+:[0-9]+"))
-            input = input.split(":")[1] + ":" + input.split(":")[2];
-
-        // Try parsing as an internal Minecraft name
-        // This is so that things like "minecraft:stone" aren't parsed
-        // as the block "minecraft" with data "stone", but instead as the
-        // block "minecraft:stone" with no block data.
+        input = input.trim();
 
         // Used in BO4's as placeholder/detector block.
         if(input.equalsIgnoreCase("blank"))
@@ -164,41 +161,12 @@ public class SharedMaterialReader implements IMaterialReader {
             return SharedMaterialData.getBlank();
         }
 
-        BlockState blockState;
-        String blockNameCorrected = input.trim().toLowerCase();
-        // Try parsing as legacy block name / id
-        if(!blockNameCorrected.contains(":"))
+        if(Minecraft112Blocks.isLegacyForm(input))
         {
-            blockState = SharedLegacyMaterials.fromLegacyBlockName(blockNameCorrected);
-            if(blockState != null)
-            {
-                return SharedMaterialData.ofBlockState(blockState, input);
-            }
-            try
-            {
-                // Deal with pesky accidental floats that parseInt won't recognize
-                if (blockNameCorrected.endsWith(".0"))
-                {
-                    blockNameCorrected = blockNameCorrected.substring(0, blockNameCorrected.length()-2);
-                }
-                int blockId = Integer.parseInt(blockNameCorrected);
-                String fromLegacyIdName = SharedLegacyMaterials.legacyBlockName(blockId);
-                if(fromLegacyIdName != null)
-                {
-                    blockNameCorrected = fromLegacyIdName;
-                    blockState = SharedLegacyMaterials.fromLegacyBlockName(blockNameCorrected);
-                    if(blockState == null)
-                    {
-                        // Some 1.12 names (double slabs, repeaters) exist only in the data table; a bare id is data 0.
-                        blockState = SharedLegacyMaterials.fromLegacyBlockNameOrIdWithData(blockNameCorrected, 0);
-                    }
-                    if(blockState != null)
-                    {
-                        return SharedMaterialData.ofBlockState(blockState, input);
-                    }
-                }
-            } catch(NumberFormatException ignored) { /* Not a numeric ID, trying next parse method */ }
+            return SharedMaterialData.ofBlockState(Minecraft112Blocks.read(input), input);
         }
+
+        String blockNameCorrected = input.toLowerCase(Locale.ROOT);
 
         // Try blockname[blockdata] / minecraft:blockname[blockdata] syntax
         HolderLookup<Block> blockLookup;
@@ -226,28 +194,17 @@ public class SharedMaterialReader implements IMaterialReader {
             return SharedMaterialData.ofBlockState(state, input);
         }
 
-        // Try legacy block with data (fe SAND:1 or 12:1)
-        if(blockNameCorrected.contains(":"))
+        // Today's name with 1.12 data (fe oak_log:4)
+        Matcher withData = MODERN_NAME_AND_DATA.matcher(blockNameCorrected);
+        if(withData.matches())
         {
-            // Try parsing data argument as int.
-            String blockNameOrId = blockNameCorrected.substring(0, blockNameCorrected.indexOf(":"));
-            try
+            BlockState blockState = SharedLegacyMaterials.fromModernNameWithData(withData.group(1), Integer.parseInt(withData.group(2)));
+            if(blockState != null)
             {
-                int blockId = Integer.parseInt(blockNameOrId);
-                blockNameOrId = SharedLegacyMaterials.legacyBlockName(blockId);
-            } catch(NumberFormatException ignored) { /* Not a numeric ID, trying next parse method */ }
-
-            try
-            {
-                int data = Integer.parseInt(blockNameCorrected.substring(blockNameCorrected.indexOf(":") + 1));
-                blockState = SharedLegacyMaterials.fromLegacyBlockNameOrIdWithData(blockNameOrId, data);
-                if(blockState != null)
-                {
-                    return SharedMaterialData.ofBlockState(blockState, input);
-                }
-                // Failed to parse data, remove. fe STONE:0 or STONE:1 -> STONE; 4:0 -> the name id 4 resolved to.
-                blockNameCorrected = blockNameOrId != null ? blockNameOrId : blockNameCorrected.substring(0, blockNameCorrected.indexOf(":"));
-            } catch(NumberFormatException ignored) { /* Not a numeric ID, trying next parse method */ }
+                return SharedMaterialData.ofBlockState(blockState, input);
+            }
+            // No data known for it, remove. fe oak_fence:0 -> oak_fence
+            blockNameCorrected = withData.group(1);
         }
 
         // Try without data
@@ -270,11 +227,15 @@ public class SharedMaterialReader implements IMaterialReader {
             }
         } catch(IdentifierException ignored) { /* Invalid resource location, trying legacy fallback */ }
 
-        // Try legacy name again, without data.
-        blockState = SharedLegacyMaterials.fromLegacyBlockName(blockNameCorrected.replace("minecraft:", ""));
-        if(blockState != null)
+        // A lower case name that no longer exists: a 1.12 name or an alias.
+        BlockState legacyState = Minecraft112Blocks.read(blockNameCorrected);
+        if(legacyState == null)
         {
-            return SharedMaterialData.ofBlockState(blockState, input);
+            legacyState = SharedLegacyMaterials.fromAlias(blockNameCorrected.replace("minecraft:", ""));
+        }
+        if(legacyState != null)
+        {
+            return SharedMaterialData.ofBlockState(legacyState, input);
         }
 
         int bracket = blockNameCorrected.indexOf('[');

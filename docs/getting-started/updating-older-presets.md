@@ -64,6 +64,25 @@ Replace each `minecraft:grass` with the id you mean:
 Legacy 1.12 names without a namespace (`GRASS`, `LONG_GRASS:1`, numeric ids such as `2` or `31:1`) are
 unambiguous and keep working: `GRASS` is the grass block and `LONG_GRASS:1` short grass, as in 1.12.
 
+## Presets written for Minecraft 1.12 and older
+
+OTG reads the block names of 1.12 and gives the block state OTG 1.12 placed, with the names of this version. It goes by
+the form of the name, because presets do not say which Minecraft version they were written for:
+
+| Written as | Example | Read as |
+|---|---|---|
+| number | `86`, `44:3`, `44.3` | 1.12 |
+| name with data | `STONE_SLAB:3`, `minecraft:stone_slab:3` | 1.12 |
+| 1.12 name in upper case | `PUMPKIN`, `STONE_SLAB2` | 1.12 (`PUMPKIN` is the carved pumpkin) |
+| lower case, without data | `minecraft:pumpkin` | today's block, or the 1.12 block if the name no longer exists |
+
+- **Stairs without data:** `BRICK_STAIRS` faces north, the number `108` faces east. Some files from before Minecraft 1.8
+  use names and meant east; write `BRICK_STAIRS:0` there.
+- **Data that 1.12 did not accept,** such as `59:9`, is reported and skipped.
+- **Skulls, banners and beds** get their kind or colour from the NBT file of the object. Without one they are a skeleton
+  skull, a black banner and a red bed. A banner or bed with a name of
+  today, such as `minecraft:black_banner`, keeps the colour of the name.
+
 ## BiomeTags and BiomeCategory
 
 Earlier OTG builds added the default of the old `BiomeCategory` setting, `plains`, to `BiomeTags` each

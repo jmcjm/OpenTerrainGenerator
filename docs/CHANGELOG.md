@@ -1,5 +1,14 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Presets from 1.12**
+
+- **Old block names give the block that OTG 1.12 placed.** Many names were unknown and left holes (`HUGE_MUSHROOM_1`, `STONE_SLAB2`, `CAKE_BLOCK`, `TRAP_DOOR`, `STAINED_GLASS`, `SAPLING`, `CONCRETE`, ...). Others gave another state: `PUMPKIN` was not carved, bone blocks, trapdoors, levers and anvils faced the wrong way, flowing water and lava were all sources, `SNOW:3` was one layer too low, beds and banners had the wrong colour, wall skulls stood on the floor. OTG now uses Minecraft's own conversion table, with the defaults and data rules read out of 1.12.2, for numbers, for names with data and for 1.12 names in upper case. Ids like `minecraft:pumpkin` stay today's block, so newer presets and DefaultPreset load as before.
+  - Stairs: a name without data still faces north, a number (`53`) now faces east.
+  - Data that 1.12 refused (`59:9`) is reported and skipped; OTG placed the default state.
+  - Skulls and heads keep their place on the wall and their rotation when an NBT file gives the kind. Banners and beds with a 1.12 name take their colour from it; one with a name of today keeps its own. This also holds for `RandomBlock` in BO4 objects, which ignored the file.
+  - A dot separates id and data too, as in 1.12: `86.0` is `86:0`, `35.14` red wool.
+  - BO4Data files keep the blocks they were exported with. Export them again to get the right ones.
+
 ### Release: 0.7
 
 ---

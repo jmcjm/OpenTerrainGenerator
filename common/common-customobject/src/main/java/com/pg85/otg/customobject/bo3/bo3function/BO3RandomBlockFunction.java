@@ -3,6 +3,7 @@ package com.pg85.otg.customobject.bo3.bo3function;
 import java.util.List;
 import java.util.Random;
 
+import com.pg85.otg.customobject.bofunctions.LegacyBlockEntities;
 import com.pg85.otg.customobject.bo3.BO3Config;
 import com.pg85.otg.util.nbt.NBTHelper;
 import com.pg85.otg.exceptions.InvalidConfigException;
@@ -96,7 +97,8 @@ public class BO3RandomBlockFunction extends BO3BlockFunction
 		while (i < size)
 		{
 			// Parse chance and metadata
-			this.blocks[blockCount] = materialReader.readMaterial(args.get(i));
+			String text = args.get(i);
+			this.blocks[blockCount] = materialReader.readMaterial(text);
 			i++;
 			if (i >= size)
 			{
@@ -128,43 +130,7 @@ public class BO3RandomBlockFunction extends BO3BlockFunction
 							}
 						}
 					}
-					if (metaData.getTag("SkullType") != null) {
-						byte val = (byte)metaData.getTag("SkullType").getValue();
-						switch ((int)val) {
-							case 1:
-								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:wither_skeleton_skull", this.blocks[blockCount]);
-								break;
-							case 2:
-								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:zombie_head", this.blocks[blockCount]);
-								break;
-							case 3:
-								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:player_head", this.blocks[blockCount]);
-								break;
-							case 4:
-								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:creeper_head", this.blocks[blockCount]);
-								break;
-							case 5:
-								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:dragon_head", this.blocks[blockCount]);
-								break;
-							default:
-								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:skeleton_skull", this.blocks[blockCount]);
-						}
-					}
-
-					if (metaData.getTag("Item") != null) {
-						if (metaData.getTag("Item").getType() == NamedBinaryTag.Type.TAG_String) {
-							String val = (String) metaData.getTag("Item").getValue();
-							this.blocks[blockCount] = derivedOr(materialReader, "minecraft:potted_" + val.split(":")[1], this.blocks[blockCount]);
-						} else if (metaData.getTag("Item").getType() == NamedBinaryTag.Type.TAG_Int) {
-							LocalMaterialData content = materialReader.readDerivedMaterial(Integer.toString((int)metaData.getTag("Item").getValue()));
-							String val = content != null ? content.getName() : "";
-							if (val.split(":").length > 1) {
-								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:potted_" + val.split(":")[1], this.blocks[blockCount]);
-							} else {
-								this.blocks[blockCount] = derivedOr(materialReader, "minecraft:potted_" + val, this.blocks[blockCount]);
-							}
-						}
-					}
+					this.blocks[blockCount] = LegacyBlockEntities.withContent(text, this.blocks[blockCount], metaData, materialReader);
 
 					// Code that converts legacy block ids inside chests - Frank
 					metaDataNames[blockCount] = args.get(i);

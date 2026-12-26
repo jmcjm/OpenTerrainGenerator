@@ -32,50 +32,21 @@ class LegacyIdFlatteningTest {
     // 1.13 snapshot the flattening table produces states for.
     private static final int FLATTENING_DATA_VERSION = 1451;
 
-    // 1.12 names that are also modern ids of another block: without data the modern id wins (minecraft:grass, which no
-    // longer exists, is refused as ambiguous). With data they are read as 1.12 names.
-    private static final Set<String> ACCEPTED_NAMES = Set.of("grass", "pumpkin", "snow", "stone_slab", "stone_stairs");
-
-    // 1.12 names, bare or namespaced, that OTG refuses as unknown ids for some or all data values. Presets that use them
-    // are updated explicitly; OTG is not extended to read them.
-    private static final Set<String> REFUSED_NAMES = Set.of(
-        "beetroot_block", "brick_block", "burning_furnace", "cake_block", "command", "command_chain",
-        "command_repeating", "concrete", "concrete_powder", "crops", "deadbush", "diode_block_off", "diode_block_on",
-        "double_stone_slab", "double_stone_slab2", "double_wooden_slab", "ender_portal", "ender_portal_frame",
-        "fence_gate", "glowing_redstone_ore", "gold_plate", "golden_rail", "hardened_clay", "huge_mushroom_1",
-        "huge_mushroom_2", "iron_plate", "leaves2", "lit_furnace", "lit_pumpkin", "lit_redstone_lamp",
-        "lit_redstone_ore", "log2", "monster_egg", "monster_eggs", "nether_warts", "noteblock", "piston_base",
-        "piston_extension", "piston_sticky_base", "planks", "portal", "potato", "powered_comparator",
-        "powered_repeater", "purpur_double_slab", "redstone_comparator_off", "redstone_comparator_on", "reeds",
-        "sapling", "sign_post", "silver_glazed_terracotta", "silver_shulker_box", "slime", "stained_glass",
-        "stained_hardened_clay", "standing_sign", "stone_slab2", "stonebrick", "trap_door", "trapdoor",
-        "unlit_redstone_torch", "unpowered_comparator", "unpowered_repeater", "wall_sign", "wooden_door",
-        "wooden_pressure_plate", "wooden_slab",
-        "minecraft:brick_block", "minecraft:concrete", "minecraft:concrete_powder", "minecraft:deadbush",
-        "minecraft:double_stone_slab", "minecraft:double_stone_slab2", "minecraft:double_wooden_slab",
-        "minecraft:fence_gate", "minecraft:golden_rail", "minecraft:hardened_clay", "minecraft:leaves2",
-        "minecraft:lit_furnace", "minecraft:lit_pumpkin", "minecraft:lit_redstone_lamp", "minecraft:lit_redstone_ore",
-        "minecraft:log2", "minecraft:monster_egg", "minecraft:noteblock", "minecraft:planks", "minecraft:portal",
-        "minecraft:powered_comparator", "minecraft:powered_repeater", "minecraft:purpur_double_slab",
-        "minecraft:reeds", "minecraft:sapling", "minecraft:silver_glazed_terracotta", "minecraft:silver_shulker_box",
-        "minecraft:slime", "minecraft:stained_glass", "minecraft:stained_hardened_clay", "minecraft:standing_sign",
-        "minecraft:stone_slab2", "minecraft:stonebrick", "minecraft:trapdoor", "minecraft:unlit_redstone_torch",
-        "minecraft:unpowered_comparator", "minecraft:unpowered_repeater", "minecraft:wall_sign",
-        "minecraft:wooden_door", "minecraft:wooden_pressure_plate", "minecraft:wooden_slab"
-    );
+    // 1.12 names that are also modern ids of another block: minecraft:name is the modern block (minecraft:grass, which no
+    // longer exists, is refused as ambiguous). In upper case or with data they are read as 1.12 names.
+    private static final Set<String> ACCEPTED_NAMES = Set.of("grass", "pumpkin", "purple_shulker_box", "snow", "stone_slab", "stone_stairs");
 
     // Deliberate deviations, by legacy id.
     private static final Map<Integer, IntPredicate> ACCEPTED = Map.of(
-        26, data -> true,                   // OTG reads bed data as colour; in 1.12 it is facing and head/foot (older bug)
         36, data -> true,                   // moving_piston is technical; OTG places a piston head
-        50, data -> data == 0 || data > 5,  // invalid torch data
-        75, data -> data == 0 || data > 5,
-        76, data -> data == 0 || data > 5,
+        50, data -> data == 0,              // invalid torch data
+        75, data -> data == 0,
+        76, data -> data == 0,
         140, data -> true,                  // flower pot content lives in the block entity
         144, data -> true,                  // skull type lives in the block entity
         175, data -> data >= 8,             // 1.12 upper halves carry no species; setBlock takes it from the lower half
         176, data -> true,                  // banner colour lives in the block entity
-        229, data -> true                   // 1.12's purple shulker box; vanilla made it the plain one
+        177, data -> true
     );
 
 
@@ -141,11 +112,10 @@ class LegacyIdFlatteningTest {
             }
         }
         assertEquals(List.of(), mismatches);
-        System.out.println("Refused as unknown: " + unknown);
+        assertEquals(List.of("253", "254"), unknown.stream().filter(input -> !input.contains(":")).toList());
     }
 
-    // A 1.12 block name, bare or with data, must give the block its legacy id gives, or be refused as an unknown id:
-    // never another block. OTG 1.12's own names first, then 1.12's registry names, with and without minecraft:.
+    // A 1.12 block name, bare or with data, must give the block its legacy id gives. OTG 1.12's own names first, then 1.12's registry names, with and without minecraft:.
     @Test
     void legacyBlockNamesMatchVanillaFlattening() throws Exception {
         Map<String, Integer> names = new LinkedHashMap<>();
@@ -170,7 +140,7 @@ class LegacyIdFlatteningTest {
             int id = entry.getValue();
             for (int data = 0; data < 16; data++) {
                 List<String> inputs = new ArrayList<>(List.of(name.toUpperCase(Locale.ROOT) + ":" + data));
-                if (data == 0 && !ACCEPTED_NAMES.contains(name)) {
+                if (data == 0) {
                     inputs.add(name.toUpperCase(Locale.ROOT));
                 }
                 compare(reader, id, data, inputs, false, mismatches, unknown);
@@ -193,11 +163,8 @@ class LegacyIdFlatteningTest {
         assertEquals(List.of(), mismatches);
         // compare() checks the block only; 1.12's redstone_torch is the lit one.
         assertEquals(true, ((SharedMaterialData) reader.readMaterial("minecraft:redstone_torch:1")).getState().getValue(BlockStateProperties.LIT));
-        Set<String> refused = new TreeSet<>();
-        for (String input : unknown) {
-            refused.add(input.toLowerCase(Locale.ROOT).replaceFirst(":[0-9]+$", ""));
-        }
-        assertEquals(new TreeSet<>(REFUSED_NAMES), refused);
+        // 1.12 refused some data values, never a name.
+        assertEquals(List.of(), unknown.stream().filter(input -> !input.matches(".*:[0-9]+")).toList());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -205,6 +172,10 @@ class LegacyIdFlatteningTest {
                                 List<String> mismatches, List<String> unknown) {
         IntPredicate accepted = ACCEPTED.get(id);
         if (accepted != null && accepted.test(data)) {
+            return;
+        }
+        if (data > 0 && BlockStateData.getTag(id << 4 | data) == BlockStateData.getTag(id << 4)) {
+            // Data the block never stored: the table falls back to data 0, while 1.12 masked or refused it.
             return;
         }
         int currentVersion = SharedConstants.getCurrentVersion().dataVersion().version();

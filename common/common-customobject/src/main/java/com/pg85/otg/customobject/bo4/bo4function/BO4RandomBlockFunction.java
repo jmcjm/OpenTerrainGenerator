@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Random;
 
 import com.pg85.otg.customobject.bo4.BO4Config;
+import com.pg85.otg.customobject.bofunctions.LegacyBlockEntities;
 import com.pg85.otg.customobject.structures.bo4.BO4CustomStructureCoordinate;
 import com.pg85.otg.util.nbt.NBTHelper;
 import com.pg85.otg.exceptions.InvalidConfigException;
@@ -82,7 +83,8 @@ public class BO4RandomBlockFunction extends BO4BlockFunction
 		while (i < size)
 		{
 			// Parse chance and metadata
-			this.blocks[blockCount] = materialReader.readMaterial(args.get(i));
+			String text = args.get(i);
+			this.blocks[blockCount] = materialReader.readMaterial(text);
 			i++;
 			if (i >= size)
 			{
@@ -100,6 +102,7 @@ public class BO4RandomBlockFunction extends BO4BlockFunction
 				NamedBinaryTag metaData = NBTHelper.loadMetadata(args.get(i), this.getHolder().getFile());
 				if (metaData != null)
 				{
+					this.blocks[blockCount] = LegacyBlockEntities.withContent(text, this.blocks[blockCount], metaData, materialReader);
 					metaDataNames[blockCount] = args.get(i);
 					metaDataTags[blockCount] = metaData;
 				}

@@ -2,121 +2,21 @@ package com.pg85.otg.shared.materials;
 
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.logging.LogCategory;
-import com.pg85.otg.util.minecraft.BlockNames;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.block.piston.PistonBaseBlock;
-import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.*;
 
-// Converts any (1.12.2 or lower) legacy block names/ids + data to the new (1.16) format.
-// TODO: Can probably use some Forge method to convert data to the new format, don't do it all manually?
-// ^ At least this way we have full control and can accommodate for any legacy OTG names/data/aliases etc.
-// Block.getStateById() says //Forge: Do not use, use GameRegistry. GameRegistry doesn't appear to provide what we need though(?)
+/**
+ * Names OTG reads although neither this version nor 1.12 has them: today's ids with 1.12 data ({@code oak_log:4}), which
+ * presets for 1.16 and later may contain, and OTG's own aliases. Everything 1.12 knew is in {@link Minecraft112Blocks}.
+ */
 class SharedLegacyMaterials
 {
-	// TODO: Don't need any names here that match 1.16's
-	static BlockState fromLegacyBlockName(String oldBlockName)
+	static BlockState fromAlias(String name)
 	{
-        return switch (oldBlockName) {
-			/*
-			case "minecraft:silver_shulker_box":
-				return Blocks.DYED_SHULKER_BOX.lightGray().defaultBlockState();
-			case "minecraft:silver_glazed_terracotta":
-				return Blocks.GLAZED_TERRACOTTA.lightGray().defaultBlockState();
-			*/
-            case "stationary_water", "flowing_water" -> Blocks.WATER.defaultBlockState();
-            case "stationary_lava", "flowing_lava" -> Blocks.LAVA.defaultBlockState();
-            case "stained_clay" -> Blocks.DYED_TERRACOTTA.white().defaultBlockState();
-            case "hard_clay" -> Blocks.TERRACOTTA.defaultBlockState();
-            case "step" -> Blocks.SMOOTH_STONE_SLAB.defaultBlockState();
-            case "sugar_cane_block" -> Blocks.SUGAR_CANE.defaultBlockState();
-            case "melon_block" -> Blocks.MELON.defaultBlockState();
-            case "water_lily" -> Blocks.LILY_PAD.defaultBlockState();
-            case "soil" -> Blocks.FARMLAND.defaultBlockState();
-            case "grass" -> Blocks.GRASS_BLOCK.defaultBlockState();
-            // Block 31 without data is its default state, type DEAD_BUSH (the 1.12 dead shrub), as in vanilla's 1.13 flattening
-            case "long_grass" -> Blocks.DEAD_BUSH.defaultBlockState();
-            case "mycel" -> Blocks.MYCELIUM.defaultBlockState();
-            case "snow_layer" -> Blocks.SNOW.defaultBlockState();
-            case "leaves" -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
-            case "leaves_2" -> Blocks.ACACIA_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
-            case "red_rose", "red_flower" -> Blocks.POPPY.defaultBlockState();
-            case "grass_path" -> Blocks.DIRT_PATH.defaultBlockState();
-            case "daylight_detector_inverted" -> Blocks.DAYLIGHT_DETECTOR.defaultBlockState().setValue(DaylightDetectorBlock.INVERTED, true);
-            case "double_plant" -> Blocks.SUNFLOWER.defaultBlockState();
-            // Stairs without data are the default state, which faces north (data 3). STAIRS:0 faces east.
-            case "wood_stairs", "oak_stairs" ->
-                    Blocks.OAK_STAIRS.defaultBlockState();
-            case "birch_wood_stairs", "birch_stairs" ->
-                    Blocks.BIRCH_STAIRS.defaultBlockState();
-            case "spruce_wood_stairs", "spruce_stairs" ->
-                    Blocks.SPRUCE_STAIRS.defaultBlockState();
-            case "jungle_wood_stairs", "jungle_stairs" ->
-                    Blocks.JUNGLE_STAIRS.defaultBlockState();
-            case "cobblestone_stairs", "stone_stairs" ->
-                    Blocks.COBBLESTONE_STAIRS.defaultBlockState();
-            case "nether_brick_stairs" ->
-                    Blocks.NETHER_BRICK_STAIRS.defaultBlockState();
-            case "sandstone_stairs" ->
-                    Blocks.SANDSTONE_STAIRS.defaultBlockState();
-            case "quartz_stairs" ->
-                    Blocks.QUARTZ_STAIRS.defaultBlockState();
-            case "acacia_stairs" ->
-                    Blocks.ACACIA_STAIRS.defaultBlockState();
-            case "dark_oak_stairs" ->
-                    Blocks.DARK_OAK_STAIRS.defaultBlockState();
-            case "red_sandstone_stairs" ->
-                    Blocks.RED_SANDSTONE_STAIRS.defaultBlockState();
-            case "purpur_stairs" ->
-                    Blocks.PURPUR_STAIRS.defaultBlockState();
-            case "brick_stairs" -> Blocks.BRICK_STAIRS.defaultBlockState();
-            case "stone_brick_stairs", "smooth_stairs" ->
-                    Blocks.STONE_BRICK_STAIRS.defaultBlockState();
-            case "quartz_ore" -> Blocks.NETHER_QUARTZ_ORE.defaultBlockState();
-            case "yellow_flower" -> Blocks.DANDELION.defaultBlockState();
-            case "web" -> Blocks.COBWEB.defaultBlockState();
-            case "wall_banner" -> Blocks.WALL_BANNER.white().defaultBlockState();
-            case "redstone_lamp_on" -> Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true);
-            case "redstone_lamp_off" -> Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, false);
-            case "wool" -> Blocks.WOOL.white().defaultBlockState();
-            case "wooden_button", "wood_button" -> Blocks.OAK_BUTTON.defaultBlockState();
-            case "waterlily" -> Blocks.LILY_PAD.defaultBlockState();
-            case "log" -> Blocks.OAK_LOG.defaultBlockState();
-            // OTG 1.12's WOOD (Bukkit's name for id 5) is planks, as WOOD:0 is.
-            case "wood" -> Blocks.OAK_PLANKS.defaultBlockState();
-            case "log_2" -> Blocks.ACACIA_LOG.defaultBlockState();
-            case "magma" -> Blocks.MAGMA_BLOCK.defaultBlockState();
-            case "tallgrass" -> Blocks.DEAD_BUSH.defaultBlockState();
-            case "cobble_wall" -> Blocks.COBBLESTONE_WALL.defaultBlockState();
-            case "iron_fence" -> Blocks.IRON_BARS.defaultBlockState();
-            case "workbench" -> Blocks.CRAFTING_TABLE.defaultBlockState();
-            case "enchantment_table" -> Blocks.ENCHANTING_TABLE.defaultBlockState();
-            case "mob_spawner" -> Blocks.SPAWNER.defaultBlockState();
-            case "double_step" ->
-                    Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-            case "smooth_brick" -> Blocks.STONE_BRICKS.defaultBlockState();
-            case "rails" -> Blocks.RAIL.defaultBlockState();
-            case "fence" -> Blocks.OAK_FENCE.defaultBlockState();
-            case "nether_fence" -> Blocks.NETHER_BRICK_FENCE.defaultBlockState();
-            case "wood_step" -> Blocks.OAK_SLAB.defaultBlockState();
-            case "thin_glass" -> Blocks.GLASS_PANE.defaultBlockState();
-            case "stained_glass_pane" -> Blocks.STAINED_GLASS_PANE.white().defaultBlockState();
-            case "stone_plate" -> Blocks.STONE_PRESSURE_PLATE.defaultBlockState();
-            case "wood_plate" -> Blocks.OAK_PRESSURE_PLATE.defaultBlockState();
-            case "wood_double_step" -> Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-            case "brick" -> Blocks.BRICKS.defaultBlockState();
-            case "iron_door_block" -> Blocks.IRON_DOOR.defaultBlockState();
-            case "carpet" -> Blocks.CARPET.white().defaultBlockState();
-            case "carrot" -> Blocks.CARROTS.defaultBlockState();
-            case "skull" -> Blocks.SKELETON_SKULL.defaultBlockState();
-            case "nether_wart" -> Blocks.NETHER_WART.defaultBlockState();
-            case "nether_wart_block" -> Blocks.NETHER_WART_BLOCK.defaultBlockState();
-            case "nether_brick" -> Blocks.NETHER_BRICKS.defaultBlockState();
-            case "red_nether_brick" -> Blocks.RED_NETHER_BRICKS.defaultBlockState();
-            case "end_bricks", "ender_bricks" -> Blocks.END_STONE_BRICKS.defaultBlockState();
-            case "end_stone", "ender_stone" -> Blocks.END_STONE.defaultBlockState();
+        return switch (name) {
+            case "ender_bricks" -> Blocks.END_STONE_BRICKS.defaultBlockState();
             case "mcpitman" -> Blocks.CREEPER_HEAD.defaultBlockState();
             case "pg85" -> Blocks.SHROOMLIGHT.defaultBlockState();
             case "supercoder" -> Blocks.CAKE.defaultBlockState();
@@ -129,45 +29,12 @@ class SharedLegacyMaterials
         };
 	}
 
-	// BlockNames gives modern names, which the data tables below read as 1.12 names of other blocks.
-	static String legacyBlockName(int blockId)
+	static BlockState fromModernNameWithData(String blockName, int data)
 	{
-		return switch (blockId) {
-			case 31 -> "tallgrass";
-			case 38 -> "red_flower";
-			case 43 -> "double_stone_slab";
-			case 125 -> "double_wooden_slab";
-			case 181 -> "double_stone_slab2";
-			default -> BlockNames.blockNameFromLegacyBlockId(blockId);
-		};
-	}
-
-	static BlockState fromLegacyBlockNameOrIdWithData(String blockName, int data)
-	{
-		if(blockName == null || blockName.trim().isEmpty())
-		{
-			return null;
-		}
-
-		try
-		{
-			int blockId = Integer.parseInt(blockName);
-			blockName = legacyBlockName(blockId);
-			if(blockName == null)
-			{
-				return null;
-			}
-		} catch(NumberFormatException ignored) { /* Not a numeric ID, trying as name */ }
-
 		try
 		{
 			switch(blockName)
 			{
-				// Support "GRASS:0" here, or it will be misinterpreted as the new grass (plant)
-				case "grass":
-					return Blocks.GRASS_BLOCK.defaultBlockState();
-
-				// Legacy blocks with block data that are now their own block
 				case "banner":
 				case "white_banner":
                     return switch (data) {
@@ -188,7 +55,6 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.BANNER.orange().defaultBlockState();
                         case 15 -> Blocks.BANNER.white().defaultBlockState();
                     };
-				case "bed":
 				case "white_bed":
                     return switch (data) {
                         default -> Blocks.BED.white().defaultBlockState();
@@ -208,7 +74,6 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.BED.red().defaultBlockState();
                         case 15 -> Blocks.BED.black().defaultBlockState();
                     };
-				case "carpet":
 				case "white_carpet":
                     return switch (data) {
                         default -> Blocks.CARPET.white().defaultBlockState();
@@ -228,14 +93,6 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.CARPET.red().defaultBlockState();
                         case 15 -> Blocks.CARPET.black().defaultBlockState();
                     };
-				case "cobblestone_wall":
-				case "cobble_wall":
-                    if (data == 1) {
-                        return Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState();
-                    } else {
-                        return Blocks.COBBLESTONE_WALL.defaultBlockState();
-                    }
-				case "concrete":
 				case "white_concrete":
                     return switch (data) {
                         default -> Blocks.CONCRETE.white().defaultBlockState();
@@ -255,7 +112,6 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.CONCRETE.red().defaultBlockState();
                         case 15 -> Blocks.CONCRETE.black().defaultBlockState();
                     };
-				case "concrete_powder":
 				case "white_concrete_powder":
                     return switch (data) {
                         default -> Blocks.CONCRETE_POWDER.white().defaultBlockState();
@@ -275,13 +131,6 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.CONCRETE_POWDER.red().defaultBlockState();
                         case 15 -> Blocks.CONCRETE_POWDER.black().defaultBlockState();
                     };
-				case "dirt":
-                    return switch (data) {
-                        default -> Blocks.DIRT.defaultBlockState();
-                        case 1 -> Blocks.COARSE_DIRT.defaultBlockState();
-                        case 2 -> Blocks.PODZOL.defaultBlockState();
-                    };
-				case "double_plant":
 				case "sunflower":
 				case "rose_bush":
 				case "tall_grass":
@@ -297,8 +146,6 @@ class SharedLegacyMaterials
                         case 4 -> Blocks.ROSE_BUSH.defaultBlockState();
                         case 5 -> Blocks.PEONY.defaultBlockState();
                     };
-				case "double_stone_slab":
-				case "double_step":
 				case "smooth_stone":
                     return switch (data) {
                         default -> Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
@@ -318,17 +165,6 @@ class SharedLegacyMaterials
                                 Blocks.NETHER_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
                         case 7 -> Blocks.QUARTZ_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
                     };
-				case "double_wooden_slab":
-				case "wood_double_step":
-                    return switch (data) {
-                        default -> Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 1 -> Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 2 -> Blocks.BIRCH_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 3 -> Blocks.JUNGLE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 4 -> Blocks.ACACIA_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                        case 5 -> Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-                    };
-				case "leaves":
 				case "oak_leaves":
                     return switch (data) {
                         default -> Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
@@ -336,16 +172,12 @@ class SharedLegacyMaterials
                         case 2, 6, 10, 14 -> Blocks.BIRCH_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
                         case 3, 7, 11, 15 -> Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
                     };
-				case "leaves2":
-				case "leaves_2":
 				case "acacia_leaves":
                     return switch (data) {
                         default -> Blocks.ACACIA_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
                         case 1, 5, 9, 13 ->
                                 Blocks.DARK_OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
                     };
-				case "monster_egg":
-				case "monster_eggs":
 				case "infested_stone":
                     return switch (data) {
                         default -> Blocks.INFESTED_STONE.defaultBlockState();
@@ -355,8 +187,6 @@ class SharedLegacyMaterials
                         case 4 -> Blocks.INFESTED_CRACKED_STONE_BRICKS.defaultBlockState();
                         case 5 -> Blocks.INFESTED_CHISELED_STONE_BRICKS.defaultBlockState();
                     };
-				case "planks":
-				case "wood":
 				case "oak_planks":
                     return switch (data) {
                         default -> Blocks.OAK_PLANKS.defaultBlockState();
@@ -366,60 +196,15 @@ class SharedLegacyMaterials
                         case 4 -> Blocks.ACACIA_PLANKS.defaultBlockState();
                         case 5 -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
                     };
-				case "prismarine":
-                    return switch (data) {
-                        default -> Blocks.PRISMARINE.defaultBlockState();
-                        case 1 -> Blocks.PRISMARINE_BRICKS.defaultBlockState();
-                        case 2 -> Blocks.DARK_PRISMARINE.defaultBlockState();
-                    };
-				case "purpur_slab":
-					return Blocks.PURPUR_SLAB.defaultBlockState()
-						.setValue(SlabBlock.TYPE, data == 0 ? SlabType.BOTTOM : data == 8 ? SlabType.TOP : SlabType.BOTTOM);
-				case "purpur_double_slab":
-					return Blocks.PURPUR_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-				case "red_flower":
-				case "red_rose":
-                    return switch (data) {
-                        default -> Blocks.POPPY.defaultBlockState();
-                        case 1 -> Blocks.BLUE_ORCHID.defaultBlockState();
-                        case 2 -> Blocks.ALLIUM.defaultBlockState();
-                        case 3 -> Blocks.AZURE_BLUET.defaultBlockState();
-                        case 4 -> Blocks.RED_TULIP.defaultBlockState();
-                        case 5 -> Blocks.ORANGE_TULIP.defaultBlockState();
-                        case 6 -> Blocks.WHITE_TULIP.defaultBlockState();
-                        case 7 -> Blocks.PINK_TULIP.defaultBlockState();
-                        case 8 -> Blocks.OXEYE_DAISY.defaultBlockState();
-                    };
-				case "red_sandstone":
-                    return switch (data) {
-                        default -> Blocks.RED_SANDSTONE.defaultBlockState();
-                        case 1 -> Blocks.CHISELED_RED_SANDSTONE.defaultBlockState();
-                        case 2 -> Blocks.CUT_RED_SANDSTONE.defaultBlockState();
-                    };
 				case "red_sandstone_slab":
-				case "stone_slab2":
                     if (data == 8) {
                         return Blocks.RED_SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                     } else {
                         return Blocks.RED_SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
                     }
 				case "double_red_sandstone_slab":
-				case "double_stone_slab2":
 					return data == 8 ? Blocks.SMOOTH_RED_SANDSTONE.defaultBlockState()
 						: Blocks.RED_SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
-				case "sand":
-                    if (data == 1) {
-                        return Blocks.RED_SAND.defaultBlockState();
-                    } else {
-                        return Blocks.SAND.defaultBlockState();
-                    }
-				case "sandstone":
-                    return switch (data) {
-                        default -> Blocks.SANDSTONE.defaultBlockState();
-                        case 1 -> Blocks.CHISELED_SANDSTONE.defaultBlockState();
-                        case 2 -> Blocks.CUT_SANDSTONE.defaultBlockState();
-                    };
-				case "sapling":
 				case "oak_sapling":
                     // Bit 8 is the growth stage.
                     return switch (data & 7) {
@@ -430,15 +215,8 @@ class SharedLegacyMaterials
                         case 4 -> Blocks.ACACIA_SAPLING.defaultBlockState();
                         case 5 -> Blocks.DARK_OAK_SAPLING.defaultBlockState();
                     };
-				case "skull":
 				case "skeleton_skull":
 					return Blocks.SKELETON_SKULL.defaultBlockState().setValue(SkullBlock.ROTATION, data);
-				case "sponge":
-                    if (data == 1) {
-                        return Blocks.WET_SPONGE.defaultBlockState();
-                    }
-                    return Blocks.SPONGE.defaultBlockState();
-				case "stained_glass":
 				case "white_stained_glass":
                     return switch (data) {
                         default -> Blocks.STAINED_GLASS.white().defaultBlockState();
@@ -458,7 +236,6 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.STAINED_GLASS.red().defaultBlockState();
                         case 15 -> Blocks.STAINED_GLASS.black().defaultBlockState();
                     };
-				case "stained_glass_pane":
 				case "white_stained_glass_pane":
                     return switch (data) {
                         default -> Blocks.STAINED_GLASS_PANE.white().defaultBlockState();
@@ -478,8 +255,6 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.STAINED_GLASS_PANE.red().defaultBlockState();
                         case 15 -> Blocks.STAINED_GLASS_PANE.black().defaultBlockState();
                     };
-				case "stained_hardened_clay":
-				case "stained_clay":
 				case "white_terracotta":
                     return switch (data) {
                         default -> Blocks.DYED_TERRACOTTA.white().defaultBlockState();
@@ -499,56 +274,13 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.DYED_TERRACOTTA.red().defaultBlockState();
                         case 15 -> Blocks.DYED_TERRACOTTA.black().defaultBlockState();
                     };
-				case "stone":
-                    return switch (data) {
-                        default -> Blocks.STONE.defaultBlockState();
-                        case 1 -> Blocks.GRANITE.defaultBlockState();
-                        case 2 -> Blocks.POLISHED_GRANITE.defaultBlockState();
-                        case 3 -> Blocks.DIORITE.defaultBlockState();
-                        case 4 -> Blocks.POLISHED_DIORITE.defaultBlockState();
-                        case 5 -> Blocks.ANDESITE.defaultBlockState();
-                        case 6 -> Blocks.POLISHED_ANDESITE.defaultBlockState();
-                    };
-				case "stone_slab":
-				case "step":
-                    return switch (data) {
-                        default ->
-                                Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        case 1 -> Blocks.SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        case 2 -> Blocks.PETRIFIED_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        case 3 -> Blocks.COBBLESTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        case 4 -> Blocks.BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        case 5 -> Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        case 6 ->
-                                Blocks.NETHER_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        case 7 -> Blocks.QUARTZ_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-                        case 8 -> Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                        case 9 -> Blocks.SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                        case 10 -> Blocks.PETRIFIED_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                        case 11 -> Blocks.COBBLESTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                        case 12 -> Blocks.BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                        case 13 -> Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                        case 14 -> Blocks.NETHER_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                        case 15 -> Blocks.QUARTZ_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-                    };
-				case "stonebrick":
 				case "stone_bricks":
-				case "smooth_brick":
                     return switch (data) {
                         default -> Blocks.STONE_BRICKS.defaultBlockState();
                         case 1 -> Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
                         case 2 -> Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
                         case 3 -> Blocks.CHISELED_STONE_BRICKS.defaultBlockState();
                     };
-				case "tallgrass":
-				case "long_grass":
-                    return switch (data) {
-                        case 1 -> Blocks.SHORT_GRASS.defaultBlockState();
-                        case 2 -> Blocks.FERN.defaultBlockState();
-                        default -> Blocks.DEAD_BUSH.defaultBlockState();
-                    };
-				case "wooden_slab":
-				case "wood_step":
 				case "oak_slab":
                     return switch (data) {
                         default -> Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
@@ -564,7 +296,6 @@ class SharedLegacyMaterials
                         case 12 -> Blocks.ACACIA_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                         case 13 -> Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
                     };
-				case "wool":
 				case "white_wool":
                     return switch (data) {
                         default -> Blocks.WOOL.white().defaultBlockState();
@@ -584,346 +315,43 @@ class SharedLegacyMaterials
                         case 14 -> Blocks.WOOL.red().defaultBlockState();
                         case 15 -> Blocks.WOOL.black().defaultBlockState();
                     };
-
-				// Blocks with data
-				case "fire":
-					return Blocks.FIRE.defaultBlockState().setValue(FireBlock.AGE, data);
-				case "cake":
-				case "cake_block":
-					return Blocks.CAKE.defaultBlockState().setValue(CakeBlock.BITES, data);
-				case "stone_pressure_plate":
-				case "stone_plate":
-					return Blocks.STONE_PRESSURE_PLATE.defaultBlockState().setValue(PressurePlateBlock.POWERED, getBit(data, 0) == 1);
-				case "wooden_pressure_plate":
-				case "wood_plate":
 				case "oak_pressure_plate":
 					return Blocks.OAK_PRESSURE_PLATE.defaultBlockState().setValue(PressurePlateBlock.POWERED, getBit(data, 0) == 1);
-				case "light_weighted_pressure_plate":
-				case "gold_plate":
-					return Blocks.LIGHT_WEIGHTED_PRESSURE_PLATE.defaultBlockState().setValue(WeightedPressurePlateBlock.POWER, data);
-				case "heavy_weighted_pressure_plate":
-				case "iron_plate":
-					return Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE.defaultBlockState().setValue(WeightedPressurePlateBlock.POWER, data);
-				case "snow_layer":
-					return Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, data);
-				case "cactus":
-					return Blocks.CACTUS.defaultBlockState().setValue(CactusBlock.AGE, data);
-				case "reeds":
-					return Blocks.SUGAR_CANE.defaultBlockState().setValue(SugarCaneBlock.AGE, data);
-				case "jukebox":
-					return Blocks.JUKEBOX.defaultBlockState().setValue(JukeboxBlock.HAS_RECORD, data == 1);
-				case "wheat":
-				case "crops":
-					return Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, data);
-				case "carrot":
-				case "carrots":
-					return Blocks.CARROTS.defaultBlockState().setValue(CarrotBlock.AGE, data);
-				case "potato":
-				case "potatoes":
-					return Blocks.POTATOES.defaultBlockState().setValue(PotatoBlock.AGE, data);
 				case "beetroot":
-				case "beetroots":
 					return Blocks.BEETROOTS.defaultBlockState().setValue(BeetrootBlock.AGE, data);
-				case "farmland":
-				case "soil":
-					return Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, data);
-				case "anvil":
-					return getAnvilWithData(0, data);
-				case "log":
 				case "oak_log":
 					return getLogWithData(data);
-				case "log_2":
 				case "acacia_log":
 					return getLog2WithData(data);
-				case "quartz_block":
-					return getQuartzBlockWithData(data);
-				case "torch":
-					return getTorchWithData(0, data);
-				case "redstone_torch_off":
-					return getTorchWithData(1, data);
-				// 1.12's redstone_torch is the lit one.
-				case "redstone_torch":
-				case "redstone_torch_on":
-					return getTorchWithData(2, data);
-				case "rails":
-					return Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, getRailShape(data));
-				case "powered_rail":
-				case "golden_rail":
-					return getRailsWithData(0, data);
-				case "detector_rail":
-					return getRailsWithData(1, data);
-				case "activator_rail":
-					return getRailsWithData(2, data);
-				case "hay_block":
-					return Blocks.HAY_BLOCK.defaultBlockState().setValue(HayBlock.AXIS, getPillarAxisXYZ(data));
-				case "bone_block":
-					return Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, getAxisXYZ(data));
-				case "wood_stairs":
-				case "oak_stairs":
-					return getStairsWithData(0, data);
-				case "birch_wood_stairs":
-				case "birch_stairs":
-					return getStairsWithData(1, data);
-				case "spruce_wood_stairs":
-				case "spruce_stairs":
-					return getStairsWithData(2, data);
-				case "jungle_wood_stairs":
-				case "jungle_stairs":
-					return getStairsWithData(3, data);
-				case "cobblestone_stairs":
-				case "stone_stairs":
-					return getStairsWithData(4, data);
-				case "brick_stairs":
-					return getStairsWithData(5, data);
-				case "nether_brick_stairs":
-					return getStairsWithData(7, data);
-				case "sandstone_stairs":
-					return getStairsWithData(8, data);
-				case "quartz_stairs":
-					return getStairsWithData(9, data);
-				case "acacia_stairs":
-					return getStairsWithData(10, data);
-				case "dark_oak_stairs":
-					return getStairsWithData(11, data);
-				case "red_sandstone_stairs":
-					return getStairsWithData(12, data);
-				case "purpur_stairs":
-					return getStairsWithData(13, data);
-				case "stone_brick_stairs":
-				case "smooth_stairs":
-					return getStairsWithData(14, data);
-				case "lever":
-					return getLeverOrButtonWithData(0, data);
-				case "stone_button":
-					return getLeverOrButtonWithData(1, data);
-				case "wood_button":
-				case "wooden_button":
 				case "oak_button":
 					return getLeverOrButtonWithData(2, data);
-				case "wooden_door":
 				case "oak_door":
 					return getDoorWithData(0, data);
-				case "iron_door_block":
-				case "iron_door":
-					return getDoorWithData(1, data);
-				case "spruce_door":
-					return getDoorWithData(2, data);
-				case "birch_door":
-					return getDoorWithData(3, data);
-				case "jungle_door":
-					return getDoorWithData(4, data);
-				case "acacia_door":
-					return getDoorWithData(5, data);
-				case "dark_oak_door":
-					return getDoorWithData(6, data);
 				case "oak_sign":
-				case "sign_post":
 				case "sign":
 					return getSignPostWithData(data);
-				case "standing_banner":
-					return Blocks.BANNER.red().defaultBlockState().setValue(BannerBlock.ROTATION, data);
-				case "wall_banner":
-					return Blocks.WALL_BANNER.white().defaultBlockState().setValue(WallBannerBlock.FACING, getFacingNorthSouthWestEast(data));
-				case "end_rod":
-					return Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, getFacingDownUpNorthSouthWestEast(data));
-				case "daylight_detector":
-					return Blocks.DAYLIGHT_DETECTOR.defaultBlockState().setValue(DaylightDetectorBlock.POWER, data);
-				case "command":
-				case "command_block":
-					return getCommandBlockWithData(0);
-				case "command_repeating":
-				case "repeating_command_block":
-					return getCommandBlockWithData(1);
-				case "command_chain":
-				case "chain_command_block":
-					return getCommandBlockWithData(2);
-				case "white_shulker_box":
-					return getShulkerBoxWithData(0, data);
-				case "orange_shulker_box":
-					return getShulkerBoxWithData(1, data);
-				case "magenta_shulker_box":
-					return getShulkerBoxWithData(2, data);
-				case "light_blue_shulker_box":
-					return getShulkerBoxWithData(3, data);
-				case "yellow_shulker_box":
-					return getShulkerBoxWithData(4, data);
-				case "lime_shulker_box":
-					return getShulkerBoxWithData(5, data);
-				case "pink_shulker_box":
-					return getShulkerBoxWithData(6, data);
-				case "gray_shulker_box":
-					return getShulkerBoxWithData(7, data);
 				case "light_gray_shulker_box":
-				case "silver_shulker_box":
 					return getShulkerBoxWithData(8, data);
-				case "cyan_shulker_box":
-					return getShulkerBoxWithData(9, data);
-				case "purple_shulker_box":
-					return getShulkerBoxWithData(10, data);
-				case "blue_shulker_box":
-					return getShulkerBoxWithData(11, data);
-				case "brown_shulker_box":
-					return getShulkerBoxWithData(12, data);
-				case "green_shulker_box":
-					return getShulkerBoxWithData(13, data);
-				case "red_shulker_box":
-					return getShulkerBoxWithData(14, data);
-				case "black_shulker_box":
-					return getShulkerBoxWithData(15, data);
 				case "shulker_box":
 					return  getShulkerBoxWithData(16, data);
-				case "ladder":
-					return getLadderChestOrFurnaceWithData(0, data);
-				case "chest":
-					return getLadderChestOrFurnaceWithData(1, data);
-				case "ender_chest":
-					return getLadderChestOrFurnaceWithData(2, data);
-				case "trapped_chest":
-					return getLadderChestOrFurnaceWithData(3, data);
-				case "furnace":
-					return getLadderChestOrFurnaceWithData(4, data);
-				case "burning_furnace":
-					return getLadderChestOrFurnaceWithData(5, data);
-				case "wall_sign":
 				case "oak_wall_sign":
 					return getWallSignWithData(data);
-				case "observer":
-					return getObserverWithData(data);
-				case "dispenser":
-					return getDispenserHopperDropperWithData(0, data);
-				case "dropper":
-					return getDispenserHopperDropperWithData(1, data);
-				case "hopper":
-					return getDispenserHopperDropperWithData(2, data);
-				case "pumpkin_stem":
-					return Blocks.PUMPKIN_STEM.defaultBlockState().setValue(StemBlock.AGE, data);
-				case "melon_stem":
-					return Blocks.MELON_STEM.defaultBlockState().setValue(StemBlock.AGE, data);
 				case "carved_pumpkin":
-				case "pumpkin":
 					return getJackOLanternOrPumpkinWithData(0, data);
-				case "jack_o_lantern":
-				case "lit_pumpkin":
-					return getJackOLanternOrPumpkinWithData(1, data);
-				case "diode_block_off":
 				case "repeater":
-				case "unpowered_repeater":
 					return getRepeaterWithData(0, data);
-				case "diode_block_on":
-				case "powered_repeater":
-					return getRepeaterWithData(1, data);
 				case "redstone":
-				case "redstone_wire":
 					return Blocks.REDSTONE_WIRE.defaultBlockState().setValue(RedstoneWireBlock.POWER, data);
-				case "redstone_comparator_off":
 				case "comparator":
 					return getComparatorWithData(0, data);
-				case "redstone_comparator_on":
-					return getComparatorWithData(1, data);
-				case "bed_block":
-					return getBedBlockWithData(data);
-				case "trap_door":
-				case "trapdoor":
 				case "oak_trapdoor":
 					return getTrapDoorBlockWithData(0, data);
-				case "iron_trapdoor":
-					return getTrapDoorBlockWithData(1, data);
-				case "piston_base":
-				case "piston":
-					return getPistonWithData(0, data);
-				case "piston_sticky_base":
-				case "sticky_piston":
-					return getPistonWithData(1, data);
-				case "piston_extension":
-				case "piston_head":
-					return getPistonHeadWithData(data);
-				case "huge_mushroom_1":
-				case "brown_mushroom_block":
-					return getHugeMushroomWithData(0, data);
-				case "huge_mushroom_2":
-				case "red_mushroom_block":
-					return getHugeMushroomWithData(1, data);
-				case "vine":
-					return getVineWithData(data);
-				case "fence_gate":
 				case "oak_fence_gate":
 					return getFenceGateWithData(0, data);
-				case "spruce_fence_gate":
-					return getFenceGateWithData(1, data);
-				case "birch_fence_gate":
-					return getFenceGateWithData(2, data);
-				case "jungle_fence_gate":
-					return getFenceGateWithData(3, data);
-				case "dark_oak_fence_gate":
-					return getFenceGateWithData(4, data);
-				case "acacia_fence_gate":
-					return getFenceGateWithData(5, data);
-				case "cocoa":
-					return getCocoaWithData(data);
-				// What about trip-wire (the wire itself)?
-				case "tripwire_hook":
-					return getTripWireHookWithData(data);
-				case "tripwire":
-					return getTripWireWithData(data);
-				case "purpur_pillar":
-					return Blocks.PURPUR_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, getPillarAxisXYZ(data));
-				case "nether_wart":
-					return Blocks.NETHER_WART.defaultBlockState().setValue(NetherWartBlock.AGE, data);
-				case "brewing_stand":
-					return Blocks.BREWING_STAND.defaultBlockState()
-						.setValue(BrewingStandBlock.HAS_BOTTLE[0], getBit(data, 0) == 1)
-						.setValue(BrewingStandBlock.HAS_BOTTLE[1], getBit(data, 1) == 1)
-						.setValue(BrewingStandBlock.HAS_BOTTLE[2], getBit(data, 2) == 1)
-					;
-				case "cauldron":
                 case "water_cauldron":
 					return Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, data);
                 case "powder_snow_cauldron":
                     return Blocks.POWDER_SNOW_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, data);
-				case "portal":
-					return Blocks.NETHER_PORTAL.defaultBlockState().setValue(NetherPortalBlock.AXIS, getAxisXZ(data));
-				case "end_portal_frame":
-				case "ender_portal_frame":
-					return getEndPortalFrameWithData(data);
-				case "structure_block":
-					return getStructureBlockWithData(data);
-				case "black_glazed_terracotta":
-					return getGlazedTerracottaWithData(0, data);
-				case "blue_glazed_terracotta":
-					return getGlazedTerracottaWithData(1, data);
-				case "brown_glazed_terracotta":
-					return getGlazedTerracottaWithData(2, data);
-				case "cyan_glazed_terracotta":
-					return getGlazedTerracottaWithData(3, data);
-				case "gray_glazed_terracotta":
-					return getGlazedTerracottaWithData(4, data);
-				case "green_glazed_terracotta":
-					return getGlazedTerracottaWithData(5, data);
-				case "light_blue_glazed_terracotta":
-					return getGlazedTerracottaWithData(6, data);
-				case "lime_glazed_terracotta":
-					return getGlazedTerracottaWithData(7, data);
-				case "magenta_glazed_terracotta":
-					return getGlazedTerracottaWithData(8, data);
-				case "orange_glazed_terracotta":
-					return getGlazedTerracottaWithData(9, data);
-				case "pink_glazed_terracotta":
-					return getGlazedTerracottaWithData(10, data);
-				case "purple_glazed_terracotta":
-					return getGlazedTerracottaWithData(11, data);
-				case "red_glazed_terracotta":
-					return getGlazedTerracottaWithData(12, data);
-				case "silver_glazed_terracotta":
-					return getGlazedTerracottaWithData(13, data);
-				case "white_glazed_terracotta":
-					return getGlazedTerracottaWithData(14, data);
-				case "yellow_glazed_terracotta":
-					return getGlazedTerracottaWithData(15, data);
-				case "snow":
-                    if (data == 0) {
-                        return Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
-                    }
-                    return Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, data);
                 default:
 					return null;
 			}
@@ -935,28 +363,6 @@ class SharedLegacyMaterials
 	}
 
 	//
-
-	private static BlockState getAnvilWithData(int material, int data)
-	{
-		Direction orientation = getBit(data, 0) == 0 ? Direction.NORTH : Direction.WEST;
-		switch(material)
-		{
-			case 0:
-				// Damage is data >> 2: 0 regular, 1 slightly damaged, 2 very damaged.
-				switch (data >> 2)
-				{
-					case 1: return Blocks.CHIPPED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
-					case 2: return Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
-					default: return Blocks.ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
-				}
-			case 1:
-				return Blocks.CHIPPED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
-			case 2:
-				return Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, orientation);
-			default:
-				return null;
-		}
-	}
 
 	private static BlockState getLogWithData(int data)
 	{
@@ -1003,95 +409,6 @@ class SharedLegacyMaterials
             }
             default -> Blocks.ACACIA_LOG.defaultBlockState();
         };
-	}
-
-	private static BlockState getQuartzBlockWithData(int data)
-	{
-        return switch (data) {
-            default -> Blocks.QUARTZ_BLOCK.defaultBlockState();
-            case 1 -> Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState();
-            case 2 -> Blocks.QUARTZ_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
-            case 3 -> Blocks.QUARTZ_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
-            case 4 -> Blocks.QUARTZ_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
-        };
-	}
-
-	private static BlockState getTorchWithData(int material, int data)
-	{
-        return switch (material) {
-            case 0 -> switch (data) {
-                default -> Blocks.TORCH.defaultBlockState();
-                case 1 -> Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST);
-                case 2 -> Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.WEST);
-                case 3 -> Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.SOUTH);
-                case 4 -> Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.NORTH);
-            };
-            case 1 -> switch (data) {
-                default -> Blocks.REDSTONE_TORCH.defaultBlockState();
-                case 1 -> Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, false)
-                        .setValue(RedstoneWallTorchBlock.FACING, Direction.EAST);
-                case 2 -> Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, false)
-                        .setValue(RedstoneWallTorchBlock.FACING, Direction.WEST);
-                case 3 -> Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, false)
-                        .setValue(RedstoneWallTorchBlock.FACING, Direction.SOUTH);
-                case 4 -> Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, false)
-                        .setValue(RedstoneWallTorchBlock.FACING, Direction.NORTH);
-            };
-            case 2 -> switch (data) {
-                default -> Blocks.REDSTONE_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, true);
-                case 1 -> Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, true)
-                        .setValue(RedstoneWallTorchBlock.FACING, Direction.EAST);
-                case 2 -> Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, true)
-                        .setValue(RedstoneWallTorchBlock.FACING, Direction.WEST);
-                case 3 -> Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, true)
-                        .setValue(RedstoneWallTorchBlock.FACING, Direction.SOUTH);
-                case 4 -> Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.LIT, true)
-                        .setValue(RedstoneWallTorchBlock.FACING, Direction.NORTH);
-            };
-            default -> null;
-        };
-	}
-
-	private static BlockState getRailsWithData(int material, int data)
-	{
-		int shape = getBits(data, 0, 3);
-		int active = getBit(data, 3);
-        return switch (material) {
-            case 0 -> Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, getRailShape(shape))
-                            .setValue(PoweredRailBlock.POWERED, active == 1);
-            case 1 -> Blocks.DETECTOR_RAIL.defaultBlockState().setValue(DetectorRailBlock.SHAPE, getRailShape(shape))
-                            .setValue(DetectorRailBlock.POWERED, active == 1);
-            case 2 -> Blocks.ACTIVATOR_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, getRailShape(shape))
-                            .setValue(PoweredRailBlock.POWERED, active == 1);
-            default -> null;
-        };
-	}
-
-	private static BlockState getStairsWithData(int material, int data)
-	{
-		int facing = getBits(data, 0, 2);
-		int half = getBit(data, 2);
-		BlockState output;
-        output = switch (material) {
-            default -> Blocks.OAK_STAIRS.defaultBlockState();
-            case 1 -> Blocks.BIRCH_STAIRS.defaultBlockState();
-            case 2 -> Blocks.SPRUCE_STAIRS.defaultBlockState();
-            case 3 -> Blocks.JUNGLE_STAIRS.defaultBlockState();
-            case 4 -> Blocks.COBBLESTONE_STAIRS.defaultBlockState();
-            case 5 -> Blocks.BRICK_STAIRS.defaultBlockState();
-            case 6 -> Blocks.STONE_STAIRS.defaultBlockState();
-            case 7 -> Blocks.NETHER_BRICK_STAIRS.defaultBlockState();
-            case 8 -> Blocks.SANDSTONE_STAIRS.defaultBlockState();
-            case 9 -> Blocks.QUARTZ_STAIRS.defaultBlockState();
-            case 10 -> Blocks.ACACIA_STAIRS.defaultBlockState();
-            case 11 -> Blocks.DARK_OAK_STAIRS.defaultBlockState();
-            case 12 -> Blocks.RED_SANDSTONE_STAIRS.defaultBlockState();
-            case 13 -> Blocks.PURPUR_STAIRS.defaultBlockState();
-            case 14 -> Blocks.STONE_BRICK_STAIRS.defaultBlockState();
-        };
-		return output
-			.setValue(StairBlock.FACING, getFacingEastWestSouthNorth(facing))
-			.setValue(StairBlock.HALF, half == 0 ? Half.BOTTOM : Half.TOP);
 	}
 
 	private static BlockState getLeverOrButtonWithData(int material, int data)
@@ -1179,26 +496,6 @@ class SharedLegacyMaterials
 		return Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, getFacingNorthSouthWestEast(facing));
 	}
 
-	private static BlockState getCommandBlockWithData(int material)
-	{
-		BlockState blockState;
-		switch(material)
-		{
-			case 0:
-				blockState = Blocks.COMMAND_BLOCK.defaultBlockState();
-				break;
-			case 1:
-				blockState = Blocks.REPEATING_COMMAND_BLOCK.defaultBlockState();
-				break;
-			case 2:
-				blockState = Blocks.CHAIN_COMMAND_BLOCK.defaultBlockState();
-				break;
-			default:
-				return null;
-		}
-		return blockState;
-	}
-
 	private static BlockState getShulkerBoxWithData(int material, int data)
 	{
 		BlockState blockState;
@@ -1261,37 +558,6 @@ class SharedLegacyMaterials
 		return blockState.setValue(ShulkerBoxBlock.FACING, getFacingDownEastNorthSouthUpWest(data));
 	}
 
-	private static BlockState getLadderChestOrFurnaceWithData(int material, int data)
-	{
-		int facing = getBits(data, 0, 3);
-        return switch (material) {
-            case 0 -> Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, getFacingNorthSouthWestEast(facing));
-            case 1 -> Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, getFacingNorthSouthWestEast(facing));
-            case 2 -> Blocks.ENDER_CHEST.defaultBlockState().setValue(EnderChestBlock.FACING, getFacingNorthSouthWestEast(facing));
-            case 3 -> Blocks.TRAPPED_CHEST.defaultBlockState().setValue(TrappedChestBlock.FACING, getFacingNorthSouthWestEast(facing));
-            case 4 -> Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, getFacingNorthSouthWestEast(facing))
-                    .setValue(FurnaceBlock.LIT, false);
-            case 5 -> Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, getFacingNorthSouthWestEast(facing))
-                    .setValue(FurnaceBlock.LIT, true);
-            default -> null;
-        };
-	}
-
-	private static BlockState getDispenserHopperDropperWithData(int material, int data)
-	{
-		int facing = getBits(data, 0, 3);
-		int active = getBit(data, 3);
-        return switch (material) {
-            case 0 -> Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, getFacingDownUpNorthSouthWestEast(facing))
-                    .setValue(DispenserBlock.TRIGGERED, active == 1);
-            case 1 -> Blocks.DROPPER.defaultBlockState().setValue(DropperBlock.FACING, getFacingDownUpNorthSouthWestEast(facing))
-                    .setValue(DropperBlock.TRIGGERED, active == 1);
-            case 2 -> Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, getFacingDownUpNorthSouthWestEast(facing))
-                    .setValue(HopperBlock.ENABLED, active == 1);
-            default -> null;
-        };
-	}
-
 	private static BlockState getJackOLanternOrPumpkinWithData(int material, int data)
 	{
 		int facing = getBits(data, 0, 2);
@@ -1300,13 +566,6 @@ class SharedLegacyMaterials
             case 1 -> Blocks.JACK_O_LANTERN.defaultBlockState().setValue(CarvedPumpkinBlock.FACING, getFacingSouthWestNorthEast(facing));
             default -> null;
         };
-	}
-
-	private static BlockState getObserverWithData(int data)
-	{
-		int facing = getBits(data, 0, 3);
-		int powered = getBit(data, 3);
-		return Blocks.OBSERVER.defaultBlockState().setValue(ObserverBlock.FACING, getFacingDownUpNorthSouthWestEast(facing)).setValue(ObserverBlock.POWERED, powered == 1);
 	}
 
 	private static BlockState getRepeaterWithData(int material, int data)
@@ -1335,18 +594,6 @@ class SharedLegacyMaterials
 		;
 	}
 
-	private static BlockState getBedBlockWithData(int data)
-	{
-		int facing = getBits(data, 0, 2);
-		int occupied = getBit(data, 2);
-		int part = getBit(data, 3);
-		return Blocks.BED.red().defaultBlockState()
-			.setValue(BedBlock.FACING, getFacingSouthWestNorthEast(facing))
-			.setValue(BedBlock.OCCUPIED, occupied == 1)
-			.setValue(BedBlock.PART, part == 0 ? BedPart.FOOT : BedPart.HEAD)
-		;
-	}
-
 	private static BlockState getTrapDoorBlockWithData(int material, int data)
 	{
 		int facing = getBits(data, 0, 2);
@@ -1368,80 +615,6 @@ class SharedLegacyMaterials
 			.setValue(TrapDoorBlock.FACING, getFacingSouthNorthEastWest(facing))
 			.setValue(TrapDoorBlock.HALF, half == 0 ? Half.BOTTOM : Half.TOP)
 			.setValue(TrapDoorBlock.OPEN, open == 1)
-		;
-	}
-
-	private static BlockState getPistonWithData(int material, int data)
-	{
-		int facing = getBits(data, 0, 3);
-		int extended = getBit(data, 3);
-        return switch (material) {
-            case 0 -> Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.EXTENDED, extended == 1)
-                    .setValue(PistonBaseBlock.FACING, getFacingDownUpNorthSouthWestEast(facing));
-            case 1 -> Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.EXTENDED, extended == 1)
-                    .setValue(PistonBaseBlock.FACING, getFacingDownUpNorthSouthWestEast(facing));
-            default -> null;
-        };
-	}
-
-	private static BlockState getPistonHeadWithData(int data)
-	{
-		int facing = getBits(data, 0, 3);
-		int type = getBit(data, 3);
-		return Blocks.PISTON_HEAD.defaultBlockState()
-			.setValue(PistonHeadBlock.FACING, getFacingDownUpNorthSouthWestEast(facing))
-			.setValue(PistonHeadBlock.TYPE, type == 0 ? PistonType.DEFAULT : PistonType.STICKY)
-		;
-	}
-
-	private static BlockState getHugeMushroomWithData(int material, int data)
-	{
-		boolean down = data == 14 || data == 15;
-		boolean up = data == 1 || data == 2 || data == 3 || data == 4 || data == 5 || data == 6 || data == 7 || data == 8 || data == 9 || data == 14 || data == 15;
-		boolean north = data == 1 || data == 2 || data == 3 || data == 10 || data == 14 || data == 15;
-		boolean east = data == 3 || data == 6 || data == 9 || data == 10 || data == 14 || data == 15;
-		boolean south = data == 7 || data == 8 || data == 9 || data == 10 || data == 14 || data == 15;
-		boolean west = data == 1 || data == 4 || data == 7 || data == 10 || data == 14 || data == 15;
-		BlockState blockState;
-		if(data == 10 || data == 15)
-		{
-			blockState = Blocks.MUSHROOM_STEM.defaultBlockState();
-		} else {
-			switch(material)
-			{
-				case 0:
-					blockState = Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState();
-					break;
-				case 1:
-					blockState = Blocks.RED_MUSHROOM_BLOCK.defaultBlockState();
-					break;
-				default:
-					return null;
-			}
-		}
-		return blockState
-			.setValue(HugeMushroomBlock.DOWN, down)
-			.setValue(HugeMushroomBlock.UP, up)
-			.setValue(HugeMushroomBlock.NORTH, north)
-			.setValue(HugeMushroomBlock.EAST, east)
-			.setValue(HugeMushroomBlock.SOUTH, south)
-			.setValue(HugeMushroomBlock.WEST, west)
-		;
-	}
-
-	private static BlockState getVineWithData(int data)
-	{
-		int south = getBit(data, 0);
-		int west = getBit(data, 1);
-		int north = getBit(data, 2);
-		int east = getBit(data, 3);
-		int up = data == 0 ? 1 : 0; // Up was not stored in data for 1.12.2 (only rotation), fix via otg update.
-		return Blocks.VINE.defaultBlockState()
-			.setValue(VineBlock.EAST, east == 1)
-			.setValue(VineBlock.NORTH, north == 1)
-			.setValue(VineBlock.SOUTH, south == 1)
-			.setValue(VineBlock.WEST, west == 1)
-			.setValue(VineBlock.UP, up == 1)
 		;
 	}
 
@@ -1479,125 +652,7 @@ class SharedLegacyMaterials
 		;
 	}
 
-	private static BlockState getCocoaWithData(int data)
-	{
-		int facing = getBits(data, 0, 2);
-		int age = getBits(data, 2, 2);
-		return Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.FACING, getFacingSouthWestNorthEast(facing)).setValue(CocoaBlock.AGE, age);
-	}
-
-	private static BlockState getTripWireHookWithData(int data)
-	{
-		int facing = getBits(data, 0, 2);
-		int attached = getBit(data, 2);
-		int powered = getBit(data, 3);
-		return Blocks.TRIPWIRE_HOOK.defaultBlockState()
-			.setValue(TripWireHookBlock.ATTACHED, attached == 1)
-			.setValue(TripWireHookBlock.FACING, getFacingSouthWestNorthEast(facing))
-			.setValue(TripWireHookBlock.POWERED, powered == 1)
-		;
-	}
-
-	private static BlockState getEndPortalFrameWithData(int data)
-	{
-		int facing = getBits(data, 0, 2);
-		int eye = getBit(data, 2);
-		return Blocks.END_PORTAL_FRAME.defaultBlockState().setValue(EndPortalFrameBlock.HAS_EYE, eye == 1).setValue(EndPortalFrameBlock.FACING, getFacingSouthWestNorthEast(facing));
-	}
-
-	private static BlockState getStructureBlockWithData(int data)
-	{
-		StructureMode structureBlockMode = data == 0 ? StructureMode.DATA : data == 1 ? StructureMode.SAVE : data == 2 ? StructureMode.LOAD : data == 3 ? StructureMode.LOAD : StructureMode.DATA;
-		return Blocks.STRUCTURE_BLOCK.defaultBlockState().setValue(StructureBlock.MODE, structureBlockMode);
-	}
-
-	private static BlockState getGlazedTerracottaWithData(int material, int data)
-	{
-		int facing = getBits(data, 0, 2);
-		BlockState blockState;
-		switch(material)
-		{
-			case 0:
-				blockState = Blocks.GLAZED_TERRACOTTA.black().defaultBlockState();
-				break;
-			case 1:
-				blockState = Blocks.GLAZED_TERRACOTTA.blue().defaultBlockState();
-				break;
-			case 2:
-				blockState = Blocks.GLAZED_TERRACOTTA.brown().defaultBlockState();
-				break;
-			case 3:
-				blockState = Blocks.GLAZED_TERRACOTTA.cyan().defaultBlockState();
-				break;
-			case 4:
-				blockState = Blocks.GLAZED_TERRACOTTA.gray().defaultBlockState();
-				break;
-			case 5:
-				blockState = Blocks.GLAZED_TERRACOTTA.green().defaultBlockState();
-				break;
-			case 6:
-				blockState = Blocks.GLAZED_TERRACOTTA.lightBlue().defaultBlockState();
-				break;
-			case 7:
-				blockState = Blocks.GLAZED_TERRACOTTA.lime().defaultBlockState();
-				break;
-			case 8:
-				blockState = Blocks.GLAZED_TERRACOTTA.magenta().defaultBlockState();
-				break;
-			case 9:
-				blockState = Blocks.GLAZED_TERRACOTTA.orange().defaultBlockState();
-				break;
-			case 10:
-				blockState = Blocks.GLAZED_TERRACOTTA.pink().defaultBlockState();
-				break;
-			case 11:
-				blockState = Blocks.GLAZED_TERRACOTTA.purple().defaultBlockState();
-				break;
-			case 12:
-				blockState = Blocks.GLAZED_TERRACOTTA.red().defaultBlockState();
-				break;
-			case 13:
-				blockState = Blocks.GLAZED_TERRACOTTA.lightGray().defaultBlockState();
-				break;
-			case 14:
-				blockState = Blocks.GLAZED_TERRACOTTA.white().defaultBlockState();
-				break;
-			case 15:
-				blockState = Blocks.GLAZED_TERRACOTTA.yellow().defaultBlockState();
-				break;
-			default:
-				return Blocks.GLAZED_TERRACOTTA.black().defaultBlockState();
-		}
-		return blockState.setValue(GlazedTerracottaBlock.FACING, getFacingSouthWestNorthEast(facing));
-	}
-
-	private static BlockState getTripWireWithData(int data)
-	{
-		int active = getBit(data, 0);
-		int attached = getBit(data, 2);
-		int disarmed = getBit(data, 3);
-		return Blocks.TRIPWIRE.defaultBlockState()
-			.setValue(TripWireBlock.POWERED, active == 1)
-			.setValue(TripWireBlock.ATTACHED, attached == 1)
-			.setValue(TripWireBlock.DISARMED, disarmed == 1)
-		;
-	}
-
 	//
-
-	private static Direction.Axis getAxisXYZ(int data)
-	{
-        return switch (data) {
-            case 0 -> Direction.Axis.X;
-            case 2 -> Direction.Axis.Z;
-            default -> Direction.Axis.Y;
-        };
-	}
-
-	private static Direction.Axis getAxisXZ(int data)
-	{
-        return data == 2 ?  Direction.Axis.Z : Direction.Axis.X;
-	}
 
 	private static Direction getFacingSouthWestNorthEast(int data)
 	{
@@ -1616,18 +671,6 @@ class SharedLegacyMaterials
             case 4 -> Direction.WEST;
             case 5 -> Direction.EAST;
             default -> Direction.NORTH;
-        };
-	}
-
-	private static Direction getFacingDownUpNorthSouthWestEast(int data)
-	{
-        return switch (data) {
-            case 1 -> Direction.UP;
-            case 2 -> Direction.NORTH;
-            case 3 -> Direction.SOUTH;
-            case 4 -> Direction.WEST;
-            case 5 -> Direction.EAST;
-            default -> Direction.DOWN;
         };
 	}
 
@@ -1651,16 +694,6 @@ class SharedLegacyMaterials
         };
 	}
 
-	private static Direction getFacingEastWestSouthNorth(int data)
-	{
-        return switch (data) {
-            case 1 -> Direction.WEST;
-            case 2 -> Direction.SOUTH;
-            case 3 -> Direction.NORTH;
-            default -> Direction.EAST;
-        };
-	}
-
 	private static Direction getFacingDownEastNorthSouthUpWest(int data)
 	{
         return switch (data) {
@@ -1670,15 +703,6 @@ class SharedLegacyMaterials
             case 3 -> Direction.SOUTH;
             case 5 -> Direction.WEST;
             default -> Direction.UP;
-        };
-	}
-
-	private static Direction.Axis getPillarAxisXYZ(int data)
-	{
-        return switch (data) {
-            case 4 -> Direction.Axis.X;
-            case 8 -> Direction.Axis.Z;
-            default -> Direction.Axis.Y;
         };
 	}
 
@@ -1699,22 +723,6 @@ class SharedLegacyMaterials
             case 3 -> Direction.SOUTH;
             case 4 -> Direction.NORTH;
             default -> Direction.EAST;
-        };
-	}
-
-	private static RailShape getRailShape(int shape)
-	{
-        return switch (shape) {
-            case 1 -> RailShape.EAST_WEST;
-            case 2 -> RailShape.ASCENDING_EAST;
-            case 3 -> RailShape.ASCENDING_WEST;
-            case 4 -> RailShape.ASCENDING_NORTH;
-            case 5 -> RailShape.ASCENDING_SOUTH;
-            case 6 -> RailShape.SOUTH_EAST;
-            case 7 -> RailShape.SOUTH_WEST;
-            case 8 -> RailShape.NORTH_WEST;
-            case 9 -> RailShape.NORTH_EAST;
-            default -> RailShape.NORTH_SOUTH;
         };
 	}
 
