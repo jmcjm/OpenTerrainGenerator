@@ -4,6 +4,7 @@ import com.pg85.otg.client.editor.data.*;
 import com.pg85.otg.config.settings.preset.TerrainSettings;
 import com.pg85.otg.client.editor.widget.ButtonRows;
 import com.pg85.otg.client.editor.widget.EditorText;
+import com.pg85.otg.client.editor.widget.PreviewButtons;
 import com.pg85.otg.client.editor.widget.PropertyGridMode;
 import com.pg85.otg.client.editor.widget.PropertyGridWidget;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
@@ -90,7 +91,7 @@ public class BiomeEditorScreen extends Screen {
         }
 
         // Only load from disk when no biome is loaded yet: init() runs again on every resize and
-        // on return from Terrain 3D or the resource queue, and reloading drops unsaved edits.
+        // on return from the biome preview or the resource queue, and reloading drops unsaved edits.
         if (properties.isEmpty() && selectedBiomePath != null) {
             loadBiome();
         }
@@ -155,19 +156,18 @@ public class BiomeEditorScreen extends Screen {
         int btnBarY = height - 30;
         Button saveButton = Button.builder(Component.literal("Save"), btn -> save())
             .size(50, 20).build();
-        Button previewButton = Button.builder(Component.literal("Preview"), btn ->
-            minecraft.gui.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null))
-        ).size(60, 20).build();
-        Button terrainButton = Button.builder(Component.literal("Terrain 3D"), btn -> {
+        Button biomePreviewButton = PreviewButtons.biome(btn -> {
             BiomeFileScanner.BiomeEntry selected = selectedEntry();
             if (!properties.isEmpty() && selected != null) {
                 String name = selected.name();
                 minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetTerrain, name));
             }
-        }).size(70, 20).build();
+        }).build();
         Button browseButton = Button.builder(Component.literal("Browse BO3"), btn ->
             minecraft.gui.setScreen(new BOBrowserScreen(preset, this))
         ).size(70, 20).build();
+        Button worldPreviewButton = PreviewButtons.world(btn ->
+            minecraft.gui.setScreen(new PreviewScreen(this, preset.getFolderName()))).build();
         Button resourcesButton = Button.builder(
             Component.literal("Resources (" + resourceEntries.stream().filter(e -> !e.isDeleted()).count() + ")"),
             btn -> {
@@ -179,13 +179,15 @@ public class BiomeEditorScreen extends Screen {
                 }
             }
         ).size(90, 20).build();
-        List<Button> bar = new ArrayList<>(List.of(saveButton, previewButton, terrainButton, browseButton, resourcesButton));
+        List<Button> bar = new ArrayList<>(List.of(saveButton, biomePreviewButton, browseButton, resourcesButton, worldPreviewButton));
         if (isNarrow() && !properties.isEmpty()) {
             bar.add(Button.builder(Component.literal(showsBiomeList() ? "Properties \u25B6" : "\u25C0 Biomes"), btn -> {
                 showBiomeList = !showBiomeList;
                 rebuildWidgets();
             }).size(70, 20).build());
         }
+        boolean biomeLoaded = selectedBiomePath != null && !properties.isEmpty();
+        biomePreviewButton.active = resourcesButton.active = saveButton.active = biomeLoaded;
         barRows = ButtonRows.place(bar, isNarrow() ? 4 : LEFT_PANEL_WIDTH + 4, btnBarY, width - 54 - ButtonRows.GAP);
         bar.forEach(this::addRenderableWidget);
         addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())

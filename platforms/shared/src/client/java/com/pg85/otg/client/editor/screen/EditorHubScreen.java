@@ -2,6 +2,7 @@ package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.OTG;
 import com.pg85.otg.client.editor.widget.EditorText;
+import com.pg85.otg.client.editor.widget.PreviewButtons;
 import com.pg85.otg.client.preview.PreviewScreen;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
@@ -128,7 +129,7 @@ public class EditorHubScreen extends Screen {
             btn -> minecraft.gui.setScreen(new PackPresetsScreen(this, null))
         ).bounds(leftX, y, 2 * cardW + gap, 20).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Preview World"), btn -> {
+        addRenderableWidget(PreviewButtons.world(btn -> {
             var p = getSelectedPreset();
             minecraft.gui.setScreen(new PreviewScreen(this, p != null ? p.getFolderName() : null));
         }).bounds(leftX, bottomY, cardW, 20).build());

@@ -1,6 +1,7 @@
 package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.client.editor.data.*;
+import com.pg85.otg.client.editor.widget.PreviewButtons;
 import com.pg85.otg.client.editor.widget.PropertyGridMode;
 import com.pg85.otg.client.editor.widget.PropertyGridWidget;
 import com.pg85.otg.client.preview.PreviewScreen;
@@ -87,9 +88,9 @@ public class WorldSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Save"), btn -> save())
             .bounds(10, btnY, 60, 20).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Preview"), btn -> {
+        addRenderableWidget(PreviewButtons.world(btn -> {
             minecraft.gui.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null));
-        }).bounds(80, btnY, 60, 20).build());
+        }).pos(80, btnY).build());
     }
 
     static Path resolveConfigPath(Path presetFolder) {
@@ -136,7 +137,7 @@ public class WorldSettingsScreen extends Screen {
         propertyGrid.renderOverlay(graphics, mouseX, mouseY);
 
         if (hasDirtyProperties()) {
-            graphics.text(font, "\u25CF Unsaved changes", 150, height - 24, 0xFFAA8844);
+            graphics.text(font, "\u25CF Unsaved changes", 172, height - 24, 0xFFAA8844);
         }
     }
 
