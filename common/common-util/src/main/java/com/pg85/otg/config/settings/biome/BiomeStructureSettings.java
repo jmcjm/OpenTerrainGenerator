@@ -18,8 +18,6 @@ public class BiomeStructureSettings extends ConfigSection {
     private final boolean woodlandMansionsEnabled;
     private final boolean netherFortressesEnabled;
     private final VillageType villageType;
-    // TODO: Dead on Fabric/NeoForge - parsed but never passed to MC: the structure tags
-    // (BiomeStructureTagConfig) are on/off only, so sizes are ignored.
     private final int villageSize;
     private final MineshaftType mineshaftType;
     private final RareBuildingType rareBuildingType;
@@ -30,11 +28,12 @@ public class BiomeStructureSettings extends ConfigSection {
     private final boolean bastionRemnantEnabled;
     private final boolean netherFossilEnabled;
     private final boolean endCityEnabled;
-    // TODO: Dead on Fabric/NeoForge - see villageSize comment above.
+    // TODO: Dead on Fabric/NeoForge - parsed but never passed to MC: the structure tags
+    // (BiomeStructureTagConfig) are on/off only, so sizes and probabilities are ignored.
     private final float mineshaftProbability;
     private final RuinedPortalType ruinedPortalType;
     private final OceanRuinsType oceanRuinsType;
-    // TODO: Dead on Fabric/NeoForge - see villageSize comment above.
+    // TODO: Dead on Fabric/NeoForge - see mineshaftProbability comment above.
     private final float oceanRuinsLargeProbability;
     private final float oceanRuinsClusterProbability;
     private final float buriedTreasureProbability;
@@ -67,9 +66,10 @@ public class BiomeStructureSettings extends ConfigSection {
             "Toggles end cities spawning in this biome."
     );
     public static final Setting<Integer> VILLAGE_SIZE = Settings.intSetting(
-            "VillageSize", 6, 0, Integer.MAX_VALUE,
+            "VillageSize", 6, 1, 20,
             t -> ((BiomeStructureSettings) t).getVillageSize(),
-"The size of the village that can spawn in this biome."
+            "The size of the villages that start in this biome: how many streets and houses in a row lead away from the centre.",
+            "6 is the size of Minecraft. From 1 to 20."
     );
     public static final Setting<Integer> PILLAGER_OUTPOST_SIZE = Settings.intSetting(
             "PillagerOutpostSize", 7, 0, Integer.MAX_VALUE,

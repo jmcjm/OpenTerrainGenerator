@@ -1363,6 +1363,8 @@ Older versions of OTG wrote the separation of desert pyramids into `DesertPyrami
 
 Setting names follow the pattern `<Structure>Spacing` and `<Structure>Separation` (e.g. `VillageSpacing`, `VillageSeparation`).
 
+How large villages are is a setting of the biome, see [VillageSize](biome-config.md#villagesize). `VillageSize` in the DimensionPreset config or in the `WorldConfig.ini` of OTG 1.12 has no effect.
+
 ### Stronghold-Specific Settings
 
 Strongholds lie in rings around 0, 0. These settings work as in vanilla's `concentric_rings` placement. With the defaults the strongholds stay where vanilla puts them.

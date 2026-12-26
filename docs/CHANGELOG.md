@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Village size**
+
+- **`VillageSize` in a biome config works again,** on Fabric, NeoForge and Paper: from `1` to `20`, for the villages whose centre lies in the biome. The line was read and ignored. The default `6` is the village of Minecraft, so worlds change only where a biome says another number; DefaultPreset has `6` everywhere. Above `6` villages also grow past Minecraft's 80 blocks from the centre, up to 116: a plains village has 18 houses on average with `6`, 43 with `10` and 103 with `20`. On hilly ground take about `10` as the maximum, as larger villages can stop the server for many seconds. `VillageSize: 0`, which OTG 1.16 allowed, now counts as `1`: a village centre with a few streets and no houses. `VillageSize` in the `WorldConfig.ini` of OTG 1.12 is still ignored; its `0` is `6` today, its `3` to `10` are about `10`.
+
 ### Release: 0.8
 
 ---

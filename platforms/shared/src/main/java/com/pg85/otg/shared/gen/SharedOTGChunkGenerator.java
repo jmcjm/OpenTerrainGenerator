@@ -486,7 +486,13 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     ) {
         // Structure starts run on the background executor; the time covers the call until that work completes.
         long t0 = System.nanoTime();
+        Set<Structure> existing = PresetVillages.startsIn(chunkAccess);
         return super.createStructures(registryAccess, chunkGeneratorStructureState, structureManager, chunkAccess, structureTemplateManager, level)
+                .thenApply(chunk -> {
+                    PresetVillages.resize(chunk, existing, this::villageSizeAt, this, registryAccess, chunkGeneratorStructureState.randomState(),
+                            structureTemplateManager, chunkGeneratorStructureState.getLevelSeed(), level);
+                    return chunk;
+                })
                 .whenComplete((chunk, error) -> {
                     long elapsed = System.nanoTime() - t0;
                     structuresTotalNs.addAndGet(elapsed);
@@ -496,6 +502,12 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                                 String.format("%.1f", structuresTotalNs.get() / 1_000_000.0 / count));
                     }
                 });
+    }
+
+    private int villageSizeAt(BlockPos pos) {
+        return this.internalGenerator.getCachedBiomeProvider()
+                .getNoiseBiomeConfig(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(pos.getZ()), false)
+                .getStructureSettings().getVillageSize();
     }
 
     @Override

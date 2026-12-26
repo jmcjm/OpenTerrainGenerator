@@ -981,7 +981,7 @@ InheritMobsBiomeName: minecraft:plains
 These settings control which vanilla Minecraft structures may spawn in a biome. Two systems exist side by side: the **legacy settings** below (enum/bool/float per structure type) and the **[structure tags](#structure-tags)** which are the runtime-authoritative on/off flags. On load, legacy settings are folded into the tag config automatically — you do not need to set both. Prefer the structure tags for new configs.
 
 !!! note "Dead size/probability settings"
-    `VillageSize`, `PillagerOutpostSize`, `BastionRemnantSize`, `MineshaftProbability`, `BuriedTreasureProbability`, `OceanRuinsLargeProbability`, and `OceanRuinsClusterProbability` are parsed and stored but **currently ignored at runtime on Fabric and NeoForge** — the tag system is binary on/off. They are documented for completeness.
+    `PillagerOutpostSize`, `BastionRemnantSize`, `MineshaftProbability`, `BuriedTreasureProbability`, `OceanRuinsLargeProbability`, and `OceanRuinsClusterProbability` are parsed and stored but **currently ignored at runtime on Fabric and NeoForge** — the tag system is binary on/off. They are documented for completeness.
 
 ### StrongholdsEnabled
 
@@ -1124,13 +1124,33 @@ The type of village that can spawn. Use `disabled` to suppress villages entirely
 
 ### VillageSize
 
-Size of the village. *(Dead at runtime.)*
+How large the villages that start in this biome grow. The value is the depth of Minecraft's village structure: how many streets and houses in a row can lead away from the centre. The biome at the village centre decides, also where the village reaches into other biomes.
 
 | Property | Value |
 |----------|-------|
 | Type | `int` |
 | Default | `6` |
-| Range | `0` – `2147483647` |
+| Range | `1` – `20`, other values count as the nearest one |
+
+With `6` the village is the one Minecraft, a data pack or a mod defines, unchanged. Smaller values give smaller villages. Larger ones also lift Minecraft's limit of 80 blocks from the centre, up to what a structure can reach at all: 104 to 116 blocks. From about `10` most villages fill that square, and larger values only pack more houses between the streets.
+
+Averages of 25 villages of each type on flat ground. "Slowest" is the longest time one village took there, on one CPU core.
+
+| `VillageSize` | Houses, `wood` | Houses, `sandstone` | Houses, `savanna` | Houses, `snowy` | Houses, `taiga` | Widest extent from the centre | Slowest, flat ground |
+|---|---|---|---|---|---|---|---|
+| `3` | 6 | 7 | 5 | 6 | 4 | 71 blocks | 0.01 s |
+| `6` | 18 | 15 | 14 | 19 | 14 | 80 blocks | 0.1 s |
+| `8` | 29 | 22 | 23 | 28 | 22 | 116 blocks | 0.2 s |
+| `10` | 43 | 28 | 34 | 39 | 33 | 116 blocks | 0.6 s |
+| `15` | 77 | 41 | 61 | 69 | 58 | 116 blocks | 2 s |
+| `20` | 103 | 51 | 79 | 93 | 79 | 116 blocks | 4 s |
+
+On hilly ground large villages take much longer. Of six villages in DefaultPreset, the slowest took 0.3 s with `6`, 2.1 s with `10` and 24.6 s with `20`. The server can stand still for that time, for example when a player arrives near a village that has not been generated yet, or with `/locate`. Unless the land is flat, take about `10` as the maximum.
+
+The setting applies to structures of the type `minecraft:jigsaw` in the structure tag `#minecraft:village`, so also to such villages of mods. The value is the depth itself, not a change to it: a mod village with depth `3` grows with `5`. Give large villages room with `VillageSpacing` in the DimensionPreset config: two villages can touch if their centres are less than 15 chunks apart.
+
+!!! note "Presets from OTG 1.12"
+    In OTG 1.12 `VillageSize` stood in the `WorldConfig.ini`, went from `0` to `10` and set how many of each house a village could have. OTG ignores that line today: write `VillageSize` into each biome config that has a `VillageType`. The numbers mean something else, too. A 1.12 village with `0` had 17 houses on average (fields included), which is `6` today. With `3` it had 37 and with `10` it had 42, as the streets ended before all houses were used up: both are about `10` today.
 
 ### MineshaftType
 
