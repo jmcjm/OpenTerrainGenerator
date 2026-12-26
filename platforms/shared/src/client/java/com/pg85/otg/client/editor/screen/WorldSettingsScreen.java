@@ -8,7 +8,6 @@ import com.pg85.otg.constants.Constants;
 import com.pg85.otg.presets.DimensionPreset;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -27,13 +26,11 @@ public class WorldSettingsScreen extends Screen {
     // When set, Back returns to this screen (and selects the preset if it's the
     // Manage list) instead of the EditorHub. Used by the create-preset wizard.
     private final Screen returnTo;
-    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.PRESET_EDITOR);
+    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.PRESET_EDITOR,
+        this::addRenderableWidget, this::removeWidget);
     private List<PropertyValue> properties = List.of();
     private Path configPath;
     private String errorMessage;
-
-    // Track registered property EditBoxes so we can swap them on scroll/tab change
-    private final List<EditBox> registeredPropertyEditBoxes = new ArrayList<>();
 
     public WorldSettingsScreen(DimensionPreset preset, int hubPresetIndex) {
         this(preset, hubPresetIndex, null);
@@ -86,9 +83,6 @@ public class WorldSettingsScreen extends Screen {
         int gridH = height - 70;
         propertyGrid.init(font, gridX, gridY, gridW, gridH, properties);
 
-        addRenderableWidget(propertyGrid.getSearchEditBox());
-        refreshPropertyEditBoxes();
-
         int btnY = height - 30;
         addRenderableWidget(Button.builder(Component.literal("Save"), btn -> save())
             .bounds(10, btnY, 60, 20).build());
@@ -96,10 +90,6 @@ public class WorldSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Preview"), btn -> {
             minecraft.gui.setScreen(new PreviewScreen(this, preset != null ? preset.getFolderName() : null));
         }).bounds(80, btnY, 60, 20).build());
-    }
-
-    private void refreshPropertyEditBoxes() {
-        propertyGrid.syncEditBoxes(registeredPropertyEditBoxes, this::removeWidget, this::addRenderableWidget);
     }
 
     static Path resolveConfigPath(Path presetFolder) {
@@ -153,21 +143,13 @@ public class WorldSettingsScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
-        if (propertyGrid.mouseClicked(mouseX, mouseY)) {
-            // Tab change — need to swap EditBoxes (different category = different rows)
-            refreshPropertyEditBoxes();
-            return true;
-        }
+        if (propertyGrid.mouseClicked(mouseX, mouseY)) return true;
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaH, double deltaV) {
-        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
-            // Scroll — swap EditBoxes without full rebuildWidgets()
-            refreshPropertyEditBoxes();
-            return true;
-        }
+        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) return true;
         return super.mouseScrolled(mouseX, mouseY, deltaH, deltaV);
     }
 

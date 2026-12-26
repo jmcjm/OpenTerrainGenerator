@@ -71,7 +71,7 @@ public class GameRulesListWidget extends ScrollablePanel {
                 visibleFields.add(f);
             }
         }
-        clampScroll();
+        reveal(0);
         rebuildRowWidgets();
     }
 

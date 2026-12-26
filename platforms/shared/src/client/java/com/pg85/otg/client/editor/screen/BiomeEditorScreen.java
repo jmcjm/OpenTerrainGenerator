@@ -42,7 +42,8 @@ public class BiomeEditorScreen extends Screen {
     private String searchText = "";
     private boolean confirmingDelete = false;
 
-    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.BIOME_EDITOR);
+    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.BIOME_EDITOR,
+        this::addRenderableWidget, this::removeWidget);
     private List<PropertyValue> properties = List.of();
     private List<ResourceEntry> resourceEntries = List.of();
     private List<String> savedResourceLines = List.of();
@@ -53,7 +54,6 @@ public class BiomeEditorScreen extends Screen {
     private String errorMessage;
     private String statusMessage;
 
-    private final List<EditBox> registeredPropertyEditBoxes = new ArrayList<>();
     private int barRows = 1;
     /** Narrow screens show the biome list or the property grid, not both; this picks the list. */
     private boolean showBiomeList = true;
@@ -149,8 +149,6 @@ public class BiomeEditorScreen extends Screen {
         int gridW = width - gridX - 4;
         int gridH = height - 70 - extraBarHeight();
         propertyGrid.init(font, gridX, 14, gridW, gridH, properties);
-        addRenderableWidget(propertyGrid.getSearchEditBox());
-        refreshPropertyEditBoxes();
     }
 
     private void initBottomBar() {
@@ -233,7 +231,10 @@ public class BiomeEditorScreen extends Screen {
 
     private void onBiomeSelected(int index) {
         if (index < 0 || index >= filteredBiomeEntries.size()) return;
-        if (blockedByUnsavedChanges("switching biomes")) return;
+        if (blockedByUnsavedChanges("switching biomes")) {
+            biomeList.setSelectedIndex(selectedFilteredIndex());
+            return;
+        }
         confirmingDelete = false;
         selectedBiomePath = filteredBiomeEntries.get(index).path();
         properties = List.of();
@@ -407,10 +408,6 @@ public class BiomeEditorScreen extends Screen {
         }
     }
 
-    private void refreshPropertyEditBoxes() {
-        propertyGrid.syncEditBoxes(registeredPropertyEditBoxes, this::removeWidget, this::addRenderableWidget);
-    }
-
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         int mouseX = graphics.mouseX();
@@ -460,20 +457,14 @@ public class BiomeEditorScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
         if (biomeList.mouseClicked(mouseX, mouseY)) return true;
-        if (propertyGrid.mouseClicked(mouseX, mouseY)) {
-            refreshPropertyEditBoxes();
-            return true;
-        }
+        if (propertyGrid.mouseClicked(mouseX, mouseY)) return true;
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaH, double deltaV) {
         if (biomeList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
-        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
-            refreshPropertyEditBoxes();
-            return true;
-        }
+        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) return true;
         return super.mouseScrolled(mouseX, mouseY, deltaH, deltaV);
     }
 

@@ -1,5 +1,11 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Property search in the editor**
+
+- **Fixed: a value typed after a property search was saved to another property.** The search changed the rows, but the value boxes of the earlier rows stayed until the next scroll. This concerns World Settings, the Biome Editor and Group Settings. If you used the property search there before, check the presets you saved.
+- Fixed: a new search in the GameRules list could start in the middle of the results. It starts at the top.
+- Fixed: when unsaved changes kept you from opening another biome, the list marked that biome instead of the open one.
+
 **2026-12-26 — Editor lists stay where they are**
 
 - **Fixed: lists in the editor jumped back to the top** when you selected, cloned or deleted an entry, resized the window or came back from another screen. This concerns the biome, group, DimensionPreset and WorldPreset lists, the biomes of a group, the object browser, the property grid, the GameRules and the list of presets to pack. They now keep their scroll position. The property grid also keeps its tab and search text when you select another biome or group, and the object browser its open folders and search text. A new search still starts at the top.

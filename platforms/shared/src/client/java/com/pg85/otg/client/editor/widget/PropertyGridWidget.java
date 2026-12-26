@@ -29,14 +29,19 @@ public class PropertyGridWidget {
     private String searchFilter = "";
     private Consumer<PropertyValue> onValueChanged;
 
-    private List<EditBox> activeEditBoxes = new ArrayList<>();
+    private final List<EditBox> activeEditBoxes = new ArrayList<>();
+    private final Consumer<EditBox> addToScreen;
+    private final Consumer<EditBox> removeFromScreen;
 
     // Dropdown state — only one open at a time
     private DropdownWidget activeDropdown;
     private PropertyRowWidget dropdownOwner;
 
-    public PropertyGridWidget(PropertyGridMode mode) {
+    /** The grid adds its search box and the value boxes of the visible rows to the screen, and removes them, itself. */
+    public PropertyGridWidget(PropertyGridMode mode, Consumer<EditBox> addToScreen, Consumer<EditBox> removeFromScreen) {
         this.mode = mode;
+        this.addToScreen = addToScreen;
+        this.removeFromScreen = removeFromScreen;
     }
 
     public void hide() {
@@ -48,18 +53,6 @@ public class PropertyGridWidget {
 
     public void setOnValueChanged(Consumer<PropertyValue> callback) { this.onValueChanged = callback; }
 
-    /** Swaps the registered EditBoxes after a scroll or tab change. */
-    public void syncEditBoxes(List<EditBox> registered,
-                               java.util.function.Consumer<EditBox> removeAction,
-                               java.util.function.Consumer<EditBox> addAction) {
-        for (EditBox eb : registered) removeAction.accept(eb);
-        registered.clear();
-        for (EditBox eb : activeEditBoxes) {
-            addAction.accept(eb);
-            registered.add(eb);
-        }
-    }
-
     /** Places the grid and shows the properties. It stays on the tab, search text and row where it was. */
     public void init(Font font, int x, int y, int width, int height, List<PropertyValue> properties) {
         this.x = x;
@@ -68,7 +61,6 @@ public class PropertyGridWidget {
         this.height = height;
         this.visible = true;
         this.allProperties = properties;
-        closeDropdown();
         PropertyCategory shownCategory = selectedCategory();
 
         categories = properties.stream()
@@ -85,12 +77,15 @@ public class PropertyGridWidget {
         searchBox = new SearchBoxWidget(font, x + 4, searchY, Math.min(200, width - 8), 16, "Search properties...");
         searchBox.getEditBox().setValue(searchFilter);
         searchBox.setOnTextChanged(text -> { searchFilter = text; scrollOffset = 0; rebuildRows(font); });
+        addToScreen.accept(searchBox.getEditBox());
 
         clampScroll();
         rebuildRows(font);
     }
 
     private void rebuildRows(Font font) {
+        closeDropdown();
+        activeEditBoxes.forEach(removeFromScreen);
         activeEditBoxes.clear();
 
         List<PropertyValue> filtered = filteredProperties();
@@ -114,6 +109,7 @@ public class PropertyGridWidget {
             }
             visibleRows.add(row);
         }
+        activeEditBoxes.forEach(addToScreen);
     }
 
     /** Shows the properties' current values in the visible rows' edit boxes. */
@@ -172,7 +168,6 @@ public class PropertyGridWidget {
         }
 
         if (mouseX < x || mouseX > x + width || mouseY < y || mouseY > y + height) return false;
-        closeDropdown();
         Font font = Minecraft.getInstance().font;
         scrollOffset -= (int) delta;
         clampScroll();
@@ -219,6 +214,4 @@ public class PropertyGridWidget {
     private int getMaxVisibleRows() {
         return Math.max(1, (y + height - BOTTOM_MARGIN - rowsTop()) / PropertyRowWidget.ROW_HEIGHT);
     }
-
-    public EditBox getSearchEditBox() { return searchBox.getEditBox(); }
 }

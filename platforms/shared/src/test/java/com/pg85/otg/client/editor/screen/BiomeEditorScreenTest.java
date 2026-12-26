@@ -1,0 +1,145 @@
+package com.pg85.otg.client.editor.screen;
+
+import com.pg85.otg.OTG;
+import com.pg85.otg.config.preset.DimensionPresetConfig;
+import com.pg85.otg.config.io.SimpleSettingsMap;
+import com.pg85.otg.presets.DimensionPreset;
+import com.pg85.otg.test.engine.TestOTGEngine;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.InputType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import sun.misc.Unsafe;
+
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BiomeEditorScreenTest {
+
+    private static final int LIST_TOP = 46;
+    private static final int ROW_HEIGHT = 16;
+
+    private Object engineBefore;
+
+    private static class FakeClient extends Minecraft {
+        private FakeClient() { super(null); }
+        @Override public void onTextInputFocusChange(GuiEventListener widget, boolean focused) {}
+    }
+
+    // A screen only needs the font and the last input type of the client here, which cannot start without a window
+    @BeforeEach
+    void fakeClient(@TempDir Path otgRoot) throws Exception {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        Field unsafeField = Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        Minecraft client = (Minecraft) ((Unsafe) unsafeField.get(null)).allocateInstance(FakeClient.class);
+        set(Minecraft.class, client, "font", new Font(null) {
+            @Override public int width(String text) { return 6 * text.length(); }
+            @Override public String plainSubstrByWidth(String text, int width) { return text; }
+        });
+        set(Minecraft.class, client, "lastInputType", InputType.MOUSE);
+        set(Minecraft.class, null, "instance", client);
+        engineBefore = set(OTG.class, null, "Engine", new TestOTGEngine(otgRoot));
+    }
+
+    @AfterEach
+    void removeClient() throws Exception {
+        set(Minecraft.class, null, "instance", null);
+        set(OTG.class, null, "Engine", engineBefore);
+    }
+
+    private static Object set(Class<?> owner, Object target, String name, Object value) throws Exception {
+        Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        Object before = field.get(target);
+        field.set(target, value);
+        return before;
+    }
+
+    private static BiomeEditorScreen open(Path dir) {
+        var config = new DimensionPresetConfig(dir, new SimpleSettingsMap("Test", dir.resolve("DimensionPresetConfig.ini")), new ArrayList<>());
+        var screen = new BiomeEditorScreen(new DimensionPreset(dir, config, new ArrayList<>(), new ArrayList<>()), 0);
+        screen.resize(800, 400);
+        return screen;
+    }
+
+    private static void click(BiomeEditorScreen screen, int x, int y) {
+        screen.mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(1, 0)), false);
+    }
+
+    private static void type(BiomeEditorScreen screen, String text) {
+        text.chars().forEach(c -> screen.charTyped(new CharacterEvent(c)));
+    }
+
+    private static void clickRow(BiomeEditorScreen screen, int row) {
+        click(screen, 20, LIST_TOP + row * ROW_HEIGHT + 4);
+    }
+
+    private static void press(BiomeEditorScreen screen, String label) {
+        screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+            .filter(button -> button.getMessage().getString().equals(label)).findFirst().orElseThrow().onPress(null);
+    }
+
+    // Clone names its copy after the selected biome, so the file tells which biome a click has hit
+    @Test
+    void listStaysWhereItIsWhenABiomeIsSelectedAndTheWindowResized(@TempDir Path dir) throws Exception {
+        Path biomes = Files.createDirectories(dir.resolve("Biomes"));
+        for (int i = 0; i < 100; i++) Files.write(biomes.resolve("Biome%02d.bc".formatted(i)), List.of("BiomeHeight: 0.1"));
+        var screen = open(dir);
+
+        screen.mouseScrolled(20, 100, 0, -40);
+        clickRow(screen, 3);
+        clickRow(screen, 4);
+        press(screen, "Clone");
+        assertTrue(Files.exists(biomes.resolve("Biome44_copy.bc")));
+
+        screen.resize(900, 420);
+        clickRow(screen, 2);
+        press(screen, "Clone");
+        assertTrue(Files.exists(biomes.resolve("Biome42_copy.bc")));
+
+        // The new biome comes last, far below the rows on screen; 420 - 120 leaves 18 rows, of which it takes the last
+        press(screen, "New");
+        press(screen, "Clone");
+        clickRow(screen, 17);
+        press(screen, "Clone");
+        assertTrue(Files.exists(biomes.resolve("NewBiome_copy_copy.bc")));
+    }
+
+    @Test
+    void valueTypedAfterASearchGoesToThePropertyShown(@TempDir Path dir) throws Exception {
+        Path biome = Files.createDirectories(dir.resolve("Biomes")).resolve("Plains.bc");
+        Files.write(biome, List.of("BiomeHeight: 0.1", "BiomeVolatility: 0.3", "Volatility1: 1.0"));
+        var screen = open(dir);
+        clickRow(screen, 0);
+
+        EditBox search = screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
+            .filter(box -> box.getMessage().getString().equals("Search properties...")).findFirst().orElseThrow();
+        click(screen, search.getX() + 5, search.getY() + 5);
+        type(screen, "Volatility1");
+        int firstRow = search.getY() + 30;
+        click(screen, 450, firstRow);
+        type(screen, "9");
+        press(screen, "Save");
+
+        assertEquals(List.of("BiomeHeight: 0.1", "BiomeVolatility: 0.3", "Volatility1: 1.09"), Files.readAllLines(biome));
+    }
+}

@@ -42,7 +42,8 @@ public class GroupSettingsScreen extends Screen {
     private final ScrollableListWidget inGroupBiomesList = new ScrollableListWidget(14);
     private List<String> allBiomeNames;
 
-    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.GROUP_EDITOR);
+    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.GROUP_EDITOR,
+        this::addRenderableWidget, this::removeWidget);
     private List<PropertyValue> overrideProperties = List.of();
     private Map<String, Map<String, GroupOverrideStore.GroupPropertyOverride>> allOverrides;
     /** Override edits of groups that are no longer shown in the grid, kept in allOverrides until Save. */
@@ -53,7 +54,6 @@ public class GroupSettingsScreen extends Screen {
     private String statusMessage;
     private String errorMessage;
 
-    private final List<EditBox> registeredPropertyEditBoxes = new ArrayList<>();
     /** Narrow screens show the group panel or the override grid, not both; this picks the grid. */
     private boolean showOverrides;
     /** The group list narrows on the smallest screens so the group panel still fits beside it. */
@@ -142,15 +142,12 @@ public class GroupSettingsScreen extends Screen {
     }
 
     private void initPropertyOverrides() {
-        registeredPropertyEditBoxes.clear();
         propertyGrid.hide();
         if (!showsGrid() || selectedGroupIndex < 0 || overrideProperties.isEmpty()) return;
         int gridX = gridX();
         int gridW = width - gridX - 4;
         int gridH = height - 70;
         propertyGrid.init(font, gridX, 14, gridW, gridH, overrideProperties);
-        addRenderableWidget(propertyGrid.getSearchEditBox());
-        refreshPropertyEditBoxes();
     }
 
     private void initBottomBar() {
@@ -414,10 +411,6 @@ public class GroupSettingsScreen extends Screen {
         return overridesChanged || overrideProperties.stream().anyMatch(PropertyValue::isDirty);
     }
 
-    private void refreshPropertyEditBoxes() {
-        propertyGrid.syncEditBoxes(registeredPropertyEditBoxes, this::removeWidget, this::addRenderableWidget);
-    }
-
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         int mouseX = graphics.mouseX();
@@ -503,10 +496,7 @@ public class GroupSettingsScreen extends Screen {
         if (groupList.mouseClicked(mouseX, mouseY)) return true;
         if (availableBiomesList.mouseClicked(mouseX, mouseY)) return true;
         if (inGroupBiomesList.mouseClicked(mouseX, mouseY)) return true;
-        if (propertyGrid.mouseClicked(mouseX, mouseY)) {
-            refreshPropertyEditBoxes();
-            return true;
-        }
+        if (propertyGrid.mouseClicked(mouseX, mouseY)) return true;
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -515,10 +505,7 @@ public class GroupSettingsScreen extends Screen {
         if (groupList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
         if (availableBiomesList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
         if (inGroupBiomesList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
-        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
-            refreshPropertyEditBoxes();
-            return true;
-        }
+        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) return true;
         return super.mouseScrolled(mouseX, mouseY, deltaH, deltaV);
     }
 
