@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — BO4 structures after a restart**
+
+- **Fixed: a Paper server could crash after a restart when a BO4 structure generated at the edge of explored land,** with "serverLevel is null". Chunks there can be saved with their terrain but without their structures. If the first thing to generate in the dimension was a BO4 with a smoothing area in such a chunk, OTG did not know yet which world it was in. Fabric and NeoForge use the same code and get the same fix; the crash was only seen on Paper. Worlds do not change, and the chunks that crashed generate normally.
+
 **2026-12-26 — Portals and missing presets**
 
 - **Fixed: a mob or an item that entered an OTG portal crashed the server** if the dimension behind it had not been created yet, on Fabric and NeoForge. OTG creates the dimension on the first trip, and did so while the server went through its dimensions to tick them (`ConcurrentModificationException`). It now waits until all of them have ticked, and the mob still arrives in the same tick. `/otg dimension create` and `/otg dimension delete` crashed the same way from a command block, and wait too: the command block then reports success before the command has run.

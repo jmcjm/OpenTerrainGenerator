@@ -238,12 +238,12 @@ class PresetVillagesTest {
         }
 
         @Override
-        public int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow) {
+        public int getHighestBlockYInUnloadedChunk(ServerLevel level, int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow) {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z) {
+        public LocalMaterialData getMaterialInUnloadedChunk(ServerLevel level, int x, int y, int z) {
             throw new UnsupportedOperationException();
         }
     }

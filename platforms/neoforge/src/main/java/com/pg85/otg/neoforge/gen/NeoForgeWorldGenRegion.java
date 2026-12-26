@@ -41,11 +41,11 @@ public class NeoForgeWorldGenRegion extends SharedWorldGenRegion {
 
     @Override
     protected LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z) {
-        return neoForgeChunkGenerator.getMaterialInUnloadedChunk(x, y, z);
+        return neoForgeChunkGenerator.getMaterialInUnloadedChunk(this.worldGenLevel.getLevel(), x, y, z);
     }
 
     @Override
     protected int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow) {
-        return neoForgeChunkGenerator.getHighestBlockYInUnloadedChunk(x, z, findSolid, findLiquid, ignoreLiquid, ignoreSnow);
+        return neoForgeChunkGenerator.getHighestBlockYInUnloadedChunk(this.worldGenLevel.getLevel(), x, z, findSolid, findLiquid, ignoreLiquid, ignoreSnow);
     }
 }

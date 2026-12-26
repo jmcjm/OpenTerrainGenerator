@@ -41,11 +41,11 @@ public class PaperWorldGenRegion extends SharedWorldGenRegion {
 
     @Override
     protected LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z) {
-        return chunkGenerator.getMaterialInUnloadedChunk(x, y, z);
+        return chunkGenerator.getMaterialInUnloadedChunk(this.worldGenLevel.getLevel(), x, y, z);
     }
 
     @Override
     protected int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow) {
-        return chunkGenerator.getHighestBlockYInUnloadedChunk(x, z, findSolid, findLiquid, ignoreLiquid, ignoreSnow);
+        return chunkGenerator.getHighestBlockYInUnloadedChunk(this.worldGenLevel.getLevel(), x, z, findSolid, findLiquid, ignoreLiquid, ignoreSnow);
     }
 }

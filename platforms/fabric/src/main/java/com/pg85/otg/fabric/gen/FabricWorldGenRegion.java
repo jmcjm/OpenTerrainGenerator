@@ -41,11 +41,11 @@ public class FabricWorldGenRegion extends SharedWorldGenRegion {
 
     @Override
     protected LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z) {
-        return fabricChunkGenerator.getMaterialInUnloadedChunk(x, y, z);
+        return fabricChunkGenerator.getMaterialInUnloadedChunk(this.worldGenLevel.getLevel(), x, y, z);
     }
 
     @Override
     protected int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow) {
-        return fabricChunkGenerator.getHighestBlockYInUnloadedChunk(x, z, findSolid, findLiquid, ignoreLiquid, ignoreSnow);
+        return fabricChunkGenerator.getHighestBlockYInUnloadedChunk(this.worldGenLevel.getLevel(), x, z, findSolid, findLiquid, ignoreLiquid, ignoreSnow);
     }
 }

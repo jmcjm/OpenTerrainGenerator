@@ -110,9 +110,9 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
 
     public abstract Boolean checkHasVanillaStructureWithoutLoading(ServerLevel level, ChunkCoordinate chunkCoord);
 
-    public abstract int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow);
+    public abstract int getHighestBlockYInUnloadedChunk(ServerLevel level, int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow);
 
-    public abstract LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z);
+    public abstract LocalMaterialData getMaterialInUnloadedChunk(ServerLevel level, int x, int y, int z);
 
     protected final Holder<NoiseGeneratorSettings> settings;
     protected final IOTGBiomeProvider otgBiomeProvider;
@@ -136,7 +136,6 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     private volatile IClimateSampler climateSampler;
     /** The preset's deep dark (VanillaBiome minecraft:deep_dark) is placed on vanilla's depth parameter. */
     private final boolean deepDarkOnVanillaDepth;
-    protected ServerLevel serverLevel = null;
     protected final OTGWorldInfo otgWorldInfo;
     /** Noise cave state, published as one immutable object so readers never see a partly built state. */
     private record CaveState(RandomState randomState, OTGNoiseRouterData.CaveDensityComponents components) {}
@@ -274,8 +273,8 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     /**
      * Sets the OTG seed once. Both underground resolvers (the biome source's and the generator's) get the
      * same climate sampler before either is built, so they place the same biomes. The surface height
-     * estimators are installed here, not in {@link #setServerLevel}, because vanilla asks for biomes
-     * (structure starts) before the level is handed over.
+     * estimators are installed here because vanilla asks for biomes (structure starts)
+     * before any other step.
      */
     public void setSeed(long seed, RandomState randomState) {
         synchronized (this) {
@@ -314,17 +313,6 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                     caveRouter, randomState.verticalAnchors());
             this.caveState = new CaveState(caveRandomState, components);
             OTGLog.info(LogCategory.MAIN, "Created cave-only RandomState (terrain-independent density, debug components resolved)");
-        }
-    }
-
-    public void setServerLevel(ServerLevel serverLevel) {
-        synchronized (this) {
-            if (this.serverLevel == null) {
-                this.serverLevel = serverLevel;
-                if (this.biomeRegistry == null) {
-                    this.biomeRegistry = serverLevel.registryAccess().lookupOrThrow(Registries.BIOME);
-                }
-            }
         }
     }
 
@@ -545,18 +533,6 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                 .getStructureSettings().getVillageSize();
     }
 
-    @Override
-    public void createReferences(
-            WorldGenLevel worldGenRegion,
-            StructureManager structureManager,
-            ChunkAccess chunkAccess
-    ) {
-        if (this.serverLevel == null) {
-            this.setServerLevel(worldGenRegion.getLevel());
-        }
-        super.createReferences(worldGenRegion, structureManager, chunkAccess);
-    }
-
     /** Vanilla's overworld fluid picker: lava below Y -54, the default fluid up to {@code fluidLevel} above. */
     private static Aquifer.FluidPicker createFluidPicker(NoiseGeneratorSettings noiseGeneratorSettings, int fluidLevel) {
         Aquifer.FluidStatus fluidStatus = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
@@ -660,11 +636,11 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         long carverSeed = otgSeed(randomState.seed());
         CarvingMask carvingMask = null;
         Holder<WorldCarver> vanillaCanyon = modernCaves && this.preset.getConfig().getCarverSettings().isRavinesEnabled()
-                ? getVanillaCarver(carverBiomeRegion, VANILLA_CANYON) : null;
+                ? getVanillaCarver(structureManager, VANILLA_CANYON) : null;
         boolean vanillaCaveCarvers = modernCaves && this.preset.getConfig().getNoiseCaveSettings().isVanillaCarvers();
-        Holder<WorldCarver> vanillaCave = vanillaCaveCarvers ? getVanillaCarver(carverBiomeRegion, VANILLA_CAVE) : null;
+        Holder<WorldCarver> vanillaCave = vanillaCaveCarvers ? getVanillaCarver(structureManager, VANILLA_CAVE) : null;
         Holder<WorldCarver> vanillaCaveExtra = vanillaCaveCarvers
-                ? getVanillaCarver(carverBiomeRegion, VANILLA_CAVE_EXTRA_UNDERGROUND) : null;
+                ? getVanillaCarver(structureManager, VANILLA_CAVE_EXTRA_UNDERGROUND) : null;
 
         for (int j2 = -8; j2 <= 8; ++j2) {
             for (int k2 = -8; k2 <= 8; ++k2) {
@@ -736,16 +712,11 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         return carvingMask;
     }
 
-    /** A vanilla carver by key, or null if no registry is reachable or it is not registered. */
-    private @Nullable Holder<WorldCarver> getVanillaCarver(@Nullable WorldGenRegion carverBiomeRegion, ResourceKey<WorldCarver> key) {
+    /** A vanilla carver by key, or null if it is not registered. */
+    private @Nullable Holder<WorldCarver> getVanillaCarver(StructureManager structureManager, ResourceKey<WorldCarver> key) {
         Holder<WorldCarver> carver = this.vanillaCarvers.get(key);
         if (carver == null) {
-            RegistryAccess registryAccess = carverBiomeRegion != null ? carverBiomeRegion.registryAccess()
-                    : this.serverLevel != null ? this.serverLevel.registryAccess() : null;
-            if (registryAccess == null) {
-                return null;
-            }
-            carver = registryAccess.lookupOrThrow(Registries.CARVER).get(key).orElse(null);
+            carver = structureManager.registryAccess().lookupOrThrow(Registries.CARVER).get(key).orElse(null);
             if (carver != null) {
                 this.vanillaCarvers.put(key, carver);
             }
@@ -1156,7 +1127,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             OreVeinPlacer.Chunk oreVeins = veinPlacer.forChunk(randomState, chunkAccess.getPos().getMinBlockX(), chunkAccess.getPos().getMinBlockZ(),
                     veinNoiseSettings.minY(), veinNoiseSettings.minY() + veinNoiseSettings.height());
 
-            applyBiomeMaterialRules(chunkAccess, randomState, carverBiomeRegion, possibleBiomes, veinPlacer, oreVeins);
+            applyBiomeMaterialRules(chunkAccess, randomState, structureManager, possibleBiomes, veinPlacer, oreVeins);
 
             if (modernCaves) {
                 long tCarve = System.nanoTime();
@@ -1197,17 +1168,12 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
      * Runs the biomes' UndergroundMaterialRule over the filled terrain, before noise caves are
      * carved. Ore veins take precedence.
      */
-    private void applyBiomeMaterialRules(ChunkAccess chunkAccess, RandomState randomState, @Nullable WorldGenRegion carverBiomeRegion,
+    private void applyBiomeMaterialRules(ChunkAccess chunkAccess, RandomState randomState, StructureManager structureManager,
                                          Set<Holder<Biome>> possibleBiomes, OreVeinPlacer veinPlacer, OreVeinPlacer.@Nullable Chunk oreVeins) {
         BiomeMaterialRules rules = this.biomeMaterialRules;
         if (rules == null) {
-            RegistryAccess registryAccess = carverBiomeRegion != null ? carverBiomeRegion.registryAccess()
-                    : this.serverLevel != null ? this.serverLevel.registryAccess() : null;
-            if (registryAccess == null) {
-                return;
-            }
             rules = BiomeMaterialRules.create(
-                    OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.preset.getFolderName()), registryAccess);
+                    OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.preset.getFolderName()), structureManager.registryAccess());
             this.biomeMaterialRules = rules;
         }
         if (rules.isEmpty()) {
