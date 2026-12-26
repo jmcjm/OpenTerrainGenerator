@@ -24,6 +24,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -143,6 +144,7 @@ public final class PresetUnpacker {
     private List<Bundled> read(File file, boolean isOTG) {
         Map<String, Map<String, JarEntry>> presetFiles = new TreeMap<>();
         Map<String, JarEntry> worldPresets = new TreeMap<>();
+        Map<String, JarEntry> banners = new HashMap<>();
         List<Bundled> result = new ArrayList<>();
         try (JarFile jar = new JarFile(file)) {
             for (JarEntry entry : Collections.list(jar.entries())) {
@@ -157,6 +159,8 @@ public final class PresetUnpacker {
                     presetFiles.computeIfAbsent(path[2], key -> new LinkedHashMap<>()).put(path[3], entry);
                 } else if (!isDimensionPreset && path.length == 3) {
                     worldPresets.put(path[2], entry);
+                } else if (!isDimensionPreset && path[2].equals(PresetBanner.JAR_FOLDER)) {
+                    banners.put(path[3], entry);
                 }
             }
 
@@ -177,8 +181,14 @@ public final class PresetUnpacker {
             }
             for (var world : worldPresets.entrySet()) {
                 Version version = Version.of(readConfig(jar, world.getValue()));
-                result.add(new Bundled(file, isOTG, true, world.getKey(),
-                        Map.of(Constants.WORLD_PRESETS_FOLDER + "/" + world.getKey(), world.getValue()), version == null ? new Version(0, 0) : version));
+                Map<String, JarEntry> targets = new LinkedHashMap<>();
+                String target = Constants.WORLD_PRESETS_FOLDER + "/" + world.getKey();
+                JarEntry banner = banners.get(PresetBanner.nameInJar(world.getKey()));
+                if (banner != null) {
+                    targets.put(Constants.WORLD_PRESETS_FOLDER + "/" + PresetBanner.of(Path.of(world.getKey()), true), banner);
+                }
+                targets.put(target, world.getValue());
+                result.add(new Bundled(file, isOTG, true, world.getKey(), targets, version == null ? new Version(0, 0) : version));
             }
             if (result.isEmpty()) {
                 this.logger.info(LogCategory.MAIN, "{} depends on OTG and contains no presets", file.getName());

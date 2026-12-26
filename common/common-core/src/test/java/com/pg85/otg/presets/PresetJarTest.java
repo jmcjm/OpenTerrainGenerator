@@ -79,6 +79,15 @@ class PresetJarTest {
     }
 
     @Test
+    void aBannerIsInstalledWithItsPreset() throws Exception {
+        start(file("banner.jar", jarBytes("resources/WorldPresets/MyWorld.yaml", versionLines("0.1"), "resources/WorldPresets/banners/MyWorld.png", "world",
+                "resources/DimensionPresets/My Preset/DimensionPresetConfig.ini", versionLines("0.1"), "resources/DimensionPresets/My Preset/banner.png", "dimension")));
+        assertEquals("world", read("WorldPresets/MyWorld.banner.png"));
+        assertEquals("dimension", read("DimensionPresets/My Preset/banner.png"));
+        assertEquals(List.of(), this.problems);
+    }
+
+    @Test
     void theEditorKeepsTheVersionOfAWorldPreset() throws Exception {
         start(jar("a.jar", "0.1", "1.2"));
         WorldPresetConfig config = WorldPresetConfigLoader.fromYamlString(read(WORLD)).clone();

@@ -157,8 +157,19 @@ public final class PresetPacker {
         }
         Set<String> needs = yaml.findValuesAsText("PresetFolderName").stream().map(String::strip)
                 .filter(name -> !name.isEmpty() && !name.equals("null")).collect(Collectors.toCollection(LinkedHashSet::new));
-        return new Preset(true, fileName, file, displayName, "", text(yaml, "Description"), version(true, fileName, yaml), "", needs,
-                Map.of("resources/" + Constants.WORLD_PRESETS_FOLDER + "/" + fileName, file));
+        // The YAML comes first, see PackedPresets.
+        Map<String, Path> files = new LinkedHashMap<>();
+        files.put("resources/" + Constants.WORLD_PRESETS_FOLDER + "/" + fileName, file);
+        Path banner = PresetBanner.of(file, true);
+        if (Files.isRegularFile(banner)) {
+            checkSize(banner, MAX_FILE_BYTES);
+            files.put(bannerInJar(fileName), banner);
+        }
+        return new Preset(true, fileName, file, displayName, "", text(yaml, "Description"), version(true, fileName, yaml), "", needs, files);
+    }
+
+    private static String bannerInJar(String worldPreset) {
+        return "resources/" + Constants.WORLD_PRESETS_FOLDER + "/" + PresetBanner.JAR_FOLDER + "/" + PresetBanner.nameInJar(worldPreset);
     }
 
     /** Reads a config the way OTG does. OTG ignores the case of the keys of a DimensionPreset; they are in lower case here. */
@@ -468,9 +479,9 @@ public final class PresetPacker {
                     return false;
                 }
             }
-            // For files that are gone. A WorldPreset has only the one.
-            return preset.isWorldPreset()
-                    || this.checksums.keySet().stream().filter(name -> name.startsWith(folder(preset))).count() == preset.files().size();
+            // For files that are gone.
+            return preset.isWorldPreset() ? !this.checksums.containsKey(bannerInJar(preset.fileName())) || preset.files().containsKey(bannerInJar(preset.fileName()))
+                    : this.checksums.keySet().stream().filter(name -> name.startsWith(folder(preset))).count() == preset.files().size();
         }
     }
 

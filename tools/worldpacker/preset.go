@@ -86,6 +86,11 @@ func readWorldPreset(file string, out io.Writer) (preset, error) {
 	name, extension := filepath.Base(file), filepath.Ext(file)
 	p := preset{fileName: strings.TrimSuffix(name, extension) + strings.ToLower(extension), configPath: file}
 	p.files = map[string]string{"resources/WorldPresets/" + p.fileName: file}
+	// The picture for the editor. Not beside the YAML in the jar: OTG up to 0.10 takes every file there for a WorldPreset.
+	banner := strings.TrimSuffix(file, extension) + ".banner.png"
+	if info, err := os.Stat(banner); err == nil && info.Mode().IsRegular() {
+		p.files["resources/WorldPresets/banners/"+strings.TrimSuffix(name, extension)+".png"] = banner
+	}
 	if strings.EqualFold(p.fileName, "Default.yaml") || strings.EqualFold(p.fileName, "Example 4.yaml") {
 		return p, fmt.Errorf("%s is the name of a WorldPreset of OTG. Rename the file: %s", p.fileName, file)
 	}
