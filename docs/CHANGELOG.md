@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.10
+
+---
+
 **2026-12-26 — Water in the air**
 
 - **Fixed: winding tubes of water hung in the open air of deep valleys,** on Fabric, NeoForge and Paper. Minecraft's cave carvers (`NoiseCaveVanillaCarvers: true`), ravines (`RavinesEnabled`) and carvers of other mods also run where there is no rock, and OTG filled their path with water up to the water level of the preset, also in biomes with a lower `WaterLevelMax`. Carvers now leave air as it is, in valleys and in caves. Rock, lakes, rivers and seas are carved and flooded as before. Presets with `UseModernCaves: false` had them only in template biomes and with carvers of other mods. Chunks that already exist keep them.
