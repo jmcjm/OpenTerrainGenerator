@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Portals and missing presets**
+
+- **Fixed: a mob or an item that entered an OTG portal crashed the server** if the dimension behind it had not been created yet, on Fabric and NeoForge. OTG creates the dimension on the first trip, and did so while the server went through its dimensions to tick them (`ConcurrentModificationException`). It now waits until all of them have ticked, and the mob still arrives in the same tick. `/otg dimension create` and `/otg dimension delete` crashed the same way from a command block, and wait too: the command block then reports success before the command has run.
+
 **2026-12-26 — More than 20 dimensions with portals**
 
 - **Fixed: with more than 20 portal destinations, the server hung** at the first click on a block or the first use of an OTG portal, on Fabric, NeoForge and Paper. There are 20 portal colors, and OTG searched for a free one forever. Every DimensionPreset of the WorldPreset counts, also those of the overworld, Nether and End, and without a WorldPreset every installed one.

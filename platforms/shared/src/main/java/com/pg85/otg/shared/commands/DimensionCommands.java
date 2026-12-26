@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 
 public class DimensionCommands {
 
@@ -58,16 +59,16 @@ public class DimensionCommands {
                     .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                     .then(Commands.argument("preset", StringArgument.string())
                         .suggests(PRESET_SUGGESTIONS)
-                        .executes(DimensionCommands::createDimension)))
+                        .executes(ctx -> outsideLevelTick(ctx, DimensionCommands::createDimension))))
                 .then(Commands.literal("delete")
                     .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                     .then(Commands.argument("dimension", StringArgument.string())
                         .suggests(DIMENSION_SUGGESTIONS)
-                        .executes(ctx -> deleteDimension(ctx, false, false))
+                        .executes(ctx -> outsideLevelTick(ctx, c -> deleteDimension(c, false, false)))
                         .then(Commands.literal("--purge")
-                            .executes(ctx -> deleteDimension(ctx, true, false))
+                            .executes(ctx -> outsideLevelTick(ctx, c -> deleteDimension(c, true, false)))
                             .then(Commands.literal("--confirm")
-                                .executes(ctx -> deleteDimension(ctx, true, true))))))
+                                .executes(ctx -> outsideLevelTick(ctx, c -> deleteDimension(c, true, true)))))))
                 .then(Commands.literal("list")
                     .executes(DimensionCommands::listDimensions))
                 .then(Commands.literal("info")
@@ -86,6 +87,18 @@ public class DimensionCommands {
             ctx.getSource().sendFailure(Component.literal("Dimension manager not initialized"));
         }
         return mgr;
+    }
+
+    /** The result of {@code command}, or 1 when a command block runs it and it has to wait for the end of the level tick. */
+    private static int outsideLevelTick(CommandContext<CommandSourceStack> ctx, ToIntFunction<CommandContext<CommandSourceStack>> command) {
+        DimensionManager manager = getManager(ctx);
+        if (manager == null) return 0;
+
+        if (manager.areLevelsTicking()) {
+            manager.runOutsideLevelTick(() -> command.applyAsInt(ctx));
+            return 1;
+        }
+        return command.applyAsInt(ctx);
     }
 
     private static int createDimension(CommandContext<CommandSourceStack> ctx) {

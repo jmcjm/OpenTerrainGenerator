@@ -31,12 +31,14 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Queue;
 import java.util.Set;
 import java.util.Optional;
 import java.util.Random;
@@ -51,6 +53,8 @@ public class DimensionManager {
     private @Nullable WorldPresetConfig activeWorldPresetConfig;
     private @Nullable Path activeWorldPresetConfigPath;
     private Map<WorldPresetConfig.OTGDimension, ArrayList<LocalMaterialData>> activePortalBlocks = Map.of();
+    private boolean levelsTicking;
+    private final Queue<Runnable> afterLevelsTicked = new ArrayDeque<>();
 
     public DimensionManager(PlatformDimensionHelper helper) {
         this.helper = helper;
@@ -159,6 +163,35 @@ public class DimensionManager {
             });
         } catch (IOException | RuntimeException e) {
             OTGLog.error("Failed to repair the dimension files in {}: {}", worldDatapacks, e.getMessage());
+        }
+    }
+
+    /**
+     * True while the server iterates over its levels to tick them. A dimension that an entity or a command block
+     * creates or deletes then crashes the server: use {@link #runOutsideLevelTick}.
+     */
+    public boolean areLevelsTicking() {
+        return levelsTicking;
+    }
+
+    /** Runs {@code action} now, or in the same tick once all levels have ticked. */
+    public void runOutsideLevelTick(Runnable action) {
+        if (levelsTicking) {
+            afterLevelsTicked.add(action);
+        } else {
+            action.run();
+        }
+    }
+
+    public void beforeLevelsTick() {
+        levelsTicking = true;
+    }
+
+    public void afterLevelsTick() {
+        levelsTicking = false;
+        Runnable action;
+        while ((action = afterLevelsTicked.poll()) != null) {
+            action.run();
         }
     }
 

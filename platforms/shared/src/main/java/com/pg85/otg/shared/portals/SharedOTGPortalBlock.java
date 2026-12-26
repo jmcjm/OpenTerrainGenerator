@@ -151,7 +151,13 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
     private void doTeleport(Entity entity, ServerLevel serverLevel, BlockPos pos) {
         if (serverLevel == null) return;
 
-        ServerLevel destination = findDestination(serverLevel, pos);
+        BlockPos entry = pos.immutable();
+        ServerLevel destination = findDestination(serverLevel, entry, () -> {
+            if (entity.level() == serverLevel && entity.canUsePortal(false) && !entity.isOnPortalCooldown()
+                    && serverLevel.getBlockState(entry).is(this)) {
+                doTeleport(entity, serverLevel, entry);
+            }
+        });
 
         if (destination != null && !entity.isPassenger()) {
             entity.setPortalCooldown();
@@ -163,7 +169,8 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
         }
     }
 
-    private ServerLevel findDestination(ServerLevel currentLevel, BlockPos pos) {
+    /** @param retry runs later in this tick when the destination has to be created but cannot be yet; the result is null then */
+    private ServerLevel findDestination(ServerLevel currentLevel, BlockPos pos, Runnable retry) {
         MinecraftServer server = currentLevel.getServer();
 
         // The dimension of a registered portal may have a color of its own by now.
@@ -187,11 +194,11 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
         }
 
         // Any other portal travels to the dimension it belongs to (cross-dimension).
-        ServerLevel target = findOTGDimension(server, portalKey);
+        ServerLevel target = findOTGDimension(server, portalKey, retry);
         return target == currentLevel ? server.overworld() : target;
     }
 
-    private ServerLevel findOTGDimension(MinecraftServer server, String portalKey) {
+    private ServerLevel findOTGDimension(MinecraftServer server, String portalKey, Runnable retry) {
         Optional<PortalTarget> targetOpt = PortalTargetResolver.findByPortalKey(portalKey);
         if (targetOpt.isEmpty()) {
             return null;
@@ -214,10 +221,10 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
         if (preset == null) {
             return null;
         }
-        return loadOrCreateDimension(server, preset);
+        return loadOrCreateDimension(server, preset, retry);
     }
 
-    private ServerLevel loadOrCreateDimension(MinecraftServer server, DimensionPreset preset) {
+    private ServerLevel loadOrCreateDimension(MinecraftServer server, DimensionPreset preset, Runnable retry) {
         String dimName = DimensionKeys.normalizeName(preset.getFolderName());
         ResourceKey<Level> levelKey = DimensionKeys.otg(dimName);
 
@@ -228,6 +235,11 @@ public class SharedOTGPortalBlock extends NetherPortalBlock {
 
         DimensionManager manager = OTGCommandRegistrar.getDimensionManager();
         if (manager == null) {
+            return null;
+        }
+
+        if (manager.areLevelsTicking()) {
+            manager.runOutsideLevelTick(retry);
             return null;
         }
 

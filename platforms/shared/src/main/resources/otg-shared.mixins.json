@@ -18,6 +18,7 @@
     "InitialSpawnMixin",
     "LanguageMixin",
     "LevelGameRulesMixin",
+    "LevelsTickMixin",
     "MappedRegistryAccessor",
     "MinecraftServerAccessor",
     "MushroomBlockMixin",
