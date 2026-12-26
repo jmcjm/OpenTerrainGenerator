@@ -60,6 +60,19 @@ final class TerrainFluidFlow {
         this.aquiferFluid.set(pack(x, y, z));
     }
 
+    /** A sea, river or lake filled a block carved out of its bed; it flows on into the caves the block opens. */
+    void terrainFluidInCarvedBed(BlockPos filled) {
+        this.lowestTerrainFluidY = Math.min(this.lowestTerrainFluidY, filled.getY());
+        for (Direction side : Direction.values()) {
+            this.pos.setWithOffset(filled, side);
+            if (side != Direction.UP && ChunkPos.containing(this.pos).equals(this.chunk.getPos())
+                    && this.chunk.getBlockState(this.pos).isAir()) {
+                markOnce(this.chunk, filled);
+                return;
+            }
+        }
+    }
+
     /** Marks the terrain fluid beside and above the blocks carved dry, inside the chunk. */
     void markInsideChunk() {
         if (this.lowestTerrainFluidY == Integer.MAX_VALUE) {
@@ -70,7 +83,7 @@ final class TerrainFluidFlow {
             int x = packed & 15;
             int z = (packed >> 4) & 15;
             int y = (packed >> 8) + this.minY;
-            // A carver can hand a block noise caves left dry to the aquifer again, which may fill it.
+            // A block carved out of the bed of a lake can have been filled again.
             if (!this.chunk.getBlockState(this.pos.set(this.minX + x, y, this.minZ + z)).isAir()) {
                 continue;
             }

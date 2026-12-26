@@ -208,14 +208,15 @@ public class NoiseCaveSettings extends ConfigSection {
     public static final Setting<Boolean> AQUIFERS_ENABLED = Settings.booleanSetting(
             "NoiseCaveAquifersEnabled", true,
             t -> ((NoiseCaveSettings) t).isAquifersEnabled(),
-            "Whether an aquifer is built for vanilla carvers, ravines and NoiseCaveAquifers: Vanilla. It does not fill noise caves by itself."
+            "Whether an aquifer is built. Only used with NoiseCaveAquifers: Vanilla."
     );
 
     public static final Setting<NoiseCaveAquifers> NOISE_CAVE_AQUIFERS = Settings.enumSetting(
             "NoiseCaveAquifers", NoiseCaveAquifers.None,
             t -> ((NoiseCaveSettings) t).getNoiseCaveAquifers(),
-            "What fills the space noise caves carve out of the terrain:",
-            "None - plain air: noise caves stay dry. Default.",
+            "What fills the space that noise caves, vanilla's cave carvers and ravines carve out of the terrain:",
+            "None - plain air: caves and ravines stay dry (carvers and ravines have lava below Y -54). A sea, river or",
+            "  lake flows into the ones that open into its bed. Default.",
             "Vanilla - vanilla's aquifer decides per block, as in vanilla worlds: dry caves, flooded pockets with",
             "  their own water levels and rock barriers between them, lava below Y -54, and no pockets where",
             "  vanilla's deep dark exclusion applies (low erosion more than 115 blocks under the solid surface, or deeper",

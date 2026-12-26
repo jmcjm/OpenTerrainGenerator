@@ -573,8 +573,8 @@ public class DimensionPresetWriter {
                 "OreVeinsEnabled and this setting both have to be true.");
         writer.putSetting(NoiseCaveSettings.AQUIFERS_ENABLED, presetConfig.getNoiseCaveSettings().isAquifersEnabled(),
                 "Whether an aquifer is built. Despite the name it does not fill noise caves; NoiseCaveAquifers does.",
-                "When false, vanilla carvers and ravines fill everything they carve below sea level with water (lava",
-                "below Y -54) instead of using aquifers, and NoiseCaveAquifers: Vanilla has no effect. Legacy carvers",
+                "Only used with NoiseCaveAquifers: Vanilla. When false, noise caves then stay dry, and vanilla carvers and",
+                "ravines fill everything they carve below sea level with water (lava below Y -54). Legacy carvers",
                 "(UseModernCaves: false) never use the aquifer.");
         writer.putSetting(NoiseCaveSettings.NOISE_CAVE_AQUIFERS, presetConfig.getNoiseCaveSettings());
         writer.putSetting(NoiseCaveSettings.AQUIFER_SURFACE_DEPTH, presetConfig.getNoiseCaveSettings());
@@ -591,7 +591,7 @@ public class DimensionPresetWriter {
 
         // --- Aquifer noises (water/lava filling in caves) ---
         writer.smallTitle("Aquifer noises - control underground water/lava pocket placement and shape.",
-                "Only used when NoiseCaveAquifersEnabled is true.");
+                "Only used with NoiseCaveAquifers: Vanilla and NoiseCaveAquifersEnabled: true.");
         writer.putSetting(NoiseCaveSettings.AQUIFER_BARRIER_FIRST_OCTAVE, presetConfig.getNoiseCaveSettings().getAquiferBarrierFirstOctave(),
                 "Barrier noise separates adjacent aquifer fluid pockets. Higher octave = sharper boundaries.");
         writer.putSetting(NoiseCaveSettings.AQUIFER_BARRIER_AMPLITUDES, toStringList(presetConfig.getNoiseCaveSettings().getAquiferBarrierAmplitudes()));

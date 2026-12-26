@@ -2,7 +2,9 @@
 
 **2026-12-26 — Water in the air**
 
-- **Fixed: winding tubes of water hung in the open air of deep valleys,** on Fabric, NeoForge and Paper. Minecraft's cave carvers (`NoiseCaveVanillaCarvers: true`), ravines (`RavinesEnabled`) and carvers of other mods also run where there is no rock, and OTG filled their path with water up to the water level of the preset, also in biomes with a lower `WaterLevelMax`. Carvers now leave air as it is, in valleys and in caves. Rock, lakes, rivers and seas are carved and flooded as before. Presets with `UseModernCaves: false` had no such tubes. Chunks that already exist keep them.
+- **Fixed: winding tubes of water hung in the open air of deep valleys,** on Fabric, NeoForge and Paper. Minecraft's cave carvers (`NoiseCaveVanillaCarvers: true`), ravines (`RavinesEnabled`) and carvers of other mods also run where there is no rock, and OTG filled their path with water up to the water level of the preset, also in biomes with a lower `WaterLevelMax`. Carvers now leave air as it is, in valleys and in caves. Rock, lakes, rivers and seas are carved and flooded as before. Presets with `UseModernCaves: false` had them only in template biomes and with carvers of other mods. Chunks that already exist keep them.
+- **`NoiseCaveAquifers: None` keeps the caves of the carvers and ravines dry too,** as it always did for noise caves and as OTG 1.12 did for all caves. They went through Minecraft's aquifer whatever the setting said, so many of them were flooded, up to the water level of the preset beside a deep valley, and water stood in the holes of its walls. Now they hold air, and lava below Y -54 as before. A sea, river or lake still fills a ravine that opens into its bed, and flows on into the caves behind it.
+- **This changes new chunks of presets with `UseModernCaves: true` that say `None` or do not name the setting,** as `None` is the default. Say `NoiseCaveAquifers: Vanilla` for water in caves. DefaultPreset says `Vanilla` and does not change.
 
 **2026-12-26 — `/otg spawn` and `/otg structure`**
 

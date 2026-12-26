@@ -1167,7 +1167,7 @@ With `false`, all of them go through the terrain fill's kernel, and ancient citi
 
 ### NoiseCaveVanillaCarvers
 
-Also runs vanilla's `minecraft:cave` and `minecraft:cave_extra_underground` carvers on top of noise caves, as vanilla does. OTG-built biomes carry no carvers, so they get both, with the carver seeds vanilla gives them (carver indices 0 and 1, the way `RavinesEnabled` runs the vanilla canyon at index 2); a biome with its own cave-type carver (a template biome, or a modded carver) keeps only its own. The carvers add the narrow winding tunnels vanilla has besides its noise caves, and with them much of the cave surface that sculk, moss and dripstone grow on, so presets that turn this on may want a higher `NoiseCaveCheeseOffset` to keep the total amount of cave air. With `NoiseCaveAquifers: Vanilla` or not, carved blocks go through the aquifer like the canyon's (`NoiseCaveAquifersEnabled`). Chunks the carvers reach then build an aquifer for the carving mask, which costs generation time. Where a carver crosses a noise cave or the open air of a valley, nothing changes: no fluid is placed there. With `false`, OTG-built biomes run no vanilla cave carvers; template biomes still run their `minecraft:cave_extra_underground` (it is not among the default carvers noise caves replace), and with legacy caves it counts as a custom cave carver, which turns OTG's legacy caves off in that biome. Only used with `UseModernCaves`.
+Also runs vanilla's `minecraft:cave` and `minecraft:cave_extra_underground` carvers on top of noise caves, as vanilla does. OTG-built biomes carry no carvers, so they get both, with the carver seeds vanilla gives them (carver indices 0 and 1, the way `RavinesEnabled` runs the vanilla canyon at index 2); a biome with its own cave-type carver (a template biome, or a modded carver) keeps only its own. The carvers add the narrow winding tunnels vanilla has besides its noise caves, and with them much of the cave surface that sculk, moss and dripstone grow on, so presets that turn this on may want a higher `NoiseCaveCheeseOffset` to keep the total amount of cave air. What the tunnels fill with is set by [`NoiseCaveAquifers`](#noisecaveaquifers), as for the canyon. Chunks the carvers reach then build an aquifer for the carving mask, which costs generation time. Where a carver crosses a noise cave or the open air of a valley, nothing changes: no fluid is placed there. With `false`, OTG-built biomes run no vanilla cave carvers; template biomes still run their `minecraft:cave_extra_underground` (it is not among the default carvers noise caves replace), and with legacy caves it counts as a custom cave carver, which turns OTG's legacy caves off in that biome. Only used with `UseModernCaves`.
 
 | Property | Value |
 |----------|-------|
@@ -1185,7 +1185,7 @@ Second switch of the large ore veins, next to the `NoiseParamOre...` settings th
 
 ### NoiseCaveAquifersEnabled
 
-Whether an aquifer is built (and its noises are used). Despite the name it does not fill noise caves; [`NoiseCaveAquifers`](#noisecaveaquifers) does. When `false`, vanilla carvers and ravines fill everything they carve below the preset's `WaterLevelMax` with water (lava below Y -54, or below `WaterLevelMax` if that is lower) instead of using aquifers; OTG's legacy carvers (`UseModernCaves: false`) never use the aquifer, and `NoiseCaveAquifers: Vanilla` has no effect (with a warning in the log).
+Whether an aquifer is built (and its noises are used). Despite the name it does not fill noise caves; [`NoiseCaveAquifers`](#noisecaveaquifers) does. Only used with `NoiseCaveAquifers: Vanilla`. When `false`, noise caves then stay dry (with a warning in the log), and vanilla carvers and ravines fill everything they carve below the preset's `WaterLevelMax` with water (lava below Y -54, or below `WaterLevelMax` if that is lower). OTG's legacy carvers (`UseModernCaves: false`) never use the aquifer.
 
 | Property | Value |
 |----------|-------|
@@ -1194,7 +1194,7 @@ Whether an aquifer is built (and its noises are used). Despite the name it does 
 
 ### NoiseCaveAquifers
 
-What fills the space that noise caves carve out of the terrain.
+What fills the space that noise caves, vanilla's cave carvers (`NoiseCaveVanillaCarvers`) and ravines carve out of the terrain. Only used with `UseModernCaves`.
 
 | Property | Value |
 |----------|-------|
@@ -1202,7 +1202,7 @@ What fills the space that noise caves carve out of the terrain.
 | Default | `None` |
 | Options | `None`, `Vanilla` |
 
-- **None** — plain air: noise caves stay dry.
+- **None** — plain air: caves and ravines stay dry. Tunnels of the carvers and ravines have lava below Y -54 (or below `WaterLevelMax` if that is lower), noise caves have none. A sea, river or lake keeps its water, fills a tunnel or ravine that opens into its bed straight down, and flows on from there.
 - **Vanilla** — vanilla's aquifer decides every carved block, as in vanilla's column fill: air, water in pockets with their own fluid levels, rock barriers between pockets with different levels, and lava below Y -54 (and in some deep pockets whose level is below Y -10). The aquifer follows OTG's terrain height, so caves under the sea are flooded to the water level: the aquifer's global fluid level is the `WaterLevelMax` of the biome above (at its 4×4 column), with that biome's `WaterBlock` (after `ReplacedBlocks`), the level and block OTG's terrain fills its water with, and lava below Y -54 as in vanilla. A biome's `WaterLevelMin` is not applied: vanilla's aquifer takes the fluid of its deep pockets from the same global fluid, so below it caves would have no water at all. Where vanilla's deep dark exclusion applies (erosion below -0.225 and more than 115 blocks under the solid surface, or vanilla depth above 0.9 when the preset's deep dark uses `SurfaceDepthReference: Vanilla`), no water or lava pockets form, only the lava below Y -54 remains; the exclusion reads the same erosion and depth as `UndergroundBiomePlacement: Climate`, so it suppresses pockets wherever vanilla's exclusion predicate holds, and with `Climate` placement that covers most of the deep dark the placement puts there (not all of it: as in vanilla, the deep dark box reaches slightly past the exclusion at its erosion edge). It does not follow a deep dark placed with `UndergroundBiomePlacement: Noise3D`, whose regions come from their own noise. Cave entrances and noodle caves may then also open under water; ocean, river and lake water next to a dry carved block, also across a chunk border, is made to flow into it when the chunk is finished. Needs `NoiseCaveAquifersEnabled: true`.
 
 ### NoiseCaveAquiferSurfaceDepth

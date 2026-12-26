@@ -225,7 +225,8 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         this.chunkDecorator = new OTGChunkDecorator();
         // NoiseCaveAquifers: Vanilla floods caves to the water level of the biome above, as OTG's terrain fills
         // water to it; without it, or without an aquifer in the noise settings (NoiseCaveAquifersEnabled: false,
-        // or legacy caves, where Vanilla has no effect), carvers keep to the preset's WaterLevelMax.
+        // or legacy caves, where Vanilla has no effect), carvers keep to the preset's WaterLevelMax. With None and
+        // modern caves they take only the lava from it.
         // The disabled aquifer still reads this picker, so the gate is the aquifer itself, not the preset flag.
         this.globalFluidPicker = this.preset.getConfig().getNoiseCaveSettings().getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla
                 && settingsValue.aquifers().isPresent()
@@ -692,9 +693,11 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         }
 
         if (carvingMask != null && !carvingMask.isEmpty()) {
+            boolean dryCaves = modernCaves
+                    && this.preset.getConfig().getNoiseCaveSettings().getNoiseCaveAquifers() == NoiseCaveAquifers.None;
             try (NoiseChunk noiseChunk = this.createNoiseChunk(chunkAccess, structureManager, blender, randomState)) {
                 applyCarvingMask(chunkAccess, carvingMask, randomState, this.settings.value().materialRule().value(),
-                        noiseChunk, blender.getCarvingFilter(), fluidFlow);
+                        noiseChunk, blender.getCarvingFilter(), fluidFlow, dryCaves ? this.globalFluidPicker : null);
             }
         }
     }
@@ -744,9 +747,14 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
      * its own column fill, which OTG does not use because OTG fills the terrain itself.
      * The aquifer decides what a carved block becomes, and dirt under carved-away grass gets
      * the material rule's top material.
+     *
+     * @param dryCaves with {@code NoiseCaveAquifers: None}, the preset's fluid picker, which then replaces the aquifer:
+     *                 carved rock becomes air, or lava below Y -54. A sea, river or lake is not carved, and fills what
+     *                 is carved out of its bed straight below it. Null: the aquifer decides
      */
     static void applyCarvingMask(ChunkAccess chunk, CarvingMask mask, RandomState randomState, MaterialRule materialRule,
-                                 NoiseChunk noiseChunk, CarvingMask.@Nullable Filter filter, TerrainFluidFlow fluidFlow) {
+                                 NoiseChunk noiseChunk, CarvingMask.@Nullable Filter filter, TerrainFluidFlow fluidFlow,
+                                 Aquifer.@Nullable FluidPicker dryCaves) {
         if (filter != null) {
             mask.applyFilter(filter);
         }
@@ -774,7 +782,24 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                     }
                     // The mask also runs through finished caves and the open air of valleys, where fluid would hang
                     // without support.
-                    BlockState state = blockState.isAir() ? blockState : aquifer.computeSubstance(worldX, worldY, worldZ, 0.0);
+                    BlockState state;
+                    if (blockState.isAir()) {
+                        state = blockState;
+                    } else if (dryCaves != null) {
+                        if (blockState.liquid()) continue;
+                        BlockState fluid = dryCaves.computeFluid(worldX, worldY, worldZ).at(worldY);
+                        // By height too: the WaterBlock of the preset can be lava.
+                        boolean deepLava = worldY < -54 && fluid.is(Blocks.LAVA);
+                        BlockState above = chunk.getBlockState(helperPos.setWithOffset(blockPos, Direction.UP));
+                        if (!deepLava && above.liquid()) {
+                            chunk.setBlockState(blockPos, above);
+                            fluidFlow.terrainFluidInCarvedBed(blockPos);
+                            continue;
+                        }
+                        state = deepLava ? fluid : NoiseColumn.AIR;
+                    } else {
+                        state = aquifer.computeSubstance(worldX, worldY, worldZ, 0.0);
+                    }
                     if (state == NoiseColumn.SOLID) continue;
                     chunk.setBlockState(blockPos, state);
                     if (!state.getFluidState().isEmpty()) {
@@ -782,7 +807,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                     } else if (!blockState.isAir()) {
                         fluidFlow.carvedDry(x, worldY, z);
                     }
-                    if (aquifer.shouldScheduleFluidUpdate() && !state.getFluidState().isEmpty()) {
+                    if (dryCaves == null && aquifer.shouldScheduleFluidUpdate() && !state.getFluidState().isEmpty()) {
                         TerrainFluidFlow.markOnce(chunk, blockPos);
                     }
                     if (hasGrass) {
