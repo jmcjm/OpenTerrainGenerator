@@ -27,7 +27,7 @@ public class ResourceQueueScreen extends Screen {
         super(Component.literal("Resource Queue Editor"));
         this.parent = parent;
         // Copies of the entries: X and line edits change an entry in place, and Cancel must discard them
-        this.entries = new ArrayList<>(entries.stream().map(e -> new ResourceEntry(e.getLine())).toList());
+        this.entries = new ArrayList<>(entries.stream().map(ResourceEntry::copy).toList());
         this.onSave = onSave;
     }
 
@@ -53,7 +53,7 @@ public class ResourceQueueScreen extends Screen {
             int ey = listY + i * ROW_HEIGHT;
 
             EditBox eb = new EditBox(font, MARGIN + 6, ey + 1, editW, ROW_HEIGHT - 3, Component.empty());
-            eb.setMaxLength(500);
+            eb.setMaxLength(Math.max(10000, 2 * entry.getLine().length())); // the box cuts longer lines, and an edit would save the rest away
             eb.setValue(entry.getLine());
             final int entryIdx = actualIdx;
             eb.setResponder(val -> entries.get(entryIdx).setLine(val));
@@ -66,18 +66,18 @@ public class ResourceQueueScreen extends Screen {
                 rebuildWidgets();
             }).bounds(width - 85, ey, 18, ROW_HEIGHT - 3).build());
 
-            if (actualIdx > 0) {
-                final int upIdx = actualIdx;
+            if (visIdx > 0) {
+                final int aboveIdx = entries.indexOf(visible.get(visIdx - 1));
                 addRenderableWidget(Button.builder(Component.literal("\u25B2"), btn -> {
-                    swap(upIdx, upIdx - 1);
+                    swap(actualIdx, aboveIdx);
                     rebuildWidgets();
                 }).bounds(width - 63, ey, 18, ROW_HEIGHT - 3).build());
             }
 
-            if (actualIdx < entries.size() - 1) {
-                final int downIdx = actualIdx;
+            if (visIdx < visible.size() - 1) {
+                final int belowIdx = entries.indexOf(visible.get(visIdx + 1));
                 addRenderableWidget(Button.builder(Component.literal("\u25BC"), btn -> {
-                    swap(downIdx, downIdx + 1);
+                    swap(actualIdx, belowIdx);
                     rebuildWidgets();
                 }).bounds(width - 42, ey, 18, ROW_HEIGHT - 3).build());
             }
@@ -85,17 +85,13 @@ public class ResourceQueueScreen extends Screen {
 
         int btnY = height - 30;
         addRenderableWidget(Button.builder(Component.literal("Add Entry"), btn -> {
-            entries.add(new ResourceEntry("CustomObject()"));
+            entries.add(ResourceEntry.added("CustomObject()"));
             scrollOffset = Integer.MAX_VALUE; // init() clamps it to the last row
             rebuildWidgets();
         }).bounds(MARGIN, btnY, 70, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Done"), btn -> {
-            List<ResourceEntry> result = new ArrayList<>();
-            for (ResourceEntry e : entries) {
-                if (!e.isDeleted()) result.add(e);
-            }
-            onSave.accept(result);
+            onSave.accept(new ArrayList<>(entries));
             minecraft.gui.setScreen(parent);
         }).bounds(width - 60, btnY, 50, 20).build());
 

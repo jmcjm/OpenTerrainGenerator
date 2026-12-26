@@ -303,8 +303,9 @@ public class BiomeEditorScreen extends Screen {
             }
             properties.forEach(PropertyValue::clearDirty);
             if (propertyGrid.isVisible()) propertyGrid.refreshValues();
-            savedResourceLines = resourceLines();
             PresetReloader.reload();
+            resourceEntries = ConfigLoader.loadResources(currentBiomePath);
+            savedResourceLines = resourceLines();
             statusMessage = replacedEdits.isEmpty()
                 ? "Saved!"
                 : "Saved! Group override replaced " + String.join(", ", replacedEdits);

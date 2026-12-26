@@ -1,10 +1,14 @@
 package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.OTG;
+import com.pg85.otg.client.editor.data.ResourceEntry;
 import com.pg85.otg.config.preset.DimensionPresetConfig;
 import com.pg85.otg.config.io.SimpleSettingsMap;
 import com.pg85.otg.presets.DimensionPreset;
+import com.pg85.otg.shared.materials.SharedMaterialReader;
+import com.pg85.otg.shared.materials.SharedMaterials;
 import com.pg85.otg.test.engine.TestOTGEngine;
+import com.pg85.otg.util.OTGMaterialReader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
@@ -122,6 +126,34 @@ class BiomeEditorScreenTest {
         clickRow(screen, 17);
         press(screen, "Clone");
         assertTrue(Files.exists(biomes.resolve("NewBiome_copy_copy.bc")));
+    }
+
+    // OTG writes the file anew on the reload after a save, Sapling lines last. The next save starts from those lines.
+    @Test
+    void everySaveStartsFromTheLinesTheReloadWrote() throws Exception {
+        OTGMaterialReader.set(new SharedMaterialReader());
+        SharedMaterials.init();
+        Path folder = OTG.getEngine().getOTGRootFolder().resolve("DimensionPresets/Test");
+        Path biome = Files.createDirectories(folder.resolve("Biomes")).resolve("Plains.bc");
+        Files.writeString(folder.resolve("DimensionPresetConfig.ini"), "ConfigVersion: 3\nSettingsMode: WriteWithoutComments\n");
+        Files.write(biome, List.of("ConfigVersion: 3", "CustomObject(A, B)", "Sapling(Oak, T, 50)", "CustomObject(C, D)"));
+        var screen = open(folder);
+        clickRow(screen, 0);
+
+        Field field = BiomeEditorScreen.class.getDeclaredField("resourceEntries");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked") var entries = new ArrayList<>((List<ResourceEntry>) field.get(screen));
+        entries.add(1, ResourceEntry.added("CustomObject(New0, X)"));
+        entries.add(3, ResourceEntry.added("CustomObject(New1, X)"));
+        field.set(screen, entries);
+        press(screen, "Save");
+        @SuppressWarnings("unchecked") var written = new ArrayList<>((List<ResourceEntry>) field.get(screen));
+        written.stream().filter(e -> e.getLine().contains("New0")).findFirst().orElseThrow().setLine("CustomObject(Edited, X)");
+        field.set(screen, written);
+        press(screen, "Save");
+
+        assertEquals(List.of("CustomObject(A,B)", "CustomObject(Edited,X)", "CustomObject(New1,X)", "CustomObject(C,D)", "Sapling(Oak,T,50.0)"),
+            Files.readAllLines(biome).stream().filter(line -> line.matches("(CustomObject|Sapling)\\(.*")).toList());
     }
 
     @Test

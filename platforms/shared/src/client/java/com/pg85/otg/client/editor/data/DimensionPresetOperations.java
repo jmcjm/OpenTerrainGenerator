@@ -220,6 +220,11 @@ public final class DimensionPresetOperations {
         return sb.length() == 0 ? "DimensionPreset" : sb.toString();
     }
 
+    private static String canonicalKey(String trimmed) {
+        String key = ConfigLoader.propertyKey(trimmed);
+        return key == null ? null : LEGACY_KEY_ALIASES.getOrDefault(key, key);
+    }
+
     /**
      * Rewrites matching top-level {@code Key: Value} lines in place; comments, blank lines, unknown keys,
      * ConfigFunction lines and {@code <section>} headers are left alone.
@@ -230,18 +235,15 @@ public final class DimensionPresetOperations {
             List<String> output = new ArrayList<>(lines.size());
             Map<String, String> remaining = new LinkedHashMap<>(patches);
 
-            for (String line : lines) {
+            Map<String, Integer> lineOfKey = ConfigLoader.lineOfKey(lines, DimensionPresetOperations::canonicalKey);
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i);
                 String trimmed = line.trim();
-                if (!trimmed.isEmpty() && !trimmed.startsWith("#") && !trimmed.startsWith("<")
-                        && !trimmed.contains("(") && trimmed.contains(":")) {
-                    int colonIdx = trimmed.indexOf(':');
-                    String key = trimmed.substring(0, colonIdx).trim();
-                    String canonical = LEGACY_KEY_ALIASES.getOrDefault(key, key);
-                    if (remaining.containsKey(canonical)) {
-                        String indent = line.substring(0, line.indexOf(trimmed));
-                        output.add(indent + canonical + ": " + remaining.remove(canonical));
-                        continue;
-                    }
+                String key = canonicalKey(trimmed);
+                if (key != null && lineOfKey.get(key) == i && remaining.containsKey(key)) {
+                    String indent = line.substring(0, line.indexOf(trimmed));
+                    output.add(indent + key + ": " + remaining.remove(key));
+                    continue;
                 }
                 output.add(line);
             }

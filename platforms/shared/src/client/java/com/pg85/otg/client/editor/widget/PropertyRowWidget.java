@@ -50,8 +50,7 @@ public class PropertyRowWidget {
             editBox = new EditBox(font, editX, y + 1, editW, ROW_HEIGHT - 2, Component.empty());
             // EditBox defaults to 32 characters and silently truncates longer values
             // (descriptions, BiomeTags, CustomHeightControl lists).
-            editBox.setMaxLength(MAX_VALUE_LENGTH);
-            editBox.setValue(property.getValue());
+            showValue();
             editBox.setResponder(val -> {
                 if (onValueChanged != null) onValueChanged.accept(val);
             });
@@ -60,8 +59,15 @@ public class PropertyRowWidget {
 
     public void refreshValue() {
         if (editBox != null && !editBox.getValue().equals(property.getValue())) {
-            editBox.setValue(property.getValue());
+            showValue();
         }
+    }
+
+    private void showValue() {
+        String value = property.getValue();
+        // Some presets have ReplacedBlocks lines beyond any fixed limit
+        editBox.setMaxLength(Math.max(MAX_VALUE_LENGTH, value == null ? 0 : 2 * value.length()));
+        editBox.setValue(value);
     }
 
     public void setOnValueChanged(Consumer<String> callback) { this.onValueChanged = callback; }

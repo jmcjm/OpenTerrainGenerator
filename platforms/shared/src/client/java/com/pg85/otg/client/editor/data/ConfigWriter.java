@@ -62,20 +62,16 @@ public class ConfigWriter {
             return false;
         }
         List<String> output = new ArrayList<>(rawLines.size());
-        for (String line : rawLines) {
+        Map<String, Integer> lineOfKey = ConfigLoader.lineOfKey(rawLines, ConfigLoader::propertyKey);
+        for (int i = 0; i < rawLines.size(); i++) {
+            String line = rawLines.get(i);
             String trimmed = line.trim();
 
-            if (!trimmed.isEmpty() && !trimmed.startsWith("#") && !trimmed.startsWith("<")
-                    && !trimmed.contains("(") && trimmed.contains(":")) {
-                int colonIdx = trimmed.indexOf(':');
-                String key = trimmed.substring(0, colonIdx).trim();
-
-                if (changes.containsKey(key)) {
-                    String indent = line.substring(0, line.indexOf(trimmed));
-                    output.add(indent + key + ": " + changes.get(key));
-                    changes.remove(key);
-                    continue;
-                }
+            String key = ConfigLoader.propertyKey(trimmed);
+            if (key != null && lineOfKey.get(key) == i && changes.containsKey(key)) {
+                String indent = line.substring(0, line.indexOf(trimmed));
+                output.add(indent + key + ": " + changes.remove(key));
+                continue;
             }
 
             output.add(line);
@@ -131,85 +127,154 @@ public class ConfigWriter {
         }
     }
 
-    /** Like save(), but also replaces the resource queue lines with the entries list. */
+    /**
+     * Like save(), but also brings the resource lines in step with the entries. Every line that did not change stays as
+     * it is, byte for byte.
+     */
     public static boolean saveWithResources(Path iniPath, List<PropertyValue> properties,
                                              List<ResourceEntry> resources) {
-        Map<String, String> changes = new HashMap<>();
+        try {
+            // Split on \n alone: a \r stays at the end of its line, and the last part says whether the file ends with one.
+            List<String> rawLines = List.of(Files.readString(iniPath).split("\n", -1));
+            List<String> output = linesWithResources(rawLines, properties, resources);
+            writeReplacing(iniPath, String.join("\n", output).getBytes(StandardCharsets.UTF_8));
+            LOG.info("Saved properties + {} resources to {}",
+                resources.stream().filter(r -> !r.isDeleted()).count(), iniPath.getFileName());
+            return true;
+        } catch (IOException e) {
+            LOG.error("Failed to save config file: {}", iniPath, e);
+            return false;
+        }
+    }
+
+    /** The lines of a biome file as saveWithResources would write them. */
+    public static List<String> linesWithResources(List<String> rawLines, List<PropertyValue> properties,
+                                                  List<ResourceEntry> resources) {
+        Map<String, String> changes = new LinkedHashMap<>();
         for (PropertyValue pv : properties) {
             if (pv.isDirty()) {
                 changes.put(pv.getDefinition().name(), pv.getValue());
             }
         }
 
-        List<String> rawLines;
-        try {
-            rawLines = currentLines(iniPath);
-        } catch (IOException e) {
-            LOG.error("Failed to read config file: {}", iniPath, e);
-            return false;
-        }
+        Map<String, Integer> lineOfKey = ConfigLoader.lineOfKey(rawLines, ConfigLoader::propertyKey);
+        Placement placement = place(resources, rawLines);
+        String lineEnd = rawLines.get(0).endsWith("\r") ? "\r" : "";
         List<String> output = new ArrayList<>(rawLines.size());
-        boolean resourcesInserted = false;
-
-        for (String line : rawLines) {
+        placement.added().getOrDefault(-1, List.of()).forEach(text -> output.add(text + lineEnd));
+        int lastLineAt = -1;
+        for (int i = 0; i < rawLines.size(); i++) {
+            String line = rawLines.get(i);
             String trimmed = line.trim();
+            String key = ConfigLoader.propertyKey(trimmed);
+            String text = placement.texts().get(i);
+            if (key != null && lineOfKey.get(key) == i && changes.containsKey(key)) {
+                text = key + ": " + changes.remove(key);
+            }
+            lastLineAt = output.size();
+            if (!placement.removed().contains(i)) {
+                output.add(text != null && !text.equals(trimmed) ? withText(line, trimmed, text) : line);
+            }
+            placement.added().getOrDefault(i, List.of()).forEach(added -> output.add(added + lineEnd));
+        }
 
-            // Resource queue line — replace with our entries
-            if (!trimmed.isEmpty() && !trimmed.startsWith("#") && trimmed.matches("^[A-Za-z].*\\(.*\\)$")) {
-                if (!resourcesInserted) {
-                    for (ResourceEntry re : resources) {
-                        if (!re.isDeleted()) {
-                            output.add(re.getLine());
-                        }
-                    }
-                    resourcesInserted = true;
-                }
+        List<String> appended = new ArrayList<>(placement.appended());
+        if (!appended.isEmpty()) {
+            appended.add(0, "");
+        }
+        if (!changes.isEmpty()) {
+            appended.add("");
+            appended.add("# Added by OTG Editor");
+            changes.forEach((key, value) -> appended.add(key + ": " + value));
+        }
+        // An empty last part is the end of a file that ends with a line break.
+        boolean endsWithBreak = rawLines.getLast().isEmpty();
+        output.addAll(endsWithBreak ? output.size() - 1 : output.size(), appended.stream().map(text -> text + lineEnd).toList());
+
+        if (!endsWithBreak && !lineEnd.isEmpty() && !output.isEmpty()) {
+            // The \r belongs to a line break, so it moves from the new last line to the old one.
+            if (lastLineAt < output.size() - 1 && !output.get(lastLineAt).endsWith("\r")) {
+                output.set(lastLineAt, output.get(lastLineAt) + "\r");
+            }
+            String last = output.removeLast();
+            output.add(last.endsWith("\r") ? last.substring(0, last.length() - 1) : last);
+        }
+        return output;
+    }
+
+    private static String withText(String line, String trimmed, String text) {
+        int start = line.indexOf(trimmed);
+        return line.substring(0, start) + text + line.substring(start + trimmed.length());
+    }
+
+    /**
+     * What the entries do to the lines of the file, by line index.
+     *
+     * @param texts    the text of lines that stay in place
+     * @param removed  lines that were deleted, or moved and written again elsewhere
+     * @param added    new lines after the line, or at the top for -1
+     * @param appended new lines for the end of the file
+     */
+    private record Placement(Map<Integer, String> texts, Set<Integer> removed, Map<Integer, List<String>> added, List<String> appended) {}
+
+    private static Placement place(List<ResourceEntry> entries, List<String> rawLines) {
+        int[] lineOf = new int[entries.size()];
+        Arrays.fill(lineOf, -1);
+
+        // The first of several equal entries belongs to the first of their equal lines, and so on.
+        Map<String, Deque<Integer>> linesByText = new HashMap<>();
+        for (int i = 0; i < rawLines.size(); i++) {
+            String trimmed = rawLines.get(i).trim();
+            if (ConfigLoader.isResourceLine(trimmed)) linesByText.computeIfAbsent(trimmed, k -> new ArrayDeque<>()).add(i);
+        }
+        for (int e = 0; e < lineOf.length; e++) {
+            Deque<Integer> lines = linesByText.get(entries.get(e).getOriginalLine());
+            if (lines != null && !lines.isEmpty()) lineOf[e] = lines.poll();
+        }
+        Set<Integer> inPlace = longestIncreasing(lineOf);
+
+        Placement placement = new Placement(new HashMap<>(), new HashSet<>(), new HashMap<>(), new ArrayList<>());
+        int next = inPlace.stream().min(Integer::compare).map(first -> lineOf[first]).orElse(-1);
+        int previous = next >= 0 ? next - 1 : Integer.MIN_VALUE;
+        for (int e = 0; e < lineOf.length; e++) {
+            ResourceEntry entry = entries.get(e);
+            boolean gone = entry.isDeleted() || entry.getLine().isBlank();
+            if (inPlace.contains(e)) {
+                previous = lineOf[e];
+                if (gone) placement.removed().add(previous);
+                else if (!entry.getLine().equals(entry.getOriginalLine())) placement.texts().put(previous, entry.getLine());
                 continue;
             }
+            if (lineOf[e] >= 0) placement.removed().add(lineOf[e]);
+            // An entry the user did not touch and the file no longer has was taken out by someone else.
+            boolean dropped = lineOf[e] < 0 && entry.getLine().equals(entry.getOriginalLine());
+            if (gone || dropped) continue;
+            if (previous == Integer.MIN_VALUE) placement.appended().add(entry.getLine());
+            else placement.added().computeIfAbsent(previous, k -> new ArrayList<>()).add(entry.getLine());
+        }
+        return placement;
+    }
 
-            // Property line — apply changes
-            if (!trimmed.isEmpty() && !trimmed.startsWith("#") && !trimmed.startsWith("<")
-                    && !trimmed.contains("(") && trimmed.contains(":")) {
-                int colonIdx = trimmed.indexOf(':');
-                String key = trimmed.substring(0, colonIdx).trim();
-
-                if (changes.containsKey(key)) {
-                    String indent = line.substring(0, line.indexOf(trimmed));
-                    output.add(indent + key + ": " + changes.get(key));
-                    changes.remove(key);
-                    continue;
-                }
+    /** Indexes of a longest run of entries whose lines are in the order of the file; the user moved the others. */
+    private static Set<Integer> longestIncreasing(int[] lineOf) {
+        int[] tails = new int[lineOf.length];
+        int[] before = new int[lineOf.length];
+        int length = 0;
+        for (int e = 0; e < lineOf.length; e++) {
+            if (lineOf[e] < 0) continue;
+            int low = 0, high = length;
+            while (low < high) {
+                int middle = (low + high) >>> 1;
+                if (lineOf[tails[middle]] < lineOf[e]) low = middle + 1;
+                else high = middle;
             }
-
-            output.add(line);
+            before[e] = low > 0 ? tails[low - 1] : -1;
+            tails[low] = e;
+            if (low == length) length++;
         }
-
-        if (!resourcesInserted && resources != null && !resources.isEmpty()) {
-            output.add("");
-            for (ResourceEntry re : resources) {
-                if (!re.isDeleted()) {
-                    output.add(re.getLine());
-                }
-            }
-        }
-
-        if (!changes.isEmpty()) {
-            output.add("");
-            output.add("# Added by OTG Editor");
-            for (var entry : changes.entrySet()) {
-                output.add(entry.getKey() + ": " + entry.getValue());
-            }
-        }
-
-        try {
-            writeReplacing(iniPath, output);
-            LOG.info("Saved properties + {} resources to {}",
-                resources.stream().filter(r -> !r.isDeleted()).count(), iniPath.getFileName());
-            return true;
-        } catch (IOException e) {
-            LOG.error("Failed to write config file: {}", iniPath, e);
-            return false;
-        }
+        Set<Integer> run = new HashSet<>();
+        for (int e = length > 0 ? tails[length - 1] : -1; e >= 0; e = before[e]) run.add(e);
+        return run;
     }
 
     /** Rewrites, removes and appends BiomeGroup() lines. */
