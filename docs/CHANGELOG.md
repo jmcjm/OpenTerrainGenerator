@@ -1,11 +1,15 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.7
+
+---
+
 **2026-12-26 — Objects, snow and water level**
 
 - **Trees, plants, ores and objects see what was placed before them,** as in OTG 1.12 and 1.16. They only saw the bare terrain. Islands made of objects over the void had no trees, and no `Ore()` above Y 63. In ordinary worlds trees no longer grow under the crowns of others, so dense forests are a little thinner. BO4 structures are still placed by the bare terrain.
 - **`WaterBlock: minecraft:air`** no longer stops the world. Every structure that asked for the height of a place below the water level failed, and its chunk never finished.
 - **Snow lies in cold biomes again** if they have no `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)`: on the ground, on trees and on objects. OTG's own snow only accepted honey, soul sand and mud. Each chunk is covered after its own trees, so snow no longer keeps the next chunk from getting trees.
-- **Villages in a preset with low land stand on the ground.** Structures took Y 63 for the surface of the water, whatever the `WaterLevelMax` of the preset said, and stood in the air. Caves of the legacy and vanilla carvers filled with water up to there. Presets with `WaterLevelMax: 63` stay the same, and so does the snow line of all presets.
+- **Villages in a preset with low land stand on the ground.** Structures took Y 63 for the surface of the water, whatever the `WaterLevelMax` of the preset said, and stood in the air. Caves of the legacy and vanilla carvers filled with water up to there. In a preset with `WaterLevelMax` below -54 and no aquifers, the lava at the bottom of those caves goes down with it. Presets with `WaterLevelMax: 63` stay the same, and so does the snow line of all presets.
 - **`DisableOreGen: true` keeps all ores out:** deepslate and copper ores, nether gold ore, ancient debris and the ores of other mods as well. OTG only knew the eight old ore blocks. What counts is the block tag `#minecraft:ores`, and `#c:ores` for other mods.
 - **Red sandstone lies under red sand again,** as in OTG 1.12: the block is `RedSandstoneBlock`, which did nothing until now. This also holds for the layers of `SurfaceAndGroundControl` and for `Iceberg`.
 - **`UseWorldWaterLevel: true` takes `WaterBlock`, `IceBlock` and `CooledLavaBlock` from the DimensionPreset too,** as up to 1.16, not only the levels. A biome that needs its own blocks sets `UseWorldWaterLevel: false` and its own levels. Loading a preset no longer writes the levels of the DimensionPreset into the biome files.
