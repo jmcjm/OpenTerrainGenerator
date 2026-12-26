@@ -49,14 +49,15 @@ public class FrozenSurfaceHelper
 		{
 			BiomeSettings biomeConfig = biome.getBiomeSettings();
 			int blockToFreezeY = worldGenRegion.getHighestBlockAboveYAt(x, z);
-			float tempAtBlockToFreeze = biome.getTemperatureAt(x, blockToFreezeY, z);
+			boolean betterSnowFall = worldGenRegion.getConfig().getTerrainSettings().isBetterSnowFall();
+			float tempAtBlockToFreeze = getTemperature(biome, betterSnowFall, x, blockToFreezeY, z);
 			if (blockToFreezeY > 0 && tempAtBlockToFreeze < Constants.SNOW_AND_ICE_TEMP)
 			{
 				// Start to freeze liquids
 				if (!freezeLiquid(biomeConfig, worldGenRegion, x, blockToFreezeY -1, z, 0))
 				{
 					// Snow has to be placed on an empty space on a block that accepts snow in the world
-					startSnowFall(biomeConfig, worldGenRegion, x, blockToFreezeY, z, biome);
+					startSnowFall(new RegionColumn(worldGenRegion, x, z), blockToFreezeY, worldGenRegion.getWorldInfo().minY(), betterSnowFall, tempAtBlockToFreeze);
 				}
 			}
 		}
@@ -111,36 +112,26 @@ public class FrozenSurfaceHelper
 		return (thawedMaterial.isMaterial(source) && !frozenMaterial.isMaterial(source));
 	}
 
-	/**
-	 * Determines all Y locations that need snow, and how much snow in each Y location based on temperature
-	 * and transparent block pass-through. Sets snow to determined height for each Y location applicable.
-	 * @param x Location X
-	 * @param y Location Y
-	 * @param z Location Z
-	 * @param biome The biome associated with the chunk column
-	 */
-	private static void startSnowFall(BiomeSettings biomeConfig, IWorldGenRegion worldGenRegion, int x, int y, int z, IBiome biome)
+	/** The temperature that decides about snow and ice. Only BetterSnowFall lets it drop with height. */
+	public static float getTemperature(IBiome biome, boolean betterSnowFall, int x, int y, int z)
 	{
-		int decreaseFactor = 0;
-		float tempAtBlockToFreeze;
-		int snowHeight;
-		LocalMaterialData materialToSnowAt = null;
-		LocalMaterialData materialToSnowOn = null;
-		if(worldGenRegion.getConfig().getTerrainSettings().isBetterSnowFall())
+		return betterSnowFall ? biome.getTemperatureWithHeight(x, y, z) : biome.getTemperatureAt(x, y, z);
+	}
+
+	/**
+	 * Lays snow in a column that is cold enough for it.
+	 * @param y Y above the highest block of the column
+	 * @param betterSnowFall Whether the amount of snow depends on the temperature, and falls through leaves
+	 * @param temperature The temperature at y
+	 */
+	public static void startSnowFall(SnowColumn column, int y, int minY, boolean betterSnowFall, float temperature)
+	{
+		// One less than the number of layers.
+		int snowHeight = betterSnowFall ? SurfaceSettings.getSnowHeight(temperature) : 0;
+		while (y > minY + 1 && snowHeight >= 0)
 		{
-			tempAtBlockToFreeze = biome.getTemperatureAt(x, y, z);
-            snowHeight = SurfaceSettings.getSnowHeight(tempAtBlockToFreeze);
-		} else {
-			snowHeight = 0;
-		}
-		while (
-			y > worldGenRegion.getWorldInfo().minY() + 1 &&
-			decreaseFactor < 8 &&
-			snowHeight - decreaseFactor >= 0
-		)
-		{
-			materialToSnowAt = worldGenRegion.getMaterial(x, y, z);
-			materialToSnowOn = worldGenRegion.getMaterial(x, y - 1, z);			
+			LocalMaterialData materialToSnowAt = column.getMaterial(y);
+			LocalMaterialData materialToSnowOn = column.getMaterial(y - 1);
 			if (
 				materialToSnowAt != null &&
 				materialToSnowOn != null &&
@@ -149,15 +140,14 @@ public class FrozenSurfaceHelper
 			)
 			{
 				// If we've spawned all snow layers, exit.
-				if(setSnowFallAtLocation(worldGenRegion, x, y, z, snowHeight - decreaseFactor, materialToSnowOn))
+				if(setSnowFallAtLocation(column, y, snowHeight, materialToSnowOn))
 				{
 					break;
 				}
-				// Spawned on leaves, which can only carry MAX_LAYERS_ON_LEAVES snow layers.
-				// We have more snow layers to spawn.
-				decreaseFactor += MAX_LAYERS_ON_LEAVES;
+				snowHeight -= MAX_LAYERS_ON_LEAVES;
 			}
-			if(materialToSnowOn == null || materialToSnowOn.isSolid())
+			// Leaves are solid since Minecraft 1.13, but BetterSnowFall is meant to cover the ground below them.
+			if(materialToSnowOn == null || materialToSnowOn.isSolid() && !(betterSnowFall && materialToSnowOn.isLeaves()))
 			{
 				break;
 			}
@@ -167,39 +157,55 @@ public class FrozenSurfaceHelper
 
 	/**
 	 * Applied snow to a location
-	 * @param x Location X
 	 * @param y Location Y
-	 * @param z Location Z
-	 * @param baseSnowHeight The base height snow should be
+	 * @param snowHeight The snow to lay, one less than the number of layers
 	 * @param materialToSnowOn The material that might have snow applied
+	 * @return False if there is snow left that falls through leaves
 	 */
-	private static boolean setSnowFallAtLocation(IWorldGenRegion worldGenRegion, int x, int y, int z, int baseSnowHeight, LocalMaterialData materialToSnowOn)
+	private static boolean setSnowFallAtLocation(SnowColumn column, int y, int snowHeight, LocalMaterialData materialToSnowOn)
 	{
-		LocalMaterialData snowMass;
 		if (materialToSnowOn.isLeaves())
 		{
-			// Snow Layer(s) for trees, let each leaf carry MAX_LAYERS_ON_LEAVES or less layers of snow,
-			// any remaining layers will fall through.
-			// TODO: Reimplement this when block data works
-			snowMass = LocalMaterials.SNOW;
-			//snowMass = LocalMaterialManager.toLocalMaterialData(LocalMaterialManager.SNOW, baseSnowHeight <= MAX_LAYERS_ON_LEAVES - 1 ? baseSnowHeight : MAX_LAYERS_ON_LEAVES - 1);
-			worldGenRegion.setBlock(x, y, z, snowMass);
-
-			return baseSnowHeight <= MAX_LAYERS_ON_LEAVES - 1;
+			column.setMaterial(y, snowLayers(Math.min(snowHeight + 1, MAX_LAYERS_ON_LEAVES)));
+			return snowHeight < MAX_LAYERS_ON_LEAVES;
 		}
-		
-		// Basic Snow Layer(s)
-		// TODO: Reimplement this when block data works
-		//snowMass = LocalMaterialManager.toLocalMaterialData(DefaultMaterial.SNOW, baseSnowHeight);
-		snowMass = LocalMaterials.SNOW;
-		worldGenRegion.setBlock(x, y, z, snowMass);
+
+		column.setMaterial(y, snowLayers(snowHeight + 1));
 
 		// If we placed snow on grass or podzol, we need to update the snowy property of the grass.
 		if (materialToSnowOn.isMaterial(LocalMaterials.GRASS) || materialToSnowOn.isMaterial(LocalMaterials.PODZOL))
 		{
-			worldGenRegion.setBlock(x, y - 1, z, materialToSnowOn.withProperty(MaterialProperties.SNOWY, true));
+			column.setMaterial(y - 1, materialToSnowOn.withProperty(MaterialProperties.SNOWY, true));
 		}
 
 		return true;
+	}
+
+	private static LocalMaterialData snowLayers(int layers)
+	{
+		return layers == 1 ? LocalMaterials.SNOW : LocalMaterials.SNOW.withProperty(MaterialProperties.SNOW_LAYERS, layers);
+	}
+
+	/** The blocks of one X and Z, in a chunk or in distant terrain. */
+	public interface SnowColumn
+	{
+		LocalMaterialData getMaterial(int y);
+
+		void setMaterial(int y, LocalMaterialData material);
+	}
+
+	private record RegionColumn(IWorldGenRegion region, int x, int z) implements SnowColumn
+	{
+		@Override
+		public LocalMaterialData getMaterial(int y)
+		{
+			return this.region.getMaterial(this.x, y, this.z);
+		}
+
+		@Override
+		public void setMaterial(int y, LocalMaterialData material)
+		{
+			this.region.setBlock(this.x, y, this.z, material);
+		}
 	}
 }

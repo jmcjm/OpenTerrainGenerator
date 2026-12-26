@@ -4,6 +4,7 @@ import com.pg85.otg.config.settings.biome.SurfaceSettings;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.gen.FarColumn;
 import com.pg85.otg.gen.OTGChunkGenerator;
+import com.pg85.otg.gen.surface.FrozenSurfaceHelper;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.shared.biome.SharedBiome;
 import com.pg85.otg.shared.gen.SharedOTGChunkGenerator;
@@ -157,23 +158,46 @@ final class FarTerrain {
                 }
             } else if (SharedMaterialData.ofBlockState(state).canSnowFallOn()
                     && holder.value().getPrecipitationAt(new BlockPos(blockX, topY + 1, blockZ), seaLevel) == Biome.Precipitation.SNOW) {
-                addSnow(blocks, top);
+                addSnow(blocks, top, Blocks.SNOW.defaultBlockState());
             }
-        } else if (biome.getTemperatureAt(blockX, topY + 1, blockZ) < Constants.SNOW_AND_ICE_TEMP) {
+            return;
+        }
+        boolean betterSnowFall = this.generator.getPreset().getConfig().getTerrainSettings().isBetterSnowFall();
+        float temperature = FrozenSurfaceHelper.getTemperature(biome, betterSnowFall, blockX, topY + 1, blockZ);
+        if (temperature < Constants.SNOW_AND_ICE_TEMP) {
             LocalMaterialData material = SharedMaterialData.ofBlockState(state);
             SurfaceSettings surface = biome.getBiomeSettings().getSurfaceSettings();
             if (material.isMaterial(LocalMaterials.WATER)) {
                 blocks[top] = ((SharedMaterialData) surface.getIceBlockReplaced(topY)).getState();
             } else if (material.isMaterial(LocalMaterials.LAVA)) {
                 blocks[top] = ((SharedMaterialData) surface.getCooledLavaBlockReplaced(topY)).getState();
-            } else if (material.canSnowFallOn()) {
-                addSnow(blocks, top);
+            } else if (betterSnowFall || material.canSnowFallOn()) {
+                int minY = this.generator.getMinY();
+                FrozenSurfaceHelper.startSnowFall(new SnowColumn(blocks, minY), topY + 1, minY, betterSnowFall, temperature);
             }
         }
     }
 
-    private static void addSnow(BlockState[] blocks, int top) {
-        blocks[top + 1] = Blocks.SNOW.defaultBlockState();
+    /** Blocks of this terrain as the snow of real chunks sees them. */
+    private record SnowColumn(BlockState[] blocks, int minY) implements FrozenSurfaceHelper.SnowColumn {
+        @Override
+        public LocalMaterialData getMaterial(int y) {
+            return SharedMaterialData.ofBlockState(this.blocks[y - this.minY]);
+        }
+
+        @Override
+        public void setMaterial(int y, LocalMaterialData material) {
+            BlockState state = ((SharedMaterialData) material).getState();
+            if (state.is(Blocks.SNOW)) {
+                addSnow(this.blocks, y - this.minY - 1, state);
+            } else {
+                this.blocks[y - this.minY] = state;
+            }
+        }
+    }
+
+    private static void addSnow(BlockState[] blocks, int top, BlockState snow) {
+        blocks[top + 1] = snow;
         if (blocks[top].hasProperty(BlockStateProperties.SNOWY)) {
             blocks[top] = blocks[top].setValue(BlockStateProperties.SNOWY, true);
         }

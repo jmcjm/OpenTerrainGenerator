@@ -347,9 +347,8 @@ public class SurfaceSettings extends ConfigSection {
         // OTG biome temperature is between -2.0 and 2.0; negative values are colder than 0.0
         // (vanilla's frozen peaks is -0.7), so they simply end up in the "maximum thickness" branch.
         // Judging by WorldStandardValues.SNOW_AND_ICE_MAX_TEMP, snow should appear below 0.15.
-        // According to the configs, snow and ice should appear between 0.2 (at y > 90) and 0.1 (entire biome covered in ice).
-        // Let's make sure that at 0.2, snow layers start with thickness 0 at y 90 and thickness 7 around y 255.
-        // In a 0.2 temp biome, y90 temp is 0.156, y255 temp is -0.12
+        // The game cools by 0.00125 per block above Y 80, so a biome with 0.2 gets its first layer at about Y 120
+        // and thickness 4 at Y 255. A biome with 0.1 is covered in snow and ice at any height.
 
         float snowTemp = Constants.SNOW_AND_ICE_TEMP;
         if (temp <= snowTemp) {

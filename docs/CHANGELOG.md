@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Snow, deepslate and still water**
+
+- **`BetterSnowFall: true` works again,** as in OTG 1.12: 1 to 8 layers of snow, deeper where it is colder, and snow that falls through leaves onto the ground below. It always laid a single layer, and none under trees. The temperature now drops with height for this setting, so mountains of milder biomes (`BiomeTemperature` from 0.15 to about 0.4) get snow and ice, at the same height at which Minecraft lets it snow. Distant Horizons shows the same. Biomes with `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)` keep Minecraft's single layer. Nothing changes with `BetterSnowFall: false`.
+
 **2026-12-26 — Presets from 1.12**
 
 - **Old block names give the block that OTG 1.12 placed.** Many names were unknown and left holes (`HUGE_MUSHROOM_1`, `STONE_SLAB2`, `CAKE_BLOCK`, `TRAP_DOOR`, `STAINED_GLASS`, `SAPLING`, `CONCRETE`, ...). Others gave another state: `PUMPKIN` was not carved, bone blocks, trapdoors, levers and anvils faced the wrong way, flowing water and lava were all sources, `SNOW:3` was one layer too low, beds and banners had the wrong colour, wall skulls stood on the floor. OTG now uses Minecraft's own conversion table, with the defaults and data rules read out of 1.12.2, for numbers, for names with data and for 1.12 names in upper case. Ids like `minecraft:pumpkin` stay today's block, so newer presets and DefaultPreset load as before.

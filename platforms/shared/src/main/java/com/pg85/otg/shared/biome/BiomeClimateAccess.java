@@ -1,5 +1,6 @@
 package com.pg85.otg.shared.biome;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.biome.Biome;
 
 /**
@@ -9,4 +10,6 @@ import net.minecraft.world.level.biome.Biome;
 public interface BiomeClimateAccess {
 
     Biome.TemperatureModifier otg$getTemperatureModifier();
+
+    float otg$getTemperature(BlockPos pos, int seaLevel);
 }

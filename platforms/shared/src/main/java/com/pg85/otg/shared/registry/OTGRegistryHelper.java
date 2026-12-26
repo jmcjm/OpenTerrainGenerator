@@ -58,6 +58,9 @@ import java.util.function.LongFunction;
 /** Registers OTG's presets into the world registries; shared by all platforms. */
 public final class OTGRegistryHelper {
 
+    /** The same in every preset: Minecraft counts the snow line from it. The water of a preset has levels of its own. */
+    public static final int SEA_LEVEL = 63;
+
     private OTGRegistryHelper() {}
 
     @FunctionalInterface
@@ -479,7 +482,7 @@ public final class OTGRegistryHelper {
                 router,
                 createMaterialRule(context, oreVeinRules, toBlockState.apply(blockSettings.getDefaultStoneBlock())),
                 List.of(),
-                63,
+                SEA_LEVEL,
                 false,
                 aquifers,
                 false,

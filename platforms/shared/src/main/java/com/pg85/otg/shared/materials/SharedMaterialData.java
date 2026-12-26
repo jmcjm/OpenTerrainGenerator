@@ -88,6 +88,10 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
         {
             property = (Property<T>) BlockStateProperties.PICKLES;
         }
+        else if (materialProperty == MaterialProperties.SNOW_LAYERS)
+        {
+            property = (Property<T>) BlockStateProperties.LAYERS;
+        }
         else if (materialProperty == MaterialProperties.SNOWY)
         {
             property = (Property<T>) BlockStateProperties.SNOWY;

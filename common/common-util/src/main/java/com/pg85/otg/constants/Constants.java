@@ -81,9 +81,8 @@ public class Constants
 	 * by snow.
 	 */
 	// OTG biome temperature is between 0.0 and 2.0, snow should appear below 0.15.
-	// According to the configs, snow and ice should appear between 0.2 (at y > 90) and 0.1 (entire biome covered in ice).
-	// Make sure that at 0.2, snow layers start with thickness 0 at y 90 and thickness 7 around y255.
-	// In a 0.2 temp biome, y90 temp is 0.156, y255 temp is -0.12
+	// Snow starts below the first and has its full depth below the second. With BetterSnowFall, a biome with 0.2 gets
+	// its first layer at about Y 120.
 	public static final float SNOW_AND_ICE_TEMP = 0.15F;
 	public static final float SNOW_AND_ICE_MAX_TEMP = -0.115f;
 

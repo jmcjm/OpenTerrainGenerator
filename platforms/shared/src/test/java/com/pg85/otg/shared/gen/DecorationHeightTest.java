@@ -35,6 +35,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -44,11 +45,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -64,9 +68,11 @@ class DecorationHeightTest {
     private static final int ISLAND_TOP = 100;
 
     @BeforeAll
-    static void bootstrap() {
+    static void bootstrap() throws ReflectiveOperationException {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        bindTag(Blocks.CHERRY_LEAVES, BlockTags.LEAVES);
+        bindTag(Blocks.AZALEA_LEAVES, BlockTags.LEAVES);
     }
 
     @Test
@@ -121,6 +127,42 @@ class DecorationHeightTest {
         assertEquals(Blocks.SNOW.defaultBlockState(), chunks.get(new ChunkPos(0, 0)).getBlockState(new BlockPos(8, 71, 8)), "on the leaves");
         assertEquals(255, count(chunks.get(new ChunkPos(0, 0)), Blocks.SNOW.defaultBlockState()) - 1, "on the ground");
         assertEquals(0, count(chunks.get(new ChunkPos(1, 0)), Blocks.SNOW.defaultBlockState()), "in the next chunk");
+    }
+
+    // Temperature at the ground, blocks in a column from Y 64 up, and the layers of snow above each of them.
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "-0.5  | grass_block                               | 8",
+            "-0.01 | grass_block                               | 5",
+            " 0.1  | grass_block                               | 2",
+            "-0.5  | grass_block, air, cherry_leaves           | 5, -, 3",
+            "-0.5  | grass_block, air, cherry_leaves, azalea_leaves, air, cherry_leaves | 2, -, -, 3, -, 3",
+            "-0.01 | grass_block, air, cherry_leaves           | 2, -, 3",
+            " 0.1  | grass_block, air, cherry_leaves           | -, -, 2",
+            "-0.5  | grass_block, air, spruce_planks           | -, -, 8",
+            "-0.5  | grass_block, short_grass, cherry_leaves   | -, -, 3",
+    })
+    void betterSnowFallFollowsTheTemperatureAndFallsThroughLeaves(float temperature, String column, String layers, @TempDir Path otgRoot) throws Exception {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        DimensionPreset defaultPreset = defaultPreset();
+        Files.createDirectories(otgRoot.resolve("DimensionPresets/DeepSnow/Biomes"));
+        Files.writeString(otgRoot.resolve("DimensionPresets/DeepSnow/DimensionPresetConfig.ini"),
+                "SettingsMode: WriteDisable\nRegistryName: deep_snow\nBetterSnowFall: true\n");
+        SharedWorldGenRegion region = region(chunks, temperature, defaultPreset, TestDimensionPresetLoader.loadPreset(otgRoot, "DeepSnow"));
+        String[] blocks = column.split(", ");
+        for (int i = 0; i < blocks.length; i++) {
+            region.setBlock(8, 64 + i, 8, SharedMaterialData.ofBlockState(
+                    BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(blocks[i])).defaultBlockState()));
+        }
+
+        FrozenSurfaceHelper.freezeChunk(region, ChunkCoordinate.fromChunkCoords(0, 0));
+
+        List<String> found = new ArrayList<>();
+        for (int i = 0; i < blocks.length; i++) {
+            BlockState above = chunks.get(new ChunkPos(0, 0)).getBlockState(new BlockPos(8, 65 + i, 8));
+            found.add(above.is(Blocks.SNOW) ? above.getValue(SnowLayerBlock.LAYERS).toString() : "-");
+        }
+        assertEquals(layers, String.join(", ", found));
     }
 
     private static void fill(SharedWorldGenRegion region, BlockState state, int fromY, int toY) {

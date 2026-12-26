@@ -727,7 +727,7 @@ How often the particle of `ParticleType` appears. Vanilla uses about `0.118` for
 
 ### BiomeTemperature
 
-Controls whether precipitation falls as rain or snow, and snow placement. Values near `0.2` cause snow on mountain peaks above y≈90; values near `0.1` cover the whole biome in snow and ice.
+Controls whether precipitation falls as rain or snow, and snow placement. Values below `0.15` cover the whole biome in snow and ice. Values from `0.15` to about `0.4` cause snow on mountains, from Y 120 with `0.2`, if the DimensionPreset has `BetterSnowFall: true` or the biome has `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)`.
 
 Negative values are colder than `0.0`, like vanilla's snowy biomes (frozen peaks `-0.7`, snowy taiga `-0.5`, snowy slopes `-0.3`, grove `-0.2`). Such a biome is permanently covered in snow and its water freezes.
 

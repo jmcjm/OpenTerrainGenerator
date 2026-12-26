@@ -2,7 +2,10 @@ package com.pg85.otg.shared.biome;
 
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.interfaces.IBiome;
+import com.pg85.otg.shared.platform.GameInternals;
+import com.pg85.otg.shared.registry.OTGRegistryHelper;
 import lombok.Getter;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 
@@ -21,5 +24,10 @@ public class SharedBiome implements IBiome {
     @Override
     public float getTemperatureAt(int x, int y, int z) {
         return biome.getBaseTemperature();
+    }
+
+    @Override
+    public float getTemperatureWithHeight(int x, int y, int z) {
+        return GameInternals.temperature(biome, new BlockPos(x, y, z), OTGRegistryHelper.SEA_LEVEL);
     }
 }

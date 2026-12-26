@@ -136,6 +136,11 @@ public final class GameInternals {
         return biome.climateSettings.temperatureModifier();
     }
 
+    /** With the height and the temperature modifier of the biome. */
+    public static float temperature(Biome biome, BlockPos pos, int seaLevel) {
+        return biome.getTemperature(pos, seaLevel);
+    }
+
     /** Paper's bedrock condition, part of the vanilla rules, reads the flat bedrock setting of the level. */
     public static MaterialRuleContext materialRuleContext(RandomState randomState, DensityVolume volume, DensitySamplerSet samplers, ChunkAccess chunk) {
         return new MaterialRuleContext(randomState.materialSystem(), randomState, volume, samplers, chunk, null, level(chunk));

@@ -681,7 +681,16 @@ Share of the world taken by the soft border between smooth and rough zones, wher
 
 ### BetterSnowFall
 
-When `false`, places a single snow layer on the highest block. When `true`, places 1–8 snow layers based on biome temperature, and snow falls through leaves.
+When `false`, places a single snow layer on the highest block of every biome with a `BiomeTemperature` below `0.15`, at any height.
+
+When `true`, as in OTG 1.12:
+
+- **The temperature drops with height,** as Minecraft does it for rain and snow: by 0.00125 per block above Y 80. A biome with `BiomeTemperature: 0.2` has snow and ice from about Y 120.
+- **The colder, the deeper:** 1 layer just below `0.15`, 8 layers below `-0.115`.
+- **Snow falls through leaves:** they carry up to 3 layers, and the rest falls on the leaves or the ground below them.
+- **Grass under two or more layers turns to dirt** after a while. That is a rule of Minecraft, which only spares grass under a single layer.
+
+Biomes with `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)`, and template biomes, get Minecraft's own snow with one layer instead. Remove that line to use this setting.
 
 | Property | Value |
 |----------|-------|

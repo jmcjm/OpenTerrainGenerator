@@ -6,10 +6,12 @@ public interface IBiome
 {
 	BiomeSettings getBiomeSettings();
 
-	/**
-	 * Gets the temperature at the given position, if this biome would be
-	 * there. This temperature is based on a base temperature value, but it
-	 * will be lower at higher altitudes.
-	 */
+	/** The temperature of the biome, which in the game does not depend on the position. */
 	float getTemperatureAt(int x, int y, int z);
+
+	/** The temperature the game uses for rain and snow at this position: it drops with height, and frozen oceans have warmer patches. */
+	default float getTemperatureWithHeight(int x, int y, int z)
+	{
+		return getTemperatureAt(x, y, z);
+	}
 }

@@ -102,6 +102,11 @@ public final class GameInternals {
         return ((BiomeClimateAccess) (Object) biome).otg$getTemperatureModifier();
     }
 
+    /** With the height and the temperature modifier of the biome. */
+    public static float temperature(Biome biome, BlockPos pos, int seaLevel) {
+        return ((BiomeClimateAccess) (Object) biome).otg$getTemperature(pos, seaLevel);
+    }
+
     public static MaterialRuleContext materialRuleContext(RandomState randomState, DensityVolume volume, DensitySamplerSet samplers, ChunkAccess chunk) {
         return new MaterialRuleContext(randomState.materialSystem(), randomState, volume, samplers, chunk, null);
     }

@@ -165,7 +165,7 @@ public class BiomeVisualSettings extends ConfigSection {
             "Biome temperature. Float value from -2.0 to 2.0.",
             "Negative values are colder than 0.0, like vanilla's snowy biomes (frozen peaks -0.7, snowy taiga -0.5,",
             "snowy slopes -0.3, grove -0.2). Such a biome is permanently covered in snow and its water freezes.",
-            "When this value is around 0.2, snow will fall on mountain peaks above y=90.",
+            "When this value is around 0.2, snow will fall on mountain peaks above about y=120.",
             "When this value is around 0.1, the whole biome will be covered in snow and ice."
     );
     public static final Setting<Float> BIOME_WETNESS = Settings.floatSetting(

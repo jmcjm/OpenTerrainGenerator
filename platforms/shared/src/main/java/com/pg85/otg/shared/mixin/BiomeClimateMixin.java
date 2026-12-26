@@ -1,11 +1,13 @@
 package com.pg85.otg.shared.mixin;
 
 import com.pg85.otg.shared.biome.BiomeClimateAccess;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.attribute.EnvironmentAttributeMap;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
@@ -13,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Makes the temperature modifier of a biome readable ({@link BiomeClimateAccess}).
+ * Makes the temperature modifier of a biome and its temperature at a position readable ({@link BiomeClimateAccess}).
  *
  * <p>{@code Biome.climateSettings} has the private type {@code Biome.ClimateSettings}, which
  * source code outside {@link Biome} cannot name, so an {@code @Accessor} for the field cannot
@@ -41,5 +43,15 @@ public class BiomeClimateMixin implements BiomeClimateAccess {
     @Override
     public Biome.TemperatureModifier otg$getTemperatureModifier() {
         return this.otg$temperatureModifier;
+    }
+
+    @Shadow
+    private float getTemperature(BlockPos pos, int seaLevel) {
+        throw new AssertionError();
+    }
+
+    @Override
+    public float otg$getTemperature(BlockPos pos, int seaLevel) {
+        return this.getTemperature(pos, seaLevel);
     }
 }
