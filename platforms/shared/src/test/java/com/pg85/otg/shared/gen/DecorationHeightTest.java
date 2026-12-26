@@ -1,11 +1,15 @@
 package com.pg85.otg.shared.gen;
 
 import com.mojang.serialization.Lifecycle;
+import com.pg85.otg.customobject.CustomObjectManager;
+import com.pg85.otg.customobject.bo4.BO4;
+import com.pg85.otg.customobject.config.CustomObjectResourcesManager;
 import com.pg85.otg.gen.OTGChunkGenerator;
 import com.pg85.otg.gen.resource.OreResource;
 import com.pg85.otg.gen.surface.FrozenSurfaceHelper;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.interfaces.ILayerSource;
+import com.pg85.otg.interfaces.IPluginConfig;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.materials.SharedMaterialData;
 import com.pg85.otg.shared.materials.SharedMaterialReader;
@@ -14,6 +18,7 @@ import com.pg85.otg.test.biome.TestBiome;
 import com.pg85.otg.test.preset.TestDimensionPresetLoader;
 import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.util.OTGMaterialReader;
+import com.pg85.otg.util.bo3.Rotation;
 import com.pg85.otg.util.gen.OTGWorldInfo;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import net.minecraft.SharedConstants;
@@ -64,10 +69,13 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Resources, snow and ice find the top of the objects placed before them, in chunks with Minecraft's own heightmaps. */
+/** Resources, snow and ice find the top of the objects placed before them, in chunks with Minecraft's own heightmaps and ticks. */
 class DecorationHeightTest {
 
     private static final int ISLAND_TOP = 100;
+    // Every switch is off.
+    private static final IPluginConfig PLUGIN_CONFIG = (IPluginConfig) Proxy.newProxyInstance(IPluginConfig.class.getClassLoader(),
+        new Class<?>[] {IPluginConfig.class}, (proxy, method, args) -> method.getReturnType() == boolean.class ? false : null);
 
     @BeforeAll
     static void bootstrap() throws ReflectiveOperationException {
@@ -234,6 +242,39 @@ class DecorationHeightTest {
         assertEquals(1, chunk.getFluidTicks().count(), "beside the opening");
     }
 
+    // A room with a plug of sand and a hole full of water in its ceiling, as in the dungeons of OTG 1.12.
+    @Test
+    void sandAndWaterOfABo4StayWhereItPutThem(@TempDir Path otgRoot) throws Exception {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        SharedWorldGenRegion region = region(chunks, 0.8f);
+        fill(region, Blocks.STONE.defaultBlockState(), 60, 70);
+        Path presets = otgRoot.resolve("DimensionPresets");
+        Files.createDirectories(presets.resolve("Dungeon/Objects"));
+        Files.writeString(presets.resolve("Dungeon/Objects/Room.bo4"), """
+                SettingsMode: WriteDisable
+                RemoveAir: false
+                Block(0,0,0,minecraft:air)
+                Block(0,1,0,minecraft:sand)
+                Block(0,2,0,minecraft:water)
+                Block(1,0,0,minecraft:air)
+                Block(1,1,0,minecraft:water)
+                Block(1,2,0,minecraft:iron_bars)
+                """);
+        CustomObjectResourcesManager resources = new CustomObjectResourcesManager();
+        CustomObjectManager objects = new CustomObjectManager(true, otgRoot, presets, resources);
+        BO4 room = (BO4) objects.getGlobalObjects().getObjectByName("Room", "Dungeon", otgRoot, objects, OTGMaterialReader.get(), resources, mod -> false);
+
+        room.trySpawnAt("Dungeon", otgRoot, objects, OTGMaterialReader.get(), resources, mod -> false, region, new Random(1), Rotation.NORTH,
+                ChunkCoordinate.fromChunkCoords(0, 0), 0, 64, 0, null, null, false, null, null, null, false, -1, false, false, false);
+        region.finishShapes();
+
+        ProtoChunk chunk = chunks.get(new ChunkPos(0, 0));
+        assertEquals(1, count(chunk, Blocks.SAND.defaultBlockState()), "the plug");
+        assertEquals(2, count(chunk, Blocks.WATER.defaultBlockState()));
+        assertEquals(0, chunk.getBlockTicks().count(), "sand that falls");
+        assertEquals(0, chunk.getFluidTicks().count(), "water that runs into the room");
+    }
+
     private static void fill(SharedWorldGenRegion region, BlockState state, int fromY, int toY) {
         for (int x = -16; x < 32; x++) {
             for (int z = -16; z < 32; z++) {
@@ -262,7 +303,7 @@ class DecorationHeightTest {
         OTGWorldInfo info = new OTGWorldInfo(0, 255);
         OTGChunkGenerator generator = new OTGChunkGenerator(preset, oneBiome,
                 new IBiome[] {new TestBiome(biomes.getBiomeConfigList().getFirst(), temperature)}, info);
-        SharedWorldGenRegion region = new SharedWorldGenRegion("test", null, preset.getConfig(), info, level(chunks),
+        SharedWorldGenRegion region = new SharedWorldGenRegion("test", PLUGIN_CONFIG, preset.getConfig(), info, level(chunks),
                 chunks.get(new ChunkPos(0, 0)), null, generator) {
             @Override
             protected OTGChunkGenerator getInternalGenerator() {
@@ -316,7 +357,12 @@ class DecorationHeightTest {
                 case "getChunk" -> chunks.get(new ChunkPos((int) args[0], (int) args[1]));
                 case "scheduleTick" -> {
                     BlockPos pos = (BlockPos) args[0];
-                    chunks.get(ChunkPos.containing(pos)).getFluidTicks().schedule(new ScheduledTick<>((Fluid) args[1], pos.immutable(), 0, 0));
+                    ProtoChunk chunk = chunks.get(ChunkPos.containing(pos));
+                    if (args[1] instanceof Block block) {
+                        chunk.getBlockTicks().schedule(new ScheduledTick<>(block, pos.immutable(), 0, 0));
+                    } else {
+                        chunk.getFluidTicks().schedule(new ScheduledTick<>((Fluid) args[1], pos.immutable(), 0, 0));
+                    }
                     yield null;
                 }
                 case "getRandom" -> null;

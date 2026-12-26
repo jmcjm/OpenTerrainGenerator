@@ -766,6 +766,12 @@ public class BO4 implements StructuredCustomObject
 				}
 			}
 		}
+		// BO4 files are made for OTG 1.12, where the fluids of an object never flowed on their own. Dungeons have water in the
+		// holes between two floors, for example, which would run out into the floor below.
+		if(material.isLiquid())
+		{
+			worldGenRegion.keepFluidStill(x, y, z);
+		}
 		if(replaceBlocks != null)
 		{
 			worldGenRegion.setBlock(x, y, z, material, metaDataTag, replaceBlocks);

@@ -38,14 +38,15 @@ final class PlacedShapes {
         Set.of(Block.class, DropExperienceBlock.class, RedStoneOreBlock.class, RotatedPillarBlock.class);
 
     private final LevelAccessor level;
-    private final FluidsWithRoom ticks;
+    private final GenerationTicks ticks;
     private final Predicate<BlockPos> neighboursInWriteZone;
     private LongOpenHashSet pending;
     private final LongOpenHashSet opened = new LongOpenHashSet();
+    private final LongOpenHashSet stillFluids = new LongOpenHashSet();
 
     PlacedShapes(LevelAccessor level, Predicate<BlockPos> neighboursInWriteZone) {
         this.level = level;
-        this.ticks = new FluidsWithRoom(level);
+        this.ticks = new GenerationTicks(level, this.stillFluids);
         this.neighboursInWriteZone = neighboursInWriteZone;
     }
 
@@ -73,6 +74,11 @@ final class PlacedShapes {
         } else {
             wakeFluidsAround(pos);
         }
+    }
+
+    /** A fluid at this position does not flow, whatever is placed around it. */
+    void keepFluidStill(BlockPos pos) {
+        this.stillFluids.add(pos.asLong());
     }
 
     /** Computes the deferred shapes and goes back to computing each shape as its block is written. */
@@ -108,7 +114,7 @@ final class PlacedShapes {
         }
         for (Direction direction : NEIGHBOURS) {
             BlockPos beside = pos.relative(direction);
-            if (direction == Direction.DOWN || !this.neighboursInWriteZone.test(beside)) {
+            if (direction == Direction.DOWN || this.stillFluids.contains(beside.asLong()) || !this.neighboursInWriteZone.test(beside)) {
                 continue;
             }
             Fluid fluid = this.level.getBlockState(beside).getFluidState().getType();

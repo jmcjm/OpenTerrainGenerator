@@ -52,6 +52,8 @@ public interface IWorldGenRegion extends ISurfaceGeneratorNoiseProvider
 	void setBlock(int x, int y, int z, LocalMaterialData material, NamedBinaryTag metaDataTag);
 	void setBlock(int x, int y, int z, LocalMaterialData material, ReplaceBlockMatrix replaceBlocksMatrix);
 	void setBlock(int x, int y, int z, LocalMaterialData material, NamedBinaryTag metaDataTag, ReplaceBlockMatrix replaceBlocksMatrix);
+	/** Keeps a fluid written at this position from flowing while the chunk is generated. A block update later still wakes it. */
+	void keepFluidStill(int x, int y, int z);
 
 	// Underground biome region mask: while active, block placement is committed only
 	// inside the active underground biome's 3D region.

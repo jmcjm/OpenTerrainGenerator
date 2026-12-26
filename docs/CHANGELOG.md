@@ -1,5 +1,11 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Dungeons that stay dry**
+
+- **Fixed: sand, gravel and other falling blocks of an object fell down soon after the chunk was generated,** where the object had put them over air. OTG 1.12 left them hanging until something touched them, and objects count on that: a plug of sand under the sea kept a dungeon dry, and a floor of gravel is a trap. This holds for everything OTG places, so sand and gravel of other resources stay as well.
+- **Fixed: water and lava of a BO4 structure ran out into the rooms below.** They stay where the BO4 put them until a block beside them changes, as in OTG 1.12, for example water in a hole between two floors. The sea and lakes still flow into a hole that a BO4 opens beside them, and so do springs.
+- Only new chunks change. What has already fallen or run out stays so.
+
 ### Release: 0.10
 
 ---

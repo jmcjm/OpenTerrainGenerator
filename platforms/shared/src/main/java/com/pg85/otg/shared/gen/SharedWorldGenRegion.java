@@ -128,6 +128,11 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         this.shapes.finish();
     }
 
+    @Override
+    public void keepFluidStill(int x, int y, int z) {
+        this.shapes.keepFluidStill(new BlockPos(x, y, z));
+    }
+
     /** Lays snow and ice on one column. */
     public interface ColumnFreezer {
         void freeze(int x, int z);
