@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -72,23 +74,30 @@ public class SharedOTGTeleporter {
     public static final int LINK_RADIUS = 128;
 
     private static Optional<BlockPos> findRegisteredPortal(ServerLevel level, BlockPos searchPos, String portalKey) {
-        SharedOTGPortalBlock targetBlock = SharedOTGPortalBlock.lookupPortalBlock(portalKey);
-        if (targetBlock == null) return Optional.empty();
+        // A dimension that shared a color can have one of its own by now: its older portals are registered by its id.
+        String dimension = PortalTargetResolver.findByPortalKey(portalKey).map(t -> t.levelKey().identifier().toString()).orElse(null);
 
         BlockPos best = null;
         double bestDistSq = (double) LINK_RADIUS * LINK_RADIUS;
-        for (BlockPos pos : SharedPortalRegistry.get(level.dimension(), portalKey)) {
-            // A broken portal stays registered, and a portal to another dimension can stand in its place.
-            if (level.getBlockState(pos).getBlock() != targetBlock || !targetBlock.portalKeyAt(level, pos).equals(portalKey)) {
-                SharedPortalRegistry.unregister(level.dimension(), portalKey, pos);
-                continue;
-            }
-            double dx = pos.getX() - searchPos.getX();
-            double dz = pos.getZ() - searchPos.getZ();
-            double distSq = dx * dx + dz * dz;
-            if (distSq < bestDistSq) {
-                bestDistSq = distSq;
-                best = pos;
+        for (Map.Entry<String, List<BlockPos>> entry : SharedPortalRegistry.getAll(level.dimension()).entrySet()) {
+            String key = entry.getKey();
+            if (!key.equals(portalKey) && (dimension == null || !dimension.equals(PortalTarget.dimensionOf(key)))) continue;
+            SharedOTGPortalBlock targetBlock = SharedOTGPortalBlock.lookupPortalBlock(key);
+            if (targetBlock == null) continue;
+
+            for (BlockPos pos : entry.getValue()) {
+                // A broken portal stays registered, and a portal to another dimension can stand in its place.
+                if (level.getBlockState(pos).getBlock() != targetBlock || !targetBlock.portalKeyAt(level, pos).equals(key)) {
+                    SharedPortalRegistry.unregister(level.dimension(), key, pos);
+                    continue;
+                }
+                double dx = pos.getX() - searchPos.getX();
+                double dz = pos.getZ() - searchPos.getZ();
+                double distSq = dx * dx + dz * dz;
+                if (distSq < bestDistSq) {
+                    bestDistSq = distSq;
+                    best = pos;
+                }
             }
         }
         return Optional.ofNullable(best);
