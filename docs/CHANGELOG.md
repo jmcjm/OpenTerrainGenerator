@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.8
+
+---
+
 **2026-12-26 — Biome borders**
 
 - **Existing worlds get other biome borders in new chunks, unless the preset says `ImprovedBiomeBorders: true`.** That line keeps the layout of 0.7 exactly. Add it to the `DimensionPresetConfig.ini` (or `WorldConfig.ini`) of the preset before new chunks generate; without it, borders can break off where old and new chunks meet. DefaultPreset is the exception: this update replaces its files at the first start and writes `false`, so change the line after that start and restart the game or server.
