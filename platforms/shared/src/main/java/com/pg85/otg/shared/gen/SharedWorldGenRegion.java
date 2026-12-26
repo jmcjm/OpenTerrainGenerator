@@ -12,6 +12,7 @@ import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.Vec3;
 import com.pg85.otg.util.biome.ReplaceBlockMatrix;
+import com.pg85.otg.util.gen.DecorationArea;
 import com.pg85.otg.util.gen.LocalWorldGenRegion;
 import com.pg85.otg.util.gen.OTGWorldInfo;
 import com.pg85.otg.util.logging.LogCategory;
@@ -62,12 +63,15 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.MonsterRoomFeature;
 import net.minecraft.world.level.storage.TagValueInput;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.BitSet;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -86,6 +90,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     private IUndergroundBiomeMap undergroundMask;
     private int activeUndergroundBiomeId = -1;
+    /** Columns of the decoration area that got a block, see {@link #freezeDecoratedNeighbours}. */
+    private final BitSet writtenColumns = new BitSet(DecorationArea.WIDTH * DecorationArea.HEIGHT);
 
     protected SharedWorldGenRegion(
         String presetFolderName,
@@ -120,6 +126,53 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     public void finishShapes() {
         this.shapes.finish();
+    }
+
+    /** Lays snow and ice on one column. */
+    public interface ColumnFreezer {
+        void freeze(int x, int z);
+    }
+
+    /**
+     * Objects reach into the chunks around the one being decorated. A chunk decorated earlier has had its snow and ice
+     * by then, so the columns written there get theirs here. The other chunks freeze themselves later.
+     *
+     * @param freezers how a chunk is frozen, or null if it is not
+     */
+    public void freezeDecoratedNeighbours(Function<ChunkPos, @Nullable ColumnFreezer> freezers) {
+        ChunkCoordinate own = this.decorationArea.getChunkBeingDecorated();
+        for (int chunkX = 0; chunkX < 3; chunkX++) {
+            for (int chunkZ = 0; chunkZ < 3; chunkZ++) {
+                if (chunkX == 1 && chunkZ == 1) {
+                    continue;
+                }
+                ChunkPos chunk = new ChunkPos(own.getChunkX() + chunkX - 1, own.getChunkZ() + chunkZ - 1);
+                ColumnFreezer freezer = null;
+                for (int i = 0; i < 256; i++) {
+                    int x = chunkX * 16 + (i >> 4);
+                    int z = chunkZ * 16 + (i & 15);
+                    if (!this.writtenColumns.get(x * DecorationArea.HEIGHT + z)) {
+                        continue;
+                    }
+                    if (freezer == null) {
+                        if (!this.worldGenLevel.getChunk(chunk.x(), chunk.z()).getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) {
+                            break;
+                        }
+                        freezer = freezers.apply(chunk);
+                        if (freezer == null) {
+                            break;
+                        }
+                    }
+                    freezer.freeze(this.decorationArea.getLeft() + x, this.decorationArea.getTop() + z);
+                }
+            }
+        }
+    }
+
+    private void markWritten(int x, int z) {
+        if (this.decorationArea != null && this.decorationArea.isInAreaBeingDecorated(x, z)) {
+            this.writtenColumns.set((x - this.decorationArea.getLeft()) * DecorationArea.HEIGHT + z - this.decorationArea.getTop());
+        }
     }
 
     protected LocalMaterialData fromBlockState(BlockState blockState) {
@@ -464,6 +517,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             return;
         }
         this.worldGenLevel.setBlock(new BlockPos(x, y, z), state, 18);
+        markWritten(x, z);
     }
 
     @Override
@@ -579,6 +633,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         boolean opens = placedState.isAir() && neighboursInWriteZone(pos) && !this.worldGenLevel.getBlockState(pos).isAir();
         // Notify world: (2 | 16) == update client, don't update observers
         this.worldGenLevel.setBlock(pos, placedState, 18);
+        markWritten(x, z);
 
         // Flag 18 skips neighbour updates, so connecting blocks (panes, bars, fences, walls) get their shape here.
         this.shapes.placed(pos, placedState);

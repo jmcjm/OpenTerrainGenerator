@@ -31,6 +31,7 @@ import com.pg85.otg.shared.platform.PlatformChunkGenerator;
 import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.gen.biome.UndergroundBiomeMap;
 import com.pg85.otg.gen.noise.TerrainNoisePipeline;
+import com.pg85.otg.gen.surface.FrozenSurfaceHelper;
 import com.pg85.otg.util.gen.ChunkBuffer;
 import com.pg85.otg.util.gen.JigsawStructureData;
 import com.pg85.otg.util.gen.OTGWorldInfo;
@@ -60,6 +61,7 @@ import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.OverworldBiomeBuilder;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.*;
 import net.minecraft.world.level.levelgen.*;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -383,6 +385,9 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             this.chunkDecorator.doSnowAndIce(worldGenRegion, chunkBeingDecorated);
             worldGenRegion.finishShapes();
         }
+        worldGenRegion.deferShapes();
+        worldGenRegion.freezeDecoratedNeighbours(chunk -> columnFreezer(worldGenLevel, worldGenRegion, chunk));
+        worldGenRegion.finishShapes();
         if (this.preset.getConfig().getDimensionSettings().isCreateDragonFight()) {
             placeDragonFightSpikes(worldGenLevel, chunkAccess.getPos(), worldGenLevel.getBiome(decorationOrigin));
         }
@@ -423,6 +428,36 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                     .getValue(FREEZE_TOP_LAYER);
             return freezeTopLayer != null && getBiomeGenerationSettings(biome).hasFeature(freezeTopLayer);
         });
+    }
+
+    /** How the decoration of {@code chunk} has laid its snow and ice, for a single column; null if it lays none. */
+    private SharedWorldGenRegion.@Nullable ColumnFreezer columnFreezer(WorldGenLevel level, SharedWorldGenRegion region, ChunkPos chunk) {
+        Holder<Biome> originBiome = level.getBiome(SectionPos.of(chunk, level.getMinSectionY()).origin());
+        if (!isFrozenByVanilla(level.registryAccess(), originBiome)) {
+            return (x, z) -> FrozenSurfaceHelper.freezeColumn(region, x, z);
+        }
+        PlacedFeature freezeTopLayer = level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE).getValue(FREEZE_TOP_LAYER);
+        if (freezeTopLayer == null || !getBiomeGenerationSettings(originBiome).hasFeature(freezeTopLayer)) {
+            return null;
+        }
+        return (x, z) -> freezeColumnLikeVanilla(level, x, z);
+    }
+
+    /** One column of {@link net.minecraft.world.level.levelgen.feature.SnowAndFreezeFeature}, which only does whole chunks. */
+    private static void freezeColumnLikeVanilla(WorldGenLevel level, int x, int z) {
+        BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+        BlockPos below = top.below();
+        Biome biome = level.getBiome(top).value();
+        if (biome.shouldFreeze(level, below, false)) {
+            level.setBlock(below, Blocks.ICE.defaultBlockState(), 2);
+        }
+        if (biome.shouldSnow(level, top)) {
+            level.setBlock(top, Blocks.SNOW.defaultBlockState(), 2);
+            BlockState ground = level.getBlockState(below);
+            if (ground.hasProperty(BlockStateProperties.SNOWY)) {
+                level.setBlock(below, ground.setValue(BlockStateProperties.SNOWY, true), 2);
+            }
+        }
     }
 
     private boolean isTemplateBiome(Holder<Biome> biome) {

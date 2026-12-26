@@ -131,6 +131,53 @@ class DecorationHeightTest {
         assertEquals(0, count(chunks.get(new ChunkPos(1, 0)), Blocks.SNOW.defaultBlockState()), "in the next chunk");
     }
 
+    // An object that reaches into a chunk with finished snow brings bare ground. Untouched columns keep what they have.
+    @Test
+    void snowCoversWhatObjectsPutIntoChunksDecoratedEarlier() {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        chunks.get(new ChunkPos(1, 0)).setPersistedStatus(ChunkStatus.FEATURES);
+        fill(region(chunks, 0.0f), Blocks.GRASS_BLOCK.defaultBlockState(), 64, 64);
+        SharedWorldGenRegion region = region(chunks, 0.0f);
+        for (int z = 0; z < 16; z++) {
+            for (int x = -4; x < 26; x++) {
+                region.setBlock(x, 65, z, SharedMaterialData.ofBlockState(Blocks.STONE.defaultBlockState()));
+            }
+        }
+
+        region.freezeDecoratedNeighbours(chunk -> (x, z) -> FrozenSurfaceHelper.freezeColumn(region, x, z));
+
+        assertEquals(160, count(chunks.get(new ChunkPos(1, 0)), Blocks.SNOW.defaultBlockState()), "decorated earlier");
+        assertEquals(0, count(chunks.get(new ChunkPos(-1, 0)), Blocks.SNOW.defaultBlockState()), "decorated later");
+    }
+
+    // Distant Horizons freezes such a chunk once more afterwards.
+    @Test
+    void deepSnowDoesNotGrowWhenItsColumnIsFrozenAgain(@TempDir Path otgRoot) throws Exception {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        DimensionPreset defaultPreset = defaultPreset();
+        Files.createDirectories(otgRoot.resolve("DimensionPresets/DeepSnow/Biomes"));
+        Files.writeString(otgRoot.resolve("DimensionPresets/DeepSnow/DimensionPresetConfig.ini"),
+                "SettingsMode: WriteDisable\nRegistryName: deep_snow\nBetterSnowFall: true\n");
+        DimensionPreset deepSnow = TestDimensionPresetLoader.loadPreset(otgRoot, "DeepSnow");
+        SharedWorldGenRegion earlier = region(chunks, -0.5f, defaultPreset, deepSnow);
+        fill(earlier, Blocks.GRASS_BLOCK.defaultBlockState(), 60, 64);
+        ProtoChunk neighbour = chunks.get(new ChunkPos(1, 0));
+        FrozenSurfaceHelper.freezeChunk(earlier, ChunkCoordinate.fromChunkCoords(1, 0));
+        neighbour.setPersistedStatus(ChunkStatus.FEATURES);
+        BlockState fullSnow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 8);
+        assertEquals(256, count(neighbour, fullSnow), "8 layers before");
+
+        SharedWorldGenRegion region = region(chunks, -0.5f, defaultPreset, deepSnow);
+        region.setBlock(20, 61, 8, SharedMaterialData.ofBlockState(Blocks.COAL_ORE.defaultBlockState()));
+        region.setBlock(22, 70, 8, SharedMaterialData.ofBlockState(Blocks.CHERRY_LEAVES.defaultBlockState()));
+        region.freezeDecoratedNeighbours(chunk -> (x, z) -> FrozenSurfaceHelper.freezeColumn(region, x, z));
+        assertTrue(neighbour.getBlockState(new BlockPos(20, 66, 8)).isAir(), "above a late ore");
+        assertTrue(neighbour.getBlockState(new BlockPos(22, 66, 8)).isAir(), "below late leaves");
+
+        FrozenSurfaceHelper.freezeChunk(region, ChunkCoordinate.fromChunkCoords(1, 0));
+        assertEquals(256, count(neighbour, fullSnow), "after the chunk froze itself");
+    }
+
     // Temperature at the ground, blocks in a column from Y 64 up, and the layers of snow above each of them.
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
@@ -266,6 +313,7 @@ class DecorationHeightTest {
                 }
                 case "getHeight" -> chunks.get(new ChunkPos((int) args[1] >> 4, (int) args[2] >> 4))
                         .getHeight((Heightmap.Types) args[0], (int) args[1], (int) args[2]) + 1;
+                case "getChunk" -> chunks.get(new ChunkPos((int) args[0], (int) args[1]));
                 case "scheduleTick" -> {
                     BlockPos pos = (BlockPos) args[0];
                     chunks.get(ChunkPos.containing(pos)).getFluidTicks().schedule(new ScheduledTick<>((Fluid) args[1], pos.immutable(), 0, 0));

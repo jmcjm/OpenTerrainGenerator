@@ -5,6 +5,10 @@
 - **Fixed: with more than 20 portal destinations, the server hung** at the first click on a block or the first use of an OTG portal, on Fabric, NeoForge and Paper. There are 20 portal colors, and OTG searched for a free one forever. Every DimensionPreset of the WorldPreset counts, also those of the overworld, Nether and End, and without a WorldPreset every installed one.
 - **From the 21st destination on, dimensions share a color,** the one they ask for, and the log names them once. Their portals still lead to their own dimension and back: on Fabric and NeoForge, OTG saves the destination of such a portal with its position in `otg_world_data.json`. The first 20 destinations keep the colors they had, and portals that stand today lead where they did as long as no preset is added or removed.
 
+**2026-12-26 — Snow on objects at chunk borders**
+
+- **Snow and ice cover objects that reach into the next chunk.** A chunk gets its snow when it is decorated. If the next chunk was generated later and put a piece of an island or a building into it, that piece stayed bare. On islands made of BO3 pieces this left straight stripes along the chunk borders. The blocks that arrive late now get snow and ice by the rule of the chunk they lie in, with `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)` as well as with OTG's own snow. Crowns of `Tree()` and of Minecraft's own trees that reach across the border still stay bare. Chunks that already exist do not change.
+
 ### Release: 0.9
 
 ---

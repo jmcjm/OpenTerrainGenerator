@@ -12,6 +12,7 @@ import com.pg85.otg.util.materials.MaterialProperties;
 
 public class FrozenSurfaceHelper
 {
+	private static final int MAX_LAYERS = 8;
 	private static final int MAX_LAYERS_ON_LEAVES = 3;
 
 	public FrozenSurfaceHelper() { }
@@ -42,7 +43,7 @@ public class FrozenSurfaceHelper
 	 * @param x Location X
 	 * @param z Location Z
 	 */
-	private static void freezeColumn(IWorldGenRegion worldGenRegion, int x, int z)
+	public static void freezeColumn(IWorldGenRegion worldGenRegion, int x, int z)
 	{
 		IBiome biome = worldGenRegion.getBiomeForDecoration(x, z);
 		if (biome != null)
@@ -128,6 +129,8 @@ public class FrozenSurfaceHelper
 	{
 		// One less than the number of layers.
 		int snowHeight = betterSnowFall ? SurfaceSettings.getSnowHeight(temperature) : 0;
+		// A column can be frozen twice, and snow of 8 layers would carry more snow.
+		LocalMaterialData fullSnow = snowLayers(MAX_LAYERS);
 		while (y > minY + 1 && snowHeight >= 0)
 		{
 			LocalMaterialData materialToSnowAt = column.getMaterial(y);
@@ -136,7 +139,8 @@ public class FrozenSurfaceHelper
 				materialToSnowAt != null &&
 				materialToSnowOn != null &&
 				materialToSnowAt.isAir() &&
-				materialToSnowOn.canSnowFallOn()
+				materialToSnowOn.canSnowFallOn() &&
+				!(betterSnowFall && materialToSnowOn.isMaterial(fullSnow))
 			)
 			{
 				// If we've spawned all snow layers, exit.
