@@ -33,8 +33,10 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.lang.reflect.Field;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -47,6 +49,7 @@ class TerrainWaterLevelTest {
 
     private static HolderLookup.Provider lookup;
     private static NoiseGeneratorSettings overworld;
+    private static DimensionPreset defaultPreset;
 
     @BeforeAll
     static void bootstrap() {
@@ -54,14 +57,25 @@ class TerrainWaterLevelTest {
         Bootstrap.bootStrap();
         lookup = VanillaRegistries.createWorldLookup();
         overworld = lookup.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
+        // The first preset loaded decides the folder of the test engine, where the generator looks for DefaultPreset.
+        defaultPreset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
     }
 
     // NoiseColumn throws when air is set as a fluid, and the chunk of the structure never finished.
     @Test
     void aSeaOfAirIsAsHighAsItsFloor() throws Exception {
-        DimensionPreset preset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
-        Generator generator = generator(preset, Blocks.AIR.defaultBlockState());
+        Generator generator = generator(defaultPreset, Blocks.AIR.defaultBlockState());
         assertSeaFloorIsTheSurface(generator);
+    }
+
+    @Test
+    void lowLandLiesAboveTheWaterLevelOfItsPreset(@TempDir Path otgRoot) throws Exception {
+        Path folder = Files.createDirectories(otgRoot.resolve("DimensionPresets/Low"));
+        Files.createDirectories(folder.resolve("Biomes"));
+        Files.writeString(folder.resolve("DimensionPresetConfig.ini"), "SettingsMode: WriteDisable\nRegistryName: low\nWaterLevelMax: 15\n");
+        Generator generator = generator(TestDimensionPresetLoader.loadPreset(otgRoot, "Low"), Blocks.WATER.defaultBlockState());
+        assertSeaFloorIsTheSurface(generator);
+        assertEquals(63, generator.getSeaLevel(), "Minecraft counts the snow line from here, OTG 1.12 did so from Y 64 in every preset");
     }
 
     private static void assertSeaFloorIsTheSurface(Generator generator) {
@@ -78,7 +92,6 @@ class TerrainWaterLevelTest {
 
     /** A generator for the preset, with DefaultPreset's Ocean everywhere. */
     private static Generator generator(DimensionPreset preset, BlockState water) throws Exception {
-        DimensionPreset defaultPreset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
         BiomeConfig ocean = defaultPreset.getBiomeConfigList().stream()
                 .filter(b -> b.getIdentitySettings().getBiomeName().equals("Ocean")).findFirst().orElseThrow();
         Generator generator = new Generator(new NoiseGeneratorSettings(overworld.noiseSettings(), water,

@@ -224,12 +224,12 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         this.chunkDecorator = new OTGChunkDecorator();
         // NoiseCaveAquifers: Vanilla floods caves to the water level of the biome above, as OTG's terrain fills
         // water to it; without it, or without an aquifer in the noise settings (NoiseCaveAquifersEnabled: false,
-        // or legacy caves, where Vanilla has no effect), carvers keep the noise settings' sea level, 63.
+        // or legacy caves, where Vanilla has no effect), carvers keep to the preset's WaterLevelMax.
         // The disabled aquifer still reads this picker, so the gate is the aquifer itself, not the preset flag.
         this.globalFluidPicker = this.preset.getConfig().getNoiseCaveSettings().getNoiseCaveAquifers() == NoiseCaveAquifers.Vanilla
                 && settingsValue.aquifers().isPresent()
                 ? createBiomeFluidPicker(this.internalGenerator, settingsValue)
-                : createFluidPicker(settingsValue, settingsValue.seaLevel());
+                : createFluidPicker(settingsValue, this.preset.getConfig().getTerrainSettings().getWaterLevelMax());
     }
 
     @Override
@@ -1517,9 +1517,13 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         return settings.value().seaLevel();
     }
 
-    /** The Y the terrain is filled to with water: nowhere if WaterBlock is air, which {@link NoiseColumn} refuses as a fluid. */
+    /**
+     * The Y the terrain is filled to with water: nowhere if WaterBlock is air, which {@link NoiseColumn} refuses as a
+     * fluid. Not {@link #getSeaLevel()}: Minecraft counts the snow line from that, so it is 63 in every preset.
+     */
     private int terrainWaterLevel() {
-        return this.settings.value().defaultFluid().isAir() ? this.getMinY() : this.getSeaLevel();
+        return this.settings.value().defaultFluid().isAir() ? this.getMinY()
+                : this.preset.getConfig().getTerrainSettings().getWaterLevelMax();
     }
 
     @Override

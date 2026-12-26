@@ -1,10 +1,11 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
-**2026-12-26 — Objects, snow and sea level as in OTG 1.12**
+**2026-12-26 — Objects, snow and water level**
 
 - **Trees, plants, ores and objects see what was placed before them,** as in OTG 1.12 and 1.16. They only saw the bare terrain. Islands made of objects over the void had no trees, and no `Ore()` above Y 63. In ordinary worlds trees no longer grow under the crowns of others, so dense forests are a little thinner. BO4 structures are still placed by the bare terrain.
 - **`WaterBlock: minecraft:air`** no longer stops the world. Every structure that asked for the height of a place below the water level failed, and its chunk never finished.
 - **Snow lies in cold biomes again** if they have no `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)`: on the ground, on trees and on objects. OTG's own snow only accepted honey, soul sand and mud. Each chunk is covered after its own trees, so snow no longer keeps the next chunk from getting trees.
+- **Villages in a preset with low land stand on the ground.** Structures took Y 63 for the surface of the water, whatever the `WaterLevelMax` of the preset said, and stood in the air. Caves of the legacy and vanilla carvers filled with water up to there. Presets with `WaterLevelMax: 63` stay the same, and so does the snow line of all presets.
 
 ### Release: 0.6
 
