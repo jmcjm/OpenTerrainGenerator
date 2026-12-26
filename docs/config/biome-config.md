@@ -476,7 +476,7 @@ The block that replaces vanilla red sandstone under red sand surfaces.
 
 ### WaterBlock
 
-The block used to fill the water level range (between `WaterLevelMin` and `WaterLevelMax`).
+The block used to fill the water level range (between `WaterLevelMin` and `WaterLevelMax`). Only used when `UseWorldWaterLevel` is `false`.
 
 | Property | Value |
 |----------|-------|
@@ -485,7 +485,7 @@ The block used to fill the water level range (between `WaterLevelMin` and `Water
 
 ### IceBlock
 
-The block used where water freezes at the surface in cold biomes.
+The block used where water freezes at the surface in cold biomes. Only used when `UseWorldWaterLevel` is `false`.
 
 | Property | Value |
 |----------|-------|
@@ -512,7 +512,7 @@ The block placed as a snow layer on surfaces in cold biomes.
 
 ### CooledLavaBlock
 
-The block used for cooled or frozen lava. Set to `minecraft:obsidian` to simulate frozen lava lakes in cold biomes.
+The block used for cooled or frozen lava. Set to `minecraft:obsidian` to simulate frozen lava lakes in cold biomes. Only used when `UseWorldWaterLevel` is `false`.
 
 | Property | Value |
 |----------|-------|
@@ -541,7 +541,7 @@ The lower Y boundary of fluid fill. Only used when `UseWorldWaterLevel` is `fals
 
 ### UseWorldWaterLevel
 
-When `true`, overrides the biome-level `WaterLevelMax`/`WaterLevelMin` with the world-wide water level defined in `DimensionPresetConfig.ini`.
+When `true`, `WaterLevelMax`, `WaterLevelMin`, `WaterBlock`, `IceBlock` and `CooledLavaBlock` come from `DimensionPresetConfig.ini`, and the values of the biome are not used.
 
 | Property | Value |
 |----------|-------|

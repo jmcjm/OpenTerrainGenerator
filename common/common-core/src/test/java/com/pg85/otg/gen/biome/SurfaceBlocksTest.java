@@ -9,6 +9,7 @@ import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.LocalMaterials;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -17,12 +18,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The blocks of generated chunks, from the preset files on disk. */
 class SurfaceBlocksTest {
@@ -50,6 +53,23 @@ class SurfaceBlocksTest {
         Set<String> found = generate("", "BiomeHeight: 1.0\n" + biome.replace("; ", "\n") + "\n");
         found.retainAll(SANDSTONES);
         assertEquals(Set.of(sandstone), found);
+    }
+
+    @Test
+    void useWorldWaterLevelTakesTheBlocksOfTheWorldToo() throws IOException {
+        String world = "WaterLevelMax: 80\nWaterBlock: minecraft:lava\nIceBlock: minecraft:blue_ice\nCooledLavaBlock: minecraft:obsidian\n";
+        List<String> written = List.of("WaterLevelMax: 70", "WaterLevelMin: 5", "WaterBlock: minecraft:water",
+                "IceBlock: minecraft:packed_ice", "CooledLavaBlock: minecraft:magma_block");
+        String biome = "BiomeHeight: -1.8\n" + String.join("\n", written) + "\nUseWorldWaterLevel: ";
+
+        Set<String> ofTheWorld = generate(world, biome + "true\n");
+        assertTrue(ofTheWorld.contains("minecraft:lava") && !ofTheWorld.contains("minecraft:water"), ofTheWorld.toString());
+        // Loading a preset writes its biome files again.
+        List<String> saved = Files.readAllLines(this.root.resolve("DimensionPresets/Test/Biomes/Land.bc"));
+        assertEquals(written, written.stream().filter(saved::contains).toList(), "the biome file keeps its own values");
+
+        Set<String> ofTheBiome = generate(world, biome + "false\n");
+        assertTrue(ofTheBiome.contains("minecraft:water") && !ofTheBiome.contains("minecraft:lava"), ofTheBiome.toString());
     }
 
     /** The kinds of block in a few chunks of a world with one biome. */

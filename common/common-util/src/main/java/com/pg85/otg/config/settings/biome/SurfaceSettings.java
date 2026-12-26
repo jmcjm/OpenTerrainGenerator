@@ -39,10 +39,14 @@ public class SurfaceSettings extends ConfigSection {
     private final LocalMaterialData groundBlock;
     private final LocalMaterialData sandStoneBlock;
     private final LocalMaterialData redSandStoneBlock;
+    // Configured: what the biome file says and is written back. The others are what generation uses.
+    private final LocalMaterialData configWaterBlock;
     private final LocalMaterialData waterBlock;
+    private final LocalMaterialData configIceBlock;
     private final LocalMaterialData iceBlock;
     private final LocalMaterialData packedIceBlock;
     private final LocalMaterialData snowBlock;
+    private final LocalMaterialData configCooledLavaBlock;
     private final LocalMaterialData cooledLavaBlock;
 
     @Override
@@ -52,19 +56,20 @@ public class SurfaceSettings extends ConfigSection {
 
     public static final Setting<Integer> WATER_LEVEL_MAX = Settings.intSetting(
             "WaterLevelMax", 63, Constants.WORLD_START_MIN_Y, Constants.WORLD_END_MAX_Y,
-            t -> ((SurfaceSettings) t).getWaterLevelMax(),
+            t -> ((SurfaceSettings) t).getConfigWaterLevelMax(),
             "Set water level. Every empty block under this level down to min will be fill water or another block from WaterBlock."
     );
     public static final Setting<Integer> WATER_LEVEL_MIN = Settings.intSetting(
             "WaterLevelMin", 0, Constants.WORLD_START_MIN_Y, Constants.WORLD_END_MAX_Y,
-            t -> ((SurfaceSettings) t).getWaterLevelMin(),
+            t -> ((SurfaceSettings) t).getConfigWaterLevelMin(),
             "Set water level. Every empty block over this level up to max will be fill water or another block from WaterBlock."
     );
 
     public static final Setting<Boolean> USE_WORLD_WATER_LEVEL = Settings.booleanSetting(
             "UseWorldWaterLevel", true,
             t -> ((SurfaceSettings)t).isUseWorldWaterLevel(),
-            "If this setting is set to true, the water level of the world will be used instead of the water level of the biome."
+            "If this setting is set to true, WaterLevelMax, WaterLevelMin, WaterBlock, IceBlock and CooledLavaBlock",
+            "of the world will be used instead of those of the biome."
     );
     public static final Setting<LocalMaterialData> STONE_BLOCK = new MaterialSetting(
             "StoneBlock", LocalMaterials.STONE_NAME,
@@ -98,17 +103,17 @@ public class SurfaceSettings extends ConfigSection {
     );
     public static final Setting<LocalMaterialData> WATER_BLOCK = new MaterialSetting(
             "WaterBlock", LocalMaterials.WATER_NAME,
-            t -> ((SurfaceSettings) t).getWaterBlock(),
+            t -> ((SurfaceSettings) t).getConfigWaterBlock(),
             "Block used as water in WaterLevel."
     );
     public static final Setting<LocalMaterialData> ICE_BLOCK = new MaterialSetting(
             "IceBlock", LocalMaterials.ICE_NAME,
-            t -> ((SurfaceSettings) t).getIceBlock(),
+            t -> ((SurfaceSettings) t).getConfigIceBlock(),
             "Block used as water in WaterLevel."
     );
     public static final Setting<LocalMaterialData> COOLED_LAVA_BLOCK = new MaterialSetting(
             "CooledLavaBlock", LocalMaterials.LAVA_NAME,
-            t -> ((SurfaceSettings) t).getCooledLavaBlock(),
+            t -> ((SurfaceSettings) t).getConfigCooledLavaBlock(),
             "Block used as cooled or frozen lava.",
             "Set this to OBSIDIAN for \"frozen\" lava lakes in cold biomes"
     );
@@ -184,11 +189,21 @@ public class SurfaceSettings extends ConfigSection {
         builder.groundBlock(settingsReader.getSetting(GROUND_BLOCK));
         builder.sandStoneBlock(settingsReader.getSetting(SANDSTONE_BLOCK));
         builder.redSandStoneBlock(settingsReader.getSetting(RED_SANDSTONE_BLOCK));
-        builder.waterBlock(settingsReader.getSetting(WATER_BLOCK));
-        builder.iceBlock(settingsReader.getSetting(ICE_BLOCK));
+        builder.configWaterBlock(settingsReader.getSetting(WATER_BLOCK));
+        builder.configIceBlock(settingsReader.getSetting(ICE_BLOCK));
         builder.packedIceBlock(settingsReader.getSetting(PACKED_ICE_BLOCK));
         builder.snowBlock(settingsReader.getSetting(SNOW_BLOCK));
-        builder.cooledLavaBlock(settingsReader.getSetting(COOLED_LAVA_BLOCK));
+        builder.configCooledLavaBlock(settingsReader.getSetting(COOLED_LAVA_BLOCK));
+
+        if (builder.useWorldWaterLevel) {
+            builder.waterBlock(presetBlocks.getWaterBlock());
+            builder.iceBlock(presetBlocks.getIceBlock());
+            builder.cooledLavaBlock(presetBlocks.getCooledLavaBlock());
+        } else {
+            builder.waterBlock(builder.configWaterBlock);
+            builder.iceBlock(builder.configIceBlock);
+            builder.cooledLavaBlock(builder.configCooledLavaBlock);
+        }
 
         return builder.fixSettings().build();
     }
@@ -363,11 +378,11 @@ public class SurfaceSettings extends ConfigSection {
             synchronized (this) {
                 if (!this.replacedBlocks.initialised) {
                     this.replacedBlocks.init(
-                            this.useWorldWaterLevel ? this.getBlockSettings().getCooledLavaBlock() : this.cooledLavaBlock,
-                            this.useWorldWaterLevel ? this.getBlockSettings().getIceBlock() : this.iceBlock,
+                            this.cooledLavaBlock,
+                            this.iceBlock,
                             this.packedIceBlock,
                             this.snowBlock,
-                            this.useWorldWaterLevel ? this.getBlockSettings().getWaterBlock() : this.waterBlock,
+                            this.waterBlock,
                             this.stoneBlock,
                             this.groundBlock,
                             this.surfaceBlock,

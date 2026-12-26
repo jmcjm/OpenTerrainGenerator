@@ -8,6 +8,7 @@
 - **Villages in a preset with low land stand on the ground.** Structures took Y 63 for the surface of the water, whatever the `WaterLevelMax` of the preset said, and stood in the air. Caves of the legacy and vanilla carvers filled with water up to there. Presets with `WaterLevelMax: 63` stay the same, and so does the snow line of all presets.
 - **`DisableOreGen: true` keeps all ores out:** deepslate and copper ores, nether gold ore, ancient debris and the ores of other mods as well. OTG only knew the eight old ore blocks. What counts is the block tag `#minecraft:ores`, and `#c:ores` for other mods.
 - **Red sandstone lies under red sand again,** as in OTG 1.12: the block is `RedSandstoneBlock`, which did nothing until now. This also holds for the layers of `SurfaceAndGroundControl` and for `Iceberg`.
+- **`UseWorldWaterLevel: true` takes `WaterBlock`, `IceBlock` and `CooledLavaBlock` from the DimensionPreset too,** as up to 1.16, not only the levels. A biome that needs its own blocks sets `UseWorldWaterLevel: false` and its own levels. Loading a preset no longer writes the levels of the DimensionPreset into the biome files.
 
 ### Release: 0.6
 
