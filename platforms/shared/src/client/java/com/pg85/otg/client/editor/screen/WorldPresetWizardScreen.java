@@ -177,6 +177,7 @@ public class WorldPresetWizardScreen extends Screen {
 
         if (WorldPresetYamlIO.save(filename, staged)) {
             LOG.info("Wizard created WorldPreset: {}", filename.getFileName());
+            if (parent instanceof ManageWorldPresetsScreen manage) manage.selectByPath(filename);
             minecraft.gui.setScreen(new WorldPresetEditorScreen(filename, parent));
         } else {
             LOG.error("Wizard failed to save WorldPreset");

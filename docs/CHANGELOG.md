@@ -1,5 +1,11 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Editor lists stay where they are**
+
+- **Fixed: lists in the editor jumped back to the top** when you selected, cloned or deleted an entry, resized the window or came back from another screen. This concerns the biome, group, DimensionPreset and WorldPreset lists, the biomes of a group, the object browser, the property grid, the GameRules and the list of presets to pack. They now keep their scroll position. The property grid also keeps its tab and search text when you select another biome or group, and the object browser its open folders and search text. A new search still starts at the top.
+- A new or cloned entry is scrolled into view, in the resource queue too. The preset lists now select the clone. If the search text would hide a new biome, the search is cleared.
+- **Fixed: the game crashed when you turned the mouse wheel over the empty right side of the Biome Editor or Group Settings,** before anything was selected.
+
 **2026-12-26 — Dungeons that stay dry**
 
 - **Fixed: sand, gravel and other falling blocks of an object fell down soon after the chunk was generated,** where the object had put them over air. OTG 1.12 left them hanging until something touched them, and objects count on that: a plug of sand under the sea kept a dungeon dry, and a floor of gravel is a trap. This holds for everything OTG places, so sand and gravel of other resources stay as well.

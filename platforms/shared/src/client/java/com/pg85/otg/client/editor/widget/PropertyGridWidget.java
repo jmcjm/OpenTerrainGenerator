@@ -15,7 +15,8 @@ public class PropertyGridWidget {
 
     private static final int BOTTOM_MARGIN = 4;
 
-    private final int x, y, width, height;
+    private int x, y, width, height;
+    private boolean visible;
     private final PropertyGridMode mode;
 
     private List<PropertyValue> allProperties = List.of();
@@ -34,13 +35,16 @@ public class PropertyGridWidget {
     private DropdownWidget activeDropdown;
     private PropertyRowWidget dropdownOwner;
 
-    public PropertyGridWidget(int x, int y, int width, int height, PropertyGridMode mode) {
-        this.x = x;
-        this.y = y;
-        this.width = width;
-        this.height = height;
+    public PropertyGridWidget(PropertyGridMode mode) {
         this.mode = mode;
     }
+
+    public void hide() {
+        visible = false;
+        closeDropdown();
+    }
+
+    public boolean isVisible() { return visible; }
 
     public void setOnValueChanged(Consumer<PropertyValue> callback) { this.onValueChanged = callback; }
 
@@ -56,8 +60,16 @@ public class PropertyGridWidget {
         }
     }
 
-    public void init(Font font, List<PropertyValue> properties) {
+    /** Places the grid and shows the properties. It stays on the tab, search text and row where it was. */
+    public void init(Font font, int x, int y, int width, int height, List<PropertyValue> properties) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.visible = true;
         this.allProperties = properties;
+        closeDropdown();
+        PropertyCategory shownCategory = selectedCategory();
 
         categories = properties.stream()
             .map(p -> p.getDefinition().category())
@@ -66,23 +78,22 @@ public class PropertyGridWidget {
 
         tabs = new CategoryTabsWidget(x, y, width, 18);
         tabs.setCategories(categories.stream().map(PropertyCategory::getDisplayName).collect(Collectors.toList()));
+        tabs.setSelectedIndex(Math.max(0, categories.indexOf(shownCategory)));
         tabs.setOnSelect(idx -> { scrollOffset = 0; rebuildRows(font); });
 
         int searchY = y + tabs.getRenderedHeight() + 4;
         searchBox = new SearchBoxWidget(font, x + 4, searchY, Math.min(200, width - 8), 16, "Search properties...");
+        searchBox.getEditBox().setValue(searchFilter);
         searchBox.setOnTextChanged(text -> { searchFilter = text; scrollOffset = 0; rebuildRows(font); });
 
+        clampScroll();
         rebuildRows(font);
     }
 
     private void rebuildRows(Font font) {
         activeEditBoxes.clear();
 
-        PropertyCategory selectedCat = categories.isEmpty() ? null : categories.get(tabs.getSelectedIndex());
-        List<PropertyValue> filtered = allProperties.stream()
-            .filter(p -> p.getDefinition().category() == selectedCat)
-            .filter(p -> searchFilter.isEmpty() || p.getDefinition().name().toLowerCase().contains(searchFilter.toLowerCase()))
-            .collect(Collectors.toList());
+        List<PropertyValue> filtered = filteredProperties();
 
         int rowY = rowsTop();
         int maxRows = getMaxVisibleRows();
@@ -116,7 +127,7 @@ public class PropertyGridWidget {
      * EditBoxes would cover them.
      */
     public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        if (tabs == null) return;
+        if (!visible) return;
         graphics.fill(x, y, x + width, y + height, 0xFF222222);
         tabs.render(graphics);
 
@@ -135,6 +146,7 @@ public class PropertyGridWidget {
     }
 
     public boolean mouseClicked(double mouseX, double mouseY) {
+        if (!visible) return false;
         if (activeDropdown != null) {
             String selected = activeDropdown.mouseClicked(mouseX, mouseY);
             if (selected != null && dropdownOwner != null) {
@@ -146,7 +158,6 @@ public class PropertyGridWidget {
             return true;
         }
 
-        if (tabs == null) return false;
         if (tabs.mouseClicked(mouseX, mouseY)) return true;
         for (PropertyRowWidget row : visibleRows) {
             if (row.mouseClicked(mouseX, mouseY)) return true;
@@ -155,6 +166,7 @@ public class PropertyGridWidget {
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (!visible) return false;
         if (activeDropdown != null && activeDropdown.mouseScrolled(mouseX, mouseY, delta)) {
             return true;
         }
@@ -162,8 +174,8 @@ public class PropertyGridWidget {
         if (mouseX < x || mouseX > x + width || mouseY < y || mouseY > y + height) return false;
         closeDropdown();
         Font font = Minecraft.getInstance().font;
-        int maxScroll = Math.max(0, getFilteredCount() - getMaxVisibleRows());
-        scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - (int) delta));
+        scrollOffset -= (int) delta;
+        clampScroll();
         rebuildRows(font);
         return true;
     }
@@ -184,12 +196,20 @@ public class PropertyGridWidget {
         dropdownOwner = null;
     }
 
-    private int getFilteredCount() {
-        PropertyCategory selectedCat = categories.isEmpty() ? null : categories.get(tabs.getSelectedIndex());
-        return (int) allProperties.stream()
+    private PropertyCategory selectedCategory() {
+        return categories.isEmpty() ? null : categories.get(tabs.getSelectedIndex());
+    }
+
+    private List<PropertyValue> filteredProperties() {
+        PropertyCategory selectedCat = selectedCategory();
+        return allProperties.stream()
             .filter(p -> p.getDefinition().category() == selectedCat)
             .filter(p -> searchFilter.isEmpty() || p.getDefinition().name().toLowerCase().contains(searchFilter.toLowerCase()))
-            .count();
+            .collect(Collectors.toList());
+    }
+
+    private void clampScroll() {
+        scrollOffset = Math.clamp(scrollOffset, 0, Math.max(0, filteredProperties().size() - getMaxVisibleRows()));
     }
 
     private int rowsTop() {

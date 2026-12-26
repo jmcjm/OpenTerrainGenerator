@@ -115,7 +115,6 @@ public class WorldPresetEditorScreen extends Screen {
 
         slotWidget = null;
         dimensionCards.clear();
-        gameRulesList = null;
         registeredRuleEditBoxes.clear();
 
         buildActiveTab();
@@ -316,8 +315,10 @@ public class WorldPresetEditorScreen extends Screen {
     private void buildGameRulesTab() {
         if (working.GameRules == null) working.GameRules = new WorldPresetConfig.GameRules();
         // Scroll and filter changes only swap the numeric EditBoxes: a full rebuildWidgets()
-        // would recreate the list (losing scroll position and search text) and drop focus.
-        gameRulesList = new GameRulesListWidget(10, contentTop, width - 20, height - 40 - contentTop, working.GameRules, this::syncRuleEditBoxes);
+        // would drop focus.
+        if (gameRulesList == null) gameRulesList = new GameRulesListWidget(this::syncRuleEditBoxes);
+        gameRulesList.setBounds(10, contentTop, width - 20, height - 40 - contentTop);
+        gameRulesList.setRules(working.GameRules);
         addRenderableWidget(gameRulesList.getSearchEditBox());
         syncRuleEditBoxes();
     }

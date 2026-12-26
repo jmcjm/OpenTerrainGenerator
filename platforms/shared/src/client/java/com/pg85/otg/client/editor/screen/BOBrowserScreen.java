@@ -31,7 +31,7 @@ public class BOBrowserScreen extends Screen {
     private final DimensionPreset preset;
     private final Screen parent;
     private List<String> allObjectPaths = List.of();
-    private TreeListWidget treeList;
+    private final TreeListWidget treeList = new TreeListWidget(14);
     private EditBox searchBox;
     private String selectedPath;
 
@@ -55,6 +55,7 @@ public class BOBrowserScreen extends Screen {
     protected void init() {
         if (allObjectPaths.isEmpty()) {
             allObjectPaths = scanObjects();
+            treeList.buildFromPaths(allObjectPaths);
         }
 
         // Layout: left 1/3 for tree list, right 2/3 for viewport
@@ -64,17 +65,14 @@ public class BOBrowserScreen extends Screen {
         viewportW = width - leftPanelW;
         viewportH = height - 60; // leave room for metadata + bottom buttons
 
+        String searchText = searchBox == null ? "" : searchBox.getValue();
         searchBox = new EditBox(font, 10, 30, leftPanelW - 20, 16, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search objects..."));
-        searchBox.setResponder(filter -> {
-            if (treeList != null) {
-                treeList.filter(filter);
-            }
-        });
+        searchBox.setValue(searchText);
+        searchBox.setResponder(treeList::filter);
         addRenderableWidget(searchBox);
 
-        treeList = new TreeListWidget(10, 52, leftPanelW - 20, height - 100, 14);
-        treeList.buildFromPaths(allObjectPaths);
+        treeList.setBounds(10, 52, leftPanelW - 20, height - 100);
         treeList.setOnSelect(node -> {
             selectedPath = node.fullPath();
             loadSelectedObject(selectedPath);
@@ -194,9 +192,7 @@ public class BOBrowserScreen extends Screen {
         // Back button must come after its translucent background
         graphics.fill(0, 0, leftPanelW, height, 0xCC000000);
 
-        if (treeList != null) {
-            treeList.render(graphics);
-        }
+        treeList.render(graphics);
 
         graphics.fill(leftPanelW - 1, 0, leftPanelW, height, 0xFF333333);
 
@@ -204,7 +200,7 @@ public class BOBrowserScreen extends Screen {
 
         graphics.centeredText(font, title, leftPanelW / 2, 5, 0xFFFFFFFF);
 
-        int fileCount = treeList != null ? treeList.getTotalFileCount() : 0;
+        int fileCount = treeList.getTotalFileCount();
         graphics.text(font, fileCount + " objects found", 10, 20, 0xFF888888);
 
         if (boRenderer != null && !boRenderer.isEmpty()) {
@@ -250,7 +246,7 @@ public class BOBrowserScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
         if (isInLeftPanel(mouseX, mouseY)) {
-            if (treeList != null && treeList.mouseClicked(mouseX, mouseY)) return true;
+            if (treeList.mouseClicked(mouseX, mouseY)) return true;
         }
         return super.mouseClicked(event, doubleClick);
     }
@@ -262,7 +258,7 @@ public class BOBrowserScreen extends Screen {
             return true;
         }
         if (isInLeftPanel(mouseX, mouseY)) {
-            if (treeList != null && treeList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
+            if (treeList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
         }
         return super.mouseScrolled(mouseX, mouseY, deltaH, deltaV);
     }
@@ -275,14 +271,14 @@ public class BOBrowserScreen extends Screen {
             return true;
         }
         if (isInLeftPanel(mouseX, mouseY)) {
-            if (treeList != null && treeList.mouseDragged(mouseX, mouseY)) return true;
+            if (treeList.mouseDragged(mouseX, mouseY)) return true;
         }
         return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (treeList != null && treeList.mouseReleased()) return true;
+        if (treeList.mouseReleased()) return true;
         return super.mouseReleased(event);
     }
 

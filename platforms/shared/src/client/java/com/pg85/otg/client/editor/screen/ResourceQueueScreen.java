@@ -86,6 +86,7 @@ public class ResourceQueueScreen extends Screen {
         int btnY = height - 30;
         addRenderableWidget(Button.builder(Component.literal("Add Entry"), btn -> {
             entries.add(new ResourceEntry("CustomObject()"));
+            scrollOffset = Integer.MAX_VALUE; // init() clamps it to the last row
             rebuildWidgets();
         }).bounds(MARGIN, btnY, 70, 20).build());
 

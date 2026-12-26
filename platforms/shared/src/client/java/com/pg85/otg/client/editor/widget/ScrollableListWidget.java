@@ -9,26 +9,30 @@ import java.util.function.IntConsumer;
 
 public class ScrollableListWidget extends ScrollablePanel {
 
-    private List<String> items;
+    private List<String> items = List.of();
     private int selectedIndex = -1;
     private IntConsumer onSelect;
 
-    public ScrollableListWidget(int x, int y, int width, int height, int itemHeight) {
-        super(x, y, width, height, itemHeight);
+    public ScrollableListWidget(int itemHeight) {
+        super(itemHeight);
     }
 
-    public void setItems(List<String> items) { this.items = items; this.scrollOffset = 0; }
+    public void setItems(List<String> items) {
+        this.items = items;
+        clampScroll();
+    }
+
     public void setSelectedIndex(int index) { this.selectedIndex = index; }
     public void setOnSelect(IntConsumer onSelect) { this.onSelect = onSelect; }
     public int getSelectedIndex() { return selectedIndex; }
 
     @Override
     protected int getTotalItemCount() {
-        return items != null ? items.size() : 0;
+        return items.size();
     }
 
     public void render(GuiGraphicsExtractor graphics) {
-        if (items == null || items.isEmpty()) return;
+        if (!visible || items.isEmpty()) return;
         Font font = Minecraft.getInstance().font;
 
         graphics.fill(x, y, x + width, y + height, 0xFF1E1E1E);

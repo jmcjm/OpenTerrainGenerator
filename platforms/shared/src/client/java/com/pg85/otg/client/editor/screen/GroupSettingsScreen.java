@@ -33,16 +33,16 @@ public class GroupSettingsScreen extends Screen {
     private final int hubPresetIndex;
 
     private List<BiomeGroupData> groups;
-    private ScrollableListWidget groupList;
+    private final ScrollableListWidget groupList = new ScrollableListWidget(16);
     private int selectedGroupIndex = -1;
 
     private EditBox depthInput, rarityInput, minTempInput, maxTempInput;
 
-    private ScrollableListWidget availableBiomesList;
-    private ScrollableListWidget inGroupBiomesList;
+    private final ScrollableListWidget availableBiomesList = new ScrollableListWidget(14);
+    private final ScrollableListWidget inGroupBiomesList = new ScrollableListWidget(14);
     private List<String> allBiomeNames;
 
-    private PropertyGridWidget propertyGrid;
+    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.GROUP_EDITOR);
     private List<PropertyValue> overrideProperties = List.of();
     private Map<String, Map<String, GroupOverrideStore.GroupPropertyOverride>> allOverrides;
     /** Override edits of groups that are no longer shown in the grid, kept in allOverrides until Save. */
@@ -80,7 +80,7 @@ public class GroupSettingsScreen extends Screen {
         }
 
         leftW = Math.min(LEFT_PANEL_WIDTH, Math.max(MIN_LEFT_PANEL_WIDTH, width - CENTER_PANEL_WIDTH - 8));
-        groupList = null;
+        groupList.hide();
         if (showsGroupList()) initGroupList();
         initBiomeAssignment();
         initPropertyOverrides();
@@ -92,7 +92,7 @@ public class GroupSettingsScreen extends Screen {
         int listY = 26;
         int listH = height - 80;
 
-        groupList = new ScrollableListWidget(leftX, listY, leftW - 8, listH, 16);
+        groupList.setBounds(leftX, listY, leftW - 8, listH);
         groupList.setItems(groups.stream()
             .filter(g -> !g.isDeleted())
             .map(BiomeGroupData::getName)
@@ -131,8 +131,8 @@ public class GroupSettingsScreen extends Screen {
 
     private void initBiomeAssignment() {
         int centerX = leftW + 4;
-        availableBiomesList = null;
-        inGroupBiomesList = null;
+        availableBiomesList.hide();
+        inGroupBiomesList.hide();
         if (selectedGroupIndex >= 0 && showsCenterPanel()) {
             BiomeGroupData group = getSelectedGroup();
             if (group != null) {
@@ -143,20 +143,14 @@ public class GroupSettingsScreen extends Screen {
 
     private void initPropertyOverrides() {
         registeredPropertyEditBoxes.clear();
-        if (!showsGrid()) {
-            propertyGrid = null;
-            return;
-        }
+        propertyGrid.hide();
+        if (!showsGrid() || selectedGroupIndex < 0 || overrideProperties.isEmpty()) return;
         int gridX = gridX();
         int gridW = width - gridX - 4;
         int gridH = height - 70;
-        propertyGrid = new PropertyGridWidget(gridX, 14, gridW, gridH, PropertyGridMode.GROUP_EDITOR);
-
-        if (selectedGroupIndex >= 0 && !overrideProperties.isEmpty()) {
-            propertyGrid.init(font, overrideProperties);
-            addRenderableWidget(propertyGrid.getSearchEditBox());
-            refreshPropertyEditBoxes();
-        }
+        propertyGrid.init(font, gridX, 14, gridW, gridH, overrideProperties);
+        addRenderableWidget(propertyGrid.getSearchEditBox());
+        refreshPropertyEditBoxes();
     }
 
     private void initBottomBar() {
@@ -218,11 +212,13 @@ public class GroupSettingsScreen extends Screen {
             .filter(b -> !group.getBiomes().contains(b))
             .collect(Collectors.toList());
 
-        availableBiomesList = new ScrollableListWidget(centerX, py + 12, biomeListW, biomeListH, 14);
+        availableBiomesList.setBounds(centerX, py + 12, biomeListW, biomeListH);
         availableBiomesList.setItems(available);
+        availableBiomesList.setSelectedIndex(-1);
 
-        inGroupBiomesList = new ScrollableListWidget(centerX + biomeListW + 26, py + 12, biomeListW, biomeListH, 14);
+        inGroupBiomesList.setBounds(centerX + biomeListW + 26, py + 12, biomeListW, biomeListH);
         inGroupBiomesList.setItems(new ArrayList<>(group.getBiomes()));
+        inGroupBiomesList.setSelectedIndex(-1);
 
         int arrowX = centerX + biomeListW + 4;
         int arrowY = py + 12 + biomeListH / 2 - 18;
@@ -263,6 +259,7 @@ public class GroupSettingsScreen extends Screen {
         if (index < 0 || index >= visible.size()) return;
 
         keepGridOverrides();
+        if (index != selectedGroupIndex) inGroupBiomesList.reveal(0);
         selectedGroupIndex = index;
         statusMessage = null;
 
@@ -323,6 +320,7 @@ public class GroupSettingsScreen extends Screen {
         selectedGroupIndex = visible.size() - 1;
         loadOverridesForGroup(name);
         rebuildWidgets();
+        groupList.reveal(selectedGroupIndex);
     }
 
     private void deleteGroup() {
@@ -340,12 +338,13 @@ public class GroupSettingsScreen extends Screen {
             selectedGroupIndex = Math.min(selectedGroupIndex, visible.size() - 1);
             loadOverridesForGroup(visible.get(selectedGroupIndex).getName());
         }
+        inGroupBiomesList.reveal(0);
         rebuildWidgets();
     }
 
     private void addBiomeToGroup() {
         BiomeGroupData group = getSelectedGroup();
-        if (group == null || availableBiomesList == null) return;
+        if (group == null) return;
         int idx = availableBiomesList.getSelectedIndex();
         List<String> available = allBiomeNames.stream()
             .filter(b -> !group.getBiomes().contains(b))
@@ -356,11 +355,12 @@ public class GroupSettingsScreen extends Screen {
         group.getBiomes().add(biome);
         group.setRarity(group.getRarity()); // mark dirty
         rebuildWidgets();
+        inGroupBiomesList.reveal(group.getBiomes().size() - 1);
     }
 
     private void removeBiomeFromGroup() {
         BiomeGroupData group = getSelectedGroup();
-        if (group == null || inGroupBiomesList == null) return;
+        if (group == null) return;
         int idx = inGroupBiomesList.getSelectedIndex();
         if (idx < 0 || idx >= group.getBiomes().size()) return;
 
@@ -415,7 +415,6 @@ public class GroupSettingsScreen extends Screen {
     }
 
     private void refreshPropertyEditBoxes() {
-        if (propertyGrid == null) return;
         propertyGrid.syncEditBoxes(registeredPropertyEditBoxes, this::removeWidget, this::addRenderableWidget);
     }
 
@@ -424,7 +423,7 @@ public class GroupSettingsScreen extends Screen {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         // Panels first: 26.3 draws in submission order, so the widgets must come after them
-        if (groupList != null) {
+        if (groupList.isVisible()) {
             graphics.fill(leftW, 0, leftW + 1, height, 0xFF333333);
             groupList.render(graphics);
         }
@@ -434,16 +433,13 @@ public class GroupSettingsScreen extends Screen {
                 leftW + CENTER_PANEL_WIDTH + 5, height, 0xFF333333);
         }
 
-        boolean showGrid = propertyGrid != null && !overrideProperties.isEmpty();
-        if (showGrid) {
-            propertyGrid.render(graphics, mouseX, mouseY);
-        }
+        propertyGrid.render(graphics, mouseX, mouseY);
 
         super.extractRenderState(graphics);
 
         graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
 
-        if (groupList != null) {
+        if (groupList.isVisible()) {
             int visibleCount = (int) groups.stream().filter(g -> !g.isDeleted()).count();
             graphics.text(font, "Groups (" + visibleCount + ")", 6, 16, 0xFF888888);
         }
@@ -467,15 +463,15 @@ public class GroupSettingsScreen extends Screen {
                 graphics.text(font, "Available", centerX, py, 0xFF888888);
                 graphics.text(font, "In Group", centerX + biomeListW + 26, py, 0xFF888888);
 
-                if (availableBiomesList != null) availableBiomesList.render(graphics);
-                if (inGroupBiomesList != null) inGroupBiomesList.render(graphics);
+                availableBiomesList.render(graphics);
+                inGroupBiomesList.render(graphics);
             }
         } else if (selectedGroupIndex < 0) {
             graphics.centeredText(font, "Select a group",
                 leftW + CENTER_PANEL_WIDTH / 2, height / 2, 0xFF666666);
         }
 
-        if (showGrid) {
+        if (propertyGrid.isVisible()) {
             propertyGrid.renderOverlay(graphics, mouseX, mouseY);
         } else if (selectedGroupIndex >= 0 && showsGrid()) {
             int gridX = gridX();
@@ -504,10 +500,10 @@ public class GroupSettingsScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
-        if (groupList != null && groupList.mouseClicked(mouseX, mouseY)) return true;
-        if (availableBiomesList != null && availableBiomesList.mouseClicked(mouseX, mouseY)) return true;
-        if (inGroupBiomesList != null && inGroupBiomesList.mouseClicked(mouseX, mouseY)) return true;
-        if (propertyGrid != null && propertyGrid.mouseClicked(mouseX, mouseY)) {
+        if (groupList.mouseClicked(mouseX, mouseY)) return true;
+        if (availableBiomesList.mouseClicked(mouseX, mouseY)) return true;
+        if (inGroupBiomesList.mouseClicked(mouseX, mouseY)) return true;
+        if (propertyGrid.mouseClicked(mouseX, mouseY)) {
             refreshPropertyEditBoxes();
             return true;
         }
@@ -516,10 +512,10 @@ public class GroupSettingsScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaH, double deltaV) {
-        if (groupList != null && groupList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
-        if (availableBiomesList != null && availableBiomesList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
-        if (inGroupBiomesList != null && inGroupBiomesList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
-        if (propertyGrid != null && propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
+        if (groupList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
+        if (availableBiomesList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
+        if (inGroupBiomesList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
+        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
             refreshPropertyEditBoxes();
             return true;
         }
@@ -529,17 +525,17 @@ public class GroupSettingsScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         double mouseX = event.x(), mouseY = event.y();
-        if (groupList != null && groupList.mouseDragged(mouseX, mouseY)) return true;
-        if (availableBiomesList != null && availableBiomesList.mouseDragged(mouseX, mouseY)) return true;
-        if (inGroupBiomesList != null && inGroupBiomesList.mouseDragged(mouseX, mouseY)) return true;
+        if (groupList.mouseDragged(mouseX, mouseY)) return true;
+        if (availableBiomesList.mouseDragged(mouseX, mouseY)) return true;
+        if (inGroupBiomesList.mouseDragged(mouseX, mouseY)) return true;
         return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (groupList != null && groupList.mouseReleased()) return true;
-        if (availableBiomesList != null && availableBiomesList.mouseReleased()) return true;
-        if (inGroupBiomesList != null && inGroupBiomesList.mouseReleased()) return true;
+        if (groupList.mouseReleased()) return true;
+        if (availableBiomesList.mouseReleased()) return true;
+        if (inGroupBiomesList.mouseReleased()) return true;
         return super.mouseReleased(event);
     }
 

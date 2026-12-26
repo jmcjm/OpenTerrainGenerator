@@ -32,8 +32,8 @@ public class TreeListWidget extends ScrollablePanel {
 
     private final Set<String> expandedPaths = new HashSet<>();
 
-    public TreeListWidget(int x, int y, int width, int height, int itemHeight) {
-        super(x, y, width, height, itemHeight);
+    public TreeListWidget(int itemHeight) {
+        super(itemHeight);
     }
 
     public void setOnSelect(Consumer<TreeNode> onSelect) { this.onSelect = onSelect; }

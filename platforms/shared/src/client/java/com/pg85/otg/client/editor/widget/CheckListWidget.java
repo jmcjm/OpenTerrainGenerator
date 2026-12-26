@@ -37,19 +37,12 @@ public class CheckListWidget<T> extends ScrollablePanel implements GuiEventListe
     private boolean focused;
     private int cursor;
 
-    public CheckListWidget(int x, int y, int width, int height, List<Row<T>> rows, Predicate<T> isChecked, Consumer<T> onToggle) {
-        super(x, y, width, height, 14);
+    public CheckListWidget(List<Row<T>> rows, Predicate<T> isChecked, Consumer<T> onToggle) {
+        super(14);
         this.rows = rows;
         this.isChecked = isChecked;
         this.onToggle = onToggle;
         this.cursor = nextRow(-1, 1);
-    }
-
-    public int getScroll() { return scrollOffset; }
-
-    public void setScroll(int scroll) {
-        this.scrollOffset = scroll;
-        clampScroll();
     }
 
     /** Puts the keyboard on the row and scrolls to it. */
@@ -57,7 +50,8 @@ public class CheckListWidget<T> extends ScrollablePanel implements GuiEventListe
         for (int i = 0; i < rows.size(); i++) {
             if (value.equals(rows.get(i).value())) cursor = i;
         }
-        setScroll(Math.max(0, cursor - 2));
+        scrollOffset = Math.max(0, cursor - 2);
+        clampScroll();
     }
 
     @Override

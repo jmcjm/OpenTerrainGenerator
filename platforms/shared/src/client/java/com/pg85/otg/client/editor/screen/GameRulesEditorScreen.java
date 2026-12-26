@@ -41,8 +41,10 @@ public class GameRulesEditorScreen extends Screen {
         int listH = height - 70;
 
         // Scroll and filter changes only swap the numeric EditBoxes: a full rebuildWidgets()
-        // would recreate the list (losing scroll position and search text) and drop focus.
-        listWidget = new GameRulesListWidget(listX, listY, listW, listH, rules, this::syncRuleEditBoxes);
+        // would drop focus.
+        if (listWidget == null) listWidget = new GameRulesListWidget(this::syncRuleEditBoxes);
+        listWidget.setBounds(listX, listY, listW, listH);
+        listWidget.setRules(rules);
 
         addRenderableWidget(listWidget.getSearchEditBox());
         registeredRuleEditBoxes.clear();

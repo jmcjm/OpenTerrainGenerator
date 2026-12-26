@@ -31,7 +31,7 @@ public class ManageDimensionPresetsScreen extends Screen {
     // Folder name to select after the next reload (set before returning to this
     // screen, e.g. from the create wizard / world settings editor).
     private String pendingSelectFolder;
-    private ScrollableListWidget listWidget;
+    private final ScrollableListWidget listWidget = new ScrollableListWidget(16);
     private String statusMessage;
 
     public ManageDimensionPresetsScreen(Screen parent) {
@@ -50,6 +50,7 @@ public class ManageDimensionPresetsScreen extends Screen {
 
     @Override
     protected void init() {
+        boolean selectsNew = pendingSelectFolder != null;
         reloadEntries();
 
         int listX = 10;
@@ -57,9 +58,10 @@ public class ManageDimensionPresetsScreen extends Screen {
         int listW = listWidth();
         int listH = height - 86;
 
-        listWidget = new ScrollableListWidget(listX, listY, listW, listH, 16);
+        listWidget.setBounds(listX, listY, listW, listH);
         listWidget.setItems(labels());
         listWidget.setSelectedIndex(selectedIdx);
+        if (selectsNew) listWidget.reveal(selectedIdx);
         listWidget.setOnSelect(idx -> {
             selectedIdx = idx;
             rebuildWidgets();
@@ -160,7 +162,7 @@ public class ManageDimensionPresetsScreen extends Screen {
         if (result != null) {
             statusMessage = "Cloned to " + result.getFileName();
             PresetReloader.reload();
-            reloadEntries();
+            selectByFolder(result.getFileName().toString());
             rebuildWidgets();
         } else {
             statusMessage = "Clone failed";
@@ -217,7 +219,7 @@ public class ManageDimensionPresetsScreen extends Screen {
         super.extractRenderState(g);
         g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
 
-        if (listWidget != null) listWidget.render(g);
+        listWidget.render(g);
 
         if (validSelected()) {
             var preset = presets.get(selectedIdx);
@@ -255,13 +257,13 @@ public class ManageDimensionPresetsScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
-        if (listWidget != null && listWidget.mouseClicked(mouseX, mouseY)) return true;
+        if (listWidget.mouseClicked(mouseX, mouseY)) return true;
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-        if (listWidget != null && listWidget.mouseScrolled(mouseX, mouseY, dy)) return true;
+        if (listWidget.mouseScrolled(mouseX, mouseY, dy)) return true;
         return super.mouseScrolled(mouseX, mouseY, dx, dy);
     }
 

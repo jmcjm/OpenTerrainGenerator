@@ -18,7 +18,7 @@ public class BiomeSelectDialog extends Screen {
     private final DimensionPreset preset;
     private final Screen parent;
     private final Consumer<String> onSelect;
-    private ScrollableListWidget biomeList;
+    private final ScrollableListWidget biomeList = new ScrollableListWidget(16);
     private List<String> biomeNames;
 
     public BiomeSelectDialog(DimensionPreset preset, Screen parent, Consumer<String> onSelect) {
@@ -34,7 +34,7 @@ public class BiomeSelectDialog extends Screen {
             .map(BiomeFileScanner.BiomeEntry::name)
             .collect(Collectors.toList());
 
-        biomeList = new ScrollableListWidget(width / 4, 30, width / 2, height - 80, 16);
+        biomeList.setBounds(width / 4, 30, width / 2, height - 80);
         biomeList.setItems(biomeNames);
 
         addRenderableWidget(Button.builder(Component.literal("Assign"), btn -> {

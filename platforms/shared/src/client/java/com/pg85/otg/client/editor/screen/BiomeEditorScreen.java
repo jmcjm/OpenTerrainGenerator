@@ -34,7 +34,7 @@ public class BiomeEditorScreen extends Screen {
     private final int hubPresetIndex;
 
     private List<BiomeFileScanner.BiomeEntry> biomeEntries = List.of();
-    private ScrollableListWidget biomeList;
+    private final ScrollableListWidget biomeList = new ScrollableListWidget(16);
     private List<BiomeFileScanner.BiomeEntry> filteredBiomeEntries = List.of();
     private List<String> filteredBiomeNames = List.of();
     /** The biome is kept by its file, not by its row: the search filter moves rows around. */
@@ -42,7 +42,7 @@ public class BiomeEditorScreen extends Screen {
     private String searchText = "";
     private boolean confirmingDelete = false;
 
-    private PropertyGridWidget propertyGrid;
+    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.BIOME_EDITOR);
     private List<PropertyValue> properties = List.of();
     private List<ResourceEntry> resourceEntries = List.of();
     private List<String> savedResourceLines = List.of();
@@ -119,7 +119,7 @@ public class BiomeEditorScreen extends Screen {
     }
 
     private void initBiomeList() {
-        biomeList = null;
+        biomeList.hide();
         if (!showsBiomeList()) return;
         int panelW = listPanelWidth();
         EditBox biomeSearchBox = new EditBox(font, 6, 26, panelW - 12, 16, Component.literal("Search"));
@@ -128,7 +128,7 @@ public class BiomeEditorScreen extends Screen {
         biomeSearchBox.setResponder(this::updateFilteredBiomes);
         addRenderableWidget(biomeSearchBox);
 
-        biomeList = new ScrollableListWidget(4, 46, panelW - 8, height - 120 - extraBarHeight(), 16);
+        biomeList.setBounds(4, 46, panelW - 8, height - 120 - extraBarHeight());
         biomeList.setItems(filteredBiomeNames);
         biomeList.setSelectedIndex(selectedFilteredIndex());
         biomeList.setOnSelect(this::onBiomeSelected);
@@ -143,18 +143,14 @@ public class BiomeEditorScreen extends Screen {
     }
 
     private void initPropertyGrid() {
-        propertyGrid = null;
-        if (!showsGrid()) return;
+        propertyGrid.hide();
+        if (!showsGrid() || properties.isEmpty()) return;
         int gridX = isNarrow() ? 4 : LEFT_PANEL_WIDTH + 4;
         int gridW = width - gridX - 4;
         int gridH = height - 70 - extraBarHeight();
-        propertyGrid = new PropertyGridWidget(gridX, 14, gridW, gridH, PropertyGridMode.BIOME_EDITOR);
-
-        if (!properties.isEmpty()) {
-            propertyGrid.init(font, properties);
-            addRenderableWidget(propertyGrid.getSearchEditBox());
-            refreshPropertyEditBoxes();
-        }
+        propertyGrid.init(font, gridX, 14, gridW, gridH, properties);
+        addRenderableWidget(propertyGrid.getSearchEditBox());
+        refreshPropertyEditBoxes();
     }
 
     private void initBottomBar() {
@@ -217,9 +213,10 @@ public class BiomeEditorScreen extends Screen {
     }
 
     private void updateFilteredBiomes(String filter) {
-        searchText = filter == null ? "" : filter;
+        boolean searchChanged = !filter.equals(searchText);
+        searchText = filter;
         List<BiomeFileScanner.BiomeEntry> filtered;
-        if (filter == null || filter.isBlank()) {
+        if (filter.isBlank()) {
             filtered = new ArrayList<>(biomeEntries);
         } else {
             String lower = filter.toLowerCase();
@@ -229,10 +226,9 @@ public class BiomeEditorScreen extends Screen {
         }
         filteredBiomeEntries = filtered;
         filteredBiomeNames = filtered.stream().map(BiomeFileScanner.BiomeEntry::name).collect(Collectors.toList());
-        if (biomeList != null) {
-            biomeList.setItems(filteredBiomeNames);
-            biomeList.setSelectedIndex(selectedFilteredIndex());
-        }
+        biomeList.setItems(filteredBiomeNames);
+        biomeList.setSelectedIndex(selectedFilteredIndex());
+        if (searchChanged) biomeList.reveal(0);
     }
 
     private void onBiomeSelected(int index) {
@@ -303,7 +299,7 @@ public class BiomeEditorScreen extends Screen {
                 shown.setValue(toWrite.get(i).getValue());
             }
             properties.forEach(PropertyValue::clearDirty);
-            if (propertyGrid != null) propertyGrid.refreshValues();
+            if (propertyGrid.isVisible()) propertyGrid.refreshValues();
             savedResourceLines = resourceLines();
             PresetReloader.reload();
             statusMessage = replacedEdits.isEmpty()
@@ -342,13 +338,19 @@ public class BiomeEditorScreen extends Screen {
         }
 
         if (ConfigWriter.createFromDefaults(newPath, biomeDefinitions)) {
-            biomeEntries = BiomeFileScanner.scan(preset.getFolder());
-            updateFilteredBiomes(searchText);
-            selectedBiomePath = newPath;
-            properties = List.of();
-            showBiomeList = false;
-            rebuildWidgets();
+            showNewBiome(newPath);
         }
+    }
+
+    private void showNewBiome(Path path) {
+        biomeEntries = BiomeFileScanner.scan(preset.getFolder());
+        selectedBiomePath = path;
+        updateFilteredBiomes(searchText);
+        if (selectedFilteredIndex() < 0) updateFilteredBiomes("");
+        properties = List.of();
+        showBiomeList = false;
+        rebuildWidgets();
+        biomeList.reveal(selectedFilteredIndex());
     }
 
     private void cloneBiome() {
@@ -369,12 +371,7 @@ public class BiomeEditorScreen extends Screen {
 
         try {
             Files.copy(source.path(), clonePath);
-            biomeEntries = BiomeFileScanner.scan(preset.getFolder());
-            updateFilteredBiomes(searchText);
-            selectedBiomePath = clonePath;
-            properties = List.of();
-            showBiomeList = false;
-            rebuildWidgets();
+            showNewBiome(clonePath);
         } catch (IOException e) {
             LOG.error("Failed to clone biome", e);
             statusMessage = "Clone failed!";
@@ -423,23 +420,17 @@ public class BiomeEditorScreen extends Screen {
             graphics.fill(LEFT_PANEL_WIDTH, 0, LEFT_PANEL_WIDTH + 1, height, 0xFF333333);
         }
 
-        if (biomeList != null) {
-            biomeList.render(graphics);
-        }
-
-        boolean showGrid = propertyGrid != null && !properties.isEmpty();
-        if (showGrid) {
-            propertyGrid.render(graphics, mouseX, mouseY);
-        }
+        biomeList.render(graphics);
+        propertyGrid.render(graphics, mouseX, mouseY);
 
         super.extractRenderState(graphics);
 
         graphics.centeredText(font, title, width / 2, 3, 0xFFFFFFFF);
-        if (biomeList != null) {
+        if (biomeList.isVisible()) {
             graphics.text(font, "Biomes (" + biomeEntries.size() + ")", 6, 16, 0xFF888888);
         }
 
-        if (showGrid) {
+        if (propertyGrid.isVisible()) {
             propertyGrid.renderOverlay(graphics, mouseX, mouseY);
         } else if (selectedBiomePath == null && !isNarrow()) {
             graphics.centeredText(font, "Select a biome to edit",
@@ -468,8 +459,8 @@ public class BiomeEditorScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
-        if (biomeList != null && biomeList.mouseClicked(mouseX, mouseY)) return true;
-        if (propertyGrid != null && propertyGrid.mouseClicked(mouseX, mouseY)) {
+        if (biomeList.mouseClicked(mouseX, mouseY)) return true;
+        if (propertyGrid.mouseClicked(mouseX, mouseY)) {
             refreshPropertyEditBoxes();
             return true;
         }
@@ -478,8 +469,8 @@ public class BiomeEditorScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaH, double deltaV) {
-        if (biomeList != null && biomeList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
-        if (propertyGrid != null && propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
+        if (biomeList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
+        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
             refreshPropertyEditBoxes();
             return true;
         }
@@ -489,13 +480,13 @@ public class BiomeEditorScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         double mouseX = event.x(), mouseY = event.y();
-        if (biomeList != null && biomeList.mouseDragged(mouseX, mouseY)) return true;
+        if (biomeList.mouseDragged(mouseX, mouseY)) return true;
         return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (biomeList != null && biomeList.mouseReleased()) return true;
+        if (biomeList.mouseReleased()) return true;
         return super.mouseReleased(event);
     }
 

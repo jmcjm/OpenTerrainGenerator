@@ -22,7 +22,7 @@ public class GameRulesListWidget extends ScrollablePanel {
     private static final int SEARCH_HEIGHT = 16;
     private static final int SEARCH_MARGIN = 6;
 
-    private final WorldPresetConfig.GameRules rules;
+    private WorldPresetConfig.GameRules rules = new WorldPresetConfig.GameRules();
     private final SearchBoxWidget search;
     private final List<Field> allFields;
     private List<Field> visibleFields;
@@ -30,24 +30,32 @@ public class GameRulesListWidget extends ScrollablePanel {
     private String filter = "";
     private final Runnable onStructureChanged;
 
-    public GameRulesListWidget(int x, int y, int width, int height,
-                                WorldPresetConfig.GameRules rules,
-                                Runnable onStructureChanged) {
-        super(x, y + SEARCH_HEIGHT + SEARCH_MARGIN, width, height - SEARCH_HEIGHT - SEARCH_MARGIN,
-            GameRuleTriStateWidget.ROW_HEIGHT);
-        this.rules = rules;
+    public GameRulesListWidget(Runnable onStructureChanged) {
+        super(GameRuleTriStateWidget.ROW_HEIGHT);
         this.onStructureChanged = onStructureChanged;
         this.allFields = enumerateRuleFields();
         this.visibleFields = new ArrayList<>(allFields);
 
         var font = Minecraft.getInstance().font;
-        this.search = new SearchBoxWidget(font, x, y, width - 20, SEARCH_HEIGHT, "Search rules...");
+        this.search = new SearchBoxWidget(font, 0, 0, 0, SEARCH_HEIGHT, "Search rules...");
         this.search.setOnTextChanged(text -> {
             filter = text == null ? "" : text.toLowerCase(Locale.ROOT);
             applyFilter();
             onStructureChanged.run();
         });
+    }
 
+    /** The search box stands above the rows, within the given height. */
+    @Override
+    public void setBounds(int x, int y, int width, int height) {
+        super.setBounds(x, y + SEARCH_HEIGHT + SEARCH_MARGIN, width, height - SEARCH_HEIGHT - SEARCH_MARGIN);
+        EditBox box = search.getEditBox();
+        box.setPosition(x, y);
+        box.setWidth(width - 20);
+    }
+
+    public void setRules(WorldPresetConfig.GameRules rules) {
+        this.rules = rules;
         rebuildRowWidgets();
     }
 

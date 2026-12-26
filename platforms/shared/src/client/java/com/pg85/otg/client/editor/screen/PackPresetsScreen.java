@@ -57,7 +57,7 @@ public class PackPresetsScreen extends Screen {
 
     private Step step = Step.CHOOSE;
     private CheckListWidget<Entry> list;
-    private int listScroll;
+    private Button nextButton;
     private Entry showFirst;
     private Component error;
 
@@ -133,7 +133,7 @@ public class PackPresetsScreen extends Screen {
 
     @Override
     protected void init() {
-        list = null;
+        if (list != null) list.hide();
         packButton = null;
         idBox = null;
         switch (step) {
@@ -164,23 +164,27 @@ public class PackPresetsScreen extends Screen {
         addButton("gui.back", 10, this::onClose);
         if (dimensionPresets.isEmpty() && worldPresets.isEmpty()) return;
 
-        List<CheckListWidget.Row<Entry>> rows = new ArrayList<>();
-        addRows(rows, "otg.pack.world_presets", worldPresets);
-        addRows(rows, "otg.pack.dimension_presets", dimensionPresets);
-        Button next = Button.builder(Component.translatable("otg.pack.next"), button -> readChosen())
+        nextButton = Button.builder(Component.translatable("otg.pack.next"), button -> readChosen())
             .bounds(width - 10 - BUTTON_WIDTH, height - 28, BUTTON_WIDTH, 20).build();
-        next.active = !chosen.isEmpty();
-        list = addWidget(new CheckListWidget<>(10, 34, width - 20, height - 34 - 52, rows, chosen::contains, entry -> {
-            toggle(entry);
-            next.active = !chosen.isEmpty();
-        }));
-        if (showFirst == null) {
-            list.setScroll(listScroll);
-        } else {
+        nextButton.active = !chosen.isEmpty();
+        if (list == null) list = createList();
+        list.setBounds(10, 34, width - 20, height - 34 - 52);
+        addWidget(list);
+        if (showFirst != null) {
             list.moveTo(showFirst);
             showFirst = null;
         }
-        addRenderableWidget(next);
+        addRenderableWidget(nextButton);
+    }
+
+    private CheckListWidget<Entry> createList() {
+        List<CheckListWidget.Row<Entry>> rows = new ArrayList<>();
+        addRows(rows, "otg.pack.world_presets", worldPresets);
+        addRows(rows, "otg.pack.dimension_presets", dimensionPresets);
+        return new CheckListWidget<>(rows, chosen::contains, entry -> {
+            toggle(entry);
+            nextButton.active = !chosen.isEmpty();
+        });
     }
 
     private static void addRows(List<CheckListWidget.Row<Entry>> rows, String heading, List<Entry> entries) {
@@ -199,7 +203,6 @@ public class PackPresetsScreen extends Screen {
     }
 
     private void readChosen() {
-        if (list != null) listScroll = list.getScroll();
         List<Path> paths = Stream.concat(dimensionPresets.stream(), worldPresets.stream()).filter(chosen::contains).map(Entry::path).toList();
         work(Step.CHOOSE, () -> {
             List<PresetPacker.Preset> read = new ArrayList<>();
@@ -502,10 +505,7 @@ public class PackPresetsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (list != null) {
-            listScroll = list.getScroll();
-            if (list.mouseClicked(event.x(), event.y())) return true;
-        }
+        if (list != null && list.mouseClicked(event.x(), event.y())) return true;
         return super.mouseClicked(event, doubleClick);
     }
 

@@ -27,7 +27,7 @@ public class WorldSettingsScreen extends Screen {
     // When set, Back returns to this screen (and selects the preset if it's the
     // Manage list) instead of the EditorHub. Used by the create-preset wizard.
     private final Screen returnTo;
-    private PropertyGridWidget propertyGrid;
+    private final PropertyGridWidget propertyGrid = new PropertyGridWidget(PropertyGridMode.PRESET_EDITOR);
     private List<PropertyValue> properties = List.of();
     private Path configPath;
     private String errorMessage;
@@ -84,8 +84,7 @@ public class WorldSettingsScreen extends Screen {
         int gridY = 25;
         int gridW = width - 20;
         int gridH = height - 70;
-        propertyGrid = new PropertyGridWidget(gridX, gridY, gridW, gridH, PropertyGridMode.PRESET_EDITOR);
-        propertyGrid.init(font, properties);
+        propertyGrid.init(font, gridX, gridY, gridW, gridH, properties);
 
         addRenderableWidget(propertyGrid.getSearchEditBox());
         refreshPropertyEditBoxes();
@@ -134,9 +133,7 @@ public class WorldSettingsScreen extends Screen {
         int mouseY = graphics.mouseY();
         // Property grid (custom rendering — tabs, row backgrounds, labels) goes first:
         // 26.3 draws in submission order, so the row EditBoxes must come after it
-        if (propertyGrid != null) {
-            propertyGrid.render(graphics, mouseX, mouseY);
-        }
+        propertyGrid.render(graphics, mouseX, mouseY);
 
         super.extractRenderState(graphics);
 
@@ -146,9 +143,7 @@ public class WorldSettingsScreen extends Screen {
             graphics.centeredText(font, errorMessage, width / 2, height / 2, 0xFFFF4444);
         }
 
-        if (propertyGrid != null) {
-            propertyGrid.renderOverlay(graphics, mouseX, mouseY);
-        }
+        propertyGrid.renderOverlay(graphics, mouseX, mouseY);
 
         if (hasDirtyProperties()) {
             graphics.text(font, "\u25CF Unsaved changes", 150, height - 24, 0xFFAA8844);
@@ -158,7 +153,7 @@ public class WorldSettingsScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
-        if (propertyGrid != null && propertyGrid.mouseClicked(mouseX, mouseY)) {
+        if (propertyGrid.mouseClicked(mouseX, mouseY)) {
             // Tab change — need to swap EditBoxes (different category = different rows)
             refreshPropertyEditBoxes();
             return true;
@@ -168,7 +163,7 @@ public class WorldSettingsScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaH, double deltaV) {
-        if (propertyGrid != null && propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
+        if (propertyGrid.mouseScrolled(mouseX, mouseY, deltaV)) {
             // Scroll — swap EditBoxes without full rebuildWidgets()
             refreshPropertyEditBoxes();
             return true;

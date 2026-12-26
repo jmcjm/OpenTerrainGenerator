@@ -24,7 +24,9 @@ public class ManageWorldPresetsScreen extends Screen {
     private final Screen parent;
     private List<WorldPresetFileScanner.WorldPresetEntry> entries = new ArrayList<>();
     private int selectedIdx = -1;
-    private ScrollableListWidget listWidget;
+    /** Entry to select and scroll to on the next init(). */
+    private Path pendingSelect;
+    private final ScrollableListWidget listWidget = new ScrollableListWidget(16);
     private String statusMessage;
 
     public ManageWorldPresetsScreen(Screen parent) {
@@ -50,9 +52,13 @@ public class ManageWorldPresetsScreen extends Screen {
         int listW = listWidth();
         int listH = height - 86;
 
-        listWidget = new ScrollableListWidget(listX, listY, listW, listH, 16);
+        listWidget.setBounds(listX, listY, listW, listH);
         listWidget.setItems(labels());
         listWidget.setSelectedIndex(selectedIdx);
+        if (pendingSelect != null) {
+            listWidget.reveal(selectedIdx);
+            pendingSelect = null;
+        }
         listWidget.setOnSelect(idx -> {
             selectedIdx = idx;
             rebuildWidgets();
@@ -93,7 +99,14 @@ public class ManageWorldPresetsScreen extends Screen {
 
     private void reloadEntries() {
         entries = WorldPresetFileScanner.scan(OTG.getEngine().getOTGRootFolder());
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i).path().equals(pendingSelect)) selectedIdx = i;
+        }
         if (selectedIdx >= entries.size()) selectedIdx = -1;
+    }
+
+    public void selectByPath(Path path) {
+        pendingSelect = path;
     }
 
     private List<String> labels() {
@@ -122,7 +135,7 @@ public class ManageWorldPresetsScreen extends Screen {
             OTG.getEngine().getOTGRootFolder(), newName);
         if (result != null) {
             statusMessage = "Cloned to " + result.getFileName();
-            reloadEntries();
+            selectByPath(result);
             rebuildWidgets();
         } else {
             statusMessage = "Clone failed";
@@ -177,7 +190,7 @@ public class ManageWorldPresetsScreen extends Screen {
         super.extractRenderState(g);
         g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
 
-        if (listWidget != null) listWidget.render(g);
+        listWidget.render(g);
 
         if (validSelected()) {
             WorldPresetConfig c = entries.get(selectedIdx).config();
@@ -214,13 +227,13 @@ public class ManageWorldPresetsScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
-        if (listWidget != null && listWidget.mouseClicked(mouseX, mouseY)) return true;
+        if (listWidget.mouseClicked(mouseX, mouseY)) return true;
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-        if (listWidget != null && listWidget.mouseScrolled(mouseX, mouseY, dy)) return true;
+        if (listWidget.mouseScrolled(mouseX, mouseY, dy)) return true;
         return super.mouseScrolled(mouseX, mouseY, dx, dy);
     }
 
