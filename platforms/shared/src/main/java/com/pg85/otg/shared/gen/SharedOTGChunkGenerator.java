@@ -349,8 +349,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         ChunkCoordinate chunkBeingDecorated = getChunkCoordinate(worldGenLevel, chunkAccess);
         SharedWorldGenRegion worldGenRegion = createWorldGenRegion(
                 this.preset.getFolderName(), worldGenLevel, chunkAccess);
-        IBiome biome = this.internalGenerator.getCachedBiomeProvider().getNoiseBiome(
-                (chunkAccess.getPos().x() << 2) + 2, (chunkAccess.getPos().z() << 2) + 2);
+        IBiome biome = this.internalGenerator.getCachedBiomeProvider().getDecorationBiome(chunkBeingDecorated);
 
         Path worldSaveFolder = worldGenLevel.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).getParent();
 

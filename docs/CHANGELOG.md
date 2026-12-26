@@ -9,6 +9,7 @@
 - **`DisableOreGen: true` keeps all ores out:** deepslate and copper ores, nether gold ore, ancient debris and the ores of other mods as well. OTG only knew the eight old ore blocks. What counts is the block tag `#minecraft:ores`, and `#c:ores` for other mods.
 - **Red sandstone lies under red sand again,** as in OTG 1.12: the block is `RedSandstoneBlock`, which did nothing until now. This also holds for the layers of `SurfaceAndGroundControl` and for `Iceberg`.
 - **`UseWorldWaterLevel: true` takes `WaterBlock`, `IceBlock` and `CooledLavaBlock` from the DimensionPreset too,** as up to 1.16, not only the levels. A biome that needs its own blocks sets `UseWorldWaterLevel: false` and its own levels. Loading a preset no longer writes the levels of the DimensionPreset into the biome files.
+- **Small biomes get their own trees, ores and objects again.** A chunk is decorated by the biome in its middle, at block 8, 8, as in OTG 1.12. Since 1.16 OTG had asked a coarser map, which often missed isle and border biomes about one chunk wide. In new worlds 2 to 5 % of the chunks change, all of them at the edge of a biome.
 
 ### Release: 0.6
 
