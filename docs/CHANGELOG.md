@@ -16,6 +16,11 @@
 - **Fixed: leaves of objects decayed,** and dropped saplings and sticks, although they were meant to stay. OTG gave all leaves the distance 1 to a log, and the first change beside them made the game compute it again. They now get their real distance. Leaves too far from any log become persistent, so they no longer decay when somebody cuts the tree either.
 - Only new chunks change.
 
+**2026-12-26 — Cave biomes stay underground**
+
+- **Fixed: moss, azaleas, dripstone and other blocks of cave biomes lay on open land and on the sea floor,** with `UndergroundBiomePlacement: Noise3D`, the default. `UndergroundBiomeStartOffset` counted from an estimate that was up to 8 blocks too high and took the sea for ground, and Minecraft blurs biome borders by up to 5 blocks more, so with the default `8` a cave biome could begin at the surface. It now counts from the lowest real ground within a few blocks, on slopes and below water too. A cave that opens to the surface still shows its biome, and azalea trees still grow above lush caves, as in vanilla.
+- **New chunks of existing worlds change near the ground:** cave biomes begin a few blocks deeper, below the sea by the depth of the water. The terrain and deeper caves stay as they are. Presets with `UndergroundBiomePlacement: Climate`, such as DefaultPreset, do not change.
+
 ### Release: 0.10
 
 ---

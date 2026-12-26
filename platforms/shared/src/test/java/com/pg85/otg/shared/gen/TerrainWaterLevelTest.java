@@ -3,6 +3,8 @@ package com.pg85.otg.shared.gen;
 import com.mojang.serialization.MapCodec;
 import com.pg85.otg.config.biome.BiomeConfig;
 import com.pg85.otg.gen.OTGChunkGenerator;
+import com.pg85.otg.gen.biome.UndergroundBiomeResolver;
+import com.pg85.otg.gen.biome.layers.util.CachingLayerContext;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.interfaces.ILayerSource;
 import com.pg85.otg.presets.DimensionPreset;
@@ -15,6 +17,7 @@ import com.pg85.otg.util.materials.LocalMaterialData;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderOwner;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.server.Bootstrap;
@@ -24,6 +27,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -36,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -44,7 +49,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The height structures ask for: the ground, or the water that OTG's terrain really has. */
+/** The height that structures and cave biomes ask for: the ground, or the water that OTG's terrain really has. */
 class TerrainWaterLevelTest {
 
     private static HolderLookup.Provider lookup;
@@ -78,6 +83,58 @@ class TerrainWaterLevelTest {
         assertEquals(63, generator.getSeaLevel(), "Minecraft counts the snow line from here, OTG 1.12 did so from Y 64 in every preset");
     }
 
+    // Moss and azaleas of lush caves grew on open land. Minecraft blurs biome borders, so a biome colours blocks from 2
+    // before the corner of its quart to 5 behind it.
+    @Test
+    void caveBiomesStayBelowTheGroundOfHillsAndOfTheSea(@TempDir Path otgRoot) throws Exception {
+        Path folder = Files.createDirectories(otgRoot.resolve("DimensionPresets/Caves"));
+        Files.createDirectories(folder.resolve("Biomes"));
+        Files.writeString(folder.resolve("DimensionPresetConfig.ini"), "SettingsMode: WriteDisable\nRegistryName: caves\n");
+        Files.writeString(folder.resolve("Biomes/Hills.bc"), "SettingsMode: WriteDisable\nBiomeHeight: 0.0\nBiomeVolatility: 0.8\n");
+        Files.writeString(folder.resolve("Biomes/Cave.bc"), "SettingsMode: WriteDisable\nIsUndergroundBiome: true\nUndergroundBiomeRarity: 100\n");
+        DimensionPreset preset = TestDimensionPresetLoader.loadPreset(otgRoot, "Caves");
+        IBiome[] biomes = {new TestBiome(biome(preset, "Hills"), 0.5f), new TestBiome(biome(preset, "Cave"), 0.5f)};
+        Generator generator = generator(preset, Blocks.WATER.defaultBlockState(), biomes);
+        Method install = SharedOTGChunkGenerator.class.getDeclaredMethod("installSurfaceHeightEstimators");
+        install.setAccessible(true);
+        install.invoke(generator);
+        Provider provider = (Provider) generator.getBiomeSource();
+        Holder<Biome> cave = Holder.Reference.createStandAlone(new HolderOwner<>() {}, Biomes.LUSH_CAVES);
+        provider.getKeyLookup().put(0, Holder.Reference.createStandAlone(new HolderOwner<>() {}, Biomes.PLAINS));
+        provider.getKeyLookup().put(1, cave);
+        set(SharedOTGBiomeProvider.class, provider, "layer", ThreadLocal.withInitial(
+                () -> new CachingLayerContext(1024, 1L, 0L).createSampler((x, z) -> 0)));
+        set(SharedOTGBiomeProvider.class, provider, "undergroundResolver", new UndergroundBiomeResolver(biomes, 1L, null));
+
+        int columns = 0;
+        int seaColumns = 0;
+        int blocks = 0;
+        int open = 0;
+        for (int x = 0; x < 512; x += 4) {
+            for (int z = 0; z < 512; z += 4) {
+                int top = 200;
+                while (top > 0 && provider.getNoiseBiome(x >> 2, top >> 2, z >> 2) != cave) {
+                    top -= 4;
+                }
+                if (top <= 0) {
+                    continue;
+                }
+                columns++;
+                seaColumns += generator.estimateSolidSurfaceHeight(x, z) < 55 ? 1 : 0;
+                for (int blockX = x - 2; blockX <= x + 5; blockX++) {
+                    for (int blockZ = z - 2; blockZ <= z + 5; blockZ++) {
+                        int ground = generator.estimateSolidSurfaceHeight(blockX, blockZ) - 1;
+                        blocks++;
+                        open += top + 5 >= ground ? 1 : 0;
+                    }
+                }
+            }
+        }
+        assertTrue(columns > 1000 && seaColumns > 100, columns + " columns with caves, " + seaColumns + " of them under the sea");
+        // The ground is only known at the corners of quarts; under an overhang it can dip between them.
+        assertTrue(open < blocks / 1000, open + " of " + blocks + " blocks of open ground lie in a cave biome");
+    }
+
     private static void assertSeaFloorIsTheSurface(Generator generator) {
         int floor = height(generator, Heightmap.Types.OCEAN_FLOOR_WG);
         assertTrue(floor > overworld.noiseSettings().minY() && floor < 63, "the sea floor, but was " + floor);
@@ -90,25 +147,33 @@ class TerrainWaterLevelTest {
                 RandomState.createForTesting(lookup.lookupOrThrow(Registries.NOISE), 1L, generator.settings.value()));
     }
 
+    private static BiomeConfig biome(DimensionPreset preset, String name) {
+        return preset.getBiomeConfigList().stream()
+                .filter(b -> b.getIdentitySettings().getBiomeName().equals(name)).findFirst().orElseThrow();
+    }
+
     /** A generator for the preset, with DefaultPreset's Ocean everywhere. */
     private static Generator generator(DimensionPreset preset, BlockState water) throws Exception {
-        BiomeConfig ocean = defaultPreset.getBiomeConfigList().stream()
-                .filter(b -> b.getIdentitySettings().getBiomeName().equals("Ocean")).findFirst().orElseThrow();
+        return generator(preset, water, new IBiome[] {new TestBiome(biome(defaultPreset, "Ocean"), 0.5f)});
+    }
+
+    /** A generator for the preset, with the first biome everywhere. */
+    private static Generator generator(DimensionPreset preset, BlockState water, IBiome[] biomes) throws Exception {
         Generator generator = new Generator(new NoiseGeneratorSettings(overworld.noiseSettings(), water,
                 overworld.noiseRouter(), overworld.materialRule(), overworld.spawnTarget(), overworld.seaLevel(),
                 overworld.disableMobGeneration(), Optional.empty(), overworld.useLegacyRandomSource(), overworld.debugFunctions()));
         ILayerSource oneBiome = () -> (x, z) -> 0;
-        OTGChunkGenerator terrain = new OTGChunkGenerator(preset, oneBiome, new IBiome[] {new TestBiome(ocean, 0.5f)}, generator.getOtgWorldInfo());
+        OTGChunkGenerator terrain = new OTGChunkGenerator(preset, oneBiome, biomes, generator.getOtgWorldInfo());
         terrain.setSeed(1L);
-        set(generator, "internalGenerator", terrain);
-        set(generator, "preset", preset);
+        set(SharedOTGChunkGenerator.class, generator, "internalGenerator", terrain);
+        set(SharedOTGChunkGenerator.class, generator, "preset", preset);
         return generator;
     }
 
-    private static void set(Generator generator, String name, Object value) throws ReflectiveOperationException {
-        Field field = SharedOTGChunkGenerator.class.getDeclaredField(name);
+    private static void set(Class<?> owner, Object target, String name, Object value) throws ReflectiveOperationException {
+        Field field = owner.getDeclaredField(name);
         field.setAccessible(true);
-        field.set(generator, value);
+        field.set(target, value);
     }
 
     private static final class Provider extends SharedOTGBiomeProvider {

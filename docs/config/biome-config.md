@@ -1513,7 +1513,7 @@ What `MinSurfaceDepth`/`MaxSurfaceDepth` are measured from, with `UndergroundBio
 
 ### UndergroundBiomeStartOffset
 
-How many blocks below the estimated surface height underground biomes begin. Set on **surface** biomes; prevents underground biomes from surfacing near ground level.
+How many blocks below the ground underground biomes begin. It counts from the lowest ground within a few blocks of the column, without water, so they also stay behind a cliff and below the bed of a sea. Set on **surface** biomes. Minecraft blurs biome borders by up to 5 blocks, so with less than about `6` cave plants can grow on open land.
 
 | Property | Value |
 |----------|-------|

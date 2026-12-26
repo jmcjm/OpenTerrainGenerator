@@ -46,7 +46,7 @@ public final class UndergroundBiomeMap implements IUndergroundBiomeMap {
     }
 
     /**
-     * @param heightEstimator      surface height (top block, water included) for the depth fade
+     * @param heightEstimator      height of the lowest ground nearby (water excluded) for the start offset and the depth fade
      * @param solidSurfaceEstimator solid-surface height (water excluded) for the depth gates and Climate
      *                              placement; asked only for columns where a biome can still be placed
      * @param solidSurfaceEpoch     {@link UndergroundBiomeResolver#nextSolidSurfaceEpoch} of that estimator, 0 without one

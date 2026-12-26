@@ -318,13 +318,13 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     }
 
     /**
-     * Underground biome resolution needs the surface height (the depth fade) and the solid-surface height
-     * (depth gates). These come from noise-column math, not shadow chunks: a shadow chunk per uncached
+     * Underground biome resolution needs the lowest ground nearby (the start offset and the depth fade) and the
+     * solid-surface height (depth gates). These come from noise-column math, not shadow chunks: a shadow chunk per uncached
      * column would generate every chunk twice. Shadow generation stays where exact block columns matter.
      */
     private void installSurfaceHeightEstimators() {
-        otgBiomeProvider.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
-        this.internalGenerator.setSurfaceHeightEstimator(this::estimateSurfaceHeightCached);
+        otgBiomeProvider.setSurfaceHeightEstimator(this::lowestGroundHeightCached);
+        this.internalGenerator.setSurfaceHeightEstimator(this::lowestGroundHeightCached);
         int solidCeilingY = this.settings.value().noiseSettings().minY() + this.internalGenerator.getNoiseSizeY() * 8;
         otgBiomeProvider.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached, solidCeilingY);
         this.internalGenerator.setSolidSurfaceHeightEstimator(this::estimateSolidSurfaceHeightCached, solidCeilingY);
@@ -1672,25 +1672,30 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         }
     }
 
-    /** Quart-resolution surface height estimates for underground biome resolution. */
-    private final com.pg85.otg.util.ThreadSafeLRUCache<Long, Integer> surfaceEstimateCache =
+    /** Quart-resolution ground heights for {@code UndergroundBiomeStartOffset}. */
+    private final com.pg85.otg.util.ThreadSafeLRUCache<Long, Integer> groundHeightCache =
             new com.pg85.otg.util.ThreadSafeLRUCache<>(16384);
 
     /**
-     * Approximate surface height (highest non-air, so ocean surface over water) from noise-column math.
-     * Cached at quart resolution: underground biome placement samples quart-aligned coords, so chunk
-     * borders stay seam-consistent.
+     * The lowest solid surface near this quart column, water ignored: {@code UndergroundBiomeStartOffset} counts from
+     * here. Minecraft blurs biome borders per block, so a biome reaches from 2 blocks before its quart's corner to
+     * 5 blocks behind it, and on a slope the ground there can lie below that of the column itself.
      */
-    private int estimateSurfaceHeightCached(int worldX, int worldZ) {
+    private int lowestGroundHeightCached(int worldX, int worldZ) {
         int quartX = worldX >> 2;
         int quartZ = worldZ >> 2;
         Long key = quartCacheKey(quartX, quartZ);
-        Integer cached = this.surfaceEstimateCache.get(key);
+        Integer cached = this.groundHeightCache.get(key);
         if (cached != null) {
             return cached;
         }
-        int height = sampleTopNonAirLegacy(quartX << 2, quartZ << 2);
-        this.surfaceEstimateCache.put(key, height);
+        int height = Integer.MAX_VALUE;
+        for (int x = quartX - 1; x <= quartX + 2; x++) {
+            for (int z = quartZ - 1; z <= quartZ + 2; z++) {
+                height = Math.min(height, estimateSolidSurfaceHeightCached(x << 2, z << 2));
+            }
+        }
+        this.groundHeightCache.put(key, height);
         return height;
     }
 
@@ -1710,7 +1715,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         if (cached != null) {
             return cached;
         }
-        int height = estimateSolidSurfaceHeight(quartX << 2, quartZ << 2);
+        int height = solidSurfaceHeight(this.internalGenerator.getNoiseColumn(quartX, quartZ));
         this.solidSurfaceEstimateCache.put(key, height);
         return height;
     }
@@ -1753,8 +1758,6 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
      * Solid-surface height of one block column from the terrain noise: one above the highest block
      * whose terrain density is solid, or the world's minimum Y; over an ocean this is the sea floor.
      * It does not see later passes (caves, carvers, structure terrain adaptation, features).
-     * {@code Noise3D} underground placement keeps {@link #estimateSurfaceHeightCached} so existing
-     * worlds generate unchanged.
      */
     public int estimateSolidSurfaceHeight(int x, int z) {
         int minY = this.settings.value().noiseSettings().minY();
@@ -1769,57 +1772,16 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         return minY;
     }
 
-    /**
-     * Walks OTG's terrain density down one column and returns one above the first block that is
-     * not air (the top block, ocean water included), or the minimum Y.
-     *
-     * <p>Deliberately kept as it was for the {@code Noise3D} underground placement, which depends on
-     * it through {@link #estimateSurfaceHeightCached}: it passes the corners to {@code lerp3} in
-     * X, Z, Y order instead of X, Y, Z, so Y is not interpolated within a noise cell and the result
-     * leans towards the column at z + 1. Fixing it would move underground biomes in existing
-     * worlds. New code uses {@link #estimateSolidSurfaceHeight}.</p>
-     */
-    private int sampleTopNonAirLegacy(int x, int z) {
+    /** {@link #estimateSolidSurfaceHeight} at the corner of a quart, where the terrain density is the noise column itself. */
+    private int solidSurfaceHeight(double[] noiseColumn) {
         int minY = this.settings.value().noiseSettings().minY();
-        int waterLevel = terrainWaterLevel();
-        int xStart = Math.floorDiv(x, 4);
-        int zStart = Math.floorDiv(z, 4);
-        int xProgress = Math.floorMod(x, 4);
-        int zProgress = Math.floorMod(z, 4);
-        double xLerp = (double) xProgress / 4.0;
-        double zLerp = (double) zProgress / 4.0;
-        double[][] noiseData = {
-                this.internalGenerator.getNoiseColumn(xStart, zStart),
-                this.internalGenerator.getNoiseColumn(xStart, zStart + 1),
-                this.internalGenerator.getNoiseColumn(xStart + 1, zStart),
-                this.internalGenerator.getNoiseColumn(xStart + 1, zStart + 1)
-        };
-
         for (int noiseY = this.internalGenerator.getNoiseSizeY() - 1; noiseY >= 0; --noiseY) {
-            double val000 = noiseData[0][noiseY];
-            double val010 = noiseData[1][noiseY];
-            double val100 = noiseData[2][noiseY];
-            double val110 = noiseData[3][noiseY];
-            double val001 = noiseData[0][noiseY + 1];
-            double val011 = noiseData[1][noiseY + 1];
-            double val101 = noiseData[2][noiseY + 1];
-            double val111 = noiseData[3][noiseY + 1];
-
             for (int pieceY = 7; pieceY >= 0; --pieceY) {
-                double yLerp = (double) pieceY / 8.0;
-                double density = MathHelper.lerp3(xLerp, yLerp, zLerp, val000, val100, val010, val110, val001, val101, val011, val111);
-
-                int y = (noiseY * 8) + pieceY;
-
-                int blockY = y + minY;
-                boolean solid = density > 0.0D;
-                boolean fluid = !solid && blockY < waterLevel;
-                if (solid || fluid) {
-                    return blockY + 1;
+                if (MathHelper.lerp(pieceY / 8.0, noiseColumn[noiseY], noiseColumn[noiseY + 1]) > 0.0) {
+                    return minY + noiseY * 8 + pieceY + 1;
                 }
             }
         }
-
         return minY;
     }
 

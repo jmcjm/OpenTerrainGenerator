@@ -351,7 +351,7 @@ public class UndergroundBiomeSettings extends ConfigSection {
     public static final Setting<Integer> UNDERGROUND_BIOME_START_OFFSET = Settings.intSetting(
             "UndergroundBiomeStartOffset", 8, 0, 256,
             t -> ((UndergroundBiomeSettings) t).getUndergroundBiomeStartOffset(),
-            "How many blocks below the estimated surface height underground biomes start.",
+            "How many blocks below the lowest ground nearby (below water: its bed) underground biomes start.",
             "Only applies to surface biomes (non-underground). Default: 8.",
             "Not used with UndergroundBiomePlacement: Climate, where the depth boxes decide how far below",
             "the surface underground biomes start."
