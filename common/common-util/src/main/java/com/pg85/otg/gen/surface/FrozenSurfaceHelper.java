@@ -6,7 +6,6 @@ import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.interfaces.IWorldGenRegion;
 import com.pg85.otg.util.ChunkCoordinate;
-import com.pg85.otg.util.gen.DecorationArea;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.LocalMaterials;
 import com.pg85.otg.util.materials.MaterialProperties;
@@ -18,13 +17,13 @@ public class FrozenSurfaceHelper
 	public FrozenSurfaceHelper() { }
 
 	/**
-	 * Freezes and Applied snow to an offset chunkCoordinate
+	 * Lays snow and ice on the chunk being decorated. The chunks around it may still get objects, which do not stand on snow.
 	 * @param chunkCoord The chunk to freeze and snow on
 	 */
 	public static void freezeChunk(IWorldGenRegion worldGenRegion, ChunkCoordinate chunkCoord)
 	{
-		int x = chunkCoord.getChunkX() * Constants.CHUNK_SIZE + DecorationArea.DECORATION_OFFSET;
-		int z = chunkCoord.getChunkZ() * Constants.CHUNK_SIZE + DecorationArea.DECORATION_OFFSET;
+		int x = chunkCoord.getChunkX() * Constants.CHUNK_SIZE;
+		int z = chunkCoord.getChunkZ() * Constants.CHUNK_SIZE;
 		int blockToFreezeX;
 		int blockToFreezeZ;
 		for (int i = 0; i < Constants.CHUNK_SIZE; i++)

@@ -312,10 +312,6 @@ public class OTGChunkDecorator implements IChunkDecorator
 
 	public void doSnowAndIce(IWorldGenRegion worldGenRegion, ChunkCoordinate chunkCoord)
 	{
-		// Snow and ice
-		// TODO: Snow is appearing below structures, indicating it spawned before 
-		// it should. Check and align decoration bounds for resources and make sure
-		// freezing is done during the correct decoration step.
 		FrozenSurfaceHelper.freezeChunk(worldGenRegion, chunkCoord);
 	}
 

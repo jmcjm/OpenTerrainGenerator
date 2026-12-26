@@ -11,13 +11,9 @@ import com.pg85.otg.shared.materials.SharedMaterialData;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.LocalMaterials;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -159,7 +155,7 @@ final class FarTerrain {
                 if (!holder.value().warmEnoughToRain(new BlockPos(blockX, topY, blockZ), seaLevel)) {
                     blocks[top] = Blocks.ICE.defaultBlockState();
                 }
-            } else if (canHoldSnow(state)
+            } else if (SharedMaterialData.ofBlockState(state).canSnowFallOn()
                     && holder.value().getPrecipitationAt(new BlockPos(blockX, topY + 1, blockZ), seaLevel) == Biome.Precipitation.SNOW) {
                 addSnow(blocks, top);
             }
@@ -174,11 +170,6 @@ final class FarTerrain {
                 addSnow(blocks, top);
             }
         }
-    }
-
-    private static boolean canHoldSnow(BlockState state) {
-        return !state.is(BlockTags.CANNOT_SUPPORT_SNOW_LAYER) && (state.is(BlockTags.SUPPORT_OVERRIDE_SNOW_LAYER)
-                || Block.isFaceFull(state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), Direction.UP));
     }
 
     private static void addSnow(BlockState[] blocks, int top) {

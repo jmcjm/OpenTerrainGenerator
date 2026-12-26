@@ -3,6 +3,7 @@ package com.pg85.otg.shared.gen;
 import com.mojang.serialization.Lifecycle;
 import com.pg85.otg.gen.OTGChunkGenerator;
 import com.pg85.otg.gen.resource.OreResource;
+import com.pg85.otg.gen.surface.FrozenSurfaceHelper;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.interfaces.ILayerSource;
 import com.pg85.otg.presets.DimensionPreset;
@@ -11,6 +12,7 @@ import com.pg85.otg.shared.materials.SharedMaterialReader;
 import com.pg85.otg.shared.materials.SharedMaterials;
 import com.pg85.otg.test.biome.TestBiome;
 import com.pg85.otg.test.preset.TestDimensionPresetLoader;
+import com.pg85.otg.util.ChunkCoordinate;
 import com.pg85.otg.util.OTGMaterialReader;
 import com.pg85.otg.util.gen.OTGWorldInfo;
 import com.pg85.otg.util.materials.LocalMaterialData;
@@ -46,7 +48,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** An object island over the void: resources that run after it find its top, in chunks with Minecraft's own heightmaps. */
+/** Resources, snow and ice find the top of the objects placed before them, in chunks with Minecraft's own heightmaps. */
 class DecorationHeightTest {
 
     private static final int ISLAND_TOP = 100;
@@ -67,6 +69,21 @@ class DecorationHeightTest {
         new OreResource(null, List.of("minecraft:coal_ore", "16", "20", "100", "90", "100", "minecraft:stone"))
                 .spawnForChunkDecoration(region, new Random(1));
         assertTrue(count(chunks.get(new ChunkPos(0, 0)), Blocks.COAL_ORE.defaultBlockState()) > 0, "Ore() in the island");
+    }
+
+    // Only its own chunk: the next one is not decorated yet, and trees and plants do not grow on snow.
+    @Test
+    void snowCoversTheGroundAndTheTreesOfTheDecoratedChunk() {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        SharedWorldGenRegion region = region(chunks, 0.0f);
+        fill(region, Blocks.GRASS_BLOCK.defaultBlockState(), 64, 64);
+        region.setBlock(8, 70, 8, SharedMaterialData.ofBlockState(Blocks.SPRUCE_LEAVES.defaultBlockState()));
+
+        FrozenSurfaceHelper.freezeChunk(region, ChunkCoordinate.fromChunkCoords(0, 0));
+
+        assertEquals(Blocks.SNOW.defaultBlockState(), chunks.get(new ChunkPos(0, 0)).getBlockState(new BlockPos(8, 71, 8)), "on the leaves");
+        assertEquals(255, count(chunks.get(new ChunkPos(0, 0)), Blocks.SNOW.defaultBlockState()) - 1, "on the ground");
+        assertEquals(0, count(chunks.get(new ChunkPos(1, 0)), Blocks.SNOW.defaultBlockState()), "in the next chunk");
     }
 
     private static void fill(SharedWorldGenRegion region, BlockState state, int fromY, int toY) {

@@ -7,9 +7,11 @@ import com.pg85.otg.util.materials.MaterialProperties;
 import com.pg85.otg.util.materials.MaterialProperty;
 import lombok.Getter;
 import lombok.NonNull;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -162,7 +164,13 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
 
     @Override
     public boolean canSnowFallOn() {
-        return this.state != null && this.state.is(BlockTags.SUPPORT_OVERRIDE_SNOW_LAYER);
+        // SnowLayerBlock.canSurvive. The tag only adds blocks without a full top.
+        if (this.state == null || this.state.is(BlockTags.CANNOT_SUPPORT_SNOW_LAYER)) {
+            return false;
+        }
+        return this.state.is(BlockTags.SUPPORT_OVERRIDE_SNOW_LAYER)
+            || Block.isFaceFull(this.state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), Direction.UP)
+            || this.state.is(Blocks.SNOW) && this.state.getValue(SnowLayerBlock.LAYERS) == SnowLayerBlock.MAX_HEIGHT;
     }
 
     @Override
