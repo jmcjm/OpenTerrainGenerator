@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.11
+
+---
+
 **2026-12-26 — Property search in the editor**
 
 - **Fixed: a value typed after a property search was saved to another property.** The search changed the rows, but the value boxes of the earlier rows stayed until the next scroll. This concerns World Settings, the Biome Editor and Group Settings. If you used the property search there before, check the presets you saved.
