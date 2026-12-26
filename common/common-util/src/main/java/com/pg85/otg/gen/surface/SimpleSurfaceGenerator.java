@@ -57,8 +57,8 @@ public class SimpleSurfaceGenerator implements ISurfaceGenerator
 		boolean useBiomeStoneBlockForGround = false;
 		boolean useLayerGroundBlockForGround = true;
 		boolean useSandStoneForGround = false;
-		boolean biomeGroundBlockIsSand = surfaceSettings.getDefaultGroundBlock().isMaterial(LocalMaterials.SAND);
-		boolean layerGroundBlockIsSand = layer != null && layer.groundBlock.isMaterial(LocalMaterials.SAND);
+		LocalMaterialData groundBlock = layer != null ? layer.groundBlock : surfaceSettings.getDefaultGroundBlock();
+		boolean groundBlockIsSand = groundBlock.isMaterial(LocalMaterials.SAND) || groundBlock.isMaterial(LocalMaterials.RED_SAND);
 		final int currentWaterLevel = generatingChunk.getWaterLevel(internalX, internalZ);
 		LocalMaterialData blockOnCurrentPos;
 		LocalMaterialData blockOnPreviousPos = null;
@@ -204,14 +204,7 @@ public class SimpleSurfaceGenerator implements ISurfaceGenerator
 						{
 							if(useSandStoneForGround)
 							{
-								// TODO: Reimplement this when block data works
-								//chunkBuffer.setBlock(x, y, z,
-									//(layerGroundBlockIsSand ? layer.groundBlock : biomeConfig.getDefaultGroundBlock())
-									//.getBlockData() == 1 ? 
-										//biomeConfig.getRedSandStoneBlockReplaced(world, y) : 
-										//biomeConfig.getSandStoneBlockReplaced(world, y)
-								//);
-								chunkBuffer.setBlock(internalX, y, internalZ, surfaceSettings.getSandStoneBlockReplaced(y));
+								chunkBuffer.setBlock(internalX, y, internalZ, surfaceSettings.getSandStoneBlockReplaced(y, groundBlock));
 							} else {
 								if(blockOnPreviousPos != null && blockOnPreviousPos.isLiquid())
 								{
@@ -235,7 +228,7 @@ public class SimpleSurfaceGenerator implements ISurfaceGenerator
 							if (
 								groundLayerDepth == 0 &&
 								biomeBlocksNoise > 1 &&
-								(layerGroundBlockIsSand || (layer == null && biomeGroundBlockIsSand))
+								groundBlockIsSand
 							)
 							{
 								groundLayerDepth = generatingChunk.random.nextInt(4) + Math.max(0, y - currentWaterLevel);

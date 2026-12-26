@@ -245,6 +245,10 @@ public class SurfaceSettings extends ConfigSection {
         }
         return sandStoneBlock;
     }
+    /** The sandstone below a ground block of sand or red sand. */
+    public LocalMaterialData getSandStoneBlockReplaced(int y, LocalMaterialData sand) {
+        return sand.isMaterial(LocalMaterials.RED_SAND) ? getRedSandStoneBlockReplaced(y) : getSandStoneBlockReplaced(y);
+    }
     public LocalMaterialData getRedSandStoneBlockReplaced(int y) {
         if (replacedBlocks.replacesRedSandStone) {
             return replacedBlocks.replaceBlock(y, redSandStoneBlock);
