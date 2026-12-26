@@ -24,6 +24,9 @@ public class DimensionDatapack {
             }
             """;
 
+    /** Ends the name of a dimension file whose preset is not installed: Minecraft only reads names that end in .json. */
+    private static final String MISSING_PRESET = ".missing-preset";
+
     private final Path datapackPath;
 
     public DimensionDatapack(Path worldDatapacksPath) {
@@ -63,14 +66,18 @@ public class DimensionDatapack {
                 .resolve(name + ".json");
 
         Files.deleteIfExists(dimPath);
+        Files.deleteIfExists(dimPath.resolveSibling(dimPath.getFileName() + MISSING_PRESET));
 
         OTGLog.info("Deleted datapack files for dimension {}", name);
     }
 
     /**
-     * Rewrites files in the format of older versions, with which Minecraft refuses to start: they nest the keys of the
-     * biome provider in {@code biome_source} and can name a dimension type that does not exist. Runs before Minecraft
-     * reads the datapacks.
+     * Repairs files with which Minecraft refuses to start. Runs before Minecraft reads the datapacks.
+     * <ul>
+     * <li>The format of older versions, which nests the keys of the biome provider in {@code biome_source} and can name
+     * a dimension type that does not exist, is rewritten.</li>
+     * <li>A file whose preset is not installed is renamed, and gets its name back when the preset is there again.</li>
+     * </ul>
      *
      * @param seeds the seeds that dimensions generate from, by name; the others generate from the seed of the world
      * @param dimensionTypeOfPreset the dimension type of a preset folder, or null when there is no such preset
@@ -80,7 +87,7 @@ public class DimensionDatapack {
         if (!Files.isDirectory(dimensions)) return;
         List<Path> files;
         try (Stream<Path> list = Files.list(dimensions)) {
-            files = list.filter(file -> file.getFileName().toString().endsWith(".json")).toList();
+            files = list.filter(file -> file.getFileName().toString().matches(".*\\.json(\\" + MISSING_PRESET + ")?")).toList();
         }
         for (Path file : files) {
             try {
@@ -92,15 +99,20 @@ public class DimensionDatapack {
     }
 
     private static void repairDimensionFile(Path file, Map<String, Long> seeds, UnaryOperator<String> dimensionTypeOfPreset) throws IOException {
-        JsonNode biomeSource = new ObjectMapper().readTree(file.toFile()).path("generator").path("biome_source");
-        if (!biomeSource.has("preset_name")) return;
-        String preset = biomeSource.get("preset_name").asText();
+        JsonNode generator = new ObjectMapper().readTree(file.toFile()).path("generator");
+        boolean oldFormat = generator.path("biome_source").has("preset_name");
+        JsonNode presetName = (oldFormat ? generator.path("biome_source") : generator).path("preset_name");
+        if (presetName.isMissingNode()) return;
+        String preset = presetName.asText();
         String dimensionType = dimensionTypeOfPreset.apply(preset);
-        if (dimensionType == null) {
-            OTGLog.error("Preset {} of the dimension in {} not found", preset, file);
-            return;
+        String name = file.getFileName().toString().replaceFirst("\\.json.*$", "");
+        Path expected = file.resolveSibling(name + ".json" + (dimensionType == null ? MISSING_PRESET : ""));
+        if (!file.equals(expected)) {
+            if (Files.exists(expected)) return;
+            Files.move(file, expected);
+            file = expected;
         }
-        String name = file.getFileName().toString().replaceFirst("\\.json$", "");
+        if (dimensionType == null || !oldFormat) return;
         replaceFile(file, generateDimensionJson(dimensionType, preset, seeds.get(name)));
         OTGLog.info("Repaired the datapack file {}", file);
     }

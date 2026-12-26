@@ -3,6 +3,7 @@
 **2026-12-26 — Portals and missing presets**
 
 - **Fixed: a mob or an item that entered an OTG portal crashed the server** if the dimension behind it had not been created yet, on Fabric and NeoForge. OTG creates the dimension on the first trip, and did so while the server went through its dimensions to tick them (`ConcurrentModificationException`). It now waits until all of them have ticked, and the mob still arrives in the same tick. `/otg dimension create` and `/otg dimension delete` crashed the same way from a command block, and wait too: the command block then reports success before the command has run.
+- **Fixed: a world did not start after the preset of a dimension created in it was uninstalled** (`Failed to parse otg:<name>`), on Fabric and NeoForge. The world now starts without that dimension, and the log names the missing preset. Its chunks, its seed and its entry in `otg_world_data.json` stay as they are; only its file in the `otg` datapack of the world is renamed to `<name>.json.missing-preset`. Install the preset again and restart, and the dimension is back.
 
 **2026-12-26 — More than 20 dimensions with portals**
 

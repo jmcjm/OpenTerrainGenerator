@@ -1,9 +1,11 @@
 package com.pg85.otg.dimensions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -62,6 +64,20 @@ class CreatedDimensionSeedTest {
         JsonNode generator = new ObjectMapper().readTree(dimensions.resolve("new.json").toFile()).get("generator");
         assertEquals("New", generator.path("preset_name").asText());
         assertEquals(42, generator.path("dimension_seed").asLong());
+    }
+
+    @Test
+    void minecraftDoesNotReadADimensionWhosePresetIsMissing(@TempDir Path world) throws Exception {
+        DimensionDatapack datapack = new DimensionDatapack(world.resolve("datapacks"));
+        datapack.createDimensionFiles(DimensionInfo.create("New", 42), "otg:new");
+        Path file = world.resolve("datapacks/otg/data/otg/dimension/new.json");
+        String content = Files.readString(file);
+
+        datapack.repairDimensionFiles(Map.of(), preset -> null);
+        assertFalse(Files.exists(file));
+
+        datapack.repairDimensionFiles(Map.of(), preset -> "otg:new");
+        assertEquals(content, Files.readString(file));
     }
 
     private static void assertSeed(Path world, OTGWorldStorage storage, String name, long seed) throws Exception {

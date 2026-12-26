@@ -75,7 +75,8 @@ public class DimensionManager {
                     OTGLog.error("Failed to regenerate datapack for {}: {}", info.getName(), e.getMessage());
                 }
             } else {
-                OTGLog.warn("Preset {} not found for dimension {}", info.getPreset(), info.getName());
+                OTGLog.warn("The preset {} is not installed, so the dimension otg:{} of this world is not there. Its data is kept, and it returns with the preset",
+                        info.getPreset(), info.getName());
             }
         }
 
