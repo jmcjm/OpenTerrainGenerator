@@ -196,6 +196,10 @@ class EditorScreensTest {
         selectTab(start, 1);
         assertLayout(start, "start, worlds");
 
+        press(start, "Pack into Jar");
+        assertLayout(FakeClient.shown(), "pack");
+        FakeClient.shown().onClose();
+
         for (String type : List.of("Type: World Preset", "Type: Dimension Preset")) {
             press(start, "Create New Preset");
             Screen create = FakeClient.shown();
