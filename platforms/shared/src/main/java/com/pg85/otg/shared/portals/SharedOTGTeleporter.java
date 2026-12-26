@@ -78,7 +78,8 @@ public class SharedOTGTeleporter {
         BlockPos best = null;
         double bestDistSq = (double) LINK_RADIUS * LINK_RADIUS;
         for (BlockPos pos : SharedPortalRegistry.get(level.dimension(), portalKey)) {
-            if (level.getBlockState(pos).getBlock() != targetBlock) {
+            // A broken portal stays registered, and a portal to another dimension can stand in its place.
+            if (level.getBlockState(pos).getBlock() != targetBlock || !targetBlock.portalKeyAt(level, pos).equals(portalKey)) {
                 SharedPortalRegistry.unregister(level.dimension(), portalKey, pos);
                 continue;
             }
