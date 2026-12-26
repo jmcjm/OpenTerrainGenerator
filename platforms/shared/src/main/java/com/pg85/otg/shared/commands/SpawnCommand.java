@@ -24,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -209,71 +208,7 @@ public class SpawnCommand {
                 return 1;
             }
 
-            int maxRadius = 1000;
-            source.sendSuccess(
-                () -> Component.literal("Plotting BO4 structure " + bo4.getName() + " within " + maxRadius + " chunks of player. This may take a while."),
-                false
-            );
-
-            for (int cycle = 1; cycle < maxRadius; cycle++) {
-                for (int x1 = playerX - cycle; x1 <= playerX + cycle; x1++) {
-                    for (int z1 = playerZ - cycle; z1 <= playerZ + cycle; z1++) {
-                        // Only check the outer ring of each cycle (spiral outward)
-                        if (x1 == playerX - cycle || x1 == playerX + cycle ||
-                            z1 == playerZ - cycle || z1 == playerZ + cycle) {
-
-                            ChunkCoordinate chunkCoord = ChunkCoordinate.fromChunkCoords(
-                                playerChunk.getChunkX() + (x1 - playerX),
-                                playerChunk.getChunkZ() + (z1 - playerZ)
-                            );
-
-                            // Skip decorated chunks; the plotter would reject them anyway.
-                            if (!level.hasChunk(chunkCoord.getChunkX(), chunkCoord.getChunkZ()) ||
-                                !level.getChunk(chunkCoord.getChunkX(), chunkCoord.getChunkZ())
-                                    .getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) {
-
-                                LocalWorldGenRegion plotRegion = accessor.createCommandRegion(
-                                    level, chunkCoord.getChunkX(), chunkCoord.getChunkZ()
-                                );
-                                if (plotRegion == null) {
-                                    continue;
-                                }
-
-                                ChunkCoordinate spawnedAt = cache.plotBo4Structure(
-                                    plotRegion,
-                                    bo4,
-                                    new ArrayList<>(), // targetBiomes (empty = any biome)
-                                    chunkCoord,
-                                    OTG.getEngine().getOTGRootFolder(),
-                                    OTG.getEngine().getCustomObjectManager(),
-                                    OTG.getEngine().getDimensionPresetLoader().getMaterialReader(),
-                                    OTG.getEngine().getCustomObjectResourcesManager(),
-                                    OTG.getEngine().getModLoadedChecker(),
-                                    false // force (respect height bounds)
-                                );
-
-                                if (spawnedAt != null) {
-                                    int spawnX = spawnedAt.getBlockX();
-                                    int spawnZ = spawnedAt.getBlockZ();
-                                    source.sendSuccess(
-                                        () -> Component.literal(bo4.getName() + " was plotted at [" + spawnX + ", ~, " + spawnZ + "]. " +
-                                            "Use /tp @s " + spawnX + " ~ " + spawnZ + " to teleport there."),
-                                        true
-                                    );
-                                    return 1;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            source.sendFailure(Component.literal(
-                bo4.getName() + " could not be plotted. Possible reasons: world is currently generating chunks, " +
-                "no biomes with enough space could be found, or there is an error in the structure's files. " +
-                "Enable SpawnLog:true in OTG.ini and check the logs for more information."
-            ));
-            return 0;
+            return new Bo4SpawnSearch(source, level, region, cache, bo4, playerChunk).run();
 
         } catch (Exception e) {
             source.sendFailure(Component.literal("Error spawning BO4: " + e.getMessage()));

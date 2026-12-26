@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — `/otg spawn` and `/otg structure`**
+
+- **Fixed: `/otg spawn` with a whole BO4 structure never placed it and could stop the server.** OTG generated every chunk before it tried it, and a generated chunk has no room for a new structure. Now it only asks about land that is not generated yet, so it usually finds a place at once. It searches for up to 30 seconds while the server keeps running, then says how far it looked. While many chunks generate it gets less far, and the message says so. A search that fails leaves the land as it was: its own structures still generate there. A command block counts a longer search as a success before it has ended.
+
 **2026-12-26 — BO4 structures after a restart**
 
 - **Fixed: a Paper server could crash after a restart when a BO4 structure generated at the edge of explored land,** with "serverLevel is null". Chunks there can be saved with their terrain but without their structures. If the first thing to generate in the dimension was a BO4 with a smoothing area in such a chunk, OTG did not know yet which world it was in. Fabric and NeoForge use the same code and get the same fix; the crash was only seen on Paper. Worlds do not change, and the chunks that crashed generate normally.

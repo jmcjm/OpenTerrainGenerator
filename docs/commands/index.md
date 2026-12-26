@@ -112,7 +112,7 @@ Spawns a custom object at the player's location.
 
 For BO3: spawns at the block the player is looking at (200 block range).
 
-For BO4 structures: searches outward in a spiral for unpopulated chunks to plot the structure.
+For BO4 structures: searches outward in a spiral for unpopulated chunks to plot the structure. It appears when these chunks generate. The search ends after 30 seconds without a place.
 
 **Permission:** Op (level 2)
 

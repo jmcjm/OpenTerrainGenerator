@@ -265,13 +265,22 @@ public class CustomStructurePlotter
 	// Only used by ChunkDecorator during decoration
 	public ChunkCoordinate plotStructures(CustomStructureCache structureCache, IWorldGenRegion worldGenRegion, Random rand, ChunkCoordinate chunkCoord, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker)
 	{
-		return plotStructures(null, null, structureCache, worldGenRegion, rand, chunkCoord, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, false);
+		return plotStructures(structureCache, worldGenRegion, rand, chunkCoord, false, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
 	}
 	
-	// Used by ChunkDecorator during decoration and /otg spawn. targetStructure and targetBiomes only used for /spawn (make that prettier?)
-	public ChunkCoordinate plotStructures(BO4 targetStructure, ArrayList<String> targetBiomes, CustomStructureCache structureCache, IWorldGenRegion worldGenRegion, Random rand, ChunkCoordinate chunkCoord, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker, boolean force)
+	// Only used by /otg spawn, on the server thread, which must not wait for a thread that plots.
+	public Bo4PlotResult tryPlotStructure(BO4 targetStructure, ArrayList<String> targetBiomes, CustomStructureCache structureCache, IWorldGenRegion worldGenRegion, Random rand, ChunkCoordinate chunkCoord, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker, boolean force)
 	{
-		return plotStructures(targetStructure, targetBiomes, structureCache, worldGenRegion, rand, chunkCoord, false, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, force);
+		if(!this.processing.compareAndSet(false, true))
+		{
+			return Bo4PlotResult.BUSY;
+		}
+		try
+		{
+			return Bo4PlotResult.of(plotStructuresExclusively(targetStructure, targetBiomes, structureCache, worldGenRegion, rand, chunkCoord, false, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, force));
+		} finally {
+			this.processing.set(false);
+		}
 	}
 
 	private void setChunkOccupied(ChunkCoordinate chunkCoord)
@@ -283,7 +292,7 @@ public class CustomStructurePlotter
 		this.plottedChunksFastCache.put(chunkCoord, Boolean.TRUE);
 	}
 	
-	private ChunkCoordinate plotStructures(BO4 targetStructure, ArrayList<String> targetBiomes, CustomStructureCache structureCache, IWorldGenRegion worldGenRegion, Random rand, ChunkCoordinate chunkCoord, boolean spawningStructureAtSpawn, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker, boolean force)
+	private ChunkCoordinate plotStructures(CustomStructureCache structureCache, IWorldGenRegion worldGenRegion, Random rand, ChunkCoordinate chunkCoord, boolean spawningStructureAtSpawn, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker)
 	{
 		// Make sure the BO4 at spawn is plotted before anything else
 		// This isn't thread-safe so there's a race condition, shouldn't 
@@ -291,12 +300,10 @@ public class CustomStructurePlotter
 		if(!this.structurePlottedAtSpawn) 
 		{
 			this.structurePlottedAtSpawn = true;
-			plotStructures(targetStructure, targetBiomes, structureCache, worldGenRegion, rand, worldGenRegion.getSpawnChunk(), true, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, force);
+			plotStructures(structureCache, worldGenRegion, rand, worldGenRegion.getSpawnChunk(), true, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
 		}
 		
-		// This method can be called by /otg spawn and during chunkgeneration.
-		// When called during chunkgeneration, the chunk must be filled or invalidated before returning, so never cancel.
-		// When called by /otg spawn, skip this attempt to spawn and let chunk generation complete first.
+		// The chunk must be filled or invalidated before returning, so never cancel.
 		// This method should never be called recursively.
 		// TODO: Make sure this never gets stuck, or abort and log a warning.
 		// TODO: Can this thread be paused without issues, for how long?
@@ -305,10 +312,6 @@ public class CustomStructurePlotter
 			if(this.processing.compareAndSet(false, true))
 			{
 				break;
-			}
-			else if(targetStructure != null)
-			{
-				return null;
 			}
 			try {
 				Thread.sleep(20);
@@ -322,7 +325,7 @@ public class CustomStructurePlotter
 
 		try
 		{
-			return plotStructuresExclusively(targetStructure, targetBiomes, structureCache, worldGenRegion, rand, chunkCoord, spawningStructureAtSpawn, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, force);
+			return plotStructuresExclusively(null, null, structureCache, worldGenRegion, rand, chunkCoord, spawningStructureAtSpawn, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, false);
 		} finally {
 			this.processing.set(false);
 		}
@@ -1071,6 +1074,12 @@ public class CustomStructurePlotter
 			}
 		}
 		
+		// /otg spawn asks about chunks that are not generated yet: they still get their own structures.
+		if(targetStructure != null)
+		{
+			return null;
+		}
+
 		// Set the chunk to plotted so we know not to override it.
 		this.addToPlottedChunks(chunkCoord);
 		// Let plotter know the chunk is taken (fast cache, optimisation)

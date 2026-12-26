@@ -7,6 +7,7 @@ import com.pg85.otg.customobject.config.CustomObjectResourcesManager;
 import com.pg85.otg.customobject.structures.bo3.BO3CustomStructure;
 import com.pg85.otg.customobject.structures.bo3.BO3CustomStructureCoordinate;
 import com.pg85.otg.customobject.structures.bo4.BO4CustomStructure;
+import com.pg85.otg.customobject.structures.bo4.Bo4PlotResult;
 import com.pg85.otg.customobject.structures.bo4.CustomStructurePlotter;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.interfaces.IChunkDecorator;
@@ -293,9 +294,9 @@ public class CustomStructureCache
 	}
 	
 	// Only used by /spawn command	
-	public ChunkCoordinate plotBo4Structure(IWorldGenRegion worldGenRegion, BO4 structure, ArrayList<String> biomes, ChunkCoordinate chunkCoord, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker, boolean force)
+	public Bo4PlotResult tryPlotBo4Structure(IWorldGenRegion worldGenRegion, BO4 structure, ArrayList<String> biomes, ChunkCoordinate chunkCoord, Path otgRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker, boolean force)
 	{
-		return plotter.plotStructures(structure, biomes, this, worldGenRegion, new Random(), chunkCoord, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, force);
+		return plotter.tryPlotStructure(structure, biomes, this, worldGenRegion, new Random(), chunkCoord, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker, force);
 	}
 
 	// Persistence - WorldInfoChunks for BO3+BO4, plotter structurecache for BO4

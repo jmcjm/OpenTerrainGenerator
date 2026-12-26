@@ -1,18 +1,24 @@
 package com.pg85.otg.customobject;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -21,8 +27,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.pg85.otg.config.biome.BiomeConfig;
 import com.pg85.otg.constants.Constants;
+import com.pg85.otg.customobject.bo4.BO4;
 import com.pg85.otg.customobject.config.CustomObjectResourcesManager;
 import com.pg85.otg.customobject.structures.CustomStructureCache;
+import com.pg85.otg.customobject.structures.bo4.Bo4PlotResult;
 import com.pg85.otg.gen.OTGChunkDecorator;
 import com.pg85.otg.interfaces.ICachedBiomeProvider;
 import com.pg85.otg.interfaces.IEntityFunction;
@@ -102,6 +110,84 @@ class ThrowawayChunkStructuresTest
 		assertEquals(savedData("untouched"), savedData("distant"));
 	}
 
+	// The search of /otg spawn asks about chunks that nobody has generated yet.
+	@Test
+	void aBo4WithoutAPlaceTakesNoChunksFromTheOtherStructures() throws Exception
+	{
+		writePreset();
+		CustomStructureCache untouched = openWorld("untouched");
+		Blocks expected = new Blocks();
+		decorate(untouched, expected, false);
+
+		CustomStructureCache world = openWorld("searched");
+		assertEquals(0, plotEverywhere(world, "TooHigh"), "The ground is above its MaxHeight");
+		Blocks actual = new Blocks();
+		decorate(world, actual, false);
+		assertTrue(expected.placed.containsValue(GOLD), "The preset places structures");
+		assertEquals(expected.placed, actual.placed);
+
+		assertTrue(plotEverywhere(openWorld("fits"), "Fort") > 0, "A BO4 that fits is plotted");
+	}
+
+	private int plotEverywhere(CustomStructureCache cache, String name)
+	{
+		BO4 bo4 = (BO4) this.objects.getGlobalObjects().getObjectByName(name, PRESET, this.root, this.objects, OTGMaterialReader.get(), this.resources, mod -> false);
+		IWorldGenRegion region = region(new Blocks());
+		int plotted = 0;
+		for (int x = -RADIUS; x < RADIUS; x++)
+		{
+			for (int z = -RADIUS; z < RADIUS; z++)
+			{
+				if (tryPlot(cache, region, bo4, x, z).start() != null)
+				{
+					plotted++;
+				}
+			}
+		}
+		return plotted;
+	}
+
+	private Bo4PlotResult tryPlot(CustomStructureCache cache, IWorldGenRegion region, BO4 bo4, int chunkX, int chunkZ)
+	{
+		return cache.tryPlotBo4Structure(region, bo4, new ArrayList<>(), ChunkCoordinate.fromChunkCoords(chunkX, chunkZ), this.root, this.objects,
+			OTGMaterialReader.get(), this.resources, mod -> false, false);
+	}
+
+	// A chunk that generates at the same time holds the plotter; the search has to ask again, not go on.
+	@Test
+	void anAttemptWhileAnotherThreadPlotsIsBusyAndNotWithoutAPlace() throws Exception
+	{
+		writePreset();
+		CustomStructureCache world = openWorld("busy");
+		BO4 fort = (BO4) this.objects.getGlobalObjects().getObjectByName("Fort", PRESET, this.root, this.objects, OTGMaterialReader.get(), this.resources, mod -> false);
+		IWorldGenRegion region = region(new Blocks());
+		CountDownLatch plotting = new CountDownLatch(1);
+		CountDownLatch proceed = new CountDownLatch(1);
+		IWorldGenRegion slowRegion = (IWorldGenRegion) Proxy.newProxyInstance(IWorldGenRegion.class.getClassLoader(),
+			new Class<?>[] {IWorldGenRegion.class}, (proxy, method, args) -> {
+				if (method.getName().equals("getHighestBlockYAtWithoutLoading"))
+				{
+					plotting.countDown();
+					proceed.await();
+				}
+				return method.invoke(region, args);
+			});
+		CompletableFuture<Void> generation = CompletableFuture.runAsync(() -> world.plotBo4Structures(slowRegion, new Random(SEED),
+			ChunkCoordinate.fromChunkCoords(0, 0), this.root, this.objects, OTGMaterialReader.get(), this.resources, mod -> false));
+		try
+		{
+			assertTrue(plotting.await(30, TimeUnit.SECONDS), "The other thread plots");
+			assertTrue(tryPlot(world, region, fort, 40, 40).isBusy());
+		} finally {
+			proceed.countDown();
+		}
+		generation.get(30, TimeUnit.SECONDS);
+
+		Bo4PlotResult again = tryPlot(world, region, fort, 40, 40);
+		assertFalse(again.isBusy());
+		assertNotNull(again.start(), "The same chunk has a place");
+	}
+
 	private void writePreset() throws IOException
 	{
 		Path presetDir = this.root.resolve(Constants.DIMENSION_PRESETS_FOLDER).resolve(PRESET);
@@ -126,6 +212,7 @@ class ThrowawayChunkStructuresTest
 			+ "MinHeight: 0\nMaxHeight: 200\nSmoothRadius: 10\nHeightOffset: 4\nEntity(0,2,0,minecraft:pig,1)\n";
 		Files.writeString(objectsDir.resolve("Fort.BO4"), settings + "Branch(16,0,0,true,FortWing,NORTH,100,0)\n" + blocks);
 		Files.writeString(objectsDir.resolve("FortWing.BO4"), settings + blocks);
+		Files.writeString(objectsDir.resolve("TooHigh.BO4"), settings.replace("MaxHeight: 200", "MaxHeight: 10") + blocks);
 
 		this.resources = new CustomObjectResourcesManager();
 		this.objects = new CustomObjectManager(true, this.root, this.root.resolve(Constants.DIMENSION_PRESETS_FOLDER), this.resources);
