@@ -6,7 +6,6 @@ import com.pg85.otg.customobject.bo3.BO3;
 import com.pg85.otg.customobject.bo4.BO4;
 import com.pg85.otg.customobject.structures.CustomStructure;
 import com.pg85.otg.customobject.structures.CustomStructureCache;
-import com.pg85.otg.customobject.structures.bo3.BO3CustomStructure;
 import com.pg85.otg.customobject.structures.bo4.BO4CustomStructure;
 import com.pg85.otg.interfaces.IStructuredCustomObject;
 import com.pg85.otg.util.ChunkCoordinate;
@@ -73,21 +72,27 @@ public class StructureCommand {
             return 0;
         }
 
-        StringBuilder info = new StringBuilder();
+        String result = describe(structure, startObject, playerChunk);
+        source.sendSuccess(() -> Component.literal(result), false);
+        return 1;
+    }
 
-        if (structure instanceof BO4CustomStructure bo4Structure) {
-            BO4 bo4 = (BO4) startObject;
+    /** The object decides between BO3 and BO4: a BO4 world loads every saved structure as a {@link BO4CustomStructure}, trees too. */
+    static String describe(CustomStructure structure, IStructuredCustomObject startObject, ChunkCoordinate chunk) {
+        StringBuilder info = new StringBuilder();
+        if (startObject instanceof BO4 bo4) {
             info.append("-- BO4 Info --");
             info.append("\nName: ").append(bo4.getConfig().getName().replace("Start", ""));
             info.append("\nAuthor: ").append(bo4.getConfig().author);
             info.append("\nDescription: ").append(bo4.getConfig().description);
 
-            String branchesInChunk = bo4Structure.getObjectsToSpawnInfo().get(playerChunk);
-            if (branchesInChunk != null && !branchesInChunk.isEmpty()) {
-                info.append("\n").append(branchesInChunk);
+            if (structure instanceof BO4CustomStructure bo4Structure) {
+                String branchesInChunk = bo4Structure.getObjectsToSpawnInfo().get(chunk);
+                if (branchesInChunk != null && !branchesInChunk.isEmpty()) {
+                    info.append("\n").append(branchesInChunk);
+                }
             }
-        } else if (structure instanceof BO3CustomStructure) {
-            BO3 bo3 = (BO3) startObject;
+        } else if (startObject instanceof BO3 bo3) {
             info.append("-- BO3 Info --");
             info.append("\nName: ").append(bo3.getConfig().getName().replace("Start", ""));
             info.append("\nAuthor: ").append(bo3.getConfig().author);
@@ -96,9 +101,6 @@ public class StructureCommand {
             info.append("Unknown structure type: ").append(structure.getClass().getSimpleName());
             info.append("\nBO name: ").append(structure.start.bo3Name);
         }
-
-        String result = info.toString();
-        source.sendSuccess(() -> Component.literal(result), false);
-        return 1;
+        return info.toString();
     }
 }

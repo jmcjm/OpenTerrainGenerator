@@ -3,6 +3,7 @@
 **2026-12-26 — `/otg spawn` and `/otg structure`**
 
 - **Fixed: `/otg spawn` with a whole BO4 structure never placed it and could stop the server.** OTG generated every chunk before it tried it, and a generated chunk has no room for a new structure. Now it only asks about land that is not generated yet, so it usually finds a place at once. It searches for up to 30 seconds while the server keeps running, then says how far it looked. While many chunks generate it gets less far, and the message says so. A search that fails leaves the land as it was: its own structures still generate there. A command block counts a longer search as a success before it has ended.
+- **Fixed: `/otg structure` failed in worlds with BO4 structures** where the structure of the chunk is a BO3, such as a tree, after a restart ("An unexpected error occurred"). It shows the name, author and description of the BO3 again.
 
 **2026-12-26 — BO4 structures after a restart**
 
