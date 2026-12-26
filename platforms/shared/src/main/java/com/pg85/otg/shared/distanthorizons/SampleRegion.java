@@ -13,6 +13,7 @@ import com.pg85.otg.util.biome.ReplaceBlockMatrix;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.nbt.NamedBinaryTag;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -73,7 +74,7 @@ final class SampleRegion extends SharedWorldGenRegion {
 
     @Override
     protected int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow) {
-        return getHighestBlockYAt(this.worldGenLevel, x, getHeightMapHeight(x, z), z, findSolid, findLiquid, ignoreLiquid, ignoreSnow, false);
+        return getHighestBlockYAt(this.worldGenLevel, x, this.worldGenLevel.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), z, findSolid, findLiquid, ignoreLiquid, ignoreSnow, false);
     }
 
     private record OneBiome(IBiome biome) implements ICachedBiomeProvider {

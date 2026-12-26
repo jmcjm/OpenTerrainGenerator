@@ -336,7 +336,8 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             return EMPTY;
         }
 
-        int heightMapY = worldGenLevel.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+        // Minecraft stops updating the _WG heightmaps when decoration starts, so they miss blocks placed since.
+        int heightMapY = worldGenLevel.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
 
         return getHighestBlockYAt(
             worldGenLevel,
@@ -403,7 +404,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     @Override
     public int getHeightMapHeight(int x, int z) {
-        return this.worldGenLevel.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+        return this.worldGenLevel.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
     }
 
     @Override
@@ -891,6 +892,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             );
         }
 
+        // Bare terrain, like the estimate for chunks that are not loaded: a BO4 must not depend on decoration order.
         int levelHeight = worldGenLevel.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
         return getHighestBlockYAt(
             worldGenLevel,

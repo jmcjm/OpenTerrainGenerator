@@ -1,0 +1,153 @@
+package com.pg85.otg.shared.gen;
+
+import com.mojang.serialization.Lifecycle;
+import com.pg85.otg.gen.OTGChunkGenerator;
+import com.pg85.otg.gen.resource.OreResource;
+import com.pg85.otg.interfaces.IBiome;
+import com.pg85.otg.interfaces.ILayerSource;
+import com.pg85.otg.presets.DimensionPreset;
+import com.pg85.otg.shared.materials.SharedMaterialData;
+import com.pg85.otg.shared.materials.SharedMaterialReader;
+import com.pg85.otg.shared.materials.SharedMaterials;
+import com.pg85.otg.test.biome.TestBiome;
+import com.pg85.otg.test.preset.TestDimensionPresetLoader;
+import com.pg85.otg.util.OTGMaterialReader;
+import com.pg85.otg.util.gen.OTGWorldInfo;
+import com.pg85.otg.util.materials.LocalMaterialData;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Proxy;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** An object island over the void: resources that run after it find its top, in chunks with Minecraft's own heightmaps. */
+class DecorationHeightTest {
+
+    private static final int ISLAND_TOP = 100;
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    void resourcesSeeTheBlocksOfEarlierObjects() throws Exception {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        SharedWorldGenRegion region = region(chunks, 0.8f);
+        fill(region, Blocks.STONE.defaultBlockState(), ISLAND_TOP - 9, ISLAND_TOP);
+
+        assertEquals(ISLAND_TOP + 1, region.getHighestBlockAboveYAt(8, 8), "where Tree() and objects start");
+        new OreResource(null, List.of("minecraft:coal_ore", "16", "20", "100", "90", "100", "minecraft:stone"))
+                .spawnForChunkDecoration(region, new Random(1));
+        assertTrue(count(chunks.get(new ChunkPos(0, 0)), Blocks.COAL_ORE.defaultBlockState()) > 0, "Ore() in the island");
+    }
+
+    private static void fill(SharedWorldGenRegion region, BlockState state, int fromY, int toY) {
+        for (int x = -16; x < 32; x++) {
+            for (int z = -16; z < 32; z++) {
+                for (int y = fromY; y <= toY; y++) {
+                    region.setBlock(x, y, z, SharedMaterialData.ofBlockState(state));
+                }
+            }
+        }
+    }
+
+    /** The region that decorates chunk 0, 0, in one biome of the given temperature. */
+    private static SharedWorldGenRegion region(Map<ChunkPos, ProtoChunk> chunks, float temperature) {
+        DimensionPreset preset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
+        OTGMaterialReader.set(new SharedMaterialReader());
+        SharedMaterials.init();
+        ILayerSource oneBiome = () -> (x, z) -> 0;
+        OTGWorldInfo info = new OTGWorldInfo(0, 255);
+        OTGChunkGenerator generator = new OTGChunkGenerator(preset, oneBiome,
+                new IBiome[] {new TestBiome(preset.getBiomeConfigList().getFirst(), temperature)}, info);
+        SharedWorldGenRegion region = new SharedWorldGenRegion("test", null, preset.getConfig(), info, level(chunks),
+                chunks.get(new ChunkPos(0, 0)), null, generator) {
+            @Override
+            protected OTGChunkGenerator getInternalGenerator() {
+                return generator;
+            }
+
+            @Override
+            protected LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z) {
+                throw new AssertionError("outside the decorated area");
+            }
+
+            @Override
+            protected int getHighestBlockYInUnloadedChunk(int x, int z, boolean findSolid, boolean findLiquid,
+                                                          boolean ignoreLiquid, boolean ignoreSnow) {
+                throw new AssertionError("outside the decorated area");
+            }
+        };
+        region.deferShapes();
+        return region;
+    }
+
+    private static Map<ChunkPos, ProtoChunk> voidChunksAfterTerrain() {
+        LevelHeightAccessor bounds = LevelHeightAccessor.create(0, 256);
+        MappedRegistry<Biome> biomes = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
+        biomes.register(Biomes.PLAINS, VanillaRegistries.createWorldLookup().lookupOrThrow(Registries.BIOME)
+                .getOrThrow(Biomes.PLAINS).value(), RegistrationInfo.BUILT_IN);
+        PalettedContainerFactory containers = PalettedContainerFactory.create(biomes.freeze());
+        Map<ChunkPos, ProtoChunk> chunks = new HashMap<>();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                ProtoChunk chunk = new ProtoChunk(new ChunkPos(x, z), UpgradeData.EMPTY, bounds, containers, null);
+                Heightmap.primeHeightmaps(chunk, ChunkStatus.BIOMES.heightmapsAfter());
+                chunk.setPersistedStatus(ChunkStatus.TERRAIN);
+                chunks.put(chunk.getPos(), chunk);
+            }
+        }
+        return chunks;
+    }
+
+    // WorldGenRegion needs a server; this passes the same calls on to the chunks.
+    private static WorldGenLevel level(Map<ChunkPos, ProtoChunk> chunks) {
+        return (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[] {WorldGenLevel.class},
+            (proxy, method, args) -> switch (method.getName()) {
+                case "getBlockState" -> chunks.get(ChunkPos.containing((BlockPos) args[0])).getBlockState((BlockPos) args[0]);
+                case "setBlock" -> {
+                    chunks.get(ChunkPos.containing((BlockPos) args[0])).setBlockState((BlockPos) args[0], (BlockState) args[1], 0);
+                    yield true;
+                }
+                case "getHeight" -> chunks.get(new ChunkPos((int) args[1] >> 4, (int) args[2] >> 4))
+                        .getHeight((Heightmap.Types) args[0], (int) args[1], (int) args[2]) + 1;
+                default -> throw new UnsupportedOperationException(method.toString());
+            });
+    }
+
+    private static int count(ProtoChunk chunk, BlockState state) {
+        int[] count = {0};
+        for (var section : chunk.getSections()) {
+            section.getStates().count((found, amount) -> count[0] += found == state ? amount : 0);
+        }
+        return count[0];
+    }
+}
