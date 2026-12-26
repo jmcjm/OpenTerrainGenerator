@@ -1392,7 +1392,7 @@ Max radius (in chunks) for BO3 CustomStructure objects. Not used for BO4.
 
 ### DisableOreGen
 
-Disable all `Ore()`, `UnderWaterOre()`, and `Vein()` biome resources that use ore blocks.
+Disable all `Ore()`, `UnderWaterOre()`, and `Vein()` biome resources that use ore blocks: the blocks in `#minecraft:ores` and `#c:ores`, and ancient debris.
 
 | Property | Value |
 |----------|-------|

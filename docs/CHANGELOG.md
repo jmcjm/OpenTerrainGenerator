@@ -6,6 +6,7 @@
 - **`WaterBlock: minecraft:air`** no longer stops the world. Every structure that asked for the height of a place below the water level failed, and its chunk never finished.
 - **Snow lies in cold biomes again** if they have no `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)`: on the ground, on trees and on objects. OTG's own snow only accepted honey, soul sand and mud. Each chunk is covered after its own trees, so snow no longer keeps the next chunk from getting trees.
 - **Villages in a preset with low land stand on the ground.** Structures took Y 63 for the surface of the water, whatever the `WaterLevelMax` of the preset said, and stood in the air. Caves of the legacy and vanilla carvers filled with water up to there. Presets with `WaterLevelMax: 63` stay the same, and so does the snow line of all presets.
+- **`DisableOreGen: true` keeps all ores out:** deepslate and copper ores, nether gold ore, ancient debris and the ores of other mods as well. OTG only knew the eight old ore blocks. What counts is the block tag `#minecraft:ores`, and `#c:ores` for other mods.
 
 ### Release: 0.6
 

@@ -123,23 +123,13 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 	
 	private boolean isOreSet;
 	private boolean isOre;
-	public boolean isOre()
+	public final boolean isOre()
 	{
-		// TODO: Use blocktags for this, to pick up all ores?
 		if(this.isOreSet)
 		{
 			return this.isOre;
 		}
-		this.isOre =
-			isMaterial(LocalMaterials.COAL_ORE) ||
-			isMaterial(LocalMaterials.DIAMOND_ORE) ||
-			isMaterial(LocalMaterials.EMERALD_ORE) ||
-			isMaterial(LocalMaterials.GOLD_ORE) ||
-			isMaterial(LocalMaterials.IRON_ORE) ||
-			isMaterial(LocalMaterials.LAPIS_ORE) ||
-			isMaterial(LocalMaterials.QUARTZ_ORE) ||
-			isMaterial(LocalMaterials.REDSTONE_ORE)
-		;
+		this.isOre = checkIsOre();
 		this.isOreSet = true;
 		return this.isOre;
 	}
@@ -168,6 +158,21 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 		this.isLog = checkIsLog();
 		this.isLogSet = true;
 		return this.isLog;
+	}
+
+	/** Fallback for platforms without block tags; platforms should override it with a tag check. */
+	protected boolean checkIsOre()
+	{
+		return
+			isMaterial(LocalMaterials.COAL_ORE) ||
+			isMaterial(LocalMaterials.DIAMOND_ORE) ||
+			isMaterial(LocalMaterials.EMERALD_ORE) ||
+			isMaterial(LocalMaterials.GOLD_ORE) ||
+			isMaterial(LocalMaterials.IRON_ORE) ||
+			isMaterial(LocalMaterials.LAPIS_ORE) ||
+			isMaterial(LocalMaterials.QUARTZ_ORE) ||
+			isMaterial(LocalMaterials.REDSTONE_ORE)
+		;
 	}
 
 	/** Fallback for platforms without block tags; platforms should override it with a tag check. */

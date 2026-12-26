@@ -10,7 +10,10 @@ import lombok.NonNull;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -30,6 +33,8 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
     @Getter
     private final String registryName;
     private final String name;
+    /** Ores of other mods, by the convention Fabric and NeoForge share. */
+    private static final TagKey<Block> CONVENTION_ORES = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores"));
     private static final ConcurrentHashMap<BlockState, SharedMaterialData> stateToMaterialDataMap = new ConcurrentHashMap<>();
 
     public SharedMaterialData(BlockState state, String raw) {
@@ -203,6 +208,13 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
     @Override
     public boolean isBlockTag(LocalMaterialTag tag) {
         return this.state.is(((SharedMaterialTag) tag).getKey());
+    }
+
+    @Override
+    protected boolean checkIsOre() {
+        // Paper has no convention tags, and Minecraft's own tag leaves out ancient debris.
+        return this.state != null
+            && (this.state.is(BlockTags.ORES) || this.state.is(CONVENTION_ORES) || this.state.is(Blocks.ANCIENT_DEBRIS));
     }
 
     @Override

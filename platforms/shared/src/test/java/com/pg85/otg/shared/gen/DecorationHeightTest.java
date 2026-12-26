@@ -18,16 +18,22 @@ import com.pg85.otg.util.gen.OTGWorldInfo;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
@@ -37,9 +43,13 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +81,33 @@ class DecorationHeightTest {
         assertTrue(count(chunks.get(new ChunkPos(0, 0)), Blocks.COAL_ORE.defaultBlockState()) > 0, "Ore() in the island");
     }
 
+    @Test
+    void disableOreGenKeepsOresOfEveryRockOut(@TempDir Path otgRoot) throws Exception {
+        bindTag(Blocks.DEEPSLATE_COAL_ORE, BlockTags.ORES);
+        // Stands in for the ore of another mod.
+        bindTag(Blocks.CALCITE, TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores")));
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        DimensionPreset defaultPreset = defaultPreset();
+        Files.createDirectories(otgRoot.resolve("DimensionPresets/NoOre/Biomes"));
+        Files.writeString(otgRoot.resolve("DimensionPresets/NoOre/DimensionPresetConfig.ini"),
+                "SettingsMode: WriteDisable\nRegistryName: no_ore\nDisableOreGen: true\n");
+        SharedWorldGenRegion region = region(chunks, 0.8f, defaultPreset, TestDimensionPresetLoader.loadPreset(otgRoot, "NoOre"));
+        fill(region, Blocks.STONE.defaultBlockState(), ISLAND_TOP - 9, ISLAND_TOP);
+
+        for (Block block : List.of(Blocks.DEEPSLATE_COAL_ORE, Blocks.CALCITE, Blocks.GRANITE)) {
+            new OreResource(null, List.of(BuiltInRegistries.BLOCK.getKey(block).toString(), "16", "20", "100", "90", "100", "minecraft:stone"))
+                    .spawnForChunkDecoration(region, new Random(1));
+            assertEquals(block == Blocks.GRANITE, count(chunks.get(new ChunkPos(0, 0)), block.defaultBlockState()) > 0, block.toString());
+        }
+    }
+
+    // The test bootstrap binds no block tags.
+    private static void bindTag(Block block, TagKey<Block> tag) throws ReflectiveOperationException {
+        Method bind = Holder.Reference.class.getDeclaredMethod("bindTags", Collection.class);
+        bind.setAccessible(true);
+        bind.invoke(block.builtInRegistryHolder(), List.of(tag));
+    }
+
     // Only its own chunk: the next one is not decorated yet, and trees and plants do not grow on snow.
     @Test
     void snowCoversTheGroundAndTheTreesOfTheDecoratedChunk() {
@@ -98,13 +135,22 @@ class DecorationHeightTest {
 
     /** The region that decorates chunk 0, 0, in one biome of the given temperature. */
     private static SharedWorldGenRegion region(Map<ChunkPos, ProtoChunk> chunks, float temperature) {
-        DimensionPreset preset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
+        DimensionPreset preset = defaultPreset();
+        return region(chunks, temperature, preset, preset);
+    }
+
+    // The first preset loaded decides the folder of the test engine, where the generator looks for DefaultPreset.
+    private static DimensionPreset defaultPreset() {
+        return TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
+    }
+
+    private static SharedWorldGenRegion region(Map<ChunkPos, ProtoChunk> chunks, float temperature, DimensionPreset biomes, DimensionPreset preset) {
         OTGMaterialReader.set(new SharedMaterialReader());
         SharedMaterials.init();
         ILayerSource oneBiome = () -> (x, z) -> 0;
         OTGWorldInfo info = new OTGWorldInfo(0, 255);
         OTGChunkGenerator generator = new OTGChunkGenerator(preset, oneBiome,
-                new IBiome[] {new TestBiome(preset.getBiomeConfigList().getFirst(), temperature)}, info);
+                new IBiome[] {new TestBiome(biomes.getBiomeConfigList().getFirst(), temperature)}, info);
         SharedWorldGenRegion region = new SharedWorldGenRegion("test", null, preset.getConfig(), info, level(chunks),
                 chunks.get(new ChunkPos(0, 0)), null, generator) {
             @Override
