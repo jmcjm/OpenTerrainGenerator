@@ -11,10 +11,12 @@ import com.pg85.otg.interfaces.ILayerSampler;
 public class BiomeBorderLayer implements ParentedLayer
 { 
 	private final BorderedBiome[] borderedBiomes;
+	private final boolean improvedBiomeBorders;
 
-	public BiomeBorderLayer(BordersList borderBiomes)
+	public BiomeBorderLayer(BordersList borderBiomes, boolean improvedBiomeBorders)
 	{
 		this.borderedBiomes = borderBiomes.borderedBiomes;
+		this.improvedBiomeBorders = improvedBiomeBorders;
 	}
 	
 	private static class BorderBiome
@@ -126,7 +128,9 @@ public class BiomeBorderLayer implements ParentedLayer
 							| BiomeLayers.LAND_BIT
 							| borderBiome.id
 						;
-					} else {
+					}
+					else if (this.improvedBiomeBorders)
+					{
 						if(!bDiagonalCheckDone)
 						{
 							// if it's not suitable, try again but sample in an X formation to make sure we didn't miss any potential edge

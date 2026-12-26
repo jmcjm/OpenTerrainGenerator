@@ -182,7 +182,7 @@ public class BiomeLayers
 							bordersAtCurrentDepth.addBorder(biome.id, targetBiomeId, biome.onlyBorderNearBiomes, biome.notBorderNearBiomes);						
 						}
 					}
-					factory = new BiomeBorderLayer(bordersAtCurrentDepth).create(contextProvider.apply(depth), factory);				
+					factory = new BiomeBorderLayer(bordersAtCurrentDepth, generationSettings.isImprovedBiomeBorders()).create(contextProvider.apply(depth), factory);				
 				}
 			}
 

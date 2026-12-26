@@ -385,6 +385,23 @@ The highest `BiomeTemperature` of a biome that freezes the ocean around it. Only
 | Default | `0.15` |
 | Range | `0.0` – `2.0` |
 
+### ImprovedBiomeBorders
+
+Decides where border biomes generate, as in OTG 1.12:
+
+- **`false`** — only where another biome touches one of the four sides of a cell of the biome map. Borders are thinner, and open at some corners.
+- **`true`** — also where another biome only touches a corner of the cell. Borders are closed at corners and take more room: 9.3 % instead of 7.8 % of a DefaultPreset world.
+
+`BorderInBiomes`, `OnlyBorderNear` and `NotBorderNear` of the [biome config](biome-config.md#borderinbiomes) apply in both cases.
+
+!!! warning "Existing worlds"
+    Changing this setting moves biome borders in new chunks. OTG for Minecraft 1.16 and newer had no such setting up to version 0.7, and always generated as with `true`. To keep that layout in a world made with them, set `ImprovedBiomeBorders: true` before new chunks generate.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `false` |
+
 ---
 
 ## Rivers

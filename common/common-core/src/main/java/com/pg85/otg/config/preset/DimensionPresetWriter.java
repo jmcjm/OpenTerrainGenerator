@@ -170,6 +170,10 @@ public class DimensionPresetWriter {
                 "Biomes used as borders of other biomes. As well as listing every border biome here, you must set BiomeIsBorder in each biome config too. Biome name is case sensitive."
         );
 
+        writer.putSetting(GenerationSettings.IMPROVED_BIOME_BORDERS, presetConfig.getGenerationSettings().isImprovedBiomeBorders(),
+                "If enabled, a border biome also generates where another biome only touches diagonally. Borders have no gaps at corners then, but take more room. Changing it moves the biome borders in new chunks of existing worlds."
+        );
+
         writer.header2("Landmass Settings");
 
         writer.putSetting(GenerationSettings.LAND_RARITY, presetConfig.getGenerationSettings().getLandRarity(),

@@ -55,6 +55,7 @@ public class GenerationSettings extends ConfigSection {
     private final boolean frozenOcean;
     private final List<String> isleBiomes;
     private final List<String> borderBiomes;
+    private final boolean improvedBiomeBorders;
     private final boolean randomRivers;
     private final int riverRarity;
     private final int riverSize;
@@ -291,6 +292,13 @@ public class GenerationSettings extends ConfigSection {
                     "Extreme Hills Edge", "Desert", "Taiga"},
             t -> ((GenerationSettings) t).getBorderBiomes()
     );
+    public static final Setting<Boolean> IMPROVED_BIOME_BORDERS = Settings.booleanSetting(
+            "ImprovedBiomeBorders", false,
+            t -> ((GenerationSettings) t).isImprovedBiomeBorders(),
+            "If enabled, a border biome also generates where another biome only touches diagonally.",
+            "Borders have no gaps at corners then, but take more room.",
+            "Changing it moves the biome borders in new chunks of existing worlds."
+    );
     public static final Setting<List<String>> BLACKLISTED_BIOMES = Settings.stringListSetting(
             "BlacklistedBiomes", new String[]{""},
             t -> ((GenerationSettings) t).getBlackListedBiomes()
@@ -355,6 +363,7 @@ public class GenerationSettings extends ConfigSection {
 
         generationSettingsBuilder.isleBiomes(ConfigFile.filterBiomes(reader.getSetting(ISLE_BIOMES), biomes));
         generationSettingsBuilder.borderBiomes(ConfigFile.filterBiomes(reader.getSetting(BORDER_BIOMES), biomes));
+        generationSettingsBuilder.improvedBiomeBorders(reader.getSetting(IMPROVED_BIOME_BORDERS));
         generationSettingsBuilder.blackListedBiomes(reader.getSetting(BLACKLISTED_BIOMES));
         return generationSettingsBuilder.fixSettings().build();
     }

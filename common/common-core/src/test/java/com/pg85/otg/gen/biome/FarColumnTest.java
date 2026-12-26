@@ -39,6 +39,7 @@ class FarColumnTest {
         long[] solid = new long[FarColumn.solidWords(WORLD)];
 
         int columns = 0;
+        int sameHeight = 0;
         int sameSurface = 0;
         OTGChunkGenerator.GENERATING_SHADOW_CHUNK.set(true);
         try {
@@ -57,8 +58,12 @@ class FarColumnTest {
                         while (top > 0 && chunk.at(column, top).isAir() && far.blockAt(top).isAir()) {
                             top--;
                         }
-                        // The depth of the ground and the odd bare spot are left to chance, the height is not.
-                        assertEquals(chunk.at(column, top).isAir(), far.blockAt(top).isAir(), "height at " + x + ", " + z);
+                        // Chance decides the depth of the ground, the odd bare spot and the top block of icebergs.
+                        if (chunk.at(column, top).isAir() == far.blockAt(top).isAir()) {
+                            sameHeight++;
+                        } else {
+                            assertEquals(chunk.at(column, top - 1).isAir(), far.blockAt(top - 1).isAir(), "height at " + x + ", " + z);
+                        }
                         columns++;
                         if (chunk.at(column, top).isMaterial(far.blockAt(top))) {
                             sameSurface++;
@@ -69,6 +74,7 @@ class FarColumnTest {
         } finally {
             OTGChunkGenerator.GENERATING_SHADOW_CHUNK.remove();
         }
+        assertTrue(sameHeight > columns * 0.999, sameHeight + " of " + columns + " columns have the same height");
         assertTrue(sameSurface > columns * 0.98, sameSurface + " of " + columns + " columns have the same surface block");
     }
 

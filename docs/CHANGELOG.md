@@ -1,5 +1,10 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Biome borders**
+
+- **Existing worlds get other biome borders in new chunks, unless the preset says `ImprovedBiomeBorders: true`.** That line keeps the layout of 0.7 exactly. Add it to the `DimensionPresetConfig.ini` (or `WorldConfig.ini`) of the preset before new chunks generate; without it, borders can break off where old and new chunks meet. DefaultPreset is the exception: this update replaces its files at the first start and writes `false`, so change the line after that start and restart the game or server.
+- **`ImprovedBiomeBorders` is back,** with the meaning and the default (`false`) of OTG 1.12. A border biome then only generates where another biome touches one of the four sides of a cell of the biome map. Since Minecraft 1.16 OTG had always counted the corners too, as with `true`, which made beaches, shores and edges wider than their 1.12 presets intended. In DefaultPreset, which now has `false`, the biomes in `BorderBiomes` cover 7.8 % of the world instead of 9.3 %, and about 1.5 % of the map has another biome.
+
 **2026-12-26 — Snow, deepslate and still water**
 
 - **`BetterSnowFall: true` works again,** as in OTG 1.12: 1 to 8 layers of snow, deeper where it is colder, and snow that falls through leaves onto the ground below. It always laid a single layer, and none under trees. The temperature now drops with height for this setting, so mountains of milder biomes (`BiomeTemperature` from 0.15 to about 0.4) get snow and ice, at the same height at which Minecraft lets it snow. Distant Horizons shows the same. Biomes with `Registry(minecraft:freeze_top_layer,TOP_LAYER_MODIFICATION)` keep Minecraft's single layer. Nothing changes with `BetterSnowFall: false`.
