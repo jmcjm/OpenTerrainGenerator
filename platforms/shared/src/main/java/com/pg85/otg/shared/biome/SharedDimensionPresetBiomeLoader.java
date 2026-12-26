@@ -253,7 +253,10 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
             }
 
             if (!includeTags.isEmpty()) {
-                for (ResourceKey<Biome> biomeKey : biomeRegistry.registryKeySet()) {
+                // The order of the key set can differ at every start, and biome ids follow the order of the matches.
+                List<ResourceKey<Biome>> biomeKeys = new ArrayList<>(biomeRegistry.registryKeySet());
+                biomeKeys.sort(Comparator.comparing(key -> key.identifier().toString()));
+                for (ResourceKey<Biome> biomeKey : biomeKeys) {
                     if (blackListedBiomes.contains(biomeKey.identifier().toString())) {
                         continue;
                     }

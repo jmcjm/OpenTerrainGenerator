@@ -8,6 +8,7 @@ import com.pg85.otg.config.io.SettingsMap;
 import com.pg85.otg.config.preset.DimensionPresetConfig;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.biome.OutdatedSettings;
+import com.pg85.otg.config.settings.biome.UndergroundBiomeSettings;
 import com.pg85.otg.constants.Constants;
 import com.pg85.otg.interfaces.ILogger;
 import com.pg85.otg.util.OTGLog;
@@ -56,33 +57,47 @@ public final class BiomeConfigLoader {
 	 */
 	public static Map<String, SettingsMap> readAllBiomeFiles(File directory, BiomeSettingType type)
 	{
-		Map<String, SettingsMap> biomeSettingsStore = new HashMap<>();
+		List<BiomeFile> biomeFiles = new ArrayList<>();
 
 		// Account for the possibility that folder creation failed
 		if (directory.exists())
 		{
-			readBiomeFilesRecursive(biomeSettingsStore, directory, type);
+			readBiomeFilesRecursive(biomeFiles, directory, type);
 		} else {
 			OTGLog.error(LogCategory.CONFIGS, "Biome directory {} does not exist.", directory);
 		}
 
+		// Biome ids follow the order of this map, and the regions of a cave biome follow its id. A HashMap keeps names
+		// that share a bucket in the order they came in, which was the order of the disk, so that order has to be fixed.
+		biomeFiles.sort(Comparator.comparing(BiomeFile::surface).thenComparing(BiomeFile::name).thenComparing(BiomeFile::path));
+		Map<String, SettingsMap> biomeSettingsStore = new HashMap<>();
+		for (BiomeFile biomeFile : biomeFiles) {
+			biomeSettingsStore.put(biomeFile.name(), biomeFile.settings());
+		}
 		return biomeSettingsStore;
+	}
+
+	private record BiomeFile(String name, String path, SettingsMap settings) {
+		boolean surface() {
+			return !this.settings.hasSetting(UndergroundBiomeSettings.IS_UNDERGROUND_BIOME)
+					|| !this.settings.getSetting(UndergroundBiomeSettings.IS_UNDERGROUND_BIOME);
+		}
 	}
 
 	/**
 	 * Loads the biomes from the given directory.
-	 * 
-	 * @param biomeSettingsStore Map to store all the found biome configs in.
-	 * @param directory		 The directory to load from.
+	 *
+	 * @param biomeFiles List to store all the found biome configs in.
+	 * @param directory	 The directory to load from.
 	 */
-	private static void readBiomeFilesRecursive(Map<String, SettingsMap> biomeSettingsStore, File directory, BiomeSettingType type)
+	private static void readBiomeFilesRecursive(List<BiomeFile> biomeFiles, File directory, BiomeSettingType type)
 	{
 		for (File file : Objects.requireNonNull(directory.listFiles()))
 		{
 			// Search recursively
 			if (file.isDirectory())
 			{
-				readBiomeFilesRecursive(biomeSettingsStore, file, type);
+				readBiomeFilesRecursive(biomeFiles, file, type);
 				continue;
 			}
 			// Which type of biome settings are we reading?
@@ -94,7 +109,7 @@ public final class BiomeConfigLoader {
 					}
 					File renamedFile = renameBiomeFile(file, biomeName);
 					SettingsMap settings = FileSettingsReader.read(biomeName, renamedFile);
-					biomeSettingsStore.put(biomeName, settings);
+					biomeFiles.add(new BiomeFile(biomeName, renamedFile.getPath(), settings));
 				}
                 case TEMPLATE -> {
 					String templateName = toTemplateName(file);
@@ -102,7 +117,7 @@ public final class BiomeConfigLoader {
 						continue;
 					}
 					SettingsMap settings = FileSettingsReader.read(templateName, file);
-					biomeSettingsStore.put(templateName, settings);
+					biomeFiles.add(new BiomeFile(templateName, file.getPath(), settings));
                 }
             }
 		}

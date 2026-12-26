@@ -21,6 +21,10 @@
 - **Fixed: moss, azaleas, dripstone and other blocks of cave biomes lay on open land and on the sea floor,** with `UndergroundBiomePlacement: Noise3D`, the default. `UndergroundBiomeStartOffset` counted from an estimate that was up to 8 blocks too high and took the sea for ground, and Minecraft blurs biome borders by up to 5 blocks more, so with the default `8` a cave biome could begin at the surface. It now counts from the lowest real ground within a few blocks, on slopes and below water too. A cave that opens to the surface still shows its biome, and azalea trees still grow above lush caves, as in vanilla.
 - **New chunks of existing worlds change near the ground:** cave biomes begin a few blocks deeper, below the sea by the depth of the water. The terrain and deeper caves stay as they are. Presets with `UndergroundBiomePlacement: Climate`, such as DefaultPreset, do not change.
 
+**2026-12-26 — Cave biomes stay where they are**
+
+- **Fixed: the same preset and seed could have other cave biomes on another computer,** or after the preset folder was copied again, with `UndergroundBiomePlacement: Noise3D`. The place of a cave biome follows the number OTG gives it, and for biomes whose names fall together in OTG's table that number followed the order in which the disk lists the files. It now depends only on the preset and, for `TemplateBiome` entries with tags, on the biomes the installed mods bring. A cave biome with such a name can move once in new chunks. Surface biomes stay, except for a rare beach in DefaultPreset. All other cave biomes stay, and so do those of Biome Bundle and DefaultPreset.
+
 ### Release: 0.10
 
 ---
