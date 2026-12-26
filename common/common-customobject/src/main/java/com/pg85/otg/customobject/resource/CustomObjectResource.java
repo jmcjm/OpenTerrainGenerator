@@ -16,14 +16,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-public class CustomObjectResource extends BiomeResourceBase implements ICustomObjectResource
+public class CustomObjectResource extends BiomeResourceBase implements ICustomObjectResource, IObjectNamingResource
 {	
 	private volatile List<CustomObject> objects;
 	private final List<String> objectNames = new ArrayList<>();
+	private final boolean namesWritten;
 
 	public CustomObjectResource(BiomeSettings biomeConfig, List<String> args) {
 		super(biomeConfig, args);
-		if (args.isEmpty() || (args.size() == 1 && args.get(0).trim().isEmpty()))
+		this.namesWritten = !args.isEmpty() && !(args.size() == 1 && args.get(0).trim().isEmpty());
+		if (!this.namesWritten)
 		{
 			// Backwards compatibility
 			args = new ArrayList<>();
@@ -66,6 +68,17 @@ public class CustomObjectResource extends BiomeResourceBase implements ICustomOb
 		return result;
 	}
 	
+	@Override
+	public List<NamedObject> getNamedObjects()
+	{
+		List<NamedObject> named = new ArrayList<>();
+		for (int i = 0; i < this.objectNames.size(); i++)
+		{
+			named.add(new NamedObject(this.objectNames.get(i), null, i, this.namesWritten ? 1 : 0));
+		}
+		return named;
+	}
+
 	@Override
 	public String toString()
 	{

@@ -60,6 +60,11 @@ public class BO2 extends CustomObjectConfigFile implements CustomObject
 		super(reader);
 	}
 
+	public int getRarity()
+	{
+		return this.rarity;
+	}
+
 	@Override
 	public boolean canSpawnAsTree()
 	{

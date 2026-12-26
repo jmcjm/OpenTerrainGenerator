@@ -3,7 +3,9 @@ package com.pg85.otg.client.preview;
 import com.pg85.otg.OTG;
 import com.pg85.otg.client.preview.world.PreviewWorld;
 import com.pg85.otg.customobject.CustomObject;
+import com.pg85.otg.customobject.bo2.BO2;
 import com.pg85.otg.customobject.bofunctions.BlockFunction;
+import com.pg85.otg.customobject.config.CustomObjectConfigFile;
 import com.pg85.otg.customobject.structures.StructuredCustomObject;
 import com.pg85.otg.shared.materials.IBlockStateMaterial;
 import net.minecraft.core.BlockPos;
@@ -18,15 +20,15 @@ public class BOPreviewHelper {
 
     public record BOBounds(Vector3f center, float radius, int blockCount, int sizeX, int sizeY, int sizeZ) {}
 
-    /** Returns bounding info for camera fitting, or null on failure. */
-    public static BOBounds loadObject(String objectName, String presetName, PreviewWorld world) {
+    /** The object as worldgen would load it, or null if there is none. */
+    public static CustomObject findObject(String objectName, String presetName) {
         var engine = OTG.getEngine();
         if (engine == null) {
             LOG.error("OTG engine not available");
             return null;
         }
 
-        CustomObject object = engine.getCustomObjectManager().getGlobalObjects().getObjectByName(
+        return engine.getCustomObjectManager().getGlobalObjects().getObjectByName(
             objectName,
             presetName,
             engine.getOTGRootFolder(),
@@ -35,18 +37,30 @@ public class BOPreviewHelper {
             engine.getCustomObjectResourcesManager(),
             engine.getModLoadedChecker()
         );
+    }
 
+    /** Returns bounding info for camera fitting, or null on failure. */
+    public static BOBounds loadObject(String objectName, String presetName, PreviewWorld world) {
+        CustomObject object = findObject(objectName, presetName);
         if (object == null) {
             LOG.warn("Custom object '{}' not found in preset '{}'", objectName, presetName);
             return null;
         }
+        return loadObject(object, presetName, world);
+    }
 
-        if (!(object instanceof StructuredCustomObject structured)) {
-            LOG.warn("Custom object '{}' is not a BO3/BO4 (type: {})", objectName, object.getClass().getSimpleName());
+    /** Returns bounding info for camera fitting, or null if the object has no blocks to show. */
+    public static BOBounds loadObject(CustomObject object, String presetName, PreviewWorld world) {
+        var engine = OTG.getEngine();
+        String objectName = object.getName();
+        CustomObjectConfigFile config = object instanceof StructuredCustomObject structured ? structured.getConfig()
+            : object instanceof BO2 bo2 ? bo2 : null;
+        if (config == null) {
+            LOG.warn("Custom object '{}' is not a BO2/BO3/BO4 (type: {})", objectName, object.getClass().getSimpleName());
             return null;
         }
 
-        BlockFunction<?>[] blocks = structured.getConfig().getBlockFunctions(
+        BlockFunction<?>[] blocks = config.getBlockFunctions(
             presetName,
             engine.getOTGRootFolder(),
             engine.getCustomObjectManager(),

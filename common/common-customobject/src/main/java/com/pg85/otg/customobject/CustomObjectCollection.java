@@ -265,6 +265,34 @@ public class CustomObjectCollection {
                 && (presetFolderName == null || isMissingInPreset(name, presetFolderName));
     }
 
+    public enum ObjectOrigin { PRESET, GLOBAL, MINECRAFT_TREE, IGNORED_NAME, MISSING }
+
+    /** Where {@link #getObjectByName} would take an object from; the file is null unless the origin is PRESET or GLOBAL. */
+    public record ObjectLocation(ObjectOrigin origin, File file) {}
+
+    /** Finds an object by the same rules as {@link #getObjectByName}, without loading it. */
+    public ObjectLocation locate(String name, String presetFolderName, Path otgRootFolder) {
+        synchronized (this.indexingFilesLock) {
+            String nameLower = name.toLowerCase();
+            if (LEGACY_OBJECT_NAMES.contains(nameLower)) {
+                return new ObjectLocation(ObjectOrigin.IGNORED_NAME, null);
+            }
+            indexGlobalObjectsFolder(otgRootFolder);
+            indexPresetObjectsFolder(presetFolderName, otgRootFolder);
+
+            HashMap<String, File> presetFiles = this.customObjectFilesPerPreset.get(presetFolderName);
+            File file = presetFiles != null ? presetFiles.get(nameLower) : null;
+            if (file != null) {
+                return new ObjectLocation(ObjectOrigin.PRESET, file);
+            }
+            if (this.objectsByNameGlobalObjects.get(nameLower) instanceof TreeObject) {
+                return new ObjectLocation(ObjectOrigin.MINECRAFT_TREE, null);
+            }
+            file = this.customObjectFilesGlobalObjects.get(nameLower);
+            return new ObjectLocation(file != null ? ObjectOrigin.GLOBAL : ObjectOrigin.MISSING, file);
+        }
+    }
+
     void indexGlobalObjectsFolder(Path otgRootFolder) {
         synchronized (this.indexingFilesLock) {
             if (this.customObjectFilesGlobalObjects != null) {

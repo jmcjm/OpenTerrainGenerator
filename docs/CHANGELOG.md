@@ -1,5 +1,16 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-26 — Editor: the objects of a biome**
+
+- **New: "Objects" in the Biome Editor,** in place of "Browse BO3". It lists the BO2, BO3 and BO4 objects of the selected biome with their line and chance, shows them in 3D, and can add and remove them. Names without a file, lines OTG cannot read and lines it does not use are marked. The BO Store in the hub still shows the whole preset.
+- **The preview buttons say what they show:** "Preview Biome" (was "Terrain 3D") and "Preview World" (was "Preview") have the same names on every screen, with a tooltip.
+- **Fixed: saving a biome moved its resource lines.** All of them, `Sapling` lines too, went to the place of the first one, away from their comments. Now every line that did not change stays where and as it is, with its spaces and line ends.
+- **Fixed: a setting with brackets in its value, such as `ReplacedBlocks: (GRASS_BLOCK,DIRT,0,255)`, was lost** at the next save of the biome, or went back to the old value. Such settings were listed under "Resources"; now they are properties like the others. In a preset file they were written a second time instead.
+- Saving a biome only takes out the resource lines you deleted. A line that came into the file meanwhile stays.
+- **Fixed: "Assign to Biome" wrote `CustomObject(100, Name)`,** and OTG looked for an object called "100". It writes `CustomObject(Name)` now. Lines from before still work, but log a missing object; "Objects" shows the "100" and can remove it.
+- **Fixed: editing a line of more than 500 characters in "Resources" cut off its end.**
+- The object preview shows BO2 objects too.
+
 ### Release: 0.11
 
 ---

@@ -162,10 +162,16 @@ public abstract class StringHelper
 	 */
 	public static String[] readCommaSeperatedString(String line)
 	{
+		return splitArguments(line).stream().map(String::trim).toArray(String[]::new);
+	}
+
+	/** Like {@link #readCommaSeperatedString}, but the parts keep their whitespace: joined with commas they are the line again. */
+	public static List<String> splitArguments(String line)
+	{
 		if (line.trim().isEmpty())
 		{
 			// Empty lines have no elements, not one empty element
-			return new String[0];
+			return List.of();
 		}
 
 		List<String> buffer = new LinkedList<String>();
@@ -179,7 +185,7 @@ public abstract class StringHelper
 		{
 			if (c == ',' && inBracer == 0)
 			{
-				buffer.add(line.substring(lastFound, index).trim());
+				buffer.add(line.substring(lastFound, index));
 				lastFound = index + 1;
 			}
 			if (c == '(' || c == '[')
@@ -192,16 +198,9 @@ public abstract class StringHelper
 			}
 			index++;
 		}
-		buffer.add(line.substring(lastFound, index).trim());
+		buffer.add(line.substring(lastFound, index));
 
-		String[] output = new String[0];
-
-		if (inBracer == 0)
-		{
-			output = buffer.toArray(output);
-		}
-
-		return output;
+		return inBracer == 0 ? buffer : List.of();
 	}
 
 	/**

@@ -266,6 +266,16 @@ public class BO3Config extends CustomObjectConfigFile
 		return this.reader.getFile();
 	}
 
+	public int getFrequency()
+	{
+		return this.frequency;
+	}
+
+	public double getRarity()
+	{
+		return this.rarity;
+	}
+
 	public SpawnHeightEnum getSpawnHeight()
 	{
 		return this.spawnHeight;

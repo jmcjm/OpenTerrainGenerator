@@ -13,6 +13,7 @@ import com.pg85.otg.presets.DimensionPreset;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -163,9 +164,17 @@ public class BiomeEditorScreen extends Screen {
                 minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetTerrain, name));
             }
         }).build();
-        Button browseButton = Button.builder(Component.literal("Browse BO3"), btn ->
-            minecraft.gui.setScreen(new BOBrowserScreen(preset, this))
-        ).size(70, 20).build();
+        Button objectsButton = Button.builder(Component.literal("Objects"), btn -> {
+            BiomeFileScanner.BiomeEntry selected = selectedEntry();
+            if (selected != null) {
+                minecraft.gui.setScreen(new BiomeObjectsScreen(this, preset, selected, resourceEntries, updated -> {
+                    resourceEntries = updated;
+                    statusMessage = null;
+                }));
+            }
+        }).size(60, 20)
+            .tooltip(Tooltip.create(Component.literal("The BO2, BO3 and BO4 objects of the selected biome: look at them, add and remove them.")))
+            .build();
         Button worldPreviewButton = PreviewButtons.world(btn ->
             minecraft.gui.setScreen(new PreviewScreen(this, preset.getFolderName()))).build();
         Button resourcesButton = Button.builder(
@@ -179,7 +188,7 @@ public class BiomeEditorScreen extends Screen {
                 }
             }
         ).size(90, 20).build();
-        List<Button> bar = new ArrayList<>(List.of(saveButton, biomePreviewButton, browseButton, resourcesButton, worldPreviewButton));
+        List<Button> bar = new ArrayList<>(List.of(saveButton, biomePreviewButton, objectsButton, resourcesButton, worldPreviewButton));
         if (isNarrow() && !properties.isEmpty()) {
             bar.add(Button.builder(Component.literal(showsBiomeList() ? "Properties \u25B6" : "\u25C0 Biomes"), btn -> {
                 showBiomeList = !showBiomeList;
@@ -187,7 +196,7 @@ public class BiomeEditorScreen extends Screen {
             }).size(70, 20).build());
         }
         boolean biomeLoaded = selectedBiomePath != null && !properties.isEmpty();
-        biomePreviewButton.active = resourcesButton.active = saveButton.active = biomeLoaded;
+        biomePreviewButton.active = objectsButton.active = resourcesButton.active = saveButton.active = biomeLoaded;
         barRows = ButtonRows.place(bar, isNarrow() ? 4 : LEFT_PANEL_WIDTH + 4, btnBarY, width - 54 - ButtonRows.GAP);
         bar.forEach(this::addRenderableWidget);
         addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())

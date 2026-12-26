@@ -41,7 +41,7 @@ Edit the DimensionPresetConfig.ini file for the selected preset. Properties are 
 
 **Save** — click Save to write changes to disk. The "● Unsaved changes" text shows when you have pending changes.
 
-**Preview** — opens a 3D terrain preview of the preset. You must Save first — preview uses the on-disk config.
+**Preview World** — makes a temporary world from the whole preset. You must Save first — preview uses the on-disk config.
 
 ## Biome Editor
 
@@ -77,12 +77,25 @@ Each property row shows:
 
 The **Resources (N)** button opens the biome's resource queue (Ore, Tree, CustomObject, etc.). There you can edit, reorder, add and delete entries. **Done** keeps the changes for the next Save, **Cancel** drops them.
 
+### Objects
+
+The **Objects** button lists the BO2, BO3 and BO4 objects of the selected biome, line by line as they stand in its file: `CustomObject`, `Tree`, `Sapling` and `CustomStructure`. OTG takes these lines only from the file of the biome itself; biome groups do not add any.
+
+- **Select an object** to see it in 3D, with its line, its chance and how often it is tried. `CustomObject` has no chance of its own, so the one from the object's file is shown.
+- **Marks** show what OTG will not place: a name without a file, an old name such as `UseWorld`, a line OTG cannot read, or a line it does not use. In presets with BO3 structures OTG uses only the last `CustomStructure` line of a biome. Trees of Minecraft and objects from `GlobalObjects/` are marked too.
+- **Remove** takes the object and its chance out of the line. The last object takes the line with it.
+- **Add...** opens all objects of the preset. **Add to (biome)** then asks for the kind of line, a new or an existing line, and the chance, and shows the line before you add it. In presets with BO4 structures the chance of `CustomStructure` only says whether the structure can start in the biome or only its branches may enter it; how often it comes is the `Frequency` of the BO4. In an existing line the object goes before the first one with 100%, because OTG tries nothing after that one.
+- **Undo** takes back the changes made on this screen.
+
+Changes show at once in **Resources (N)**. **Save** in the Biome Editor writes them; all other lines and comments of the file stay as they are.
+
 ### Bottom Bar
 
 - **Save** — writes resolved values to the .bc file (applies group overrides automatically)
-- **Preview** — opens terrain preview
-- **Terrain 3D** — shows the terrain of this biome alone
-- **Browse BO3** — opens the BO Store to find custom objects
+- **Preview Biome** — shows this biome alone, with your unsaved changes
+- **Objects** — the custom objects of this biome, see above
+- **Resources (N)** — the resource queue, see above
+- **Preview World** — makes a temporary world from the whole preset, as it is on disk
 
 ## Group Settings
 
@@ -146,13 +159,13 @@ Below the preview:
 
 ### Assign to Biome
 
-Click **Assign to Biome** to add the selected object to a biome's resource queue. Select a biome from the picker — the editor appends `CustomObject(100, ObjectName)` to the .bc file.
+Click **Assign to Biome** to add the selected object to a biome's resource queue. Select a biome from the picker — the editor appends `CustomObject(ObjectName)` to the .bc file.
 
 ## Terrain Preview
 
 The preview system generates a 3D terrain view using a temporary world:
 
-1. Select a preset and click **Preview World** (or Preview from any editor)
+1. Select a preset and click **Preview World** in the hub, the World Settings or the Biome Editor
 2. A temporary IntegratedServer starts and generates chunks
 3. Blocks are compiled into 3D meshes and rendered in a viewport
 4. **Orbit** (drag), **zoom** (scroll), and view the terrain

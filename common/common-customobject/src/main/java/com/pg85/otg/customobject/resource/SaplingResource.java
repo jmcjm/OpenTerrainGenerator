@@ -23,7 +23,7 @@ import java.util.*;
 /**
  * Represents a custom sapling generator, which can grow vanilla trees or custom objects.
  */
-public class SaplingResource extends ISaplingSpawner
+public class SaplingResource extends ISaplingSpawner implements IObjectNamingResource
 {
 	private static final Map<Rotation, int[]> TREE_OFFSET;
 	static
@@ -41,6 +41,7 @@ public class SaplingResource extends ISaplingSpawner
 	private List<String> treeNames;
 	private List<CustomObject> trees;
 	private boolean treesLoaded = false;
+	private final List<NamedObject> namedObjects = new ArrayList<>();
 
 	public final SaplingType saplingType;
 	public LocalMaterialData saplingMaterial;
@@ -91,7 +92,9 @@ public class SaplingResource extends ISaplingSpawner
 		{
 			String treeName = args.get(i);
 			this.treeNames.add(treeName);
-			this.treeChances.add(readDouble(args.get(i + 1), 1, 100));
+			double treeChance = readDouble(args.get(i + 1), 1, 100);
+			this.treeChances.add(treeChance);
+			this.namedObjects.add(new NamedObject(treeName, treeChance, i, 2));
 		}
 	}
 
@@ -209,6 +212,12 @@ public class SaplingResource extends ISaplingSpawner
 			this.treeNames = newTreeNames;
 			this.treeChances = newTreeChances;
 		}
+	}
+
+	@Override
+	public List<NamedObject> getNamedObjects()
+	{
+		return List.copyOf(this.namedObjects);
 	}
 
 	@Override

@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-public class CustomStructureResource extends BiomeResourceBase implements ICustomStructureResource, ICustomStructureGen
+public class CustomStructureResource extends BiomeResourceBase implements ICustomStructureResource, ICustomStructureGen, IObjectNamingResource
 {
 	private final List<Double> objectChances;
 	public final List<String> objectNames;
@@ -92,6 +92,17 @@ public class CustomStructureResource extends BiomeResourceBase implements ICusto
 		return objects;
 	}	
 	
+	@Override
+	public List<NamedObject> getNamedObjects()
+	{
+		List<NamedObject> named = new ArrayList<>();
+		for (int i = 0; i < this.objectNames.size(); i++)
+		{
+			named.add(new NamedObject(this.objectNames.get(i), this.objectChances.get(i), 2 * i, 2));
+		}
+		return named;
+	}
+
 	@Override
 	public String toString()
 	{

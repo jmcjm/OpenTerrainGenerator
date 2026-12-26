@@ -1,9 +1,14 @@
 package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.OTG;
+import com.pg85.otg.OTGEngine;
+import com.pg85.otg.client.editor.data.BiomeFileScanner;
 import com.pg85.otg.client.editor.data.ResourceEntry;
+import com.pg85.otg.client.editor.widget.BiomeObjectsPanel;
 import com.pg85.otg.config.preset.DimensionPresetConfig;
 import com.pg85.otg.config.io.SimpleSettingsMap;
+import com.pg85.otg.customobject.CustomObjectManager;
+import com.pg85.otg.customobject.config.CustomObjectResourcesManager;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.shared.materials.SharedMaterialReader;
 import com.pg85.otg.shared.materials.SharedMaterials;
@@ -13,6 +18,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -33,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BiomeEditorScreenTest {
@@ -126,6 +133,31 @@ class BiomeEditorScreenTest {
         clickRow(screen, 17);
         press(screen, "Clone");
         assertTrue(Files.exists(biomes.resolve("NewBiome_copy_copy.bc")));
+    }
+
+    @Test
+    void searchThatHidesTheSelectedObjectTakesItFromRemove(@TempDir Path dir) throws Exception {
+        set(OTGEngine.class, OTG.getEngine(), "customObjectManager", new CustomObjectManager(false, dir, dir, new CustomObjectResourcesManager()));
+        var config = new DimensionPresetConfig(dir, new SimpleSettingsMap("Test", dir.resolve("DimensionPresetConfig.ini")), new ArrayList<>());
+        var preset = new DimensionPreset(dir, config, new ArrayList<>(), new ArrayList<>());
+        List<List<ResourceEntry>> changes = new ArrayList<>();
+        var panel = new BiomeObjectsPanel(preset, new BiomeFileScanner.BiomeEntry("Plains", dir.resolve("Plains.bc")),
+            List.of(new ResourceEntry("CustomObject(Rock,Bush)")), changes::add);
+        List<AbstractWidget> widgets = new ArrayList<>();
+        panel.init(widgets::add, 0, 0, 600, 300);
+        Button remove = widgets.stream().filter(w -> w.getMessage().getString().equals("Remove")).map(Button.class::cast).findFirst().orElseThrow();
+        EditBox search = widgets.stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).findFirst().orElseThrow();
+
+        panel.mouseClicked(20, 31 + 14 + 4);
+        assertTrue(remove.active);
+        search.setValue("bush");
+        assertFalse(remove.active);
+        remove.onPress(null);
+        assertEquals(List.of(), changes);
+
+        panel.mouseClicked(20, 31 + 14 + 4);
+        remove.onPress(null);
+        assertEquals(List.of("CustomObject(Rock)"), changes.getFirst().stream().map(ResourceEntry::getLine).toList());
     }
 
     // OTG writes the file anew on the reload after a save, Sapling lines last. The next save starts from those lines.

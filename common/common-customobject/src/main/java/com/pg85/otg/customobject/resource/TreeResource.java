@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-public class TreeResource extends BiomeResourceBase implements ICustomObjectResource
+public class TreeResource extends BiomeResourceBase implements ICustomObjectResource, IObjectNamingResource
 {
 	private final int frequency;
 	private final List<Integer> treeChances;
@@ -72,6 +72,24 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 		} else {
 			this.sourceBlocks = null; // Will use defaults in TreeObject
 		}
+	}
+
+	public int getFrequency()
+	{
+		return this.frequency;
+	}
+
+	@Override
+	public List<NamedObject> getNamedObjects()
+	{
+		List<NamedObject> named = new ArrayList<>();
+		for (int i = 0; i < this.treeNames.size(); i++)
+		{
+			// The name may carry a height range: Name(MinHeight=60;MaxHeight=90)
+			String name = this.treeNames.get(i).split("\\(")[0];
+			named.add(new NamedObject(name, (double) this.treeChances.get(i), 1 + 2 * i, 2));
+		}
+		return named;
 	}
 
 	/** Index of the first source block arg; the args before it are (treeName, chance) pairs with chance 1-100. */

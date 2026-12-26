@@ -1,14 +1,11 @@
 package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.client.editor.data.BiomeFileScanner;
+import com.pg85.otg.client.editor.widget.EditorText;
+import com.pg85.otg.client.editor.widget.ObjectViewport;
 import com.pg85.otg.client.editor.widget.TreeListWidget;
-import com.pg85.otg.client.editor.widget.Viewport3DRenderer;
-import com.pg85.otg.client.preview.BOPreviewHelper;
-import com.pg85.otg.client.preview.OrbitCamera;
-import com.pg85.otg.client.preview.PreviewRenderer;
-import com.pg85.otg.client.preview.world.PreviewBiomes;
-import com.pg85.otg.client.preview.world.PreviewWorld;
 import com.pg85.otg.constants.Constants;
+import com.pg85.otg.customobject.CustomObject;
 import com.pg85.otg.presets.DimensionPreset;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -22,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 public class BOBrowserScreen extends Screen {
@@ -35,20 +33,33 @@ public class BOBrowserScreen extends Screen {
     private EditBox searchBox;
     private String selectedPath;
 
-    private PreviewWorld boPreviewWorld;
-    private PreviewRenderer boRenderer;
-    private OrbitCamera boCamera;
-    private BOPreviewHelper.BOBounds lastBounds;
-    private String loadedObjectName;
+    private final ObjectViewport viewport = new ObjectViewport("Select a BO2/BO3/BO4 to preview");
+    private final String addLabel;
+    private final BiConsumer<String, CustomObject> onAdd;
     private String statusMessage;
 
-    private int viewportX, viewportY, viewportW, viewportH;
+    private int viewportX, viewportW, metaY;
     private int leftPanelW;
 
     public BOBrowserScreen(DimensionPreset preset, Screen parent) {
-        super(Component.literal("OTG Editor — Browse BO3/BO4"));
+        this(preset, parent, "OTG Editor — Browse Objects", "Assign to Biome", null);
+    }
+
+    /** Chooses an object for one biome; the screen stays open, so that several can be added. */
+    public static BOBrowserScreen forBiome(DimensionPreset preset, Screen parent, String biomeName, BiConsumer<String, CustomObject> onAdd) {
+        return new BOBrowserScreen(preset, parent, "Add to " + biomeName, "Add to " + biomeName + "...", onAdd);
+    }
+
+    private BOBrowserScreen(DimensionPreset preset, Screen parent, String title, String addLabel, BiConsumer<String, CustomObject> onAdd) {
+        super(Component.literal(title));
         this.preset = preset;
         this.parent = parent;
+        this.addLabel = addLabel;
+        this.onAdd = onAdd;
+    }
+
+    public void setStatus(String message) {
+        statusMessage = message;
     }
 
     @Override
@@ -61,9 +72,10 @@ public class BOBrowserScreen extends Screen {
         // Layout: left 1/3 for tree list, right 2/3 for viewport
         leftPanelW = Math.max(180, width / 3);
         viewportX = leftPanelW;
-        viewportY = 4;
         viewportW = width - leftPanelW;
-        viewportH = height - 60; // leave room for metadata + bottom buttons
+        int viewportH = height - 60; // leave room for metadata + bottom buttons
+        viewport.setBounds(viewportX, 4, viewportW, viewportH);
+        metaY = viewportH + 8;
 
         String searchText = searchBox == null ? "" : searchBox.getValue();
         searchBox = new EditBox(font, 10, 30, leftPanelW - 20, 16, Component.literal("Search"));
@@ -81,18 +93,17 @@ public class BOBrowserScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())
             .bounds(leftPanelW / 2 - 40, height - 30, 80, 20).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Assign to Biome"), btn -> {
-            if (loadedObjectName == null) return;
-            minecraft.gui.setScreen(new BiomeSelectDialog(preset, this, biomeName -> {
-                assignObjectToBiome(loadedObjectName, biomeName);
-            }));
-        }).bounds(viewportX, height - 30, 110, 20).build());
-
-        if (boCamera == null) {
-            boCamera = new OrbitCamera();
-            boCamera.setTheta((float) (Math.PI / 4));
-            boCamera.setPhi((float) (Math.PI / 3));
-        }
+        int addW = Math.clamp(font.width(addLabel) + 12, 110, Math.max(110, viewportW - 8));
+        addRenderableWidget(Button.builder(Component.literal(EditorText.clip(font, addLabel, addW - 8)), btn -> {
+            CustomObject object = viewport.getObject();
+            if (object == null) return;
+            String objectName = objectName(selectedPath);
+            if (onAdd != null) {
+                onAdd.accept(objectName, object);
+            } else {
+                minecraft.gui.setScreen(new BiomeSelectDialog(preset, this, biomeName -> assignObjectToBiome(objectName, biomeName)));
+            }
+        }).bounds(viewportX, height - 30, addW, 20).build());
     }
 
     private List<String> scanObjects() {
@@ -120,51 +131,14 @@ public class BOBrowserScreen extends Screen {
 
     private void loadSelectedObject(String path) {
         if (path == null || path.isBlank()) return;
+        statusMessage = null;
+        viewport.show(objectName(path), preset.getFolderName());
+    }
 
-        String objectName = path;
-        int lastSlash = objectName.lastIndexOf('/');
-        if (lastSlash < 0) lastSlash = objectName.lastIndexOf('\\');
-        if (lastSlash >= 0) objectName = objectName.substring(lastSlash + 1);
-        int dot = objectName.lastIndexOf('.');
-        if (dot >= 0) objectName = objectName.substring(0, dot);
-
-        if (objectName.equals(loadedObjectName)) return;
-
-        statusMessage = "Loading " + objectName + "...";
-
-        if (boPreviewWorld == null) {
-            boPreviewWorld = new PreviewWorld();
-        } else {
-            boPreviewWorld.clear();
-        }
-
-        if (boRenderer != null) {
-            boRenderer.releaseBuffers();
-        }
-
-        String presetName = preset.getFolderName();
-        BOPreviewHelper.BOBounds bounds = BOPreviewHelper.loadObject(objectName, presetName, boPreviewWorld);
-
-        if (bounds == null) {
-            statusMessage = "Failed to load: " + objectName;
-            loadedObjectName = null;
-            lastBounds = null;
-            return;
-        }
-
-        lastBounds = bounds;
-        loadedObjectName = objectName;
-
-        // BO objects carry no biome — assign a neutral temperate one so leaves/grass tint with colour.
-        boPreviewWorld.fillBiome(PreviewBiomes.defaultForest());
-
-        boRenderer = new PreviewRenderer(boPreviewWorld);
-        boRenderer.compileAll();
-
-        boCamera.fitTo(bounds.center(), bounds.radius());
-
-        statusMessage = objectName + " — " + bounds.blockCount() + " blocks ("
-            + bounds.sizeX() + "x" + bounds.sizeY() + "x" + bounds.sizeZ() + ")";
+    private static String objectName(String path) {
+        String fileName = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        int dot = fileName.lastIndexOf('.');
+        return dot >= 0 ? fileName.substring(0, dot) : fileName;
     }
 
     private void assignObjectToBiome(String objectName, String biomeName) {
@@ -177,7 +151,7 @@ public class BOBrowserScreen extends Screen {
         }
         try {
             List<String> lines = Files.readAllLines(entry.path());
-            lines.add("CustomObject(100, " + objectName + ")");
+            lines.add("CustomObject(" + objectName + ")");
             Files.write(entry.path(), lines);
             statusMessage = "Assigned " + objectName + " to " + biomeName;
         } catch (IOException e) {
@@ -187,7 +161,6 @@ public class BOBrowserScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-        float partialTick = graphics.partialTicks();
         // Left panel first: 26.3 draws in submission order, so the search box and
         // Back button must come after its translucent background
         graphics.fill(0, 0, leftPanelW, height, 0xCC000000);
@@ -198,43 +171,22 @@ public class BOBrowserScreen extends Screen {
 
         super.extractRenderState(graphics);
 
-        graphics.centeredText(font, title, leftPanelW / 2, 5, 0xFFFFFFFF);
+        graphics.centeredText(font, EditorText.clip(font, title.getString(), leftPanelW - 8), leftPanelW / 2, 5, 0xFFFFFFFF);
 
         int fileCount = treeList.getTotalFileCount();
         graphics.text(font, fileCount + " objects found", 10, 20, 0xFF888888);
 
-        if (boRenderer != null && !boRenderer.isEmpty()) {
-            renderBOViewport(graphics, partialTick);
-        } else {
-            graphics.fill(viewportX, viewportY, viewportX + viewportW, viewportY + viewportH, 0xFF1A1A1A);
-            graphics.centeredText(font, "Select a BO3/BO4 to preview",
-                viewportX + viewportW / 2, viewportY + viewportH / 2, 0xFF666666);
-        }
+        viewport.render(graphics);
 
-        int metaY = viewportY + viewportH + 4;
-        if (loadedObjectName != null && lastBounds != null) {
-            String size = lastBounds.sizeX() + "x" + lastBounds.sizeY() + "x" + lastBounds.sizeZ();
-            String ext = selectedPath != null && selectedPath.contains(".")
-                ? selectedPath.substring(selectedPath.lastIndexOf('.')) : "";
-            graphics.text(font, loadedObjectName + ext + "  " + size + "  " + lastBounds.blockCount() + " blocks",
-                viewportX + 6, metaY, 0xFFCCCCCC);
-        } else if (statusMessage != null) {
-            graphics.text(font, statusMessage, viewportX + 6, metaY, 0xFFAAAA44);
+        String meta = statusMessage != null ? statusMessage : viewport.getDescription();
+        if (meta != null) {
+            graphics.text(font, EditorText.clip(font, meta, viewportW - 12), viewportX + 6, metaY,
+                statusMessage != null ? 0xFFAAAA44 : 0xFFCCCCCC);
         }
 
         if (selectedPath != null) {
-            graphics.text(font, selectedPath, 10, height - 50, 0xFF66CC66);
+            graphics.text(font, EditorText.clip(font, selectedPath, leftPanelW - 20), 10, height - 50, 0xFF66CC66);
         }
-    }
-
-    private void renderBOViewport(GuiGraphicsExtractor graphics, float partialTick) {
-        Viewport3DRenderer.render(graphics, viewportX, viewportY, viewportW, viewportH,
-            boCamera, boRenderer);
-    }
-
-    private boolean isInViewport(double mouseX, double mouseY) {
-        return mouseX >= viewportX && mouseX < viewportX + viewportW
-            && mouseY >= viewportY && mouseY < viewportY + viewportH;
     }
 
     private boolean isInLeftPanel(double mouseX, double mouseY) {
@@ -253,10 +205,7 @@ public class BOBrowserScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaH, double deltaV) {
-        if (isInViewport(mouseX, mouseY) && boCamera != null) {
-            boCamera.zoom((float) (deltaV * 120));
-            return true;
-        }
+        if (viewport.mouseScrolled(mouseX, mouseY, deltaV)) return true;
         if (isInLeftPanel(mouseX, mouseY)) {
             if (treeList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
         }
@@ -266,10 +215,7 @@ public class BOBrowserScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         double mouseX = event.x(), mouseY = event.y();
-        if (isInViewport(mouseX, mouseY) && boCamera != null) {
-            boCamera.rotate((float) (-dragX * 0.01), (float) (dragY * 0.01));
-            return true;
-        }
+        if (viewport.mouseDragged(mouseX, mouseY, dragX, dragY)) return true;
         if (isInLeftPanel(mouseX, mouseY)) {
             if (treeList.mouseDragged(mouseX, mouseY)) return true;
         }
@@ -284,18 +230,7 @@ public class BOBrowserScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (boRenderer != null) {
-            boRenderer.releaseBuffers();
-            boRenderer = null;
-        }
-        Viewport3DRenderer.releaseResources();
-        if (boPreviewWorld != null) {
-            boPreviewWorld.clear();
-            boPreviewWorld = null;
-        }
-        loadedObjectName = null;
-        lastBounds = null;
-
+        viewport.release();
         minecraft.gui.setScreen(parent);
     }
 
