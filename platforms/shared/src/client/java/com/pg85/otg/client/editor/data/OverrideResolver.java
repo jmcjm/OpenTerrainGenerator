@@ -1,110 +1,91 @@
 package com.pg85.otg.client.editor.data;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.pg85.otg.client.editor.data.GroupOverrideStore.GroupPropertyOverride;
+import com.pg85.otg.client.editor.data.GroupOverrideStore.Source;
+
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
-public class OverrideResolver {
-
-    private static final Logger LOG = LoggerFactory.getLogger(OverrideResolver.class);
+/** Works out what a setting of a biome is, from its own value and those of its groups. */
+public final class OverrideResolver {
 
     /**
-     * The values to write, and for each property whose value the overrides changed, the group or groups that
-     * decided it.
+     * @param value   what Save writes into the biome
+     * @param choices the places the value can come from; only OWN when no group sets it
+     * @param groups  the groups whose value is used
+     * @param inFile  what the file of the biome has as long as Save has not written the value, or null
      */
-    public record Resolution(List<PropertyValue> values, Map<String, String> changedBy) {}
-
-    private record Resolved(String value, String groups) {}
-
-    public static Resolution resolve(
-            List<PropertyValue> templateProperties,
-            String biomeName,
-            List<BiomeGroupData> allGroups,
-            Map<String, Map<String, GroupOverrideStore.GroupPropertyOverride>> overrides,
-            Map<String, PropertyDefinition> definitions) {
-
-        List<BiomeGroupData> relevantGroups = allGroups.stream()
-            .filter(g -> !g.isDeleted() && g.getBiomes().contains(biomeName))
-            .collect(Collectors.toList());
-
-        List<PropertyValue> resolved = deepCopy(templateProperties);
-        Map<String, String> changedBy = new LinkedHashMap<>();
-        if (relevantGroups.isEmpty()) {
-            return new Resolution(resolved, changedBy);
+    public record Resolved(String value, Source source, List<Source> choices, List<String> groups, @Nullable String inFile) {
+        Resolved(String value, Source source, List<Source> choices, List<String> groups) {
+            this(value, source, choices, groups, null);
         }
 
-        for (PropertyValue pv : resolved) {
-            String propName = pv.getDefinition().name();
-            Resolved r = resolveProperty(propName, pv.getValue(), relevantGroups, overrides, definitions);
-            if (r != null && !Objects.equals(r.value(), pv.getValue())) {
-                pv.setValue(r.value());
-                changedBy.put(propName, r.groups());
-            }
+        Resolved waiting(String inFile) {
+            return new Resolved(value, source, choices, groups, inFile);
         }
-
-        return new Resolution(resolved, changedBy);
     }
 
-    private static Resolved resolveProperty(
-            String propName,
-            String templateValue,
-            List<BiomeGroupData> relevantGroups,
-            Map<String, Map<String, GroupOverrideStore.GroupPropertyOverride>> overrides,
-            Map<String, PropertyDefinition> definitions) {
+    private OverrideResolver() {}
 
-        BiomeGroupData opvGroup = null;
-        boolean anyOverride = false;
-        for (BiomeGroupData group : relevantGroups) {
-            var prop = override(overrides, group, propName);
-            if (prop == null) continue;
-            anyOverride = true;
-            if (prop.opv()) {
-                opvGroup = group;
-            }
-        }
-        if (!anyOverride) return null;
+    /** @param choice what the user chose for this biome, or null */
+    static Resolved resolve(PropertyDefinition definition, String own, List<BiomeGroupData> groupsOfBiome,
+                            GroupOverrideStore store, Source choice) {
+        Map<String, GroupPropertyOverride> values = groupValues(definition.name(), groupsOfBiome, store);
+        boolean isList = definition.type() == PropertyType.STRING_LIST;
+        Source source = source(values, isList, choice);
+        List<Source> choices = values.isEmpty() ? List.of(Source.OWN)
+            : isList ? List.of(Source.values()) : List.of(Source.OWN, Source.GROUP);
+        if (source == Source.OWN) return new Resolved(own, source, choices, List.of());
 
-        if (opvGroup != null) {
-            return new Resolved(override(overrides, opvGroup, propName).value(), opvGroup.getName());
-        }
-
-        PropertyDefinition def = definitions.get(propName);
-        boolean isList = def != null && def.type() == PropertyType.STRING_LIST;
-
-        String result = templateValue;
+        String result = null;
         List<String> deciding = new ArrayList<>();
-        for (BiomeGroupData group : relevantGroups) {
-            var prop = override(overrides, group, propName);
-            if (prop == null || prop.value() == null) continue;
-            if (isList && prop.merge()) {
-                String merged = mergeList(result, prop.value());
-                if (!Objects.equals(merged, result)) deciding.add(group.getName());
-                result = merged;
-            } else {
-                result = prop.value();
-                deciding.clear();
-                deciding.add(group.getName());
-            }
+        for (var entry : values.entrySet()) {
+            boolean adds = isList && entry.getValue().merge() && !entry.getValue().opv() && result != null;
+            if (!adds) deciding.clear();
+            result = adds ? mergeList(result, entry.getValue().value()) : entry.getValue().value();
+            deciding.add(entry.getKey());
         }
-        return new Resolved(result, String.join(", ", deciding));
+        return new Resolved(source == Source.BOTH ? mergeList(own, result) : result, source, choices, List.copyOf(deciding));
     }
 
-    private static GroupOverrideStore.GroupPropertyOverride override(
-            Map<String, Map<String, GroupOverrideStore.GroupPropertyOverride>> overrides,
-            BiomeGroupData group, String propName) {
-        var groupOverrides = overrides.get(group.getName());
-        if (groupOverrides == null) return null;
-        var prop = groupOverrides.get(propName);
-        return prop != null && prop.override() ? prop : null;
+    /** Everything that decides about the value apart from the own one; equal rules give equal values. */
+    static Object rule(PropertyDefinition definition, List<BiomeGroupData> groupsOfBiome, GroupOverrideStore store, Source choice) {
+        Map<String, GroupPropertyOverride> values = groupValues(definition.name(), groupsOfBiome, store);
+        Source source = source(values, definition.type() == PropertyType.STRING_LIST, choice);
+        if (source == Source.OWN) return source;
+        return List.of(source, List.copyOf(values.values()));
+    }
+
+    /** A biome takes the value of its group, and adds a list when no group replaces it. */
+    static Source usualSource(PropertyDefinition definition, List<BiomeGroupData> groupsOfBiome, GroupOverrideStore store) {
+        return source(groupValues(definition.name(), groupsOfBiome, store), definition.type() == PropertyType.STRING_LIST, null);
+    }
+
+    private static Source source(Map<String, GroupPropertyOverride> values, boolean isList, Source choice) {
+        if (values.isEmpty()) return Source.OWN;
+        if (choice != null) return choice == Source.BOTH && !isList ? Source.GROUP : choice;
+        return isList && values.values().stream().allMatch(value -> value.merge() && !value.opv()) ? Source.BOTH : Source.GROUP;
+    }
+
+    /** By group, in the order of the file; only the last OPV entry when there is one. */
+    private static Map<String, GroupPropertyOverride> groupValues(String setting, List<BiomeGroupData> groupsOfBiome, GroupOverrideStore store) {
+        Map<String, GroupPropertyOverride> values = new LinkedHashMap<>();
+        for (BiomeGroupData group : groupsOfBiome) {
+            GroupPropertyOverride value = store.ofGroup(group.getName()).get(setting);
+            if (value == null || !value.override() || value.value() == null) continue;
+            if (value.opv()) values.clear();
+            else if (values.values().stream().anyMatch(GroupPropertyOverride::opv)) continue;
+            values.put(group.getName(), value);
+        }
+        return values;
     }
 
     /**
      * Adds the items of {@code addition} that {@code list} lacks. The .bc written by the last Save already holds the
      * merged items, so appending them blindly would repeat them on every Save.
      */
-    static String mergeList(String list, String addition) {
+    private static String mergeList(String list, String addition) {
         Set<String> present = new HashSet<>(items(list));
         List<String> missing = new ArrayList<>();
         for (String item : items(addition)) {
@@ -118,14 +99,5 @@ public class OverrideResolver {
     private static List<String> items(String list) {
         if (list == null) return List.of();
         return Arrays.stream(list.split(",")).map(String::trim).filter(item -> !item.isEmpty()).toList();
-    }
-
-    private static List<PropertyValue> deepCopy(List<PropertyValue> properties) {
-        // The copies keep their dirty flag: ConfigWriter writes only dirty values, so the user's edits must stay marked
-        List<PropertyValue> copy = new ArrayList<>(properties.size());
-        for (PropertyValue pv : properties) {
-            copy.add(pv.copy());
-        }
-        return copy;
     }
 }

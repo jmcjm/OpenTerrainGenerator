@@ -77,7 +77,7 @@ public final class BiomePreviewView {
                 }
                 show(new PreviewRenderer(result.world()));
                 this.renderer.queueAll();
-                this.camera.fitTo(result.center(), result.radius());
+                this.camera.fitTo(result.world().lowestCorner(), result.world().highestCorner());
                 this.status = null;
                 this.note = describe(result);
             }, this.minecraft);

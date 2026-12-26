@@ -2,45 +2,28 @@ package com.pg85.otg.client.editor.data;
 
 import java.util.Objects;
 
+/** A setting and its value in the editor; it is dirty while that differs from the file. */
 public class PropertyValue {
     private final PropertyDefinition definition;
     private String value;
-    private boolean override;
-    private boolean merge;
-    private boolean opv;
-    private boolean dirty;
+    private String savedValue;
 
     public PropertyValue(PropertyDefinition definition, String value) {
         this.definition = definition;
         this.value = value;
+        this.savedValue = value;
     }
 
-    /** A copy with the same value and flags, including whether it is dirty. */
+    /** A copy with the same value, dirty when this one is. */
     public PropertyValue copy() {
-        PropertyValue copy = new PropertyValue(definition, value);
-        copy.override = override;
-        copy.merge = merge;
-        copy.opv = opv;
-        copy.dirty = dirty;
+        PropertyValue copy = new PropertyValue(definition, savedValue);
+        copy.value = value;
         return copy;
     }
 
     public PropertyDefinition getDefinition() { return definition; }
     public String getValue() { return value; }
-    public boolean isOverride() { return override; }
-    public boolean isMerge() { return merge; }
-    public boolean isOpv() { return opv; }
-    public boolean isDirty() { return dirty; }
-
-    public void setValue(String value) {
-        if (!Objects.equals(this.value, value)) {
-            this.value = value;
-            this.dirty = true;
-        }
-    }
-
-    public void setOverride(boolean override) { this.override = override; this.dirty = true; }
-    public void setMerge(boolean merge) { this.merge = merge; this.dirty = true; }
-    public void setOpv(boolean opv) { this.opv = opv; this.dirty = true; }
-    public void clearDirty() { this.dirty = false; }
+    public boolean isDirty() { return !Objects.equals(value, savedValue); }
+    public void setValue(String value) { this.value = value; }
+    public void clearDirty() { this.savedValue = value; }
 }

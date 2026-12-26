@@ -2,6 +2,7 @@ package com.pg85.otg.client.editor.data;
 
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import com.pg85.otg.constants.Constants;
+import com.pg85.otg.presets.PresetBanner;
 import com.pg85.otg.shared.registry.WorldPresetRegistrar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 /** File names are derived from DisplayName via WorldPresetRegistrar.normalizeId(). */
 public final class WorldPresetOperations {
@@ -30,15 +32,26 @@ public final class WorldPresetOperations {
         clone.MajorVersion = null;
         clone.MinorVersion = null;
         Path target = resolveUniquePath(otgRoot, newDisplayName);
-        if (WorldPresetYamlIO.save(target, clone)) {
-            return target;
+        if (!WorldPresetYamlIO.create(target, sourceYaml, clone)) return null;
+        Path banner = PresetBanner.of(sourceYaml, true);
+        try {
+            if (Files.exists(banner)) Files.copy(banner, PresetBanner.of(target, true), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            LOG.warn("Cloned {} without its banner", sourceYaml, e);
         }
-        return null;
+        return target;
     }
 
     public static boolean delete(Path yamlFile) {
         try {
             Files.deleteIfExists(yamlFile);
+            Path banner = PresetBanner.of(yamlFile, true);
+            // a.yaml and a.yml have the same banner.
+            try (var others = Files.list(banner.toAbsolutePath().getParent())) {
+                if (others.noneMatch(other -> other.toString().matches("(?i).*\\.ya?ml") && PresetBanner.of(other, true).equals(banner.toAbsolutePath()))) {
+                    Files.deleteIfExists(banner);
+                }
+            }
             LOG.info("Deleted WorldPreset YAML: {}", yamlFile.getFileName());
             return true;
         } catch (IOException e) {
@@ -47,7 +60,7 @@ public final class WorldPresetOperations {
         }
     }
 
-    private static Path resolveUniquePath(Path otgRoot, String displayName) {
+    public static Path resolveUniquePath(Path otgRoot, String displayName) {
         String base = WorldPresetRegistrar.normalizeId(displayName);
         if (base == null || base.isEmpty()) base = "worldpreset";
         Path dir = otgRoot.resolve(Constants.WORLD_PRESETS_FOLDER);

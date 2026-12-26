@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-/** Wizard templates, read from the WorldPresets/ folder that OTGEngine unpacks from the jar on first start. */
+/** What a new world preset can be a copy of, read from the WorldPresets/ folder that OTGEngine unpacks from the jar on first start. */
 public final class WorldPresetTemplates {
 
     private static final Logger LOG = LoggerFactory.getLogger(WorldPresetTemplates.class);

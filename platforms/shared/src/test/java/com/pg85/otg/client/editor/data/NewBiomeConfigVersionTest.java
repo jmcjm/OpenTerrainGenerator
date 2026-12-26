@@ -11,14 +11,13 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NewBiomeConfigVersionTest {
 
     @Test
-    void editorCreatedBiomeKeepsItsDefaultsOnFirstLoad(@TempDir Path dir) {
+    void editorCreatedBiomeKeepsItsDefaultsOnFirstLoad(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("New Biome.bc");
-        assertTrue(ConfigWriter.createFromDefaults(file, PropertyExtractor.extractBiomeDefinitions()));
+        ConfigWriter.createFromDefaults(file, PropertyExtractor.extractBiomeDefinitions());
 
         SettingsMap map = FileSettingsReader.read("New Biome", file.toFile());
         BiomeTerrainSettings t = BiomeTerrainSettings.getBiomeTerrainSettings(map,

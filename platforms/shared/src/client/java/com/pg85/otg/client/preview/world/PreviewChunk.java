@@ -13,6 +13,7 @@ public class PreviewChunk {
     private final int minY;
     private final int height;
     private final BitSet sectionsWithBlocks = new BitSet();
+    private int top = Integer.MIN_VALUE;
     private final BlockState[] blocks;        // flat array: [x + z*16 + (y-minY)*256]
     @SuppressWarnings("unchecked")
     private final Holder<Biome>[] biomes;     // quarter-res: [bx + bz*4 + by*16]
@@ -40,6 +41,7 @@ public class PreviewChunk {
             blocks[x + z * 16 + ry * 256] = state;
             if (!state.isAir()) {
                 sectionsWithBlocks.set((y >> 4) - (minY >> 4));
+                top = Math.max(top, y + 1);
             }
         }
     }
@@ -69,4 +71,6 @@ public class PreviewChunk {
 
     public int getMinY() { return minY; }
     public int getHeight() { return height; }
+    /** Above the highest block that was ever placed. */
+    public int getTop() { return Math.max(top, minY); }
 }

@@ -147,7 +147,7 @@ class BiomeObjectsTest {
         ConfigLoader.LoadResult loaded = ConfigLoader.load(file, Map.of());
         List<ResourceEntry> entries = edit.apply(loaded.resourceQueueLines().stream().map(ResourceEntry::new).toList(), parser);
 
-        assertTrue(ConfigWriter.saveWithResources(file, loaded.properties(), entries));
+        ConfigWriter.saveWithResources(file, loaded.properties(), entries);
 
         assertEquals(BIOME.replace(before, after), Files.readString(file));
         assertEquals(shown(entries, parser), generated());

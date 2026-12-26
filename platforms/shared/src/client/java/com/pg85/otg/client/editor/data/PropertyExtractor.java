@@ -5,10 +5,12 @@ import com.pg85.otg.config.settings.biome.*;
 import com.pg85.otg.config.settings.biome.generated.BiomePlacementSettings;
 import com.pg85.otg.config.settings.biome.generated.BiomeStructureTagSettings;
 import com.pg85.otg.config.settings.preset.*;
+import com.pg85.otg.exceptions.InvalidConfigException;
 import com.pg85.otg.config.settingtype.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.lang.reflect.Field;
 import java.util.*;
 
 public class PropertyExtractor {
@@ -35,10 +37,10 @@ public class PropertyExtractor {
 
     private static final Map<Class<? extends ConfigSection>, PropertyCategory> BIOME_SETTING_CLASSES = new LinkedHashMap<>();
     static {
-        BIOME_SETTING_CLASSES.put(IdentitySettings.class, PropertyCategory.BIOME_TERRAIN);
-        BIOME_SETTING_CLASSES.put(BiomeTagSettings.class, PropertyCategory.BIOME_TERRAIN);
         BIOME_SETTING_CLASSES.put(BiomeTerrainSettings.class, PropertyCategory.BIOME_TERRAIN);
         BIOME_SETTING_CLASSES.put(SurfaceSettings.class, PropertyCategory.BIOME_TERRAIN);
+        BIOME_SETTING_CLASSES.put(IdentitySettings.class, PropertyCategory.BIOME_IDENTITY);
+        BIOME_SETTING_CLASSES.put(BiomeTagSettings.class, PropertyCategory.BIOME_IDENTITY);
         BIOME_SETTING_CLASSES.put(BiomePlacementSettings.class, PropertyCategory.BIOME_PLACEMENT);
         BIOME_SETTING_CLASSES.put(BiomeVisualSettings.class, PropertyCategory.ADVANCED);
         BIOME_SETTING_CLASSES.put(BiomeStructureSettings.class, PropertyCategory.BIOME_STRUCTURES);
@@ -61,8 +63,10 @@ public class PropertyExtractor {
         for (var entry : settingClasses.entrySet()) {
             Map<String, Setting<?>> settings = ConfigSection.getSettings(entry.getKey());
             PropertyCategory category = entry.getValue();
-            for (var settingEntry : settings.entrySet()) {
-                Setting<?> setting = settingEntry.getValue();
+            // The map has no order; the class has the one in which related settings stand together.
+            for (Field field : entry.getKey().getDeclaredFields()) {
+                Setting<?> setting = settings.get(field.getName());
+                if (setting == null) continue;
                 PropertyDefinition def = fromSetting(setting, category);
                 if (def != null) {
                     definitions.put(setting.getName(), def);
@@ -83,12 +87,22 @@ public class PropertyExtractor {
         String min = setting.getMinValue() != null ? setting.getMinValue().toString() : null;
         String max = setting.getMaxValue() != null ? setting.getMaxValue().toString() : null;
         List<String> enumValues = setting.getEnumValues();
-        String defaultValue = setting.getDefaultValueAsString();
+        // The text of a list is for the JSON schema: with quotes, which would become part of the items in a file.
+        String defaultValue = setting instanceof StringListSetting list ? list.write(list.getDefaultValue()) : setting.getDefaultValueAsString();
         String comment = setting.getDescription() != null
             ? String.join(" ", setting.getDescription())
             : null;
 
-        return new PropertyDefinition(setting.getName(), type, category, defaultValue, min, max, enumValues, comment);
+        return new PropertyDefinition(setting.getName(), type, category, defaultValue, min, max, enumValues, comment, text -> asRead(setting, text));
+    }
+
+    /** The value in the form in which OTG writes it, or the text itself if OTG cannot read it. */
+    private static <T> String asRead(Setting<T> setting, String text) {
+        try {
+            return setting.write(setting.read(text));
+        } catch (InvalidConfigException | RuntimeException e) {
+            return text;
+        }
     }
 
     private static PropertyType mapType(Setting<?> setting) {

@@ -8,6 +8,7 @@ import com.pg85.otg.client.preview.world.PreviewWorld;
 import com.pg85.otg.customobject.CustomObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.joml.Vector3f;
 
 /** The 3D view of one custom object: drag to turn, scroll to zoom. */
 public class ObjectViewport {
@@ -21,6 +22,7 @@ public class ObjectViewport {
     private CustomObject object;
     private String shownName;
     private String description;
+    private String size;
 
     /** @param hint shown while no object is selected */
     public ObjectViewport(String hint) {
@@ -62,7 +64,11 @@ public class ObjectViewport {
             description = PreviewRenderer.describeFailure(objectName, e);
             return false;
         }
-        camera.fitTo(bounds.center(), bounds.radius());
+        Vector3f half = new Vector3f(bounds.sizeX(), bounds.sizeY(), bounds.sizeZ()).mul(0.5f);
+        // The center is that of the lowest corners of the outer blocks.
+        Vector3f center = new Vector3f(bounds.center()).add(0.5f, 0.5f, 0.5f);
+        camera.fitTo(new Vector3f(center).sub(half), center.add(half));
+        size = bounds.sizeX() + "x" + bounds.sizeY() + "x" + bounds.sizeZ() + ", " + bounds.blockCount() + " blocks";
         description = objectName + "  " + bounds.sizeX() + "x" + bounds.sizeY() + "x" + bounds.sizeZ()
             + "  " + bounds.blockCount() + " blocks";
         return true;
@@ -81,6 +87,7 @@ public class ObjectViewport {
         object = null;
         shownName = null;
         description = null;
+        size = null;
     }
 
     /** Call when the screen closes. */
@@ -93,6 +100,8 @@ public class ObjectViewport {
     public CustomObject getObject() { return object; }
     /** Name, size and block count, or why there is nothing to see; null while nothing is selected. */
     public String getDescription() { return description; }
+    /** Size and block count, or null when there is nothing to see. */
+    public String getSize() { return size; }
 
     public void render(GuiGraphicsExtractor graphics) {
         if (renderer != null && !renderer.isEmpty()) {

@@ -1,177 +1,201 @@
 package com.pg85.otg.client.editor.screen;
 
+import com.pg85.otg.OTG;
+import com.pg85.otg.client.editor.data.BiomeDocument;
 import com.pg85.otg.client.editor.data.BiomeLineParser;
 import com.pg85.otg.client.editor.data.BiomeObjects;
 import com.pg85.otg.client.editor.data.BiomeObjects.Addition;
 import com.pg85.otg.client.editor.data.BiomeObjects.Kind;
 import com.pg85.otg.client.editor.data.BiomeObjects.Target;
-import com.pg85.otg.client.editor.data.ResourceEntry;
+import com.pg85.otg.client.editor.data.ObjectFiles;
 import com.pg85.otg.client.editor.widget.EditorText;
-import com.pg85.otg.client.editor.widget.ScrollableListWidget;
+import com.pg85.otg.client.editor.widget.ObjectTree;
+import com.pg85.otg.client.editor.widget.ObjectView;
+import com.pg85.otg.client.editor.widget.TextList;
 import com.pg85.otg.customobject.CustomObject;
 import com.pg85.otg.customobject.bo4.BO4;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.pg85.otg.presets.DimensionPreset;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
-/** Asks by which kind of line, in which line and with which chance an object comes into a biome. */
-public class AddObjectScreen extends Screen {
+/** Chooses an object, and by which kind of line, in which line and with which chance it comes into a biome. */
+final class AddObjectScreen extends EditorScreen {
 
-    private final Screen parent;
-    private final String objectName;
-    private final CustomObject object;
-    private final List<ResourceEntry> entries;
+    private final DimensionPreset preset;
+    private final BiomeDocument biome;
     private final BiomeLineParser parser;
-    private final Consumer<Addition> onAdd;
+    private final @Nullable String firstPath;
+    private final BiConsumer<Addition, String> onAdd;
 
-    private final ScrollableListWidget targetList = new ScrollableListWidget(14);
-    private Kind kind;
+    private EditBox search;
+    private ObjectTree tree;
+    private ObjectView view;
+    private CycleButton<Kind> kindButton;
+    private Button targetButton;
+    private CycleButton<Boolean> startButton;
+    private StringWidget chanceLabel;
+    private EditBox chance;
+    private StringWidget triesLabel;
+    private EditBox tries;
+    private MultiLineTextWidget remark;
+    private Button add;
+    private Button done;
+
+    private boolean hasObjects;
+    private String objectName;
+    private Kind kind = Kind.CUSTOM_OBJECT;
     private List<Target> targets = List.of();
-    private int target;
-    private String chance;
-    private String tries = "1";
-    private Addition result;
-    private String misfit;
-    private boolean startSwitch;
-    private Button addButton;
+    private Target target;
+    private @Nullable Addition result;
+    private @Nullable Component added;
 
-    public AddObjectScreen(Screen parent, String biomeName, String objectName, CustomObject object, List<ResourceEntry> entries,
-                    BiomeLineParser parser, Consumer<Addition> onAdd) {
-        super(Component.literal("Add " + objectName + " to " + biomeName));
-        this.parent = parent;
-        this.objectName = objectName;
-        this.object = object;
-        this.entries = entries;
+    /**
+     * @param path  an object that is already chosen, or null
+     * @param onAdd gets the new lines and the name of the object
+     */
+    AddObjectScreen(Screen parent, DimensionPreset preset, BiomeDocument biome, BiomeLineParser parser, @Nullable String path, BiConsumer<Addition, String> onAdd) {
+        super(EditorText.tr("objects.add.title", biome.getName()), parent);
+        this.preset = preset;
+        this.biome = biome;
         this.parser = parser;
+        this.firstPath = path;
         this.onAdd = onAdd;
-        choose(object instanceof BO4 ? Kind.CUSTOM_STRUCTURE : Kind.CUSTOM_OBJECT);
     }
 
-    private void choose(Kind newKind) {
-        kind = newKind;
-        targets = BiomeObjects.targets(entries, kind, parser);
-        misfit = BiomeObjects.misfit(kind, object, parser.structureType());
-        target = 0;
-        startSwitch = BiomeObjects.isStartSwitch(kind, parser);
-        chance = kind == Kind.CUSTOM_STRUCTURE && !startSwitch ? "1" : "100";
+    @Override
+    protected void create() {
+        addTitle();
+        List<String> paths = ObjectFiles.scan(preset.getFolder(), OTG.getEngine().getOTGRootFolder());
+        hasObjects = !paths.isEmpty();
+        tree = new ObjectTree(paths);
+        search = addRenderableWidget(EditorText.searchBox(font, EditorText.tr("search"), tree::setSearch));
+        addRenderableWidget(tree);
+        tree.setOnFile(this::choose);
+        view = addRenderableWidget(new ObjectView(hasObjects));
+        kindButton = addRenderableWidget(CycleButton.builder((Kind each) -> Component.literal(each.function), kind).withValues(Kind.values())
+            .create(EditorText.tr("objects.place_as"), (button, value) -> choose(value)));
+        targetButton = button(Component.empty(), this::chooseTarget);
+        startButton = addRenderableWidget(CycleButton.booleanBuilder(EditorText.tr("objects.start.yes"), EditorText.tr("objects.start.no"), true)
+            .displayOnlyValue().create(EditorText.tr("objects.chance"), (button, value) -> chance.setValue(value ? "100" : "0")));
+        chanceLabel = addRenderableWidget(new StringWidget(EditorText.gray(EditorText.tr("objects.chance_percent")), font));
+        chance = addRenderableWidget(EditorText.box(font, EditorText.tr("objects.chance_percent"), "100", text -> update()));
+        triesLabel = addRenderableWidget(new StringWidget(EditorText.gray(EditorText.tr("objects.tries")), font));
+        tries = addRenderableWidget(EditorText.box(font, EditorText.tr("objects.tries"), "1", text -> update()));
+        remark = addRenderableWidget(new MultiLineTextWidget(Component.empty(), font));
+        add = button(EditorText.tr("add"), this::add);
+        done = button(CommonComponents.GUI_DONE, this::onClose);
+        choose(kind);
+        if (firstPath != null) {
+            tree.show(firstPath);
+            choose(firstPath);
+        }
+    }
+
+    private void choose(String path) {
+        objectName = ObjectTree.objectName(path);
+        added = null;
+        view.viewport().show(objectName, preset.getFolderName());
+        boolean isBo4 = view.viewport().getObject() instanceof BO4;
+        if (isBo4 != (kind == Kind.CUSTOM_STRUCTURE)) choose(isBo4 ? Kind.CUSTOM_STRUCTURE : Kind.CUSTOM_OBJECT);
+        else update();
+    }
+
+    private void choose(Kind chosen) {
+        kind = chosen;
+        kindButton.setValue(chosen);
+        targets = BiomeObjects.targets(biome.getResources(), kind, parser);
+        setTarget(targets.getFirst());
+        boolean isSwitch = BiomeObjects.isStartSwitch(kind, parser);
+        startButton.setValue(true);
+        chance.setValue(kind == Kind.CUSTOM_STRUCTURE && !isSwitch ? "1" : "100");
+        if (width > 0) repositionElements();
+    }
+
+    private void setTarget(Target chosen) {
+        target = chosen;
+        targetButton.setMessage(EditorText.tr("objects.target", chosen.title()));
+        targetButton.active = targets.size() > 1;
         update();
+        if (width > 0) repositionElements();
+    }
+
+    private void chooseTarget() {
+        List<TextList.Entry<Target>> entries = targets.stream().map(each -> new TextList.Entry<>(each, Component.literal(each.title()))).toList();
+        minecraft.gui.setScreen(ChoiceScreen.one(EditorText.tr("objects.target.title"), this, entries, target, this::setTarget));
     }
 
     private void update() {
-        result = BiomeObjects.add(entries, kind, targets.get(target), objectName, chance, tries, parser);
-        if (addButton != null) addButton.active = misfit == null && result.error() == null;
+        if (add == null || target == null) return;
+        CustomObject object = view.viewport().getObject();
+        result = object == null ? null : BiomeObjects.add(biome.getResources(), kind, target, objectName, chance.getValue(), tries.getValue(), parser);
+        String problem = object == null ? null : BiomeObjects.misfit(kind, object, parser.structureType());
+        if (problem == null && result != null) problem = result.error();
+        add.active = object != null && problem == null;
+        remark.setMessage(added != null ? added
+            : problem != null ? Component.literal(problem).withColor(EditorText.RED)
+            : object == null ? EditorText.gray(EditorText.tr(hasObjects ? "objects.select" : "objects.put_files"))
+            : EditorText.gray(EditorText.tr(kind.hasChance() ? "objects.result" : "objects.result.own_chance", result.changed().getLine())));
+    }
+
+    /** The screen stays open, so that several objects can be added. */
+    private void add() {
+        onAdd.accept(result, objectName);
+        added = EditorText.tr("objects.added", objectName);
+        choose(kind);
+        added = null;
     }
 
     @Override
-    protected void init() {
-        int gap = 4;
-        int kindW = Math.min(110, (width - 20 - 3 * gap) / 4);
-        int x = (width - 4 * kindW - 3 * gap) / 2;
-        for (Kind choice : Kind.values()) {
-            Button button = Button.builder(Component.literal(choice.function), btn -> {
-                choose(choice);
-                targetList.reveal(0);
-                rebuildWidgets();
-            }).bounds(x, 22, kindW, 20).build();
-            button.active = choice != kind;
-            addRenderableWidget(button);
-            x += kindW + gap;
-        }
+    protected void arrange() {
+        int top = contentTop();
+        int bottom = contentBottom();
+        int left = width < 600 ? width * 2 / 5 : grow(width - 2 * MARGIN, 200, 0.1, 260);
+        search.setRectangle(left, 20, MARGIN, top);
+        tree.updateSizeAndPosition(left, bottom - top - ROW, MARGIN, top + ROW);
 
-        targetList.setBounds(10, 58, width - 20, height - 58 - 92);
-        targetList.setItems(targets.stream().map(t -> EditorText.clip(font, t.title(), width - 36)).toList());
-        targetList.setSelectedIndex(target);
-        targetList.setOnSelect(index -> {
-            target = index;
-            rebuildWidgets();
-        });
+        int x = MARGIN + left + 2 * GAP;
+        int w = width - MARGIN - x;
+        boolean isSwitch = BiomeObjects.isStartSwitch(kind, parser);
+        boolean hasChance = kind.hasChance() && !isSwitch;
+        boolean hasTries = kind == Kind.TREE && target.entry() == null;
+        int rows = kind.hasChance() ? 2 : 1;
+        int controls = bottom - 29 - rows * ROW;
+        view.setRectangle(w, controls - GAP - top, x, top);
+        int half = (w - GAP) / 2;
+        kindButton.setRectangle(half, 20, x, controls);
+        targetButton.setRectangle(w - half - GAP, 20, x + half + GAP, controls);
 
-        int fieldY = height - 84;
-        int fieldX = 10;
-        if (startSwitch) {
-            addRenderableWidget(Button.builder(Component.literal(chance.equals("0") ? "Only branches may enter" : "Can start in this biome"), btn -> {
-                chance = chance.equals("0") ? "100" : "0";
-                rebuildWidgets();
-            }).bounds(fieldX, fieldY - 2, 150, 20).build());
-        } else if (kind.hasChance()) fieldX = addField("Chance %", fieldX, fieldY, chance, text -> chance = text);
-        if (kind == Kind.TREE && targets.get(target).entry() == null) addField("Tries per chunk", fieldX, fieldY, tries, text -> tries = text);
+        startButton.setVisible(isSwitch);
+        startButton.setRectangle(w, 20, x, controls + ROW);
+        chanceLabel.setVisible(hasChance);
+        chance.setVisible(hasChance);
+        triesLabel.setVisible(hasTries);
+        tries.setVisible(hasTries);
+        int labelWidth = Math.min(font.width(chanceLabel.getMessage()), half - 40);
+        placeLabel(chanceLabel, x, controls + ROW + 6, labelWidth);
+        chance.setRectangle(half - labelWidth - GAP, 20, x + labelWidth + GAP, controls + ROW);
+        int triesX = x + half + GAP;
+        int triesWidth = Math.min(font.width(triesLabel.getMessage()), half - 40);
+        placeLabel(triesLabel, triesX, controls + ROW + 6, triesWidth);
+        tries.setRectangle(x + w - triesX - triesWidth - GAP, 20, triesX + triesWidth + GAP, controls + ROW);
 
-        addButton = addRenderableWidget(Button.builder(Component.literal("Add"), btn -> {
-            onAdd.accept(result);
-            minecraft.gui.setScreen(parent);
-        }).bounds(width / 2 - 84, height - 28, 80, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
-            .bounds(width / 2 + 4, height - 28, 80, 20).build());
-        update();
-    }
-
-    /** @return where the next field starts */
-    private int addField(String label, int x, int y, String value, Consumer<String> onText) {
-        int labelW = font.width(label);
-        EditBox box = new EditBox(font, x + labelW + 6, y, 60, 16, Component.literal(label));
-        box.setValue(value);
-        box.setResponder(text -> {
-            onText.accept(text);
-            update();
-        });
-        addRenderableWidget(box);
-        addRenderableWidget(new StringWidget(x, y + 4, labelW, 9, Component.literal(label), font));
-        return x + labelW + 6 + 60 + 14;
-    }
-
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        targetList.render(graphics);
-        super.extractRenderState(graphics);
-        graphics.centeredText(font, EditorText.clip(font, title.getString(), width - 20), width / 2, 7, 0xFFFFFFFF);
-        graphics.text(font, "Where", 10, 47, 0xFF888888);
-        if (!kind.hasChance()) {
-            graphics.text(font, EditorText.clip(font, "CustomObject has no chance: the object's own file sets how often it comes.", width - 20),
-                10, height - 80, 0xFF888888);
-        }
-
-        String problem = misfit != null ? misfit : result.error();
-        graphics.text(font, problem != null ? "Not possible:" : "Result:", 10, height - 60, 0xFF888888);
-        graphics.text(font, EditorText.clip(font, problem != null ? problem : result.changed().getLine(), width - 20),
-            10, height - 48, problem != null ? 0xFFFF5555 : 0xFF66CC66);
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (targetList.mouseClicked(event.x(), event.y())) return true;
-        return super.mouseClicked(event, doubleClick);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double deltaH, double deltaV) {
-        if (targetList.mouseScrolled(mouseX, mouseY, deltaV)) return true;
-        return super.mouseScrolled(mouseX, mouseY, deltaH, deltaV);
-    }
-
-    @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (targetList.mouseDragged(event.x(), event.y())) return true;
-        return super.mouseDragged(event, dragX, dragY);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        if (targetList.mouseReleased()) return true;
-        return super.mouseReleased(event);
+        remark.setMaxWidth(w).setMaxRows(3).setPosition(x, bottom - 27);
+        placeFooter(0, 150, List.of(add, done));
     }
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        view.viewport().release();
+        super.onClose();
     }
-
-    @Override
-    public boolean isPauseScreen() { return false; }
 }

@@ -1,5 +1,6 @@
 package com.pg85.otg.client.preview;
 
+import com.pg85.otg.client.editor.screen.PreviewScreen;
 import com.pg85.otg.client.preview.world.ChunkGenerationManager;
 import com.pg85.otg.client.preview.world.PreviewWorld;
 import com.pg85.otg.client.preview.world.TempServerManager;
@@ -53,35 +54,6 @@ public class PreviewState {
         waitStartTime = System.currentTimeMillis();
 
         serverManager.startServer(presetId, seed, s -> statusText = s);
-    }
-
-    /** No server needed. Called from PreviewScreen on the render thread. */
-    public static void loadBO(String objectName, String presetName) {
-        if (phase != Phase.IDLE && phase != Phase.DONE) return;
-
-        renderer.releaseBuffers();
-        previewWorld.clear();
-        phase = Phase.COMPILING;
-        statusText = "Loading " + objectName + "...";
-
-        BOPreviewHelper.BOBounds bounds = BOPreviewHelper.loadObject(objectName, presetName, previewWorld);
-        if (bounds == null) {
-            statusText = "Failed to load " + objectName;
-            phase = Phase.IDLE;
-            return;
-        }
-
-        statusText = "Compiling meshes...";
-        try {
-            renderer.compileAll();
-        } catch (Exception | LinkageError e) {
-            showFailure(objectName, e);
-            return;
-        }
-        camera.fitTo(bounds.center(), bounds.radius());
-
-        phase = Phase.DONE;
-        statusText = "BO: " + objectName;
     }
 
     private static void showFailure(String what, Throwable failure) {
@@ -205,10 +177,7 @@ public class PreviewState {
                         LOG.info("Compiling meshes...");
 
                         renderer.compileAll();
-                        camera.fitTo(
-                            new org.joml.Vector3f(0, 100, 0),
-                            radiusChunks * 16f
-                        );
+                        camera.fitTo(previewWorld.lowestCorner(), previewWorld.highestCorner());
 
                         phase = Phase.DONE;
                         statusText = "Ready — " + chunkManager.getCompletedChunks() + " chunks";

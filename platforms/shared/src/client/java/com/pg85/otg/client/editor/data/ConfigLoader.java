@@ -1,21 +1,14 @@
 package com.pg85.otg.client.editor.data;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.*;
 import java.util.*;
 import java.util.function.Function;
 
 public class ConfigLoader {
 
-    private static final Logger LOG = LoggerFactory.getLogger(ConfigLoader.class);
-
     public record LoadResult(
         List<PropertyValue> properties,
-        List<String> rawLines,
         List<String> resourceQueueLines
     ) {}
 
@@ -42,26 +35,16 @@ public class ConfigLoader {
     }
 
     /**
-     * The resource lines that are in a biome file now, none if it cannot be read. Call it for an open biome after every
-     * preset reload: depending on SettingsMode, OTG writes the lines anew and in another order.
+     * The resource lines that are in a biome file now. Call it for an open biome after every preset reload: depending on
+     * SettingsMode, OTG writes the lines anew and in another order.
      */
-    public static List<ResourceEntry> loadResources(Path biomeFile) {
-        try (var lines = Files.lines(biomeFile)) {
-            return lines.map(String::trim).filter(ConfigLoader::isResourceLine).map(ResourceEntry::new).toList();
-        } catch (IOException | UncheckedIOException e) {
-            LOG.error("Failed to read config file: {}", biomeFile, e);
-            return List.of();
-        }
+    public static List<ResourceEntry> loadResources(Path biomeFile) throws IOException {
+        return Files.readAllLines(biomeFile).stream().map(String::trim).filter(ConfigLoader::isResourceLine).map(ResourceEntry::new).toList();
     }
 
-    public static LoadResult load(Path iniPath, Map<String, PropertyDefinition> definitions) {
-        List<String> lines;
-        try {
-            lines = Files.readAllLines(iniPath);
-        } catch (IOException e) {
-            LOG.error("Failed to read config file: {}", iniPath, e);
-            return null;
-        }
+    /** Reads a biome file. */
+    public static LoadResult load(Path file, Map<String, PropertyDefinition> definitions) throws IOException {
+        List<String> lines = Files.readAllLines(file);
 
         Map<String, PropertyValue> propertyMap = new LinkedHashMap<>();
         List<String> resourceQueueLines = new ArrayList<>();
@@ -96,7 +79,6 @@ public class ConfigLoader {
             }
         }
 
-        LOG.info("Loaded {} properties from {}", propertyMap.size(), iniPath.getFileName());
-        return new LoadResult(new ArrayList<>(propertyMap.values()), lines, resourceQueueLines);
+        return new LoadResult(new ArrayList<>(propertyMap.values()), resourceQueueLines);
     }
 }

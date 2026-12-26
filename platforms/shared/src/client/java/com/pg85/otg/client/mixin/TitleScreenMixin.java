@@ -1,6 +1,6 @@
 package com.pg85.otg.client.mixin;
 
-import com.pg85.otg.client.editor.screen.EditorHubScreen;
+import com.pg85.otg.client.editor.screen.StartScreen;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -76,7 +76,7 @@ public abstract class TitleScreenMixin extends Screen {
 
         addRenderableWidget(Button.builder(
             label,
-            btn -> minecraft.gui.setScreen(new EditorHubScreen())
+            btn -> minecraft.gui.setScreen(new StartScreen(this))
         ).bounds(x, y, buttonWidth, buttonHeight).build());
     }
 

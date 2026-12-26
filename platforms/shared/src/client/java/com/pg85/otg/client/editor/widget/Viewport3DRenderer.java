@@ -73,8 +73,9 @@ public final class Viewport3DRenderer {
         // Reversed-Z: depth cleared to 0, pipelines test GREATER_THAN_OR_EQUAL
         encoder.clearColorAndDepthTextures(colorTexture, GuiRenderer.CLEAR_COLOR, depthTexture, 0.0);
 
+        camera.setAspectRatio((float) vpW / vpH);
         Matrix4f view = camera.getViewMatrix();
-        Matrix4f proj = camera.getProjectionMatrixReversedZ((float) vpW / vpH, device.getDeviceInfo().isZZeroToOne());
+        Matrix4f proj = camera.getProjectionMatrixReversedZ(device.getDeviceInfo().isZZeroToOne());
         GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
         boolean rgss = mc.options.textureFiltering().get() == TextureFilteringMethod.RGSS;
 

@@ -10,6 +10,7 @@ public enum PropertyCategory {
     GAME_RULES("Game Rules"),
     BIOME_PLACEMENT("Placement"),
     BIOME_TERRAIN("Biome Terrain"),
+    BIOME_IDENTITY("Biome Name and Tags"),
     VEGETATION("Vegetation"),
     ORES("Ores"),
     BIOME_STRUCTURES("Biome Structures"),

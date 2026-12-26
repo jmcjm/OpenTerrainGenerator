@@ -2,6 +2,7 @@ package com.pg85.otg.client.editor.data;
 
 import com.pg85.otg.config.dimensions.WorldPresetConfig;
 import com.pg85.otg.constants.Constants;
+import com.pg85.otg.presets.PresetBanner;
 import com.pg85.otg.shared.registry.WorldPresetRegistrar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +37,7 @@ public final class DimensionPresetOperations {
      * such alias line in place — otherwise the loader reads the stale alias value (which it
      * renames onto the canonical setting) in preference to our value, silently overriding it.
      */
-    private static final Map<String, String> LEGACY_KEY_ALIASES = Map.of("ShortPresetName", "RegistryName");
+    static final Map<String, String> LEGACY_KEY_ALIASES = Map.of("ShortPresetName", "RegistryName");
 
     private DimensionPresetOperations() {}
 
@@ -58,6 +59,8 @@ public final class DimensionPresetOperations {
         Path target = resolveUniqueFolder(otgRoot, folderName);
         try {
             copyDirectory(templateDir, target);
+            // The picture shows the other preset.
+            Files.deleteIfExists(PresetBanner.of(target, false));
         } catch (IOException e) {
             LOG.error("Failed to copy template {} → {}: {}", templateDir, target, e.getMessage());
             return null;
@@ -220,43 +223,12 @@ public final class DimensionPresetOperations {
         return sb.length() == 0 ? "DimensionPreset" : sb.toString();
     }
 
-    private static String canonicalKey(String trimmed) {
-        String key = ConfigLoader.propertyKey(trimmed);
-        return key == null ? null : LEGACY_KEY_ALIASES.getOrDefault(key, key);
-    }
-
-    /**
-     * Rewrites matching top-level {@code Key: Value} lines in place; comments, blank lines, unknown keys,
-     * ConfigFunction lines and {@code <section>} headers are left alone.
-     */
+    /** Sets these keys in place, or adds them at the end; every other byte of the file stays. */
     static boolean patchIniSettings(Path iniFile, Map<String, String> patches) {
         try {
-            List<String> lines = Files.readAllLines(iniFile);
-            List<String> output = new ArrayList<>(lines.size());
-            Map<String, String> remaining = new LinkedHashMap<>(patches);
-
-            Map<String, Integer> lineOfKey = ConfigLoader.lineOfKey(lines, DimensionPresetOperations::canonicalKey);
-            for (int i = 0; i < lines.size(); i++) {
-                String line = lines.get(i);
-                String trimmed = line.trim();
-                String key = canonicalKey(trimmed);
-                if (key != null && lineOfKey.get(key) == i && remaining.containsKey(key)) {
-                    String indent = line.substring(0, line.indexOf(trimmed));
-                    output.add(indent + key + ": " + remaining.remove(key));
-                    continue;
-                }
-                output.add(line);
-            }
-
-            if (!remaining.isEmpty()) {
-                output.add("");
-                output.add("# Added by OTG Editor");
-                for (var entry : remaining.entrySet()) {
-                    output.add(entry.getKey() + ": " + entry.getValue());
-                }
-            }
-
-            Files.write(iniFile, output);
+            ConfigText config = ConfigText.read(iniFile);
+            config.set(patches);
+            config.write(iniFile);
             return true;
         } catch (IOException e) {
             LOG.error("Failed to patch {}: {}", iniFile.getFileName(), e.getMessage());

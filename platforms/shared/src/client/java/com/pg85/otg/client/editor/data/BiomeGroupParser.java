@@ -4,7 +4,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
 
 public class BiomeGroupParser {
 
@@ -67,9 +72,63 @@ public class BiomeGroupParser {
                 }
             }
 
-            groups.add(new BiomeGroupData(name, generationDepth, rarity, biomes, minTemp, maxTemp));
+            BiomeGroupData group = new BiomeGroupData(name, generationDepth, rarity, biomes, minTemp, maxTemp);
+            group.markSaved(trimmed);
+            groups.add(group);
         }
 
         return groups;
+    }
+
+    static List<BiomeGroupData> parse(ConfigText file) {
+        return parse(IntStream.range(0, file.size()).mapToObj(file::trimmed).toList());
+    }
+
+    /** Changes the lines of changed groups only. */
+    static void write(ConfigText file, List<BiomeGroupData> groups) {
+        List<Integer> free = new ArrayList<>();
+        for (int i = 0; i < file.size(); i++) {
+            String line = file.trimmed(i);
+            if (line.startsWith("BiomeGroup(") && line.endsWith(")")) free.add(i);
+        }
+        int lastLine = free.isEmpty() ? file.size() - 1 : free.getLast();
+
+        Map<BiomeGroupData, Integer> lineOf = new IdentityHashMap<>();
+        for (BiomeGroupData group : groups) claimLine(lineOf, free, group, line -> file.trimmed(line).equals(group.getFileLine()));
+        // The line may have been written anew since it was read; the name still tells which one it is.
+        for (BiomeGroupData group : groups) {
+            if (group.getFileLine() != null && !lineOf.containsKey(group)) {
+                claimLine(lineOf, free, group, line -> nameOf(file.trimmed(line)).equals(group.getName()));
+            }
+        }
+
+        List<Integer> removed = new ArrayList<>();
+        for (BiomeGroupData group : groups) {
+            if (!group.isDirty()) continue;
+            Integer line = lineOf.get(group);
+            if (group.isDeleted()) {
+                if (line != null) removed.add(line);
+            } else if (line != null) {
+                file.replace(line, group.toConfigLine());
+            } else {
+                file.insert(++lastLine, group.toConfigLine());
+            }
+        }
+        removed.sort(Comparator.reverseOrder());
+        removed.forEach(line -> file.remove(line));
+    }
+
+    private static void claimLine(Map<BiomeGroupData, Integer> lineOf, List<Integer> free, BiomeGroupData group, IntPredicate isLine) {
+        for (Integer line : free) {
+            if (isLine.test(line)) {
+                lineOf.put(group, line);
+                free.remove(line);
+                return;
+            }
+        }
+    }
+
+    private static String nameOf(String line) {
+        return line.substring("BiomeGroup(".length(), line.length() - 1).split(",", 2)[0].trim();
     }
 }

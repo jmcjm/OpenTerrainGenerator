@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
+import org.joml.Vector3f;
 
 import java.util.Collection;
 import java.util.Map;
@@ -109,6 +110,22 @@ public class PreviewWorld implements BlockAndTintGetter {
     public boolean hasBlocks(int cx, int sectionY, int cz) {
         PreviewChunk chunk = chunks.get(chunkKey(cx, cz));
         return chunk != null && chunk.hasBlocks(sectionY);
+    }
+
+    /** The lowest corner of the chunks. */
+    public Vector3f lowestCorner() {
+        int x = chunks.keySet().stream().mapToInt(PreviewWorld::chunkXFromKey).min().orElse(0);
+        int z = chunks.keySet().stream().mapToInt(PreviewWorld::chunkZFromKey).min().orElse(0);
+        int y = chunks.values().stream().mapToInt(PreviewChunk::getMinY).min().orElse(0);
+        return new Vector3f(x * 16, y, z * 16);
+    }
+
+    /** The opposite corner, as high as the highest block. */
+    public Vector3f highestCorner() {
+        int x = chunks.keySet().stream().mapToInt(PreviewWorld::chunkXFromKey).max().orElse(0);
+        int z = chunks.keySet().stream().mapToInt(PreviewWorld::chunkZFromKey).max().orElse(0);
+        int y = chunks.values().stream().mapToInt(PreviewChunk::getTop).max().orElse(0);
+        return new Vector3f(x * 16 + 16, y, z * 16 + 16);
     }
 
     public Collection<Long> getChunkKeys() {
