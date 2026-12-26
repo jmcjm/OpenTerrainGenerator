@@ -196,13 +196,12 @@ public class OTGChunkGenerator implements ISurfaceGeneratorNoiseProvider {
     /**
      * Picks the terrain fill block for a column position, applying the biome's ReplaceBlocks.
      * Custom StoneBlock biomes use their block everywhere. Default-stone biomes transition from
-     * stone to deepslate across a noisy band around Y=0 (instead of a flat cut at exactly Y=0).
+     * stone to deepslate across a noisy band around Y=0 (instead of a flat cut at exactly Y=0). A world that
+     * ends at Y=0 is stone down to its bottom: it has the floor of a world from before deepslate.
      */
     private LocalMaterialData stoneOrDeepslate(SurfaceSettings ss, int x, int y, int z) {
         LocalMaterialData base;
-        if (ss.hasCustomStoneBlock()) {
-            base = ss.getStoneBlock();
-        } else if (y > DEEPSLATE_BAND) {
+        if (ss.hasCustomStoneBlock() || this.otgWorldInfo.minY() >= 0 || y > DEEPSLATE_BAND) {
             base = ss.getStoneBlock();
         } else if (y < -DEEPSLATE_BAND) {
             base = LocalMaterials.DEEPSLATE;

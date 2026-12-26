@@ -10,6 +10,7 @@ import com.pg85.otg.util.helpers.StringHelper;
 import com.pg85.otg.util.logging.LogCategory;
 import com.pg85.otg.util.materials.LocalMaterialData;
 import com.pg85.otg.util.materials.LocalMaterialTag;
+import com.pg85.otg.util.materials.LocalMaterials;
 import it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap;
 import lombok.Getter;
 
@@ -178,7 +179,8 @@ public class ReplaceBlockMatrix
 			{
 				this.replacesWater = true;
 			}
-			if(instruction.from.matches(biomeStoneBlock))
+			// Terrain with plain stone turns into deepslate below Y 0.
+			if(instruction.from.matches(biomeStoneBlock) || instruction.from.matches(LocalMaterials.DEEPSLATE))
 			{
 				this.replacesStone = true;
 			}

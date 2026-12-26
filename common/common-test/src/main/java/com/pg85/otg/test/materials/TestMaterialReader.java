@@ -110,7 +110,8 @@ public class TestMaterialReader implements IMaterialReader {
 
     @Override
     public LocalMaterialTag readTag(String tag) throws InvalidConfigException {
-        if (tag == null || tag.trim().isEmpty()) {
+        // As in the game, anything else is the name of a block.
+        if (tag == null || !tag.startsWith("#") && !tag.startsWith("otg")) {
             return null;
         }
 

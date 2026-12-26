@@ -422,7 +422,7 @@ Defines which blocks form the terrain surface, subsurface, stone base, and fluid
 
 ### StoneBlock
 
-The block filling the stone layer beneath the surface. When set to anything other than `minecraft:stone` (a "custom" stone block), it fills the entire column — **including below Y=0** — overriding the normal deepslate substitution. When left as `minecraft:stone`, terrain generation uses a **noisy / wavy** stone-to-deepslate transition around Y=0 (not a flat cut); non-terrain callers such as BO4 block replacement still use a flat cut at Y=0.
+The block filling the stone layer beneath the surface. When set to anything other than `minecraft:stone` (a "custom" stone block), it fills the entire column — **including below Y=0** — overriding the normal deepslate substitution. When left as `minecraft:stone`, terrain generation uses a **noisy / wavy** stone-to-deepslate transition around Y=0 (not a flat cut); non-terrain callers such as BO4 block replacement still use a flat cut at Y=0. A world with `MinY: 0` or higher has no deepslate.
 
 | Property | Value |
 |----------|-------|
@@ -559,7 +559,7 @@ When `true`, applies variable noise-based temperature within the biome to create
 
 ### ReplacedBlocks
 
-Post-generation block replacement rules. Replaces one block type with another, optionally within a Y-range. Only affects: `CustomObject`, `CustomStructure`, `Ore`, `UnderWaterOre`, `Vein`, `SurfacePatch`, `Boulder`, `IceSpike`. BO objects with `DoReplaceBlocks: false` are exempt.
+Post-generation block replacement rules. Replaces one block type with another, optionally within a Y-range. Affects the blocks of the terrain itself (stone, deepslate, water, surface and ground blocks) and these resources: `CustomObject`, `CustomStructure`, `Ore`, `UnderWaterOre`, `Vein`, `SurfacePatch`, `Boulder`, `IceSpike`. BO objects with `DoReplaceBlocks: false` are exempt.
 
 | Property | Value |
 |----------|-------|
@@ -569,6 +569,9 @@ Post-generation block replacement rules. Replaces one block type with another, o
 ```properties
 # Replace grass with dirt from Y 100-127, and gravel with glass everywhere
 ReplacedBlocks: (GRASS,DIRT,100,127),(GRAVEL,GLASS)
+
+# Plain stone instead of deepslate, down to the bottom of the world
+ReplacedBlocks: (minecraft:deepslate,minecraft:stone)
 ```
 
 ### SurfaceAndGroundControl

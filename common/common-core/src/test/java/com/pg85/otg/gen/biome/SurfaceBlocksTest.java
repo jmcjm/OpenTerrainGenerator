@@ -55,6 +55,18 @@ class SurfaceBlocksTest {
         assertEquals(Set.of(sandstone), found);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "-64 |                                                         | true",
+            "-64 | ReplacedBlocks: (minecraft:deepslate,minecraft:stone)   | false",
+            "  0 |                                                         | false",
+    })
+    void deepslateBelongsToWorldsBelowZeroAndCanBeReplaced(int minY, String biome, boolean deepslate) throws IOException {
+        Set<String> found = generate("", "BiomeHeight: 1.0\n" + (biome == null ? "" : biome + "\n"), new OTGWorldInfo(minY, 319));
+        assertEquals(deepslate, found.contains("minecraft:deepslate"), found.toString());
+        assertTrue(found.contains("minecraft:stone"), found.toString());
+    }
+
     @Test
     void useWorldWaterLevelTakesTheBlocksOfTheWorldToo() throws IOException {
         String world = "WaterLevelMax: 80\nWaterBlock: minecraft:lava\nIceBlock: minecraft:blue_ice\nCooledLavaBlock: minecraft:obsidian\n";
@@ -74,6 +86,10 @@ class SurfaceBlocksTest {
 
     /** The kinds of block in a few chunks of a world with one biome. */
     private Set<String> generate(String presetLines, String biomeLines) throws IOException {
+        return generate(presetLines, biomeLines, WORLD);
+    }
+
+    private Set<String> generate(String presetLines, String biomeLines, OTGWorldInfo world) throws IOException {
         Path presetDir = this.root.resolve("DimensionPresets/Test");
         Files.createDirectories(presetDir.resolve("Biomes"));
         Files.writeString(presetDir.resolve("Biomes/Land.bc"), "ConfigVersion: 3\nBiomeVolatility: 0.1\n" + biomeLines);
@@ -81,12 +97,12 @@ class SurfaceBlocksTest {
                 "ConfigVersion: 3\nSettingsMode: WriteAll\nBiomeMode: Normal\nDefaultOceanBiome: Land\nBiomeGroup(Land, 0, 100, Land)\n" + presetLines);
         PresetLayers layers = PresetLayers.load(presetDir, 1L);
         int land = layers.names().entrySet().stream().filter(e -> e.getValue().equals("Land")).findFirst().orElseThrow().getKey();
-        OTGChunkGenerator generator = new OTGChunkGenerator(layers.preset(), () -> (x, z) -> land, layers.biomes(), WORLD);
+        OTGChunkGenerator generator = new OTGChunkGenerator(layers.preset(), () -> (x, z) -> land, layers.biomes(), world);
         generator.setSeed(1L);
         Set<String> found = new TreeSet<>();
         for (int chunkX = 0; chunkX < 4; chunkX++) {
             Chunk chunk = new Chunk(ChunkCoordinate.fromChunkCoords(chunkX * 8, 0));
-            generator.populateNoise(WORLD, chunk, chunk.coordinate, ObjectLists.emptyList(), new Random(chunkX));
+            generator.populateNoise(world, chunk, chunk.coordinate, ObjectLists.emptyList(), new Random(chunkX));
             chunk.blocks.values().forEach(block -> found.add(block.getRegistryName()));
         }
         return found;
