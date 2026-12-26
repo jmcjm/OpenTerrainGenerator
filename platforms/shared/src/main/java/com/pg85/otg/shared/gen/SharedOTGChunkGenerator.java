@@ -1517,6 +1517,11 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         return settings.value().seaLevel();
     }
 
+    /** The Y the terrain is filled to with water: nowhere if WaterBlock is air, which {@link NoiseColumn} refuses as a fluid. */
+    private int terrainWaterLevel() {
+        return this.settings.value().defaultFluid().isAir() ? this.getMinY() : this.getSeaLevel();
+    }
+
     @Override
     public int getMinY() {
         return settings.value().noiseSettings().minY();
@@ -1533,6 +1538,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         int minY = this.settings.value().noiseSettings().minY();
         int height = this.internalGenerator.getNoiseSizeY() * 8;
         NoiseColumn column = new NoiseColumn(minY, height);
+        int waterLevel = terrainWaterLevel();
         NoiseColumnCorners corners = noiseColumnCorners(i, j);
         boolean[] solid = new boolean[height];
         int topSolid = -1;
@@ -1562,11 +1568,11 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         }
         try {
             // As in carving: without the aquifer, a column under terrain water gets no surface caves.
-            boolean underFluid = aquiferChunk == null && minY + topSolid + 1 < this.getSeaLevel();
+            boolean underFluid = aquiferChunk == null && minY + topSolid + 1 < waterLevel;
             for (int y = 0; y < height; y++) {
                 int blockY = minY + y;
                 if (!solid[y]) {
-                    if (blockY < this.getSeaLevel()) {
+                    if (blockY < waterLevel) {
                         column.setFluid(blockY, this.settings.value().defaultFluid());
                     }
                     continue;
@@ -1732,6 +1738,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
      */
     private int sampleTopNonAirLegacy(int x, int z) {
         int minY = this.settings.value().noiseSettings().minY();
+        int waterLevel = terrainWaterLevel();
         int xStart = Math.floorDiv(x, 4);
         int zStart = Math.floorDiv(z, 4);
         int xProgress = Math.floorMod(x, 4);
@@ -1763,7 +1770,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
 
                 int blockY = y + minY;
                 boolean solid = density > 0.0D;
-                boolean fluid = !solid && blockY < this.getSeaLevel();
+                boolean fluid = !solid && blockY < waterLevel;
                 if (solid || fluid) {
                     return blockY + 1;
                 }

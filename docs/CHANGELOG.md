@@ -3,6 +3,7 @@
 **2026-12-26 — Objects, snow and sea level as in OTG 1.12**
 
 - **Trees, plants, ores and objects see what was placed before them,** as in OTG 1.12 and 1.16. They only saw the bare terrain. Islands made of objects over the void had no trees, and no `Ore()` above Y 63. In ordinary worlds trees no longer grow under the crowns of others, so dense forests are a little thinner. BO4 structures are still placed by the bare terrain.
+- **`WaterBlock: minecraft:air`** no longer stops the world. Every structure that asked for the height of a place below the water level failed, and its chunk never finished.
 
 ### Release: 0.6
 
