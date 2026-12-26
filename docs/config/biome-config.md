@@ -960,7 +960,7 @@ Miscellaneous creatures (iron golems, snow golems, villagers).
 
 ### InheritMobsBiomeName
 
-Inherit the internal mob spawn list of another biome (OTG or vanilla). Any mob category explicitly defined in this biome overrides the inherited list for that category.
+Inherit the mob spawn lists of another biome (OTG or vanilla). The inherited mobs are added to the lists of this biome. A mob that this biome names itself in the same list (`SpawnMonsters`, `SpawnCreatures`, ...) is not inherited, so its own weight and group size count.
 
 | Property | Value |
 |----------|-------|

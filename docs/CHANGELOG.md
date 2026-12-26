@@ -8,6 +8,7 @@
   - Skulls and heads keep their place on the wall and their rotation when an NBT file gives the kind. Banners and beds with a 1.12 name take their colour from it; one with a name of today keeps its own. This also holds for `RandomBlock` in BO4 objects, which ignored the file.
   - A dot separates id and data too, as in 1.12: `86.0` is `86:0`, `35.14` red wool.
   - BO4Data files keep the blocks they were exported with. Export them again to get the right ones.
+- **`InheritMobsBiomeName` only adds mobs the biome does not name itself,** as in OTG 1.12 and 1.16. A biome with its own entry for a mob got the inherited one as well, so the mob was too common and its own weight and group size could not lower it. DefaultPreset does not change: its biomes have no mobs of their own.
 
 ### Release: 0.7
 

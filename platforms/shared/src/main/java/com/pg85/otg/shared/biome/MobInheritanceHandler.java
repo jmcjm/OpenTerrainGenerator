@@ -3,6 +3,7 @@ package com.pg85.otg.shared.biome;
 import com.pg85.otg.config.biome.BiomeConfig;
 import com.pg85.otg.config.settings.biome.MobSettings;
 import com.pg85.otg.exceptions.InvalidConfigException;
+import com.pg85.otg.shared.util.EntityTypeResolver;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.biome.WeightedMobSpawnGroup;
 import com.pg85.otg.util.logging.LogCategory;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
@@ -81,14 +83,28 @@ public class MobInheritanceHandler {
 
     }
 
+    /** A mob the biome names itself replaces the inherited one, so a biome can change or lower what it inherits. */
     private List<WeightedMobSpawnGroup> combine(String type, List<WeightedMobSpawnGroup> child, List<WeightedMobSpawnGroup> parent) {
-        List<WeightedMobSpawnGroup> combined = new ArrayList<>();
-        combined.addAll(child);
-        combined.addAll(parent);
+        Set<Object> ownMobs = new HashSet<>();
+        for (WeightedMobSpawnGroup group : child) {
+            ownMobs.add(mobKey(group));
+        }
+        List<WeightedMobSpawnGroup> combined = new ArrayList<>(child);
+        for (WeightedMobSpawnGroup group : parent) {
+            if (!ownMobs.contains(mobKey(group))) {
+                combined.add(group);
+            }
+        }
         if (combined.isEmpty()) {
             OTGLog.info(LogCategory.CONFIGS, "No " + type + " spawn data found for biome " + inheritanceChain.get(inheritanceChain.size() - 1));
         }
         return combined;
+    }
+
+    // Presets write the same mob as Zombie, zombie or minecraft:zombie.
+    private static Object mobKey(WeightedMobSpawnGroup group) {
+        Optional<EntityType<?>> type = EntityTypeResolver.resolve(group.getMob());
+        return type.isPresent() ? type.get() : group.getMob().trim().toLowerCase(Locale.ROOT);
     }
 
     private MobSettings getOTGMobSettings(BiomeConfig biomeConfig, String parentName) throws InvalidConfigException {
