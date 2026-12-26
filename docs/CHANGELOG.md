@@ -6,6 +6,16 @@
 - **Fixed: water and lava of a BO4 structure ran out into the rooms below.** They stay where the BO4 put them until a block beside them changes, as in OTG 1.12, for example water in a hole between two floors. The sea and lakes still flow into a hole that a BO4 opens beside them, and so do springs.
 - Only new chunks change. What has already fallen or run out stays so.
 
+**2026-12-26 — Ruins that stay up**
+
+- **Fixed: ruined cities fell apart as soon as a player came near,** and flooded the server with falling blocks and items. In OTG 1.12 nothing in an object moves until something touches it, and that now holds for every block:
+  - Observers no longer fire after the chunk is generated. In Dregora they set off the TNT of traps, which blew up the buildings.
+  - A tree from `Tree()` no longer brings down sand, gravel and concrete powder beside its crown.
+  - Cactus, sugar cane, bamboo and similar plants without support stay where the object put them.
+  - Sand and gravel of an object no longer fall where a cave had left a mark in the terrain.
+- **Fixed: leaves of objects decayed,** and dropped saplings and sticks, although they were meant to stay. OTG gave all leaves the distance 1 to a log, and the first change beside them made the game compute it again. They now get their real distance. Leaves too far from any log become persistent, so they no longer decay when somebody cuts the tree either.
+- Only new chunks change.
+
 ### Release: 0.10
 
 ---

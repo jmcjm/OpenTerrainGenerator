@@ -6,14 +6,18 @@ import java.util.function.Predicate;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.shorts.ShortList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
@@ -42,6 +46,7 @@ final class PlacedShapes {
     private final Predicate<BlockPos> neighboursInWriteZone;
     private LongOpenHashSet pending;
     private final LongOpenHashSet opened = new LongOpenHashSet();
+    private final LongOpenHashSet leaves = new LongOpenHashSet();
     private final LongOpenHashSet stillFluids = new LongOpenHashSet();
 
     PlacedShapes(LevelAccessor level, Predicate<BlockPos> neighboursInWriteZone) {
@@ -59,6 +64,9 @@ final class PlacedShapes {
     void placed(BlockPos pos, BlockState placedState) {
         if (this.pending != null) {
             this.pending.add(pos.asLong());
+            if (placedState.getBlock() instanceof LeavesBlock) {
+                this.leaves.add(pos.asLong());
+            }
         } else {
             reshape(pos, placedState);
         }
@@ -81,6 +89,28 @@ final class PlacedShapes {
         this.stillFluids.add(pos.asLong());
     }
 
+    /**
+     * Drops the chunk's marks for post-processing where an object has replaced the block they were made for. The game
+     * would update the new block on the live level when the chunk starts to tick, which makes sand fall.
+     */
+    void dropReplacedMarks(ChunkAccess chunk) {
+        if (this.pending == null || this.pending.isEmpty()) {
+            return;
+        }
+        ShortList[] marks = chunk.getPostProcessing();
+        for (int section = 0; section < marks.length; section++) {
+            if (marks[section] == null) {
+                continue;
+            }
+            int sectionY = chunk.getSectionYFromSectionIndex(section);
+            marks[section].removeIf((short packed) -> {
+                BlockPos pos = ProtoChunk.unpackOffsetCoordinates(packed, sectionY, chunk.getPos());
+                return this.pending.contains(pos.asLong())
+                    && (this.stillFluids.contains(pos.asLong()) || chunk.getFluidState(pos).isEmpty());
+            });
+        }
+    }
+
     /** Computes the deferred shapes and goes back to computing each shape as its block is written. */
     void finish() {
         LongOpenHashSet positions = this.pending;
@@ -88,6 +118,8 @@ final class PlacedShapes {
         if (positions == null || positions.isEmpty()) {
             return;
         }
+        PlacedLeaves.settle(this.level, this.leaves, this.neighboursInWriteZone);
+        this.leaves.clear();
         long[] sorted = positions.toLongArray();
         // Top down, so a block that hangs from the one above (vines) sees that block's final faces.
         LongArrays.quickSort(sorted, (a, b) -> Integer.compare(BlockPos.getY(b), BlockPos.getY(a)));
@@ -96,7 +128,9 @@ final class PlacedShapes {
             // A write the region refused is queued too; reading it back outside the write zone would throw.
             if (this.neighboursInWriteZone.test(pos)) {
                 BlockState state = this.level.getBlockState(pos);
-                if (!IGNORE_NEIGHBOURS.contains(state.getBlock().getClass())) {
+                // Leaves have their distance already; only the water in them can still need a tick.
+                boolean settledLeaves = state.getBlock() instanceof LeavesBlock && state.getFluidState().isEmpty();
+                if (!settledLeaves && !IGNORE_NEIGHBOURS.contains(state.getBlock().getClass())) {
                     reshape(pos, state);
                 }
             }

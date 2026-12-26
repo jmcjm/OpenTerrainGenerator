@@ -40,6 +40,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
@@ -48,6 +49,7 @@ import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.ticks.BlackholeTickAccess;
 import net.minecraft.world.ticks.ScheduledTick;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -60,10 +62,12 @@ import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -275,6 +279,39 @@ class DecorationHeightTest {
         assertEquals(0, chunk.getFluidTicks().count(), "water that runs into the room");
     }
 
+    // What stood in the ruined cities of OTG 1.12 until somebody touched it. The gravel lies where a cave had marked the terrain.
+    @Test
+    void nothingOfAnObjectMovesOnceTheChunkTicks() {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        SharedWorldGenRegion region = region(chunks, 0.8f);
+        ProtoChunk chunk = chunks.get(new ChunkPos(0, 0));
+        BlockPos gravel = new BlockPos(8, 70, 8);
+        BlockPos leaves = new BlockPos(4, 70, 4);
+        chunk.markPosForPostProcessing(gravel);
+        Map.of(gravel, Blocks.GRAVEL, gravel.east(), Blocks.OBSERVER, gravel.east(2), Blocks.TNT, gravel.above(3), Blocks.CACTUS,
+                leaves, Blocks.JUNGLE_LEAVES).forEach((pos, block) -> region.setBlock(pos.getX(), pos.getY(), pos.getZ(), material(block)));
+
+        region.finishShapes();
+        // A tree updates the shapes of what stands beside its crown.
+        BlockState state = chunk.getBlockState(gravel);
+        boolean grown = GenerationTicks.withoutBlockTicks(List.of(chunk), () -> {
+            chunk.getBlockTicks().schedule(new ScheduledTick<>(state.getBlock(), gravel, 0, 0));
+            return true;
+        });
+
+        assertTrue(grown);
+        assertEquals(0, chunk.getBlockTicks().count());
+        assertEquals(0, Arrays.stream(chunk.getPostProcessing()).filter(Objects::nonNull).mapToInt(List::size).sum(), "marks for post-processing");
+        // The game computes the same distance when something touches them, and does not let them decay.
+        assertEquals(LeavesBlock.DECAY_DISTANCE, chunk.getBlockState(leaves).getValue(LeavesBlock.DISTANCE));
+        assertTrue(chunk.getBlockState(leaves).getValue(LeavesBlock.PERSISTENT));
+    }
+
+    private static LocalMaterialData material(Block block) {
+        BlockState state = block.defaultBlockState();
+        return SharedMaterialData.ofBlockState(state.hasProperty(LeavesBlock.DISTANCE) ? state.setValue(LeavesBlock.DISTANCE, 1) : state);
+    }
+
     private static void fill(SharedWorldGenRegion region, BlockState state, int fromY, int toY) {
         for (int x = -16; x < 32; x++) {
             for (int z = -16; z < 32; z++) {
@@ -348,6 +385,7 @@ class DecorationHeightTest {
         return (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[] {WorldGenLevel.class},
             (proxy, method, args) -> switch (method.getName()) {
                 case "getBlockState" -> chunks.get(ChunkPos.containing((BlockPos) args[0])).getBlockState((BlockPos) args[0]);
+                case "getFluidState" -> chunks.get(ChunkPos.containing((BlockPos) args[0])).getFluidState((BlockPos) args[0]);
                 case "setBlock" -> {
                     chunks.get(ChunkPos.containing((BlockPos) args[0])).setBlockState((BlockPos) args[0], (BlockState) args[1], 0);
                     yield true;
@@ -366,6 +404,8 @@ class DecorationHeightTest {
                     yield null;
                 }
                 case "getRandom" -> null;
+                case "isClientSide" -> false;
+                case "getBlockTicks" -> BlackholeTickAccess.emptyLevelList();
                 // Only asked for the delay of water, which does not depend on the level.
                 case "environmentAttributes", "dimensionType" -> null;
                 default -> throw new UnsupportedOperationException(method.toString());

@@ -66,11 +66,14 @@ import net.minecraft.world.level.storage.TagValueInput;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
@@ -125,7 +128,19 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
     }
 
     public void finishShapes() {
+        chunksAround(this.decorationArea.getChunkBeingDecorated().getChunkX(), this.decorationArea.getChunkBeingDecorated().getChunkZ())
+            .forEach(this.shapes::dropReplacedMarks);
         this.shapes.finish();
+    }
+
+    private List<ChunkAccess> chunksAround(int chunkX, int chunkZ) {
+        List<ChunkAccess> chunks = new ArrayList<>(9);
+        for (int x = chunkX - 1; x <= chunkX + 1; x++) {
+            for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
+                chunks.add(this.worldGenLevel.getChunk(x, z));
+            }
+        }
+        return chunks;
     }
 
     @Override
@@ -295,14 +310,16 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
                 case Cherry -> tree = featureRegistry.getOptional(TreeFeatures.CHERRY);
                 default -> throw new RuntimeException("Failed to handle tree of type " + type);
             }
-            return tree.map(
-                           feature -> feature.place(
-                               worldGenLevel,
-                               chunkGenerator,
-                               worldGenLevel.getRandom(),
-                               pos
-                           ))
-                       .orElse(false);
+            if (tree.isEmpty()) {
+                return false;
+            }
+            Feature feature = tree.get();
+            BooleanSupplier place = () -> feature.place(worldGenLevel, chunkGenerator, worldGenLevel.getRandom(), pos);
+            if (!(this.worldGenLevel instanceof WorldGenRegion)) {
+                return place.getAsBoolean();
+            }
+            ChunkCoordinate decorated = this.decorationArea.getChunkBeingDecorated();
+            return GenerationTicks.withoutBlockTicks(chunksAround(decorated.getChunkX(), decorated.getChunkZ()), place);
         } catch (NullPointerException | IndexOutOfBoundsException ex) {
             OTGLog.error(LogCategory.DECORATION, "Treegen caused an error: {}", (Object) ex.getStackTrace());
             // Return true to prevent further attempts.
