@@ -228,6 +228,15 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 	}	
 	
 	/**
+	 * Whether this is a plant or a snow layer that a tree growing from a sapling takes away. Not leaves, which stay,
+	 * and nothing with water in it.
+	 */
+	public boolean isReplaceableByTree()
+	{
+		return false;
+	}
+
+	/**
 	 * Gets a new material that is rotated 90 degrees. North -> west -> south ->
 	 * east. If this material cannot be rotated, the material itself is
 	 * returned.

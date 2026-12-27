@@ -28,6 +28,7 @@ import io.github.jmcjm.bte.customobject.util.BoundingBox;
 import io.github.jmcjm.bte.customobject.util.ObjectSpacing;
 import io.github.jmcjm.bte.customobject.util.BO3Enums.OutsideSourceBlock;
 import io.github.jmcjm.bte.customobject.util.BO3Enums.SpawnHeightEnum;
+import io.github.jmcjm.bte.customobject.util.SaplingRoom;
 import io.github.jmcjm.bte.exceptions.InvalidConfigException;
 import io.github.jmcjm.bte.interfaces.IMaterialReader;
 import io.github.jmcjm.bte.interfaces.IModLoadedChecker;
@@ -160,21 +161,25 @@ public class BO3 implements StructuredCustomObject
 				if (
 					!localMaterial.isAir() && 
 					!localMaterial.isLogOrLeaves() && 
-					!localMaterial.isSapling()
+					!localMaterial.isSapling() &&
+					!localMaterial.isReplaceableByTree()
 				)
 				{
 					return false;
 				}
 			}
 
-			// Only overwrite air
-			if (localMaterial.isAir())
+			if (SaplingRoom.isWritten(localMaterial, block.material))
 			{
 				chunks.add(ChunkCoordinate.fromBlockCoords(x + block.x, z + block.z));
 				blocksToSpawn.add(block);
 			}
 
 			oeh.addBlock((BO3BlockFunction) block);
+		}
+		for (BO3BlockFunction block : blocksToSpawn)
+		{
+			SaplingRoom.removeOtherHalf(worldGenRegion, x + block.x, y + block.y, z + block.z);
 		}
 		
 		ReplaceBlockMatrix replaceBlocks = null;

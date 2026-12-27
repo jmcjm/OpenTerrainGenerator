@@ -4,6 +4,11 @@
 
 - **New: a logo** in the mod lists of Fabric and NeoForge, in place of the placeholder.
 
+**2026-12-27 — Trees from saplings grow through grass**
+
+- **Fixed: grass, flowers and snow stopped a tree object of a `Sapling()` line,** above all one with roots on the ground. BO2 and BO3 objects now take away what the game's own trees do (block tag `minecraft:replaceable_by_trees`, so plants of mods and data packs count), and also pink petals, wildflowers, moss carpet, red shrubs, and snow layers below full height. Both halves of a tall plant go, and nothing drops.
+- Water, plants in water, crops and buildings stop the tree as before. Generated land does not change.
+
 ### Release: alpha-1.0
 
 ---

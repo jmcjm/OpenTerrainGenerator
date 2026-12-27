@@ -16,6 +16,7 @@ import io.github.jmcjm.bte.customobject.config.CustomObjectResourcesManager;
 import io.github.jmcjm.bte.customobject.config.io.SettingsReaderBO4;
 import io.github.jmcjm.bte.customobject.config.io.SettingsWriterBO4;
 import io.github.jmcjm.bte.customobject.structures.CustomStructureCache;
+import io.github.jmcjm.bte.customobject.util.SaplingRoom;
 import io.github.jmcjm.bte.config.io.ConfigReadLocation;
 import io.github.jmcjm.bte.config.settings.biome.BiomeSettings;
 import io.github.jmcjm.bte.interfaces.ICustomObjectManager;
@@ -99,17 +100,21 @@ public class BO2 extends CustomObjectConfigFile implements CustomObject
 			if (
 				material == null ||
 				!material.isAir() && 
-				!material.isLogOrLeaves()
+				!material.isLogOrLeaves() &&
+				!material.isReplaceableByTree()
 			)
 			{
 				return false;
 			}
 
-			// Only overwrite air
-			if (material.isAir())
+			if (SaplingRoom.isWritten(material, point.material))
 			{
 				blocksToSpawn.add(point);
 			}
+		}
+		for (ObjectCoordinate point : blocksToSpawn)
+		{
+			SaplingRoom.removeOtherHalf(worldGenRegion, x + point.x, y + point.y, z + point.z);
 		}
 
 		BiomeSettings biomeConfig = null;

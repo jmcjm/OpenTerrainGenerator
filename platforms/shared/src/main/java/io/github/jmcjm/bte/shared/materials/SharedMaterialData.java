@@ -232,6 +232,18 @@ public class SharedMaterialData extends LocalMaterialData implements IBlockState
     }
 
     @Override
+    public boolean isReplaceableByTree() {
+        if (this.state == null || isLeaves() || !this.state.getFluidState().isEmpty()) {
+            return false;
+        }
+        // The game's tag leaves out some of what covers the ground in the same way.
+        return this.state.is(BlockTags.REPLACEABLE_BY_TREES)
+            || this.state.getBlock() instanceof FlowerBedBlock
+            || this.state.is(Blocks.MOSS_CARPET) || this.state.is(Blocks.RED_SHRUB)
+            || this.state.is(Blocks.SNOW) && this.state.getValue(SnowLayerBlock.LAYERS) < SnowLayerBlock.MAX_HEIGHT;
+    }
+
+    @Override
     public boolean isLiquid() {
         return this.state != null && this.state.liquid();
     }

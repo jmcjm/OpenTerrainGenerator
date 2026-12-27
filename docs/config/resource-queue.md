@@ -352,6 +352,8 @@ Tree(5,MyCustomTree(MinHeight=60;MaxHeight=120),60)
 
 Defines what grows from a sapling, mushroom or bamboo shoot in this biome, by random growth and by bone meal. BTE goes through the objects in order and grows the first one whose chance hits and that finds room. It makes ten such tries; if all fail, the sapling stays. A sapling without an entry grows as in vanilla.
 
+Room for a BO2 or BO3 object means air, logs and leaves, for a BO3 also most saplings. It also means what covers the ground, which the object takes away: the plants in the block tag `minecraft:replaceable_by_trees` (grass, ferns, flowers, vines and others, also those of mods and data packs), pink petals, wildflowers, moss carpet, red shrubs, and snow layers below full height. Every other block stops it, also water and plants in water. A BO3 may have any block in the way below the height of the sapling, and leaves it there.
+
 **Syntax (standard):** `Sapling(SaplingType,Object,Chance[,Object2,Chance2,...])`
 **Syntax (custom block):** `Sapling(Custom,BlockID,WideTrunk,Object,Chance[,Object2,Chance2,...])`
 
