@@ -31,7 +31,7 @@ public abstract class TitleScreenMixin extends Screen {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void bte$addEditorButton(CallbackInfo ci) {
-        Component label = Component.literal("OTG Editor");
+        Component label = Component.literal("BTStudio");
         int buttonWidth = font.width(label) + 10;
         int buttonHeight = 20;
 

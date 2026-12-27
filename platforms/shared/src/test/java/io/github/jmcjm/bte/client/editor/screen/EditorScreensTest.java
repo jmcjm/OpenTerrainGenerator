@@ -73,7 +73,7 @@ class EditorScreensTest {
         List<String> config = new ArrayList<>(List.of("ConfigVersion: 3", "SettingsMode: WriteDisable", "WaterLevelMax: 63", "DisplayName: " + LONG_NAME, "Author: Somebody", "Description: " + "Many words. ".repeat(40)));
         for (int i = 0; i < 20; i++) config.add("BiomeGroup(Group%d, 1, 98, Biome0%d, Biome1%d)".formatted(i, i % 10, i % 10));
         Files.write(preset.resolve("DimensionPresetConfig.ini"), config);
-        Files.writeString(preset.resolve(".otg-editor.json"), """
+        Files.writeString(preset.resolve(".btstudio.json"), """
             {"groups": {"Group0": {"BiomeTags": {"value": "hot", "override": true, "merge": true, "opv": false},
                 "BiomeHeight": {"value": "0.1", "override": true, "merge": false, "opv": false}}}}""");
         Path worlds = Files.createDirectories(client.bteRoot.resolve("WorldPresets"));

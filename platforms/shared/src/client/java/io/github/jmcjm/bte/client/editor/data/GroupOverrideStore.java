@@ -24,7 +24,7 @@ import java.util.function.Function;
  */
 public final class GroupOverrideStore {
 
-    private static final String FILE_NAME = ".otg-editor.json";
+    private static final String FILE_NAME = ".btstudio.json";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     /**

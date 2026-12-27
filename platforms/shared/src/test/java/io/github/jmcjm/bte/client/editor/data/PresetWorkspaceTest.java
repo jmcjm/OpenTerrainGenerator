@@ -66,7 +66,7 @@ class PresetWorkspaceTest {
     @BeforeEach
     void makePreset() throws Exception {
         write("DimensionPresetConfig.ini", CONFIG);
-        write(".otg-editor.json", VALUES);
+        write(".btstudio.json", VALUES);
         write("Biomes/Desert.bc", "# Sand\nBiomeHeight: 0.1\nSmoothRadius: 4\n\nOre(COAL_ORE,10,5,100,0,60,STONE)\n# End\nGrass(FERN, 1, 100)\n");
         write("Biomes/Mesa.bc", "BiomeHeight: 0.5\r\nSmoothRadius: 4\r\nBiomeTags: hot\r\n");
         write("Biomes/Taiga.bc", "BiomeHeight: 0.2\nSmoothRadius: 2");
@@ -133,7 +133,7 @@ class PresetWorkspaceTest {
 
         expected.compute("DimensionPresetConfig.ini", (name, text) -> replace(replace(replace(text, "WaterLevelMax: 64", "WaterLevelMax: 70"),
             "  waterlevelmin:   0  ", "  waterlevelmin: -10  "), "BiomeGroup(Cold, 2, 50, Taiga)\r\n", "BiomeGroup(Cold, 2, 51, Taiga)\r\nBiomeGroup(New, 0, 100, Taiga)\r\n"));
-        expected.compute(".otg-editor.json", (name, text) -> replace(text, "\"value\": \"4\"", "\"value\": \"6\""));
+        expected.compute(".btstudio.json", (name, text) -> replace(text, "\"value\": \"4\"", "\"value\": \"6\""));
         expected.compute("Biomes/Desert.bc", (name, text) -> replace(replace(text, "0.1", "0.3"), "SmoothRadius: 4", "SmoothRadius: 6"));
         // Not open in the editor, but in the group: it gets the new value too.
         expected.compute("Biomes/Mesa.bc", (name, text) -> replace(text, "SmoothRadius: 4", "SmoothRadius: 6"));
@@ -155,7 +155,7 @@ class PresetWorkspaceTest {
         property(workspace.getSettings(), "WaterLevelMax").setValue("70");
         group(workspace, "Hot").getBiomes().add("Taiga");
         assertEquals(List.of(), workspace.save());
-        assertEquals("ReplacedBlocks: (SAND,DIRT,0,64),(GRASS,DIRT,0,255)\nBiomeHeight: 0.4\nGrass(FERN, 1, 100)\n\n# Added by OTG Editor\nSmoothRadius: 4\n",
+        assertEquals("ReplacedBlocks: (SAND,DIRT,0,64),(GRASS,DIRT,0,255)\nBiomeHeight: 0.4\nGrass(FERN, 1, 100)\n\n# Added by BTStudio\nSmoothRadius: 4\n",
             files().get("Biomes/Taiga.bc"));
     }
 
@@ -191,7 +191,7 @@ class PresetWorkspaceTest {
 
     // The groups are in the config, their values in .btstudio.json. The biomes need both.
     @ParameterizedTest
-    @ValueSource(strings = { "DimensionPresetConfig.ini", ".otg-editor.json" })
+    @ValueSource(strings = { "DimensionPresetConfig.ini", ".btstudio.json" })
     void biomesGetTheNewGroupValuesWhenTheSecondFileCanBeWrittenLater(String file) throws Exception {
         PresetWorkspace workspace = new PresetWorkspace(preset, () -> reloads++);
         group(workspace, "Hot").getBiomes().add("Taiga");
@@ -240,7 +240,7 @@ class PresetWorkspaceTest {
     void aValueThatBteWritesInItsOwnFormIsNotADifference(String setting, String group, String file) throws Exception {
         write("Biomes/Mesa.bc", setting + ": " + file + "\n");
         write("Biomes/Desert.bc", setting + ": " + file + "\n");
-        write(".otg-editor.json", "{\"groups\": {\"Hot\": {\"%s\": {\"value\": \"%s\", \"override\": true}}}}".formatted(setting, group));
+        write(".btstudio.json", "{\"groups\": {\"Hot\": {\"%s\": {\"value\": \"%s\", \"override\": true}}}}".formatted(setting, group));
         assertEquals(0, new PresetWorkspace(preset, () -> {}).countBiomesToFollow());
     }
 
@@ -348,14 +348,14 @@ class PresetWorkspaceTest {
         workspace.setSource(mesa, property(mesa.getProperties(), "SmoothRadius").getDefinition(), Source.OWN);
         property(mesa.getProperties(), "SmoothRadius").setValue("9");
         property(mesa.getProperties(), "BiomeHeight").setValue("0.7");
-        write(".otg-editor.json", "damaged");
+        write(".btstudio.json", "damaged");
 
-        assertEquals(List.of(".otg-editor.json"), workspace.save().stream().map(PresetWorkspace.Failure::file).toList());
+        assertEquals(List.of(".btstudio.json"), workspace.save().stream().map(PresetWorkspace.Failure::file).toList());
         assertEquals("BiomeHeight: 0.7\r\nSmoothRadius: 4\r\nBiomeTags: hot\r\n", files().get("Biomes/Mesa.bc"));
         assertEquals("9", property(workspace.open(biome(workspace, "Mesa")).getProperties(), "SmoothRadius").getValue());
         assertEquals(List.of("Mesa"), workspace.changes().stream().map(PresetWorkspace.Change::name).toList());
 
-        write(".otg-editor.json", VALUES);
+        write(".btstudio.json", VALUES);
         assertEquals(List.of(), workspace.save());
         assertEquals("BiomeHeight: 0.7\r\nSmoothRadius: 9\r\nBiomeTags: hot\r\n", files().get("Biomes/Mesa.bc"));
         assertEquals(List.of(), workspace.changes());
@@ -366,7 +366,7 @@ class PresetWorkspaceTest {
     @CsvSource({ "SmoothRadius, 6, 7, false, 6", "SmoothRadius, 6, 7, true, 7", "BiomeTags, wet, cold, false, wet" })
     void alwaysBeatsTheOtherGroups(String setting, String first, String second, boolean isSecondAlways, String value) throws Exception {
         write("DimensionPresetConfig.ini", "BiomeGroup(Hot, 1, 98, Mesa)\nBiomeGroup(Late, 1, 98, Mesa)\n");
-        write(".otg-editor.json", """
+        write(".btstudio.json", """
             {"groups": {"Hot": {"%1$s": {"value": "%2$s", "override": true, "merge": false, "opv": true}},
                 "Late": {"%1$s": {"value": "%3$s", "override": true, "merge": %4$s, "opv": %4$s}}}}""".formatted(setting, first, second, isSecondAlways));
         PresetWorkspace workspace = new PresetWorkspace(preset, () -> {});
@@ -376,20 +376,20 @@ class PresetWorkspaceTest {
 
     @Test
     void nothingOfADeletedBiomeOrGroupStays() throws Exception {
-        write(".otg-editor.json", VALUES.replace("\"somethingElse\"", "\"biomes\": {\"Mesa\": {\"SmoothRadius\": \"own\"}}, \"somethingElse\""));
+        write(".btstudio.json", VALUES.replace("\"somethingElse\"", "\"biomes\": {\"Mesa\": {\"SmoothRadius\": \"own\"}}, \"somethingElse\""));
         PresetWorkspace workspace = new PresetWorkspace(preset, () -> {});
         workspace.deleteBiome(biome(workspace, "Mesa"));
-        assertFalse(files().get(".otg-editor.json").contains("Mesa"));
+        assertFalse(files().get(".btstudio.json").contains("Mesa"));
 
         workspace.deleteGroup(group(workspace, "Hot"));
-        String values = files().get(".otg-editor.json");
-        write(".otg-editor.json", "damaged");
+        String values = files().get(".btstudio.json");
+        write(".btstudio.json", "damaged");
         assertEquals(1, workspace.save().size());
         assertEquals(List.of("Hot"), workspace.changes().stream().map(PresetWorkspace.Change::name).toList());
-        write(".otg-editor.json", values);
+        write(".btstudio.json", values);
         assertEquals(List.of(), workspace.save());
         assertEquals(List.of(), workspace.changes());
-        assertFalse(files().get(".otg-editor.json").contains("Hot"));
+        assertFalse(files().get(".btstudio.json").contains("Hot"));
     }
 
     @Test
@@ -404,12 +404,12 @@ class PresetWorkspaceTest {
 
     @Test
     void aDamagedValuesFileIsLeftAlone() throws Exception {
-        write(".otg-editor.json", "{ \"groups\": {");
+        write(".btstudio.json", "{ \"groups\": {");
         Map<String, String> expected = files();
         PresetWorkspace workspace = new PresetWorkspace(preset, () -> reloads++);
         workspace.setGroupValue(group(workspace, "Hot"), "SmoothRadius", new GroupPropertyOverride("6", true, false, false));
 
-        assertEquals(List.of(".otg-editor.json"), workspace.save().stream().map(PresetWorkspace.Failure::file).toList());
+        assertEquals(List.of(".btstudio.json"), workspace.save().stream().map(PresetWorkspace.Failure::file).toList());
         assertEquals(expected, files());
         assertEquals(2, workspace.changes().size());
     }
@@ -428,7 +428,7 @@ class PresetWorkspaceTest {
     })
     void everyStateOfAGroupValueIsReadShownAndSaved(boolean merge, boolean opv, String choice, Source source, String value) throws Exception {
         write("Biomes/Mesa.bc", "BiomeTags: own\n");
-        write(".otg-editor.json", """
+        write(".btstudio.json", """
             {"groups": {"Hot": {"BiomeTags": {"value": "hot, dry", "override": true, "merge": %s, "opv": %s}}}%s}"""
             .formatted(merge, opv, choice.equals("-") ? "" : ", \"biomes\": {\"Mesa\": {\"BiomeTags\": \"" + choice.toLowerCase() + "\"}}"));
         PresetWorkspace workspace = new PresetWorkspace(preset, () -> reloads++);
@@ -481,6 +481,6 @@ class PresetWorkspaceTest {
         workspace.setSource(workspace.open(biome(workspace, "Mesa")), radius.getDefinition(), Source.GROUP);
         assertEquals(List.of(), workspace.save());
         assertTrue(files().get("Biomes/Mesa.bc").contains("SmoothRadius: 6"));
-        assertTrue(!files().get(".otg-editor.json").contains("biomes"));
+        assertTrue(!files().get(".btstudio.json").contains("biomes"));
     }
 }

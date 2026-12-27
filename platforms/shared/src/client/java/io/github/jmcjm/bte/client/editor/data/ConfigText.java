@@ -99,7 +99,7 @@ final class ConfigText {
         }
         if (missing.isEmpty()) return;
         insert(lines.size(), "");
-        insert(lines.size(), "# Added by OTG Editor");
+        insert(lines.size(), "# Added by BTStudio");
         missing.forEach((name, value) -> insert(lines.size(), name + ": " + value));
     }
 

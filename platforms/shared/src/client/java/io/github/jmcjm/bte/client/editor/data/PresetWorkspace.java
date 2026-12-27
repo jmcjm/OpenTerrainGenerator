@@ -489,7 +489,7 @@ public final class PresetWorkspace {
         try {
             values.save(folder, savedValues);
         } catch (IOException e) {
-            failures.add(failure(folder.resolve(".otg-editor.json"), e));
+            failures.add(failure(folder.resolve(".btstudio.json"), e));
             return false;
         }
         savedValues = values.copy();
