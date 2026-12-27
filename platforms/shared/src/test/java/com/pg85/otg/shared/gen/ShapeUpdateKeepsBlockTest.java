@@ -105,17 +105,17 @@ class ShapeUpdateKeepsBlockTest {
             "air,            stone, true",
     })
     void reshapedBlocksWakeOnlyWaterThatCanFlow(String besideTheWater, String placed, boolean flows) {
-        BlockPos pane = new BlockPos(0, 64, 0);
+        BlockPos pane = new BlockPos(8, 64, 8);
         BlockPos water = pane.west();
         Map<BlockPos, BlockState> blocks = new HashMap<>();
-        for (BlockPos pos : BlockPos.betweenClosed(-4, 62, -4, 4, 66, 4)) {
+        for (BlockPos pos : BlockPos.betweenClosed(4, 62, 4, 12, 66, 12)) {
             blocks.put(pos.immutable(), Blocks.WATER.defaultBlockState());
         }
         blocks.put(water.west(), block(besideTheWater));
         blocks.put(pane, Blocks.GLASS_PANE.defaultBlockState());
         blocks.put(pane.east(), Blocks.GLASS_PANE.defaultBlockState());
         Set<BlockPos> ticks = new HashSet<>();
-        PlacedShapes shapes = new PlacedShapes(level(blocks, ticks), pos -> true, pos -> true);
+        PlacedShapes shapes = new PlacedShapes(level(blocks, ticks), pos -> true, pos -> true, section -> true);
         shapes.deferUntilFinish();
         // Water that an object writes itself, or water that was there and only touches a block with a new shape.
         shapes.placed(block(placed).is(Blocks.WATER) ? water : pane.below(3), block(placed));

@@ -46,6 +46,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
@@ -119,7 +120,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         this.worldGenLevel = worldGenLevel;
         this.chunkGenerator = chunkGenerator;
         this.EMPTY = otgWorldInfo.getEmptyChunkIndex();
-        this.shapes = new PlacedShapes(worldGenLevel, this::inWriteZone, this::neighboursInWriteZone);
+        this.shapes = new PlacedShapes(worldGenLevel, this::inWriteZone, this::neighboursInWriteZone, this::sectionMayConnect);
     }
 
     /** Block shapes wait for {@link #finishShapes()}, so they do not depend on the order blocks are written in. */
@@ -613,8 +614,18 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.DOWN, Direction.UP
     };
 
-    boolean inWriteZone(BlockPos pos) {
-        return !(this.worldGenLevel instanceof WorldGenRegion region) || region.isWithinWriteZone(pos);
+    private boolean sectionMayConnect(long section) {
+        if (!inWriteZone(SectionPos.of(section).origin())) {
+            return false;
+        }
+        ChunkAccess chunk = this.worldGenLevel.getChunk(SectionPos.x(section), SectionPos.z(section));
+        int index = chunk.getSectionIndexFromSectionY(SectionPos.y(section));
+        return index >= 0 && index < chunk.getSectionsCount() && chunk.getSection(index).maybeHas(PlacedShapes::connectsToNeighbours);
+    }
+
+    private boolean inWriteZone(BlockPos pos) {
+        // A WorldGenRegion answers the same in ensureCanWrite, but logs an error for every position outside.
+        return this.worldGenLevel instanceof WorldGenRegion region ? region.isWithinWriteZone(pos) : this.worldGenLevel.ensureCanWrite(pos);
     }
 
     /**

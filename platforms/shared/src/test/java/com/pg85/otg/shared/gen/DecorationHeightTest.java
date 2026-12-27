@@ -43,6 +43,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -315,6 +316,28 @@ class DecorationHeightTest {
         assertEquals(vine, chunks.get(ChunkPos.containing(pos)).getBlockState(pos));
     }
 
+    // Inside a chunk the later chunk connects the wall. At a border the game does it: column 15 is in reach of a chunk
+    // that comes later still, and the block beside column 31 cannot be read here.
+    @ParameterizedTest
+    @CsvSource({"8, low, 0", "15, low, 1", "31, none, 1"})
+    void wallConnectsToWhatALaterChunkPutsBesideIt(int x, String east, int marks) {
+        Map<ChunkPos, ProtoChunk> chunks = voidChunksAfterTerrain();
+        SharedWorldGenRegion first = region(chunks, 0.8f);
+        first.setBlock(x, 70, 8, material(Blocks.COBBLESTONE_WALL));
+        first.finishShapes();
+
+        if (x < 31) {
+            SharedWorldGenRegion second = region(chunks, 0.8f);
+            second.setBlock(x + 1, 70, 8, material(Blocks.STONE));
+            second.finishShapes();
+        }
+
+        BlockPos pos = new BlockPos(x, 70, 8);
+        ProtoChunk chunk = chunks.get(ChunkPos.containing(pos));
+        assertEquals(east, chunk.getBlockState(pos).getValue(WallBlock.EAST).getSerializedName());
+        assertEquals(marks, Arrays.stream(chunk.getPostProcessing()).filter(Objects::nonNull).mapToInt(List::size).sum(), "marks for the game");
+    }
+
     // What stood in the ruined cities of OTG 1.12 until somebody touched it. The gravel lies where a cave had marked the terrain.
     @Test
     void nothingOfAnObjectMovesOnceTheChunkTicks() {
@@ -384,11 +407,6 @@ class DecorationHeightTest {
             }
 
             @Override
-            boolean inWriteZone(BlockPos pos) {
-                return chunks.containsKey(ChunkPos.containing(pos));
-            }
-
-            @Override
             protected LocalMaterialData getMaterialInUnloadedChunk(int x, int y, int z) {
                 throw new AssertionError("outside the decorated area");
             }
@@ -433,7 +451,7 @@ class DecorationHeightTest {
                 }
                 case "getHeight" -> chunks.get(new ChunkPos((int) args[1] >> 4, (int) args[2] >> 4))
                         .getHeight((Heightmap.Types) args[0], (int) args[1], (int) args[2]) + 1;
-                case "getChunk" -> chunks.get(new ChunkPos((int) args[0], (int) args[1]));
+                case "getChunk" -> chunks.get(args[0] instanceof BlockPos pos ? ChunkPos.containing(pos) : new ChunkPos((int) args[0], (int) args[1]));
                 case "scheduleTick" -> {
                     BlockPos pos = (BlockPos) args[0];
                     ProtoChunk chunk = chunks.get(ChunkPos.containing(pos));
@@ -446,6 +464,7 @@ class DecorationHeightTest {
                 }
                 case "getRandom" -> null;
                 case "isClientSide" -> false;
+                case "ensureCanWrite" -> chunks.containsKey(ChunkPos.containing((BlockPos) args[0]));
                 case "getBlockTicks" -> BlackholeTickAccess.emptyLevelList();
                 // Only asked for the delay of water, which does not depend on the level.
                 case "environmentAttributes", "dimensionType" -> null;

@@ -152,7 +152,7 @@ class PlacementOrderTest {
         for (List<BlockPos> order : orders) {
             Map<BlockPos, BlockState> world = new HashMap<>();
             LevelAccessor level = level(world);
-            PlacedShapes shapes = new PlacedShapes(level, pos -> true, pos -> true);
+            PlacedShapes shapes = new PlacedShapes(level, pos -> true, pos -> true, section -> true);
             shapes.deferUntilFinish();
             for (BlockPos pos : order) {
                 level.setBlock(pos, written.get(pos), 18);

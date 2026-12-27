@@ -1,21 +1,28 @@
 package com.pg85.otg.shared.gen;
 
 import java.util.Set;
+import java.util.function.LongPredicate;
 import java.util.function.Predicate;
 
+import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -46,16 +53,20 @@ final class PlacedShapes {
     private final GenerationTicks ticks;
     private final Predicate<BlockPos> inWriteZone;
     private final Predicate<BlockPos> neighboursInWriteZone;
+    private final LongPredicate sectionMayConnect;
     private LongOpenHashSet pending;
     private final LongOpenHashSet opened = new LongOpenHashSet();
     private final LongOpenHashSet leaves = new LongOpenHashSet();
     private final LongOpenHashSet stillFluids = new LongOpenHashSet();
 
-    PlacedShapes(LevelAccessor level, Predicate<BlockPos> inWriteZone, Predicate<BlockPos> neighboursInWriteZone) {
+    /** @param sectionMayConnect whether the section at this packed position can hold a block that {@link #connectsToNeighbours} */
+    PlacedShapes(LevelAccessor level, Predicate<BlockPos> inWriteZone, Predicate<BlockPos> neighboursInWriteZone,
+                 LongPredicate sectionMayConnect) {
         this.level = level;
         this.ticks = new GenerationTicks(level, this.stillFluids);
         this.inWriteZone = inWriteZone;
         this.neighboursInWriteZone = neighboursInWriteZone;
+        this.sectionMayConnect = sectionMayConnect;
     }
 
     void deferUntilFinish() {
@@ -142,8 +153,11 @@ final class PlacedShapes {
             if (settledLeaves || IGNORE_NEIGHBOURS.contains(state.getBlock().getClass())) {
                 continue;
             }
-            if (this.neighboursInWriteZone.test(pos)) {
-                reshape(pos, state);
+            reshape(pos, state);
+            if (connectsToNeighbours(state) && isAtChunkBorder(pos)) {
+                // The block beside it can come with any later chunk, out of reach of this one. The game shapes marked blocks
+                // once all chunks around are finished.
+                this.level.getChunk(pos).markPosForPostProcessing(pos);
             }
             // An earlier chunk can have hung a vine from the block that stood here.
             BlockPos below = pos.below();
@@ -152,10 +166,67 @@ final class PlacedShapes {
                 replace(below, stateBelow, VineFaces.withoutLooseTop(stateBelow, this.level, below));
             }
         }
+        Long2BooleanOpenHashMap connectingSections = new Long2BooleanOpenHashMap();
+        for (long packed : sorted) {
+            if (connectingSections.computeIfAbsent(SectionPos.blockToSection(packed), this::mayConnectInOrBeside)) {
+                connectEarlierBlocksAround(packed, positions);
+            }
+        }
         for (long packed : this.opened) {
             wakeFluidsAround(BlockPos.of(packed));
         }
         this.opened.clear();
+    }
+
+    // Hardly any section holds a block that connects, and looking around every written block costs time.
+    private boolean mayConnectInOrBeside(long section) {
+        if (this.sectionMayConnect.test(section)) {
+            return true;
+        }
+        for (Direction direction : NEIGHBOURS) {
+            if (direction != Direction.UP && this.sectionMayConnect.test(SectionPos.offset(section, direction))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** What an earlier chunk wrote beside or below this position was shaped without the block that stands here now. */
+    private void connectEarlierBlocksAround(long packed, LongOpenHashSet written) {
+        for (Direction direction : NEIGHBOURS) {
+            long beside = BlockPos.offset(packed, direction);
+            if (direction == Direction.UP || written.contains(beside)) {
+                continue;
+            }
+            // Only this block and those below it (a wall is tall under a wall): a full reshape would wake the water around.
+            for (BlockPos pos = BlockPos.of(beside); this.neighboursInWriteZone.test(pos); pos = pos.below()) {
+                BlockState state = this.level.getBlockState(pos);
+                if (!connectsToNeighbours(state)) {
+                    break;
+                }
+                BlockState shaped = SharedWorldGenRegion.updateShapeKeepingBlock(state, this.level, this.ticks, pos);
+                if (shaped == state) {
+                    break;
+                }
+                this.level.setBlock(pos, shaped, 18);
+            }
+        }
+    }
+
+    /**
+     * Fences, panes, bars, walls, gates and stairs. A shape update only turns their sides and never removes them, but it
+     * lets the water in them flow, so waterlogged ones do not count.
+     */
+    static boolean connectsToNeighbours(BlockState state) {
+        Block block = state.getBlock();
+        return (block instanceof CrossCollisionBlock || block instanceof WallBlock
+            || block instanceof StairBlock || block instanceof FenceGateBlock) && state.getFluidState().isEmpty();
+    }
+
+    private static boolean isAtChunkBorder(BlockPos pos) {
+        int x = SectionPos.sectionRelative(pos.getX());
+        int z = SectionPos.sectionRelative(pos.getZ());
+        return x == 0 || x == 15 || z == 0 || z == 15;
     }
 
     private void replace(BlockPos pos, BlockState state, BlockState shaped) {

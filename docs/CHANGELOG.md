@@ -27,6 +27,13 @@
 - **Fixed: Load BO in Preview World and the 3D view of an object ended the game** when a block of another mod could not be drawn.
 - Worlds do not change.
 
+**2026-12-27 — Walls, fences and panes connect across chunk borders**
+
+- **Fixed: some walls, fences, glass panes, iron bars and stairs of objects stood unconnected, or connected to a block that is not there.** At a chunk border the block beside them can come with a later chunk, and OTG did not shape them again. Blocks in the last row that a chunk can write to were never shaped at all. OTG now marks these blocks at chunk borders, and the game connects them once all chunks around are finished.
+- The same happened inside a chunk where an object of a later chunk, such as a tree, placed or removed a block beside a fence or pane. It now connects at once.
+- The result no longer depends on the order in which the chunks are generated. Waterlogged blocks at a chunk border are left out, because the game would let their water flow.
+- This concerns all presets on Fabric, NeoForge and Paper. Only new chunks change.
+
 **2026-12-27 — Vines no longer lie flat in the air**
 
 - **Fixed: vines hung as horizontal sheets in the air beside walls.** Presets converted from 1.12 write `up=true` for nearly every vine, because 1.12 did not store the top of a vine. OTG took it away only from vines that a full block held from the side, and not at the edge of the area a chunk decorates. Vines on cobblestone walls, stairs, other vines or nothing at all kept it.
