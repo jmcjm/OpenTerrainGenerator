@@ -43,6 +43,7 @@ import com.pg85.otg.shared.materials.SharedMaterialData;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import lombok.Getter;
+import net.minecraft.ReportedException;
 import net.minecraft.core.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -260,7 +261,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
             if (this.origin == null) {
                 long start = System.nanoTime();
                 Set<ResourceKey<Biome>> oceans = LandSpawnOrigin.oceanBiomes(this.preset.getConfig().getGenerationSettings(),
-                        OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.preset.getFolderName()));
+                        OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.otgBiomeProvider.getPresetFolderName()));
                 ChunkPos origin = LandSpawnOrigin.find((SharedOTGBiomeProvider) this.biomeSource, oceans);
                 OTGLog.info(LogCategory.MAIN, "Spawn search origin for {}: chunk {}, {}, {} ocean biomes excluded ({} ms)",
                         this.preset.getFolderName(), origin.x(), origin.z(), oceans.size(),
@@ -342,19 +343,14 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                 this.preset.getFolderName(), worldGenLevel, chunkAccess);
         IBiome biome = this.internalGenerator.getCachedBiomeProvider().getDecorationBiome(chunkBeingDecorated);
 
-        Path worldSaveFolder = worldGenLevel.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).getParent();
-
         // Vanilla's steps up to the last one with a structure piece in this chunk, OTG's resources, then the rest.
         long tSuper = System.nanoTime();
-        SplitBiomeDecoration vanillaDecoration = new SplitBiomeDecoration(this, worldGenLevel, chunkAccess, structureManager);
+        SplitBiomeDecoration vanillaDecoration = new SplitBiomeDecoration(this, worldGenLevel, chunkAccess, structureManager, this::featureFailed);
         vanillaDecoration.placeSteps(0, vanillaDecoration.lastStructureStep());
         long superElapsed = System.nanoTime() - tSuper;
         UndergroundBiomeMap undergroundMap =
                 this.internalGenerator.buildUndergroundBiomeMap(chunkBeingDecorated, this.otgWorldInfo);
-        CustomStructureCache structures = getStructureCache(worldSaveFolder);
-        if (!GameInternals.isChunkOfWorld(worldGenLevel, chunkAccess)) {
-            structures = structures.forThrowawayChunks();
-        }
+        CustomStructureCache structures = structuresFor(worldGenLevel, chunkAccess);
         worldGenRegion.deferShapes();
         this.chunkDecorator.decorate(chunkBeingDecorated, worldGenRegion, biome.getBiomeSettings(), structures, undergroundMap);
         worldGenRegion.finishShapes();
@@ -388,6 +384,16 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
                     String.format("%.1f", decorationTotalNs.get() / 1_000_000.0 / count),
                     String.format("%.1f", superDecorationTotalNs.get() / 1_000_000.0 / count));
         }
+    }
+
+    protected CustomStructureCache structuresFor(WorldGenLevel level, ChunkAccess chunk) {
+        CustomStructureCache structures = getStructureCache(level.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).getParent());
+        return GameInternals.isChunkOfWorld(level, chunk) ? structures : structures.forThrowawayChunks();
+    }
+
+    /** A feature of the biome threw an exception; a world stops there with this report. */
+    protected void featureFailed(String feature, ReportedException failure) {
+        throw failure;
     }
 
     /** The obsidian pillars with the end crystals, for {@code CreateDragonFight}; the fight itself builds everything else. */
@@ -450,7 +456,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
     }
 
     private boolean isTemplateBiome(Holder<Biome> biome) {
-        IBiome[] presetBiomes = OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.preset.getFolderName());
+        IBiome[] presetBiomes = OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.otgBiomeProvider.getPresetFolderName());
         if (presetBiomes == null) {
             return false;
         }
@@ -1200,7 +1206,7 @@ public abstract class SharedOTGChunkGenerator extends PlatformChunkGenerator {
         BiomeMaterialRules rules = this.biomeMaterialRules;
         if (rules == null) {
             rules = BiomeMaterialRules.create(
-                    OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.preset.getFolderName()), structureManager.registryAccess());
+                    OTG.getEngine().getDimensionPresetLoader().getGlobalIdMapping(this.otgBiomeProvider.getPresetFolderName()), structureManager.registryAccess());
             this.biomeMaterialRules = rules;
         }
         if (rules.isEmpty()) {

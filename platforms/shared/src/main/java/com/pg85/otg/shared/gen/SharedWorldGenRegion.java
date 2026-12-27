@@ -269,7 +269,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
         }
         BlockPos pos = new BlockPos(x, y, z);
 
-        var r = worldGenLevel.getLevel().registryAccess().lookup(Registries.FEATURE);
+        var r = worldGenLevel.registryAccess().lookup(Registries.FEATURE);
         if (r.isEmpty()) {
             OTGLog.fatal("Failed to get registry for features.");
             return true; // keep it from trying again
@@ -321,10 +321,14 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
             ChunkCoordinate decorated = this.decorationArea.getChunkBeingDecorated();
             return GenerationTicks.withoutBlockTicks(chunksAround(decorated.getChunkX(), decorated.getChunkZ()), place);
         } catch (NullPointerException | IndexOutOfBoundsException ex) {
-            OTGLog.error(LogCategory.DECORATION, "Treegen caused an error: {}", (Object) ex.getStackTrace());
+            treeFailed(type, ex);
             // Return true to prevent further attempts.
             return true;
         }
+    }
+
+    protected void treeFailed(TreeType type, RuntimeException failure) {
+        OTGLog.error(LogCategory.DECORATION, "Treegen caused an error: {}", (Object) failure.getStackTrace());
     }
 
     @Override
@@ -905,7 +909,7 @@ public abstract class SharedWorldGenRegion extends LocalWorldGenRegion {
 
     @Override
     public void placeFossil(Random random, int x, int y, int z) {
-        var r = worldGenLevel.getLevel().registryAccess().lookup(Registries.FEATURE);
+        var r = worldGenLevel.registryAccess().lookup(Registries.FEATURE);
         if (r.isPresent()) {
             var feature = r.get().getOptional(CaveFeatures.FOSSIL_COAL);
             feature.ifPresent(fossil -> fossil.place(

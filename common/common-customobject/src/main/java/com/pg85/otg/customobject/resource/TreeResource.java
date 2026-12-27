@@ -80,6 +80,12 @@ public class TreeResource extends BiomeResourceBase implements ICustomObjectReso
 	}
 
 	@Override
+	public synchronized void forgetObjects()
+	{
+		this.treesLoaded = false;
+	}
+
+	@Override
 	public List<NamedObject> getNamedObjects()
 	{
 		List<NamedObject> named = new ArrayList<>();

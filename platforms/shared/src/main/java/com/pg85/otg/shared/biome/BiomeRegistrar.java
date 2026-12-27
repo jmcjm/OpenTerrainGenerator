@@ -1,12 +1,12 @@
 package com.pg85.otg.shared.biome;
 
-import com.pg85.otg.shared.biome.colors.BiomeColorSync;
 import com.pg85.otg.biome.BiomePlan;
 import com.pg85.otg.config.biome.BiomeConfig;
 import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.config.settings.biome.BiomeStructureTagConfig;
 import com.pg85.otg.config.settings.preset.StructureSettings;
 import com.pg85.otg.config.settings.biome.BiomeTagSettings;
+import com.pg85.otg.config.settings.biome.BiomeVisualSettings;
 import com.pg85.otg.config.settings.preset.DimensionPresetSettings;
 import com.pg85.otg.interfaces.IBiome;
 import com.pg85.otg.interfaces.IBiomeResourceLocation;
@@ -38,6 +38,7 @@ public final class BiomeRegistrar {
         Map<ResourceKey<Biome>, BiomeTagSettings> biomeTagConfigs,
         Map<ResourceKey<Biome>, String> vanillaBiomeIds,
         Map<ResourceKey<Biome>, StructureSettings> worldStructureSettings,
+        Map<String, BiomeVisualSettings> colorSettings,
         List<ResourceKey<Biome>> presetBiomes
     ) {}
 
@@ -55,6 +56,7 @@ public final class BiomeRegistrar {
         Map<ResourceKey<Biome>, BiomeTagSettings> biomeTagConfigs = new LinkedHashMap<>();
         Map<ResourceKey<Biome>, String> vanillaBiomeIds = new LinkedHashMap<>();
         Map<ResourceKey<Biome>, StructureSettings> worldStructureSettings = new LinkedHashMap<>();
+        Map<String, BiomeVisualSettings> colorSettings = new LinkedHashMap<>();
 
         // MC requires one feature order per generation step across all biomes of a dimension, so whether
         // the .bc order can be kept is a property of the whole preset and has to be decided before the
@@ -116,7 +118,7 @@ public final class BiomeRegistrar {
                 // decides both the inherited attributes and the inherited tags.
                 Biome vanillaBiome = biomeFactory.resolveVanillaBiome(presetConfig, biomeConfig);
                 biome = biomeFactory.createOTGBiome(presetConfig, biomeConfig, vanillaBiome);
-                BiomeColorSync.record(resourceLocation.toString(), biomeConfig.getVisualSettings());
+                colorSettings.put(resourceLocation.toString(), biomeConfig.getVisualSettings());
                 ref = biomeRegistry.register(resourceKey, biome, RegistrationInfo.BUILT_IN);
 
                 if (biomeConfig.getBiomeStructureTagConfig() != null) {
@@ -149,6 +151,6 @@ public final class BiomeRegistrar {
             System.arraycopy(presetIdMapping, 1, presetIdMapping, 0, presetIdMapping.length - 1);
         }
 
-        return new RegistrationResult(presetIdMapping, structureTagConfigs, biomeTagConfigs, vanillaBiomeIds, worldStructureSettings, presetBiomes);
+        return new RegistrationResult(presetIdMapping, structureTagConfigs, biomeTagConfigs, vanillaBiomeIds, worldStructureSettings, colorSettings, presetBiomes);
     }
 }

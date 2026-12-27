@@ -9,9 +9,7 @@ import java.util.stream.IntStream;
 
 /**
  * Terrain-height noise pipeline: continental extra height, column center height,
- * falloff gradient and volatility-blended 3D noise. Shared by OTGChunkGenerator
- * (world gen) and the editor's BiomeHeightmapGenerator (terrain preview) so the
- * preview always matches the real generator.
+ * falloff gradient and volatility-blended 3D noise.
  */
 public record TerrainNoisePipeline(
         OctavePerlinNoiseSampler interpolationNoise,

@@ -27,6 +27,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
@@ -67,15 +68,15 @@ public class SharedShadowChunkGenerator {
     }
 
     private SharedChunkBuffer getUnloadedChunk(
-            ServerLevel serverLevel,
+            LevelHeightAccessor heights, PalettedContainerFactory containers,
             SharedOTGChunkGenerator otgChunkGenerator, OTGWorldInfo otgWorldInfo,
             ChunkCoordinate chunkCoordinate
     ) {
         ProtoChunk chunk = new ProtoChunk(
                 new ChunkPos(chunkCoordinate.getChunkX(), chunkCoordinate.getChunkZ()),
                 UpgradeData.EMPTY,
-                serverLevel,
-                serverLevel.palettedContainerFactory(),
+                heights,
+                containers,
                 null
         );
 
@@ -320,7 +321,7 @@ public class SharedShadowChunkGenerator {
     // for the worldgen thread. BO4's are always processed on the worldgen thread.
 
     private LocalMaterialData[] getBlockColumnInUnloadedChunk(
-            ServerLevel serverLevel,
+            LevelHeightAccessor heights, PalettedContainerFactory containers,
             SharedOTGChunkGenerator otgChunkGenerator, OTGWorldInfo otgWorldInfo, int x, int z
     ) {
         BlockPos2D blockPos = new BlockPos2D(x, z);
@@ -336,7 +337,7 @@ public class SharedShadowChunkGenerator {
 
         ChunkAccess chunk = this.unloadedChunksCache.get(chunkCoord);
         if (chunk == null) {
-            chunk = getUnloadedChunk(serverLevel, otgChunkGenerator, otgWorldInfo, chunkCoord).getChunkAccess();
+            chunk = getUnloadedChunk(heights, containers, otgChunkGenerator, otgWorldInfo, chunkCoord).getChunkAccess();
             this.unloadedChunksCache.put(chunkCoord, chunk);
         }
 
@@ -356,23 +357,23 @@ public class SharedShadowChunkGenerator {
     }
 
     public LocalMaterialData getMaterialInUnloadedChunk(
-            ServerLevel serverLevel,
+            LevelHeightAccessor heights, PalettedContainerFactory containers,
             SharedOTGChunkGenerator otgChunkGenerator, OTGWorldInfo otgWorldInfo, int x, int y, int z
     ) {
         LocalMaterialData[] blockColumn = getBlockColumnInUnloadedChunk(
-                serverLevel, otgChunkGenerator, otgWorldInfo, x, z
+                heights, containers, otgChunkGenerator, otgWorldInfo, x, z
         );
         return blockColumn[y];
     }
 
     public int getHighestBlockYInUnloadedChunk(
-            ServerLevel serverLevel,
+            LevelHeightAccessor heights, PalettedContainerFactory containers,
             SharedOTGChunkGenerator otgChunkGenerator, OTGWorldInfo otgWorldInfo, int x, int z,
             boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow
     ) {
         int height = otgWorldInfo.minY() - 1;
 
-        LocalMaterialData[] blockColumn = getBlockColumnInUnloadedChunk(serverLevel, otgChunkGenerator, otgWorldInfo, x,
+        LocalMaterialData[] blockColumn = getBlockColumnInUnloadedChunk(heights, containers, otgChunkGenerator, otgWorldInfo, x,
                                                                         z
         );
         SharedMaterialData material;

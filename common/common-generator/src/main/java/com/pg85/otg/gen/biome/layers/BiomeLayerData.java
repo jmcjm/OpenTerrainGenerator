@@ -53,6 +53,7 @@ public class BiomeLayerData
 
 	public int imageFillBiome;
 	private FromImageLayer.BiomeMap imageBiomeMap;
+	private long imageModified;
 
 
 	public BiomeLayerData(Path presetDir,
@@ -246,10 +247,32 @@ public class BiomeLayerData
 	{
 		if (this.imageBiomeMap == null)
 		{
-			File image = new File(this.presetDir.toFile(), this.imageSettings.getImageFile());
+			File image = imageFile();
+			this.imageModified = image.lastModified();
 			this.imageBiomeMap = FromImageLayer.BiomeMap.read(image, this.biomeColorMap, this.imageSettings.getImageOrientation(), logger);
 		}
 		return this.imageBiomeMap;
+	}
+
+	private File imageFile()
+	{
+		return new File(this.presetDir.toFile(), this.imageSettings.getImageFile());
+	}
+
+	/** Takes the decoded picture of an earlier load if decoding it again would give the same; a large one takes seconds. */
+	public synchronized void reuseImage(BiomeLayerData earlier)
+	{
+		File image = imageFile();
+		synchronized (earlier)
+		{
+			if (this.imageBiomeMap == null && earlier.imageBiomeMap != null && image.equals(earlier.imageFile())
+				&& image.lastModified() == earlier.imageModified && this.biomeColorMap.equals(earlier.biomeColorMap)
+				&& this.imageSettings.getImageOrientation() == earlier.imageSettings.getImageOrientation())
+			{
+				this.imageBiomeMap = earlier.imageBiomeMap;
+				this.imageModified = earlier.imageModified;
+			}
+		}
 	}
 
 	private static int getFirstBiomeId(Map<String, List<Integer>> biomeIdsByName, String biomeName)

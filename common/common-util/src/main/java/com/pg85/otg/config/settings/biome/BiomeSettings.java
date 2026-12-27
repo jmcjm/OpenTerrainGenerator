@@ -31,7 +31,7 @@ import java.util.List;
  * or as a BiomeTemplate, with any sections present.
  */
 @Getter
-public abstract class BiomeSettings implements ConfigFile {
+public abstract class BiomeSettings implements ConfigFile, Cloneable {
     @Getter
     protected final Path configPath;
     protected TemplateConfig templateConfig = null;
@@ -71,6 +71,16 @@ public abstract class BiomeSettings implements ConfigFile {
         this.keptSettingTexts = reader.getKeptSettingTexts();
         renameOldSettings(reader);
         readDefaultSettings(reader, presetSettings, provider);
+    }
+
+    /** The same settings, with the registry key, the id and other values that loading adds apart from the original. */
+    @Override
+    public BiomeSettings clone() {
+        try {
+            return (BiomeSettings) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
     }
 
     @Override

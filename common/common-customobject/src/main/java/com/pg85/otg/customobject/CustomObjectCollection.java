@@ -34,6 +34,9 @@ public class CustomObjectCollection {
     private final HashMap<String, HashMap<String, File>> customObjectFilesPerPreset = new HashMap<>();
     private final HashMap<String, HashMap<String, File>> boTemplateFilesPerPreset = new HashMap<>();
 
+    /** The state on disk of the loaded object files and of the folders that were searched. */
+    private final Map<File, Long> fileStates = new HashMap<>();
+
     private static final Set<String> CUSTOM_OBJECT_EXTENSIONS = Set.of(".bo2", ".bo3", ".bo4", ".bo4data");
     private static final Set<String> LEGACY_OBJECT_NAMES = Set.of("useworld", "useworldall", "usebiome", "usebiomeall");
     private final HashSet<String> loggedLegacyObjects = new HashSet<>();
@@ -56,6 +59,8 @@ public class CustomObjectCollection {
 
             CustomObject object = getCustomObject(file, presetFolderName, objectName, loader);
             if (object.onEnable(presetFolderName, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker) && object.loadChecks(modLoadedChecker)) {
+                // Only now, because loading can write the file anew.
+                this.fileStates.put(file, stateOf(file));
                 return object;
             }
             removeLoadedObject(presetFolderName, object);
@@ -66,6 +71,8 @@ public class CustomObjectCollection {
 
             object = getCustomObject(file, presetFolderName, objectName, loader);
             if (object.onEnable(presetFolderName, otgRootFolder, customObjectManager, materialReader, manager, modLoadedChecker) && object.loadChecks(modLoadedChecker)) {
+                // Only now, because loading can write the file anew.
+                this.fileStates.put(file, stateOf(file));
                 return object;
             }
             removeLoadedObject(presetFolderName, object);
@@ -163,7 +170,21 @@ public class CustomObjectCollection {
             this.globalTemplates = null;
             this.customObjectFilesPerPreset.clear();
             this.boTemplateFilesPerPreset.clear();
+            this.fileStates.clear();
         }
+    }
+
+    /** An object can hold others, such as its branches, so one change empties the whole cache. */
+    void reloadChangedFiles() {
+        synchronized (this.indexingFilesLock) {
+            if (this.fileStates.entrySet().stream().anyMatch(known -> known.getValue() != stateOf(known.getKey()))) {
+                reloadCustomObjectFiles();
+            }
+        }
+    }
+
+    private static long stateOf(File file) {
+        return 31 * file.lastModified() + file.length();
     }
 
     public ArrayList<String> getAllBONamesForPreset(String presetFolderName, Path otgRootPath) {
@@ -337,6 +358,7 @@ public class CustomObjectCollection {
             Path presetPath = otgRootFolder.resolve(Constants.DIMENSION_PRESETS_FOLDER).resolve(presetFolderName);
             File objectsDir = presetPath.resolve(Constants.OBJECTS_FOLDER).toFile();
             if (!objectsDir.exists()) {
+                this.fileStates.put(objectsDir, stateOf(objectsDir));
                 objectsDir = presetPath.resolve(Constants.LEGACY_WORLD_OBJECTS_FOLDER).toFile();
             }
             if (objectsDir.exists()) {
@@ -431,6 +453,8 @@ public class CustomObjectCollection {
             return;
         }
 
+        // A file that comes or goes changes its folder.
+        this.fileStates.put(searchDir, stateOf(searchDir));
         for (File file : Objects.requireNonNull(searchDir.listFiles())) {
             if (file.isDirectory()) {
                 indexAllCustomObjectFilesInDir(file, customObjectFiles, templateFiles);

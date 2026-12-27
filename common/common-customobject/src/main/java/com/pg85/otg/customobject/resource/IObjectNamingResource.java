@@ -16,4 +16,7 @@ public interface IObjectNamingResource
 	record NamedObject(String name, Double chance, int argument, int argumentCount) {}
 
 	List<NamedObject> getNamedObjects();
+
+	/** Looks the objects up again at the next use. Only for a preset that no world uses. */
+	default void forgetObjects() {}
 }

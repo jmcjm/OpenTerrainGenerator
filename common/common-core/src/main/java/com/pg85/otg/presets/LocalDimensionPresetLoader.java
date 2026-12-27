@@ -35,6 +35,7 @@ public class LocalDimensionPresetLoader {
     protected volatile Map<String, String> aliasMap = new HashMap<>();
     private Map<String, IBiome[]> globalIdMapping = new java.util.concurrent.ConcurrentHashMap<>();
     private Map<String, BiomeLayerData> presetGenerationData = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, DimensionPreset> guests = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile boolean loaded;
 
     public LocalDimensionPresetLoader(Path otgRootFolder) {
@@ -74,7 +75,23 @@ public class LocalDimensionPresetLoader {
 
     public DimensionPreset getDimensionPresetByFolderName(String name) {
         ensureLoaded();
-        return this.presets.get(name);
+        DimensionPreset guest = this.guests.get(name);
+        return guest != null ? guest : this.presets.get(name);
+    }
+
+    /**
+     * Lets a chunk generator find a preset that no world uses, such as one with unsaved changes, under a name of its
+     * own. It is in no list of presets and no registry.
+     */
+    public void addGuest(String name, DimensionPreset preset, IBiome[] biomesById, BiomeLayerData generationData) {
+        this.guests.put(name, preset);
+        putGlobalIdMapping(name, biomesById);
+        putPresetGenerationData(name, generationData);
+    }
+
+    public void removeGuest(String name) {
+        this.guests.remove(name);
+        removeBiomeData(name);
     }
 
     public ArrayList<DimensionPreset> getAllDimensionPresets() {

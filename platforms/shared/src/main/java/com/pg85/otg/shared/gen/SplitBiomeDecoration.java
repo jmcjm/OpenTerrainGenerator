@@ -38,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -63,8 +64,11 @@ final class SplitBiomeDecoration {
     private final boolean placeStructures;
     private final Map<Structure, List<StructureStart>> starts = new HashMap<>();
     private final int lastStructureStep;
+    private final BiConsumer<String, ReportedException> featureFailure;
 
-    SplitBiomeDecoration(ChunkGenerator generator, WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+    SplitBiomeDecoration(ChunkGenerator generator, WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager,
+                         BiConsumer<String, ReportedException> featureFailure) {
+        this.featureFailure = featureFailure;
         this.generator = generator;
         this.level = level;
         this.chunk = chunk;
@@ -189,7 +193,9 @@ final class SplitBiomeDecoration {
                 this.level.setCurrentlyGenerating(currentlyGenerating);
                 placer.placeWithBiomeCheck(feature, this.random, this.origin);
             } catch (Exception e) {
-                throw featureCrash(e, currentlyGenerating);
+                this.featureFailure.accept(currentlyGenerating.get(), featureCrash(e, currentlyGenerating));
+                // The one that failed still holds the positions it had not reached.
+                placer = new FeaturePlacer(this.level, this.generator);
             }
         }
     }

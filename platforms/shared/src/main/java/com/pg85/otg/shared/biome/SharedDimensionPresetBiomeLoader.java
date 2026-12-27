@@ -20,6 +20,7 @@ import com.pg85.otg.config.settings.biome.BiomeSettings;
 import com.pg85.otg.interfaces.IBiomeResourceLocation;
 import com.pg85.otg.config.settings.preset.DimensionPresetSettings;
 import com.pg85.otg.presets.LocalDimensionPresetLoader;
+import com.pg85.otg.shared.biome.colors.BiomeColorSync;
 import com.pg85.otg.presets.DimensionPreset;
 import com.pg85.otg.util.OTGLog;
 import com.pg85.otg.util.biome.MCBiomeResourceLocation;
@@ -128,12 +129,28 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
         if (!BIOME_DATA_INITIALIZED) {
             throw new IllegalStateException("BiomeDataMixin not initialized");
         }
-        HolderGetter<PlacedFeature> featureHolder = PLACED_FEATURE_HOLDER;
-        HolderGetter<WorldCarver> carverHolder = CONFIGURED_CARVER_HOLDER;
+        PresetBiomes biomes = buildBiomes(preset, biomeRegistry, PLACED_FEATURE_HOLDER, CONFIGURED_CARVER_HOLDER, this.platformAdapter);
+        BiomeRegistrar.RegistrationResult result = biomes.registered();
+        this.biomesByPresetFolderName.put(preset.getFolderName(), result.presetBiomes());
+        result.colorSettings().forEach(BiomeColorSync::record);
+        structureTagConfigs.putAll(result.structureTagConfigs());
+        biomeTagConfigs.putAll(result.biomeTagConfigs());
+        vanillaBiomeIds.putAll(result.vanillaBiomeIds());
+        worldStructureSettings.putAll(result.worldStructureSettings());
+        putGlobalIdMapping(preset.getFolderName(), result.globalIdMapping());
+        putPresetGenerationData(preset.getFolderName(), biomes.generationData());
+    }
 
-        List<ResourceKey<Biome>> presetBiomes = new ArrayList<>();
-        this.biomesByPresetFolderName.put(preset.getFolderName(), presetBiomes);
+    public record PresetBiomes(BiomeRegistrar.RegistrationResult registered, BiomeLayerData generationData) {}
 
+    /** Registers the biomes of a preset in {@code biomeRegistry} and resolves its layers, without a trace anywhere else. */
+    public static PresetBiomes buildBiomes(
+            DimensionPreset preset,
+            WritableRegistry<Biome> biomeRegistry,
+            HolderGetter<PlacedFeature> featureHolder,
+            HolderGetter<WorldCarver> carverHolder,
+            BiomePlatformAdapter platformAdapter
+    ) {
         DimensionPresetSettings presetConfig = preset.getConfig();
 
         List<BiomeConfig> biomeConfigs = preset.getBiomeConfigList();
@@ -143,7 +160,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
         Map<IBiomeResourceLocation, BiomeSettings> biomeConfigsByResourceLocation = new LinkedHashMap<>();
         List<String> blackListedBiomes = presetConfig.getGenerationSettings().getBlackListedBiomes();
 
-        processTemplateBiomes(preset.getFolderName(), presetConfig, biomeTemplates, biomeConfigsByResourceLocation, biomeConfigsByName, blackListedBiomes, biomeRegistry);
+        processTemplateBiomes(preset.getFolderName(), presetConfig, biomeTemplates, biomeConfigsByResourceLocation, biomeConfigsByName, blackListedBiomes, biomeRegistry, platformAdapter);
 
         for (BiomeConfig biomeConfig : biomeConfigs) {
             if (!biomeConfig.getIdentitySettings().isTemplateForBiome()) {
@@ -163,13 +180,6 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
                 plan, biomeConfigsByResourceLocation, biomeFactory,
                 presetConfig, biomeRegistry, platformAdapter::createPlatformBiome);
 
-        presetBiomes.addAll(result.presetBiomes());
-        structureTagConfigs.putAll(result.structureTagConfigs());
-        biomeTagConfigs.putAll(result.biomeTagConfigs());
-        vanillaBiomeIds.putAll(result.vanillaBiomeIds());
-        worldStructureSettings.putAll(result.worldStructureSettings());
-        putGlobalIdMapping(preset.getFolderName(), result.globalIdMapping());
-
         BiomeLayerData data = new BiomeLayerData(
                 preset.getFolder(), presetConfig, plan.oceanBiomeConfig(), plan.oceanTemperatures(),
                 plan.groupRegistry(), plan.biomeDepths(), plan.groupDepths(),
@@ -177,17 +187,18 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
                 plan.biomeColorMap(), result.globalIdMapping()
         );
 
-        putPresetGenerationData(preset.getFolderName(), data);
+        return new PresetBiomes(result, data);
     }
 
-    private void processTemplateBiomes(
+    private static void processTemplateBiomes(
         String presetFolderName,
         DimensionPresetSettings presetConfig,
         List<BiomeTemplate> biomeTemplates,
         Map<IBiomeResourceLocation, BiomeSettings> biomeConfigsByResourceLocation,
         Map<String, BiomeSettings> biomeConfigsByName,
         List<String> blackListedBiomes,
-        Registry<Biome> biomeRegistry
+        Registry<Biome> biomeRegistry,
+        BiomePlatformAdapter platformAdapter
     ) {
         if (!(presetConfig instanceof DimensionPresetConfig)) {
             return;
@@ -315,7 +326,7 @@ public class SharedDimensionPresetBiomeLoader extends LocalDimensionPresetLoader
         }
     }
 
-    private void processDirectBiomeReference(
+    private static void processDirectBiomeReference(
         String biomeId,
         String presetFolderName,
         BiomeSettings biomeSettings,

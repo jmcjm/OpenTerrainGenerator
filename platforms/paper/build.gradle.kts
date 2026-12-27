@@ -35,6 +35,8 @@ val sharedSources = tasks.register<Sync>("sharedSources") {
     exclude("com/pg85/otg/shared/registry/RegistryLoadHook.java")
     // Distant Horizons is a mod and does not run on Paper.
     exclude("com/pg85/otg/shared/distanthorizons/**")
+    // For distant terrain and the previews of the editor.
+    exclude("com/pg85/otg/shared/gen/DetachedLevel.java")
 }
 
 sourceSets.main {

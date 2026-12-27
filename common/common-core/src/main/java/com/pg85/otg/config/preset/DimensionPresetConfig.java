@@ -29,7 +29,7 @@ import java.util.*;
  */
 @Getter
 @Setter
-public class DimensionPresetConfig extends DimensionPresetSettings {
+public class DimensionPresetConfig extends DimensionPresetSettings implements Cloneable {
     public static final HashMap<String, Class<? extends ConfigFunction<?>>> CONFIG_FUNCTIONS = new HashMap<>();
     public static final Setting<List<String>> NORMAL_BIOMES = Settings.stringListSetting(
         "NormalBiomes", "Desert", "Forest", "Extreme Hills", "Swampland", "Plains", "Taiga", "Jungle", "River"
@@ -63,6 +63,16 @@ public class DimensionPresetConfig extends DimensionPresetSettings {
         spawnSettings = SpawnSettings.getSpawnSettings(settingsReader);
         portalSettings = PortalSettings.getPortalSettings(settingsReader);
         gameRuleSettings = GameRuleSettings.getGameRuleSettings(settingsReader);
+    }
+
+    /** The same settings, with the values that loading biomes adds apart from the original. */
+    @Override
+    public DimensionPresetConfig clone() {
+        try {
+            return (DimensionPresetConfig) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
     }
 
     public LocalMaterialData getBedrockBlockReplaced(ReplaceBlockMatrix replaceBlocks, int y) {

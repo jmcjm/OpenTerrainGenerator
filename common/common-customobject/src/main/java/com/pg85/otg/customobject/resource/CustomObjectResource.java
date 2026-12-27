@@ -69,6 +69,12 @@ public class CustomObjectResource extends BiomeResourceBase implements ICustomOb
 	}
 	
 	@Override
+	public synchronized void forgetObjects()
+	{
+		this.objects = null;
+	}
+
+	@Override
 	public List<NamedObject> getNamedObjects()
 	{
 		List<NamedObject> named = new ArrayList<>();

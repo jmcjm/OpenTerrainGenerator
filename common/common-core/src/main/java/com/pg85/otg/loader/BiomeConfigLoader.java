@@ -260,6 +260,19 @@ public final class BiomeConfigLoader {
 	}
 
 
+	/**
+	 * Reads a biome from lines that need not be on disk, as {@link #loadBiomeConfigs} reads its file. Writes nothing.
+	 *
+	 * @param file where the biome belongs
+	 */
+	public static BiomeSettings readBiomeConfig(String biomeName, Path file, List<String> lines, DimensionPresetConfig presetConfig)
+	{
+		SettingsMap settings = FileSettingsReader.read(biomeName, file, lines);
+		List<BiomeSettings> biome = readSettings(presetConfig, Map.of(biomeName, settings), BiomeSettingType.CONFIG);
+		processSettings(presetConfig, biome);
+		return biome.getFirst();
+	}
+
 	private static ArrayList<BiomeSettings> readSettings(
 			DimensionPresetConfig presetConfig,
 			Map<String, SettingsMap> biomeSettingStore,

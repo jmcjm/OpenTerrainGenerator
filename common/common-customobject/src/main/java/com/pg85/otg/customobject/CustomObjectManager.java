@@ -93,6 +93,12 @@ public class CustomObjectManager implements ICustomObjectManager
 		this.globalCustomObjects.reloadCustomObjectFiles();
 	}
 
+	/** Loads all objects again if one that is loaded, or the list of files, has changed on disk. Not while a world uses them. */
+	public void reloadChangedFiles()
+	{
+		this.globalCustomObjects.reloadChangedFiles();
+	}
+
 	/**
 	 * Registers a custom object loader. Register before the config files are
 	 * getting loaded, please!

@@ -98,12 +98,12 @@ public class OTGPaperChunkGenerator extends SharedOTGChunkGenerator {
     @Override
     public int getHighestBlockYInUnloadedChunk(ServerLevel level, int x, int z, boolean findSolid, boolean findLiquid, boolean ignoreLiquid, boolean ignoreSnow) {
         return this.shadowChunkGenerator.getHighestBlockYInUnloadedChunk(
-                level, this, this.getOtgWorldInfo(), x, z, findSolid, findLiquid, ignoreLiquid, ignoreSnow);
+                level, level.palettedContainerFactory(), this, this.getOtgWorldInfo(), x, z, findSolid, findLiquid, ignoreLiquid, ignoreSnow);
     }
 
     @Override
     public LocalMaterialData getMaterialInUnloadedChunk(ServerLevel level, int x, int y, int z) {
         return this.shadowChunkGenerator.getMaterialInUnloadedChunk(
-                level, this, this.getOtgWorldInfo(), x, y, z);
+                level, level.palettedContainerFactory(), this, this.getOtgWorldInfo(), x, y, z);
     }
 }
