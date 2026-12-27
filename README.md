@@ -1,5 +1,7 @@
 # BetterTerrainEngine
 
+![A valley of flowers between steep hills with cherry trees, and the name BetterTerrainEngine](docs/assets/banner.webp)
+
 A world generator for Minecraft that you control with config files: biomes, terrain shape, caves, ores, plants, custom structures and whole dimensions. A world is described by a *preset*, a folder you can edit, share and drop into any instance.
 
 BetterTerrainEngine (BTE) is the successor of OpenTerrainGenerator (OTG): an independent fork of [OpenTerrainGenerator](https://github.com/PG85/OpenTerrainGenerator) by Team OTG. It is not made or supported by them, so please do not ask them for help with it. Coming from OTG? See [what to change by hand](docs/getting-started/upgrading-from-otg.md).

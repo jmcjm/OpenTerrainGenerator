@@ -1,5 +1,9 @@
 ## BetterTerrainEngine
 
+**2026-12-27 — Logo**
+
+- **New: a logo** in the mod lists of Fabric and NeoForge, in place of the placeholder.
+
 ### Release: alpha-1.0
 
 ---

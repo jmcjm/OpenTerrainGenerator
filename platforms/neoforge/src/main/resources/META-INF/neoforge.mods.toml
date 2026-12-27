@@ -10,7 +10,7 @@ displayName = "BetterTerrainEngine"
 authors = "jmcjm, Team OTG"
 displayURL = "https://jmcjm.github.io/BetterTerrainEngine/"
 description = "Custom world generation from presets. An independent fork of OpenTerrainGenerator by Team OTG."
-bannerFile = "BTElogo.png"
+logoFile = "BTElogo.png"
 
 [[mixins]]
 config = "bte-neoforge.mixins.json"
