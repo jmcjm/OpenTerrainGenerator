@@ -72,7 +72,7 @@ func readDimensionPreset(folder string, out io.Writer) (preset, error) {
 	}
 	p.namespace = resourceName(registryName)
 	switch p.namespace {
-	case "", "minecraft", "otg_default":
+	case "", "minecraft", "bte_default":
 		return p, fmt.Errorf("The RegistryName %q cannot be used for biome ids. Change RegistryName in %s.", registryName, p.configPath)
 	}
 	if err := p.setVersion(settings["majorversion"], settings["minorversion"]); err != nil {

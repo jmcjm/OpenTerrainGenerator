@@ -13,7 +13,7 @@ import (
 // reservedIds belong to the game, a loader or BTE itself, or are words of Java: NeoForge uses the id as the name of a
 // Java module, which cannot be one. Paper refuses its own names.
 var reservedIds = strings.Fields(`
-	minecraft java fabricloader fabric neoforge forge bukkit mojang spigot paper bte otg_default
+	minecraft java fabricloader fabric neoforge forge bukkit mojang spigot paper bte bte_default
 	abstract assert boolean break byte case catch char class const continue default do double else enum extends false final
 	finally float for goto if implements import instanceof int interface long native new null package private protected
 	public return short static strictfp super switch synchronized this throw throws transient true try void volatile while`)

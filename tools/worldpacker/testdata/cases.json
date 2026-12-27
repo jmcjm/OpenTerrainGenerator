@@ -14,7 +14,7 @@
     "SameId/WorldConfig.ini": "MajorVersion: 1\nMinorVersion: 2\nRegistryName: two",
     "Kanji/WorldConfig.ini": "MajorVersion: 1\nMinorVersion: 2\nRegistryName: 日本",
     "A+B/WorldConfig.ini": "MajorVersion: 1\nMinorVersion: 2\nRegistryName: A+B",
-    "Reserved/WorldConfig.ini": "MajorVersion: 1\nMinorVersion: 2\nRegistryName: otg_default",
+    "Reserved/WorldConfig.ini": "MajorVersion: 1\nMinorVersion: 2\nRegistryName: bte_default",
     "OldMac/WorldConfig.ini": "MajorVersion: 1\rMinorVersion: 2\rRegistryName: mac",
     "NoConfig/readme.txt": "",
     "DefaultPreset/WorldConfig.ini": "MajorVersion: 1\nMinorVersion: 2\n",

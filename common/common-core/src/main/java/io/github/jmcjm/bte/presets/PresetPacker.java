@@ -54,11 +54,11 @@ import java.util.zip.CheckedInputStream;
  */
 public final class PresetPacker {
     /** Belong to the game, a loader or BTE itself, or are words of Java: NeoForge uses the id as the name of a Java module. */
-    private static final Set<String> RESERVED_IDS = Set.of(("minecraft java fabricloader fabric neoforge forge bukkit mojang spigot paper bte otg_default"
+    private static final Set<String> RESERVED_IDS = Set.of(("minecraft java fabricloader fabric neoforge forge bukkit mojang spigot paper bte bte_default"
             + " abstract assert boolean break byte case catch char class const continue default do double else enum extends false final"
             + " finally float for goto if implements import instanceof int interface long native new null package private protected"
             + " public return short static strictfp super switch synchronized this throw throws transient true try void volatile while").split(" "));
-    private static final Set<String> RESERVED_NAMESPACES = Set.of("", "minecraft", "otg_default");
+    private static final Set<String> RESERVED_NAMESPACES = Set.of("", "minecraft", "bte_default");
     /** The WorldPresets of BTE. Its own files always win over those of a jar. */
     private static final Set<String> BTE_WORLD_PRESETS = Set.of("default.yaml", "example 4.yaml");
     private static final Pattern JAR_VERSION = Pattern.compile("[0-9]+(\\.[0-9]+){1,2}");

@@ -78,7 +78,7 @@ Version: 1
 # BTE replaces the file when it brings a newer one. Remove both lines
 # in your own copy.
 MajorVersion: 0
-MinorVersion: 1
+MinorVersion: 2
 
 # DisplayName: shown in the MC world creation GUI.
 # REQUIRED — YAMLs without DisplayName are not registered in the GUI.
