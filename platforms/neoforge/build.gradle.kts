@@ -88,7 +88,7 @@ loom {
 
 tasks {
     processResources {
-        inputs.property("version", project.property("bte_version"))
+        inputs.property("version", loaderVersion())
         inputs.property("minecraft_version", project.property("minecraft_version"))
         inputs.property("neo_version", project.property("neo_version"))
 

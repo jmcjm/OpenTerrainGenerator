@@ -11,6 +11,7 @@ import io.github.jmcjm.bte.neoforge.portals.BTEAttachments;
 import io.github.jmcjm.bte.neoforge.portals.PortalIgnitionHandler;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.BTEMaterialReader;
+import io.github.jmcjm.bte.util.BTEVersion;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -19,7 +20,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public class BTEPlugin {
     public BTEPlugin(IEventBus modBus) {
         BTELog.setLogger(new io.github.jmcjm.bte.shared.util.BTELogger());
-        BTELog.info("BTE Engine starting");
+        BTELog.info("BTE Engine starting, version {}", BTEVersion.NAME);
         BTEMaterialReader.set(new SharedMaterialReader());
         BTE.startEngine(new NeoForgeEngine());
 

@@ -26,9 +26,9 @@ configure<JavaPluginExtension> {
 
 configure<BasePluginExtension> {
     version = if (project.property("bte_build").toString() == "") {
-        project.property("bte_version").toString()
+        loaderVersion()
     } else {
-        project.property("bte_version").toString() + "-SNAPSHOT"
+        loaderVersion() + "-SNAPSHOT"
     }
     group = project.property("bte_group").toString()
 }

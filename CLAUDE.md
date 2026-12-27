@@ -12,7 +12,8 @@ The build needs **Java 25** and uses the Gradle 9.6 wrapper. If the default JDK 
 
 # Output: build/distributions/betterterrainengine-neoforge-fabric-<minecraft version>-<version>.jar  (one jar for Fabric and NeoForge, merged with Forgix)
 #         build/distributions/betterterrainengine-paper-<minecraft version>-<version>.jar  (the Paper plugin, not merged)
-# <version> is bte_version plus "-<bte_build>" from gradle.properties (e.g. 0.1, or 0.1-dev1 with bte_build=dev1)
+# <version> is bte_version plus "-<bte_build>" from gradle.properties (e.g. alpha-1.0, or alpha-1.0-dev1 with bte_build=dev1);
+# the loaders get 1.0-alpha, which they can compare
 # Per-loader jars for debugging: ./gradlew :platforms:fabric:copyPlatformJar (or :platforms:neoforge:...)
 
 # Clean rebuild (use sparingly - gradle caching is enabled)

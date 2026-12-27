@@ -27,8 +27,8 @@ type jarFile struct {
 	content []byte
 }
 
-// loaderFiles returns what Fabric, NeoForge and Paper need to accept the jar. BTE began with 0.12; the "-" lets
-// Fabric accept test versions such as 0.12-dev1 too. Paper cannot ask for a version.
+// loaderFiles returns what Fabric, NeoForge and Paper need to accept the jar. The first BTE is
+// alpha-1.0, which is 1.0-alpha for the loaders. Paper cannot ask for a version.
 func (m metadata) loaderFiles() ([]jarFile, error) {
 	m.name, m.author, m.description = printable(m.name), printable(m.author), printable(m.description)
 	fabric, err := m.fabric()
@@ -56,7 +56,7 @@ func (m metadata) fabric() ([]byte, error) {
 		Icon          string            `json:"icon,omitzero"`
 		Environment   string            `json:"environment"`
 		Depends       map[string]string `json:"depends"`
-	}{1, m.id, m.version, m.name, m.description, []string{m.author}, m.logo, "*", map[string]string{"bte": ">=0.12-"}}, jsontext.WithIndent("  "))
+	}{1, m.id, m.version, m.name, m.description, []string{m.author}, m.logo, "*", map[string]string{"bte": ">=1.0-alpha"}}, jsontext.WithIndent("  "))
 }
 
 func (m metadata) neoForge() string {
@@ -78,7 +78,7 @@ description = %s
 [[dependencies.%s]]
 modId = "bte"
 type = "required"
-versionRange = "[0.12,)"
+versionRange = "[1.0-alpha,)"
 ordering = "NONE"
 side = "BOTH"
 `, quote(m.id), quote(m.version), quote(m.name), quote(m.author), quote(m.description), logo, m.id)

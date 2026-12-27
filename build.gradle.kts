@@ -19,7 +19,7 @@ subprojects {
     }
 }
 
-version = project.property("bte_version").toString()
+version = loaderVersion()
 group = project.property("bte_group").toString()
 
 listOf(

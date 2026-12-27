@@ -1,11 +1,13 @@
 package io.github.jmcjm.bte.client.mixin;
 
 import io.github.jmcjm.bte.client.editor.screen.StartScreen;
+import io.github.jmcjm.bte.util.BTEVersion;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.FriendsButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -77,7 +79,8 @@ public abstract class TitleScreenMixin extends Screen {
         addRenderableWidget(Button.builder(
             label,
             btn -> minecraft.gui.setScreen(new StartScreen(this))
-        ).bounds(x, y, buttonWidth, buttonHeight).build());
+        ).bounds(x, y, buttonWidth, buttonHeight)
+            .tooltip(Tooltip.create(Component.literal("BetterTerrainEngine " + BTEVersion.NAME))).build());
     }
 
     private static boolean bte$overlapsAny(List<AbstractWidget> widgets, int x, int y, int w, int h) {

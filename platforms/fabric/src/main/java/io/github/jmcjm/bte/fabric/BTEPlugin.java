@@ -19,6 +19,7 @@ import io.github.jmcjm.bte.shared.materials.SharedMaterialReader;
 import io.github.jmcjm.bte.shared.util.BTELogger;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.BTEMaterialReader;
+import io.github.jmcjm.bte.util.BTEVersion;
 import io.github.jmcjm.bte.util.logging.LogCategory;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -36,7 +37,7 @@ public class BTEPlugin implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		BTELog.setLogger(new BTELogger());
-		BTELog.info("BTE Engine starting");
+		BTELog.info("BTE Engine starting, version {}", BTEVersion.NAME);
 		BTEMaterialReader.set(new SharedMaterialReader());
 		BTE.startEngine(new FabricEngine());
 

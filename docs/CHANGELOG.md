@@ -1,12 +1,17 @@
 ## BetterTerrainEngine
 
+### Release: alpha-1.0
+
+---
+
 **2026-12-27 — OpenTerrainGenerator becomes BetterTerrainEngine**
 
 - **New name.** The unofficial build of OpenTerrainGenerator (OTG) is now a fork of its own: BetterTerrainEngine (BTE). It is based on OTG 0.12, whose changes stand [below](#minecraft-264-fabric-neoforge). The original by Team OTG is at [PG85/OpenTerrainGenerator](https://github.com/PG85/OpenTerrainGenerator).
 - **Nothing of OTG is converted or looked for.** [Upgrading from OTG](getting-started/upgrading-from-otg.md) says what to change by hand. A world with dimensions made by OTG cannot be opened with BTE: Fabric and NeoForge say so and leave it unchanged, and Paper stops with an error.
 - **What has a new name:** the mod id and namespace (`otg` → `bte`), the folders `config/BetterTerrainEngine` and `plugins/BetterTerrainEngine`, `BTE.ini`, the command `/bte`, the world data `bte_world_data.json` and `bte_paper_portals.json`, the jars `betterterrainengine-…`, and for developers the packages `io.github.jmcjm.bte` and the Gradle properties `bte_…`.
 - **The in-game editor is BetterTerrainStudio,** with the button BTStudio on the title screen. Its values are in `.btstudio.json`.
-- **Jars of presets have to be packed again,** in BetterTerrainStudio or with WorldPacker: they now ask for `bte`.
+- **Jars of presets have to be packed again,** in BetterTerrainStudio or with WorldPacker: they now ask for `bte` alpha-1.0 or newer.
+- **The first version is alpha-1.0.** The log and the tooltip of the button BTStudio show it. The mod lists of Fabric and NeoForge say `1.0-alpha`, because the loaders compare versions in that form.
 - **The format of presets is the same,** with `DimensionType: OTG`, `IsOTGPlus`, `NonOTGWorldType` and `NonOTGGeneratorSettings` as before.
 - **Changed: water and lava in noise caves and ore veins lie elsewhere** than in OTG with the same seed, in presets that use them. Minecraft draws them from the id of the preset, which begins with `bte:` now. Biomes, terrain and the shapes of caves are the same. The sea floor can differ where a cave opens under water, and single structures can have another layout.
 - **DefaultPreset 0.32** has the RegistryName `bte_default`, and its world type is called BTE Default (`bte:bte_default`).

@@ -549,8 +549,8 @@ public final class PresetPacker {
     }
 
     /**
-     * What Fabric, NeoForge and Paper need to accept the jar. BTE began with 0.12; the "-" lets Fabric accept
-     * test versions such as 0.12-dev1 too. Paper cannot ask for a version.
+     * What Fabric, NeoForge and Paper need to accept the jar. The first BTE is alpha-1.0, which is
+     * 1.0-alpha for the loaders. Paper cannot ask for a version.
      */
     private static Map<String, byte[]> loaderFiles(Metadata metadata, boolean hasLogo) throws IOException {
         String id = quote(metadata.id());
@@ -574,7 +574,7 @@ public final class PresetPacker {
                   ],%s
                   "environment": "*",
                   "depends": {
-                    "bte": ">=0.12-"
+                    "bte": ">=1.0-alpha"
                   }
                 }""".formatted(id, version, name, description, author, hasLogo ? "\n  \"icon\": \"logo.png\"," : ""));
         texts.put("META-INF/neoforge.mods.toml", """
@@ -592,7 +592,7 @@ public final class PresetPacker {
                 [[dependencies.%s]]
                 modId = "bte"
                 type = "required"
-                versionRange = "[0.12,)"
+                versionRange = "[1.0-alpha,)"
                 ordering = "NONE"
                 side = "BOTH"
                 """.formatted(id, version, name, author, description, hasLogo ? "logoFile = \"logo.png\"\n" : "", metadata.id()));

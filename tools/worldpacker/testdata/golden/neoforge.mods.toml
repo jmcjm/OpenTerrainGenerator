@@ -13,6 +13,6 @@ logoFile = "logo.png"
 [[dependencies.my_one]]
 modId = "bte"
 type = "required"
-versionRange = "[0.12,)"
+versionRange = "[1.0-alpha,)"
 ordering = "NONE"
 side = "BOTH"

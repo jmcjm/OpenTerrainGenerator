@@ -14,6 +14,7 @@ import io.github.jmcjm.bte.shared.materials.SharedMaterialReader;
 import io.github.jmcjm.bte.shared.util.BTELogger;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.BTEMaterialReader;
+import io.github.jmcjm.bte.util.BTEVersion;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
@@ -59,7 +60,7 @@ public final class BTEBootstrap implements PluginBootstrap {
     }
 
     private static void startEngine(BootstrapContext context) {
-        BTELog.info("BTE Engine starting");
+        BTELog.info("BTE Engine starting, version {}", BTEVersion.NAME);
         BTEMaterialReader.set(new SharedMaterialReader());
         // The mods set this once vanilla's biome bootstrap ran; PresetDatapack supplies the lookups here.
         SharedDimensionPresetBiomeLoader.BIOME_DATA_INITIALIZED = true;
