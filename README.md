@@ -24,6 +24,8 @@ OTG runs alongside C2ME, Lithium, Distant Horizons, Sodium and Iris. C2ME is wor
 
 The **OTG Editor** button on the title screen opens the in-game editor for presets and biomes. Everything it changes is also plain text, so a text editor works just as well.
 
+![The biome editor: a list of biomes, the settings of one, and its preview in 3D](docs/assets/editor/biomes.webp)
+
 - [In-game editor](docs/editor/index.md)
 - [World settings](docs/config/dimension-preset-config.md) and [biome settings](docs/config/biome-config.md)
 - [Ores, plants and structures](docs/config/resource-queue.md)

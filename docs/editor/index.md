@@ -4,8 +4,40 @@ The mod for Fabric and NeoForge has an editor for presets, on Minecraft's title 
 
 Click **OTG Editor** on the title screen.
 
+![The start screen: a list of presets on the left, and on the right the selected one with its banner, version and author](../assets/editor/start-screen.webp){ loading=lazy }
+
+The pictures on this page show reBundled, a preset with 466 biomes. Yours looks the same with fewer biomes.
+
 !!! note
     The editor changes the files of the preset. In a world, the changes appear only in newly generated chunks.
+
+## Your First Session
+
+From an idea to a jar for your friends, in six steps. The sections below explain every screen.
+
+**1. Make a preset.** Click **Create New Preset**, enter a name, and keep DefaultPreset as the one to copy. **Create and Edit** opens your preset.
+
+![Create New Preset with the name Autumn Hills, as a copy of DefaultPreset](../assets/editor/new-preset.webp){ loading=lazy }
+
+**2. Change a biome.** Open the tab **Biomes** and select one. Change `BiomeHeight`, for example: a higher number lifts the ground. The preview at the right follows a moment later. Nothing is written yet, which the `*` on the tab and "Unsaved changes" tell you.
+
+![The tab Biomes: the list of biomes, the settings of Autumnal Woods M with a changed BiomeHeight, and its preview](../assets/editor/biomes.webp){ loading=lazy }
+
+**3. Look at it.** **Large View** fills the window with the preview, here with Pale Webbed Forest. Drag to turn it, and try other places with **New Seed**.
+
+![The large preview of Pale Webbed Forest: a dense gray forest on a block of land](../assets/editor/biome-preview.webp){ loading=lazy }
+
+**4. Save.** **Save** writes the edits of all tabs. If you leave with unsaved edits, the editor says what they are and asks.
+
+![The question on leaving lists the changed biomes and groups, with the buttons Save, Discard and Keep Editing](../assets/editor/unsaved.webp){ loading=lazy }
+
+**5. See it in a world.** **Preview World** makes a piece of a real world from the saved files. If you like the view, **Use as Banner** puts it on the start screen. To play, create a world and choose your preset under **World Type**.
+
+![Preview World: mountains around a lake, with the seed, the size and the button Use as Banner below](../assets/editor/preview-world.webp){ loading=lazy }
+
+**6. Share it.** Back on the start screen, **Pack into Jar** makes a file that other players put into their `mods` folder.
+
+![Pack into Jar: the presets to pack on the left; name, version, author and id on the right](../assets/editor/pack.webp){ loading=lazy }
 
 ## Start Screen
 
@@ -13,6 +45,8 @@ Two tabs, each with a search box, a list and what there is to know about the sel
 
 - **Dimension Presets** — terrain, biomes and objects of one dimension, a folder in `DimensionPresets/`
 - **World Presets** — put dimensions together, a `.yaml` file in `WorldPresets/`. You choose one when you create a world.
+
+![The tab World Presets: which preset each dimension of the selected world has](../assets/editor/world-presets.webp){ loading=lazy }
 
 | Button | What it does |
 |--------|--------------|
@@ -49,6 +83,8 @@ In a small window the lists of biomes, groups and pages become buttons.
 ### Settings
 
 The settings of the preset itself, in `DimensionPresetConfig.ini`. Hold the mouse over a name to read the whole description. The search goes through all categories.
+
+![The tab Settings with the category Terrain: each setting has its name, the start of its description and its value](../assets/editor/settings.webp){ loading=lazy }
 
 | Category | What it controls |
 |----------|------------------|
@@ -87,9 +123,13 @@ Biome groups can set values for their biomes. Where a group does that, the setti
 - **Group** — the value of the group, which you change in the tab Groups
 - **Both** — only for lists: the biome has its own list, and the group adds to it
 
+![Two settings of Autumnal Woods have the button: SmoothRadius says Group and is gray, Volatility1 says Own](../assets/editor/own-or-group.webp){ loading=lazy }
+
 #### Objects
 
 The BO2, BO3 and BO4 objects that the biome names in its lines `CustomObject`, `Tree`, `Sapling` and `CustomStructure`. OTG takes these lines only from the file of the biome itself; biome groups do not add any.
+
+![The page Objects of Pale Webbed Forest: a line with five giant pale oaks is open, and the first of them is shown in 3D](../assets/editor/biome-objects.webp){ loading=lazy }
 
 - **A line with several objects** opens with a click.
 - **Select an object** to see it in 3D, with its line and its chance. `CustomObject` has no chance of its own, so the one from the object's file is shown. **Show in Objects** finds it in the tab Objects.
@@ -97,9 +137,13 @@ The BO2, BO3 and BO4 objects that the biome names in its lines `CustomObject`, `
 - **X** takes an object and its chance out of its line, or the whole line. **Undo** takes back the changes made on this page.
 - **Add Object** asks for the object, the kind of line, a new or an existing line, and the chance, and shows the line before you add it. In presets with BO4 structures the chance of `CustomStructure` only says whether the structure can start in the biome or only its branches may enter it; how often it comes is the `Frequency` of the BO4. In an existing line the object goes before the first one with 100%, because OTG tries nothing after that one.
 
+![Add Object: the objects in their folders, the selected tree in 3D, and the line that it will get](../assets/editor/add-object.webp){ loading=lazy }
+
 #### Resources
 
 The lines in the order in which the game places them. **Show** and the search shorten the list, the arrows move a line past the next one you see, and **Add Line** puts a new one at the end.
+
+![The page Resources: one line for each ore, with arrows to move it and an X to take it out](../assets/editor/resources.webp){ loading=lazy }
 
 #### Preview Biome
 
@@ -121,6 +165,8 @@ A world does not always generate its chunks in the same order. Where trees and o
 
 Biome groups decide where biomes come. Select a group to change its **Depth**, **Rarity** and temperatures, and the biomes in it. **Add Biomes** can add several at once.
 
+![The tab Groups: 115 biomes in the group NormalBiomes and three values for them, which Save writes into 115 biome files](../assets/editor/groups.webp){ loading=lazy }
+
 **Values for its biomes** are settings that the group sets for all of its biomes. The button beside a value says what it does:
 
 - **Replace** — replaces the value of the biome
@@ -137,6 +183,8 @@ Earlier versions of the editor wrote a new group value only into the biomes that
 
 All custom objects of the preset, and those in `GlobalObjects/`, in their folders. Select one to see it in 3D, with its size and the biomes that use it. A click on a biome goes there. **Add to Biome** adds the object to a biome; Save writes it.
 
+![The tab Objects: a pale oak in 3D, its size, and the three biomes that use it](../assets/editor/objects.webp){ loading=lazy }
+
 ## Preview World
 
 Makes a temporary world from the saved files and shows a piece of it. Drag to turn it, scroll to zoom.
@@ -145,6 +193,8 @@ Makes a temporary world from the saved files and shows a piece of it. Drag to tu
 - **Use as Banner** makes the view the picture of the preset.
 
 ## Editing a World Preset
+
+![The tab Dimensions of a world preset: reBundled as the overworld, vanilla Nether and End, and DefaultPreset as one more dimension](../assets/editor/world-preset.webp){ loading=lazy }
 
 - **Dimensions** — the preset of each dimension. The overworld can also have a world type of the game, such as Superflat, and Nether and End can stay vanilla. **Add Dimension** adds more. **Options** has the seed, the portal and whether players respawn there. **Game Rules** sets rules for this dimension only. Below are the structures and the bonus chest for new worlds.
 - **Game Rules** — for all dimensions of the world. A rule on **Default** stays as the world has it.

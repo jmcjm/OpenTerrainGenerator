@@ -6,6 +6,8 @@ OpenTerrainGenerator (OTG) is a terrain generator for Minecraft 26.4.1: a mod fo
 
 The mod includes a **built-in configuration editor** — edit world settings, biomes, groups, and browse custom objects without leaving Minecraft. [Read more](editor/index.md)
 
+![The biome editor: a list of biomes, the settings of one, and its preview in 3D](assets/editor/biomes.webp)
+
 ## For Preset Creators
 
 - [DimensionPresetConfig.ini Reference](config/dimension-preset-config.md) — all world-level generation settings
