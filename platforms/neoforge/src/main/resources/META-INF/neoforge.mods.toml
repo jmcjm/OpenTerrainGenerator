@@ -37,3 +37,10 @@ type = "required"
 versionRange = "[${minecraft_version}]"
 ordering = "NONE"
 side = "BOTH"
+
+[[dependencies.bte]]
+modId = "otg"
+type = "incompatible"
+reason = "BetterTerrainEngine takes the place of OpenTerrainGenerator. Keep only one of the two jars."
+ordering = "NONE"
+side = "BOTH"

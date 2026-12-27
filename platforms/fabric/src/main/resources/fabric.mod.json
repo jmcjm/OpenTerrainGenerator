@@ -43,6 +43,9 @@
     "java": ">=25",
     "cardinal-components-entity": ">=8.2.0"
   },
+  "breaks": {
+    "otg": "*"
+  },
   "suggests": {
     "another-mod": "*"
   },
