@@ -56,7 +56,7 @@ public final class BTEPositionFunction implements DensityFunction {
      */
     @Override
     public String getDebugName() {
-        return "otg:position_function";
+        return "bte:position_function";
     }
 
     @Override

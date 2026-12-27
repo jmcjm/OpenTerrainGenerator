@@ -1,0 +1,6 @@
+{
+	"variants": {
+        "axis=z": { "model": "bte:block/bte_portal_green_ew" },
+        "axis=x": { "model": "bte:block/bte_portal_green_ns" }
+    }
+}

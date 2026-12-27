@@ -52,7 +52,7 @@ public final class BTESurfaceLevelFunction implements DensityFunction {
      */
     @Override
     public String getDebugName() {
-        return "otg:surface_level";
+        return "bte:surface_level";
     }
 
     @Override

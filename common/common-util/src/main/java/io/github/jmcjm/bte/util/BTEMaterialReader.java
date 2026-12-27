@@ -38,7 +38,7 @@ public final class BTEMaterialReader {
 
         @Override
         public LocalMaterialBase read(String input) throws InvalidConfigException {
-            if (input.startsWith("otg")) {
+            if (input.startsWith("bte")) {
                 return readTag(input);
             }
             return readMaterial(input);

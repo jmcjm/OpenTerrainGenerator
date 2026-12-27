@@ -57,7 +57,7 @@ public class MobInheritanceHandler {
         MobSettings child = biomeConfig.getMobSettings();
         MobSettings parent;
 
-        if (parentName.startsWith("otg:") || !parentName.contains(":")) {
+        if (parentName.startsWith("bte:") || !parentName.contains(":")) {
             parent = getBTEMobSettings(biomeConfig, parentName);
         } else {
             parent = getVanillaMobSettings(biomeConfig, parentName);

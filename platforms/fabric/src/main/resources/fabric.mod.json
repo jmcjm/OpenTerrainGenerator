@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "otg",
+  "id": "bte",
   "version": "${version}",
 
   "name": "OpenTerrainGenerator",
@@ -29,11 +29,11 @@
       "io.github.jmcjm.bte.fabric.portals.components.BTEComponents"
     ]
   },
-  "accessWidener": "META-INF/otg.accesswidener",
+  "accessWidener": "META-INF/bte.accesswidener",
   "mixins": [
-    "otg-fabric.mixins.json",
-    "otg-shared.mixins.json",
-    "otg-shared-client.mixins.json"
+    "bte-fabric.mixins.json",
+    "bte-shared.mixins.json",
+    "bte-shared-client.mixins.json"
   ],
 
   "depends": {
@@ -47,7 +47,7 @@
   },
   "custom": {
     "cardinal-components": [
-      "otg:otg_player"
+      "bte:bte_player"
     ]
   }
 }

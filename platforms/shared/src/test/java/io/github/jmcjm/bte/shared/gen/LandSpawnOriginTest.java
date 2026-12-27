@@ -54,7 +54,7 @@ class LandSpawnOriginTest {
         HolderOwner<Biome> owner = new HolderOwner<>() {};
         for (int id = 0; id < reloaded.length; id++) {
             ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME,
-                    Identifier.fromNamespaceAndPath("otg_test", "biome_" + id));
+                    Identifier.fromNamespaceAndPath("bte_test", "biome_" + id));
             holders.add(Holder.Reference.createStandAlone(owner, key));
             reloaded[id] = new SharedBiome(configs.get(id), null, Holder.Reference.createStandAlone(owner, key));
         }

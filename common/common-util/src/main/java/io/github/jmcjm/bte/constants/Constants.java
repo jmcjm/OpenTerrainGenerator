@@ -40,7 +40,7 @@ public class Constants
 	// Plugin Defaults
 	
 	public static final String MOD_ID = "OpenTerrainGenerator";
-	public static final String MOD_ID_SHORT = "otg";
+	public static final String MOD_ID_SHORT = "bte";
 	
 	public static final int WORLD_START_MIN_Y = -2032; // Minimum possible Y value the world can start at
 	public static final int WORLD_END_MAX_Y = 2031; // Maximum possible Y value the world can end at

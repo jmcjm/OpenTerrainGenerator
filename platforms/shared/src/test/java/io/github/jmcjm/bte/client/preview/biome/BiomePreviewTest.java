@@ -127,7 +127,7 @@ class BiomePreviewTest {
             Holder.Reference holder = element;
             // The noise settings that BTE registers for a preset; without modern caves only their height counts.
             ResourceKey<?> name = holder.key().equals(NoiseGeneratorSettings.OVERWORLD)
-                    ? ResourceKey.create(Registries.NOISE_SETTINGS, Identifier.parse("otg:test")) : holder.key();
+                    ? ResourceKey.create(Registries.NOISE_SETTINGS, Identifier.parse("bte:test")) : holder.key();
             registry.register(name, holder.value(), RegistrationInfo.BUILT_IN);
         });
         return registry.freeze();

@@ -21,7 +21,7 @@ public final class BannerFile {
 
         private BadPictureException(String key, Object... args) {
             super(key);
-            this.text = Component.translatable("otg.editor.banner." + key, args);
+            this.text = Component.translatable("bte.editor.banner." + key, args);
         }
 
         public Component getText() { return text; }

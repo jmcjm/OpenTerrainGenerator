@@ -26,7 +26,7 @@ repositories {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/otg-shared.accesswidener")
+    accessWidenerPath = file("src/main/resources/bte-shared.accesswidener")
     splitEnvironmentSourceSets()
 }
 

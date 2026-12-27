@@ -122,12 +122,12 @@ class FakeClient implements BeforeEachCallback, AfterEachCallback {
         set(Minecraft.class, client, "lastInputType", InputType.MOUSE);
         set(Minecraft.class, null, "instance", client);
         set(RenderSystem.class, null, "renderThread", Thread.currentThread());
-        bteRoot = Files.createTempDirectory("otg");
+        bteRoot = Files.createTempDirectory("bte");
         engineBefore = set(BTE.class, null, "Engine", new TestBTEEngine(bteRoot));
 
         languageBefore = Language.getInstance();
         Texts texts = new Texts();
-        try (var json = new InputStreamReader(FakeClient.class.getResourceAsStream("/assets/otg/lang/en_us.json"), StandardCharsets.UTF_8)) {
+        try (var json = new InputStreamReader(FakeClient.class.getResourceAsStream("/assets/bte/lang/en_us.json"), StandardCharsets.UTF_8)) {
             JsonParser.parseReader(json).getAsJsonObject().entrySet().forEach(text -> texts.texts.put(text.getKey(), text.getValue().getAsString()));
         }
         Language.inject(texts);

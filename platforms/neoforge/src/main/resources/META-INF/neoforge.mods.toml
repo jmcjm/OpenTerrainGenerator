@@ -3,32 +3,32 @@ loaderVersion = "[4,)"
 license = "MIT"
 
 [[mods]]
-modId = "otg"
+modId = "bte"
 version = "${version}"
 displayName = "Open Terrain Generator"
 description = "Custom world generation for Minecraft"
 bannerFile = "OTGlogo.png"
 
 [[mixins]]
-config = "otg-neoforge.mixins.json"
+config = "bte-neoforge.mixins.json"
 
 [[mixins]]
-config = "otg-shared.mixins.json"
+config = "bte-shared.mixins.json"
 
 [[mixins]]
-config = "otg-shared-client.mixins.json"
+config = "bte-shared-client.mixins.json"
 
 [[accessTransformers]]
 file = "META-INF/accesstransformer.cfg"
 
-[[dependencies.otg]]
+[[dependencies.bte]]
 modId = "neoforge"
 type = "required"
 versionRange = "[26.4.1,)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.otg]]
+[[dependencies.bte]]
 modId = "minecraft"
 type = "required"
 versionRange = "[${minecraft_version}]"

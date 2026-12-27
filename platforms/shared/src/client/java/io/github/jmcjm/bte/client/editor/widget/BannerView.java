@@ -26,7 +26,7 @@ public final class BannerView extends AbstractWidget {
     private static final Logger LOG = LoggerFactory.getLogger(BannerView.class);
     private static int count;
 
-    private final Identifier id = Identifier.fromNamespaceAndPath("otg", "editor/banner" + count++);
+    private final Identifier id = Identifier.fromNamespaceAndPath("bte", "editor/banner" + count++);
     private final Runnable onChange;
     private @Nullable Path shown;
     private @Nullable TextureResources texture;

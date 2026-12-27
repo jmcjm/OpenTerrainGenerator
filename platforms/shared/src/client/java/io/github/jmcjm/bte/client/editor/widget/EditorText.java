@@ -22,7 +22,7 @@ public final class EditorText {
 
     /** A text of the editor from the language file. */
     public static MutableComponent tr(String key, Object... args) {
-        return Component.translatable("otg.editor." + key, args);
+        return Component.translatable("bte.editor." + key, args);
     }
 
     public static MutableComponent gray(Component text) {

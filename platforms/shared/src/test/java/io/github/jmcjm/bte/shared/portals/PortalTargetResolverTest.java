@@ -47,7 +47,7 @@ class PortalTargetResolverTest {
         assertEquals(PortalColors.COLORS.size(), colors.size());
         assertEquals(colors, keys(presets.subList(0, 20)));
         assertEquals(colors, keys.subList(0, 20));
-        assertEquals(List.of("gold|otg:preset_20", "red|otg:preset_21", "gold|otg:preset_22", "red|otg:preset_23", "gold|otg:preset_24"),
+        assertEquals(List.of("gold|bte:preset_20", "red|bte:preset_21", "gold|bte:preset_22", "red|bte:preset_23", "gold|bte:preset_24"),
                 keys.subList(20, 25));
     }
 

@@ -91,7 +91,7 @@ public final class PreviewRegistries {
 
         static PackFolder create() {
             try {
-                Path path = Files.createTempDirectory("otg-preview");
+                Path path = Files.createTempDirectory("bte-preview");
                 return new PackFolder(path, LevelStorageSource.createDefault(path).createAccess("registries"));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);

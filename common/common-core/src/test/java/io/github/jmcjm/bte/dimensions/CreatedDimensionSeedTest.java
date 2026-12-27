@@ -51,15 +51,15 @@ class CreatedDimensionSeedTest {
         BTEWorldStorage storage = new BTEWorldStorage(world);
         storage.load(WORLD_SEED);
         storage.addDimension(DimensionInfo.create("New", 42));
-        Path dimensions = Files.createDirectories(world.resolve("datapacks/otg/data/otg/dimension"));
+        Path dimensions = Files.createDirectories(world.resolve("datapacks/bte/data/bte/dimension"));
         for (String broken : new String[] { "a", "z" }) {
             Files.writeString(dimensions.resolve(broken + ".json"), "{");
         }
         Files.writeString(dimensions.resolve("new.json"), """
-                {"type": "otg:new", "generator": {"type": "otg:otg", "settings": "minecraft:overworld",
-                 "biome_source": {"type": "otg:otg", "preset_name": "New", "seed": 42}}}""");
+                {"type": "bte:new", "generator": {"type": "bte:bte", "settings": "minecraft:overworld",
+                 "biome_source": {"type": "bte:bte", "preset_name": "New", "seed": 42}}}""");
 
-        new DimensionDatapack(world.resolve("datapacks")).repairDimensionFiles(BTEWorldStorage.readSeeds(world), preset -> "otg:type");
+        new DimensionDatapack(world.resolve("datapacks")).repairDimensionFiles(BTEWorldStorage.readSeeds(world), preset -> "bte:type");
 
         JsonNode generator = new ObjectMapper().readTree(dimensions.resolve("new.json").toFile()).get("generator");
         assertEquals("New", generator.path("preset_name").asText());
@@ -69,14 +69,14 @@ class CreatedDimensionSeedTest {
     @Test
     void minecraftDoesNotReadADimensionWhosePresetIsMissing(@TempDir Path world) throws Exception {
         DimensionDatapack datapack = new DimensionDatapack(world.resolve("datapacks"));
-        datapack.createDimensionFiles(DimensionInfo.create("New", 42), "otg:new");
-        Path file = world.resolve("datapacks/otg/data/otg/dimension/new.json");
+        datapack.createDimensionFiles(DimensionInfo.create("New", 42), "bte:new");
+        Path file = world.resolve("datapacks/bte/data/bte/dimension/new.json");
         String content = Files.readString(file);
 
         datapack.repairDimensionFiles(Map.of(), preset -> null);
         assertFalse(Files.exists(file));
 
-        datapack.repairDimensionFiles(Map.of(), preset -> "otg:new");
+        datapack.repairDimensionFiles(Map.of(), preset -> "bte:new");
         assertEquals(content, Files.readString(file));
     }
 
@@ -84,9 +84,9 @@ class CreatedDimensionSeedTest {
         DimensionInfo info = storage.getDimension(name).orElseThrow();
         assertEquals(seed, info.getSeed());
 
-        new DimensionDatapack(world.resolve("datapacks")).createDimensionFiles(info, "otg:type");
+        new DimensionDatapack(world.resolve("datapacks")).createDimensionFiles(info, "bte:type");
         JsonNode generator = new ObjectMapper()
-                .readTree(world.resolve("datapacks/otg/data/otg/dimension/" + name + ".json").toFile()).get("generator");
+                .readTree(world.resolve("datapacks/bte/data/bte/dimension/" + name + ".json").toFile()).get("generator");
         assertEquals(info.getPreset(), generator.path("preset_name").asText(), "read from the generator object itself");
         assertEquals(seed, generator.path("dimension_seed").asLong());
     }

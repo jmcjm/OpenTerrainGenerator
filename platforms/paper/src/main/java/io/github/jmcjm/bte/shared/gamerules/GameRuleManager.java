@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * them with it, so BTE's rules are written into the level once and the level's own rules are the live copy.
  */
 public final class GameRuleManager {
-    private static final NamespacedKey STORED_RULES = new NamespacedKey("otg", "stored_gamerules");
+    private static final NamespacedKey STORED_RULES = new NamespacedKey("bte", "stored_gamerules");
     private static final Set<ResourceKey<Level>> managed = ConcurrentHashMap.newKeySet();
 
     private GameRuleManager() {}

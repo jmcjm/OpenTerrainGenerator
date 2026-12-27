@@ -56,12 +56,12 @@ dependencies {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/META-INF/otg.accesswidener")
+    accessWidenerPath = file("src/main/resources/META-INF/bte.accesswidener")
     // No splitEnvironmentSourceSets(): Architectury Loom rejects split jars for Forge-like
     // platforms. Client code from platforms/shared reaches NeoForge via transformProductionNeoForge.
 
-    // Dev runs only: group platforms/shared classes+resources into mod `otg` so FML can
-    // load the shared mixins (otg-shared.mixins.json) in runServer/runClient. Production
+    // Dev runs only: group platforms/shared classes+resources into mod `bte` so FML can
+    // load the shared mixins (bte-shared.mixins.json) in runServer/runClient. Production
     // jars are unaffected (shared is merged via transformProductionNeoForge in shadowJar).
     mods {
         named("main") {

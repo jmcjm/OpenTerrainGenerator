@@ -162,7 +162,7 @@ class PresetVillagesTest {
 
     /** The generator of a preset whose only biome has the given line. */
     private static Generator generator(String line) throws Exception {
-        Path root = Files.createTempDirectory(directory, "otg");
+        Path root = Files.createTempDirectory(directory, "bte");
         Path biomes = Files.createDirectories(root.resolve("DimensionPresets/Villages/Biomes"));
         Files.writeString(biomes.getParent().resolve("DimensionPresetConfig.ini"), "SettingsMode: WriteDisable\nRegistryName: villages\nBiomes: Flat\n");
         Files.writeString(biomes.resolve("Flat.bc"), "BiomeHeight: 0.1\nBiomeVolatility: 0.0\nVillageType: wood\n" + line + "\n");

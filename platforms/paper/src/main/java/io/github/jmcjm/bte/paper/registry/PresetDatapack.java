@@ -68,7 +68,7 @@ public final class PresetDatapack {
     public static NoiseGeneratorSettings noiseSettings(Holder<NoiseGeneratorSettings> holder) {
         NoiseGeneratorSettings settings = holder.unwrapKey().map(noiseSettings::get).orElse(null);
         if (settings == null) {
-            throw new IllegalStateException("The otg:otg generator needs the noise settings of an OTG preset, not " + holder.getRegisteredName());
+            throw new IllegalStateException("The bte:bte generator needs the noise settings of an OTG preset, not " + holder.getRegisteredName());
         }
         return settings;
     }

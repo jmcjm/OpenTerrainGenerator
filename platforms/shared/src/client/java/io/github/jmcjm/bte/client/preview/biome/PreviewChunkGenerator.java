@@ -41,7 +41,7 @@ final class PreviewChunkGenerator extends SharedBTEChunkGenerator {
     PreviewChunkGenerator(PreviewBiomeProvider biomes, Holder<NoiseGeneratorSettings> settings, Registry<Biome> biomeRegistry, long seed) {
         super(biomes, settings, biomeRegistry, Optional.empty());
         // Nothing is ever read from or saved to the folder.
-        this.structures = BTE.getEngine().createCustomStructureCache(getPreset().getFolderName(), Path.of("otg-preview"),
+        this.structures = BTE.getEngine().createCustomStructureCache(getPreset().getFolderName(), Path.of("bte-preview"),
                 BiomeManager.obfuscateSeed(seed),
                 getPreset().getConfig().getResourceSettings().getCustomStructureType() == CustomStructureType.BO4).forThrowawayChunks();
     }

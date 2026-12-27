@@ -110,7 +110,7 @@ public class DimensionCommands {
 
         if (result.success()) {
             ctx.getSource().sendSuccess(() -> Component.literal(
-                    "Created dimension otg:" + result.info().getName() + " (seed: " + result.info().getSeed() + ")\n" +
+                    "Created dimension bte:" + result.info().getName() + " (seed: " + result.info().getSeed() + ")\n" +
                     "Use /otg tp " + result.info().getName() + " to teleport there."
             ), true);
             return 1;
@@ -129,14 +129,14 @@ public class DimensionCommands {
 
         if (result.needsConfirmation()) {
             ctx.getSource().sendFailure(Component.literal(
-                    "WARNING: This will permanently delete all world data for otg:" + result.dimensionName() + "\n" +
+                    "WARNING: This will permanently delete all world data for bte:" + result.dimensionName() + "\n" +
                     "Type '/otg dimension delete " + result.dimensionName() + " --purge --confirm' to proceed"
             ));
             return 0;
         }
 
         if (result.success()) {
-            String message = "Deleted dimension otg:" + result.dimensionName();
+            String message = "Deleted dimension bte:" + result.dimensionName();
             if (result.playersRelocated() > 0) {
                 message = "Teleported " + result.playersRelocated() + " players to overworld\n" + message;
             }
@@ -165,7 +165,7 @@ public class DimensionCommands {
 
         StringBuilder sb = new StringBuilder("OTG Dimensions (" + dimensions.size() + "):\n");
         for (DimensionInfo dim : dimensions) {
-            sb.append("  - otg:").append(dim.getName())
+            sb.append("  - bte:").append(dim.getName())
               .append(" (").append(dim.getPreset()).append(")\n");
         }
 
@@ -192,7 +192,7 @@ public class DimensionCommands {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 
         String message = String.format("""
-                Dimension: otg:%s
+                Dimension: bte:%s
                   Preset: %s
                   Seed: %d
                   Created: %s""",
@@ -242,7 +242,7 @@ public class DimensionCommands {
                 var spawn = PlatformDimensionHelper.findSafeSpawn(targetLevel);
                 player.teleportTo(targetLevel, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot(), true);
                 ctx.getSource().sendSuccess(() -> Component.literal(
-                        "Teleported to otg:" + dimensionName
+                        "Teleported to bte:" + dimensionName
                 ), false);
                 return 1;
             }
@@ -255,7 +255,7 @@ public class DimensionCommands {
 
         manager.teleportPlayer(player, dimensionName);
         ctx.getSource().sendSuccess(() -> Component.literal(
-                "Teleported to otg:" + infoOpt.get().getName()
+                "Teleported to bte:" + infoOpt.get().getName()
         ), false);
         return 1;
     }

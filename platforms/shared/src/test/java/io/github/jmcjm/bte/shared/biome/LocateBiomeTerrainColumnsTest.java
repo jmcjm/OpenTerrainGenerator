@@ -85,7 +85,7 @@ class LocateBiomeTerrainColumnsTest {
                 @Override public float getTemperatureAt(int x, int y, int z) { return 0.5f; }
             };
             holders.add(Holder.Reference.createStandAlone(owner, ResourceKey.create(Registries.BIOME,
-                    Identifier.fromNamespaceAndPath("otg_test", "biome_" + id))));
+                    Identifier.fromNamespaceAndPath("bte_test", "biome_" + id))));
         }
         int plains = idOf(configs, "Plains");
         int mushroomFields = idOf(configs, "Mushroom Fields");

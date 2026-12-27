@@ -371,7 +371,7 @@ public final class BTERegistryHelper {
         // A WorldPreset YAML with the same normalized id wins and is registered later in
         // loadBTEPresets; registering the same bte:<id> twice crashes world load.
         if (yamlClaimedIds.contains(presetId)) {
-            BTELog.info("World preset otg:{} is defined by a WorldPreset YAML; skipping auto-registration from DimensionPreset '{}'", presetId, preset.getRegistryName());
+            BTELog.info("World preset bte:{} is defined by a WorldPreset YAML; skipping auto-registration from DimensionPreset '{}'", presetId, preset.getRegistryName());
             return;
         }
         Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, presetId);

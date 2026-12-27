@@ -62,7 +62,7 @@ public final class RegionScaleFunction implements DensityFunction {
      */
     @Override
     public String getDebugName() {
-        return "otg:region_scale";
+        return "bte:region_scale";
     }
 
     /**

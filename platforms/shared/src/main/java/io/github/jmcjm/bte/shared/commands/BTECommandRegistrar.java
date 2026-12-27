@@ -17,7 +17,7 @@ public class BTECommandRegistrar {
     /** Builds the {@code /bte} command. */
     public static LiteralArgumentBuilder<CommandSourceStack> create(CommandWorldAccessor accessor) {
         worldAccessor = accessor;
-        var bteCommand = Commands.literal("otg");
+        var bteCommand = Commands.literal("bte");
         FlushCacheCommand.register(bteCommand);
         SpawnCommand.register(bteCommand);
         StructureCommand.register(bteCommand);

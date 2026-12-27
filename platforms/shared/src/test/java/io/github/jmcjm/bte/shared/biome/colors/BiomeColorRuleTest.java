@@ -65,11 +65,11 @@ class BiomeColorRuleTest {
     }
 
     private static BiomeColorRules overTheWire(BiomeVisualSettings settings) {
-        BiomeColorsPayload sent = new BiomeColorsPayload(Map.of("otg:test.biome",
+        BiomeColorsPayload sent = new BiomeColorsPayload(Map.of("bte:test.biome",
             new BiomeColorRules(settings.getGrassColorRule(), settings.getFoliageColorRule())));
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         BiomeColorsPayload.CODEC.encode(buf, sent);
-        return BiomeColorsPayload.CODEC.decode(buf).rules().get("otg:test.biome");
+        return BiomeColorsPayload.CODEC.decode(buf).rules().get("bte:test.biome");
     }
 
     private static String colorAt(BiomeColorRule rule, double noise) {

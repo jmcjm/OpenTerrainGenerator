@@ -74,7 +74,7 @@ val mergeJars = tasks.named("mergeJars") {
 fun verifyOtgJar(jar: File): String {
     ZipFile(jar).use { zip ->
         val names = zip.entries().asSequence().map { it.name }.toSet()
-        val required = listOf("fabric.mod.json", "META-INF/neoforge.mods.toml", "otg-fabric.mixins.json", "otg-neoforge.mixins.json")
+        val required = listOf("fabric.mod.json", "META-INF/neoforge.mods.toml", "bte-fabric.mixins.json", "bte-neoforge.mixins.json")
         val missing = required.filterNot { it in names }
         if (missing.isNotEmpty()) error("${jar.name} is missing $missing")
         fun classFile(className: String) = className.substringBefore("::").replace('.', '/') + ".class"
@@ -97,7 +97,7 @@ fun verifyOtgJar(jar: File): String {
             val cfg = JsonSlurper().parse(zip.getInputStream(zip.getEntry(cfgName))) as Map<String, Any?>
             val pkg = (cfg["package"] as String).trimEnd('.')
             val pkgDir = pkg.replace('.', '/')
-            if (cfgName.startsWith("otg-shared")) {
+            if (cfgName.startsWith("bte-shared")) {
                 names.filter { it.startsWith("$pkgDir/") && it.endsWith(".class") && it.contains('$') }
                     .forEach { problems += "nested class in shared mixin package: $it" }
             }
@@ -110,7 +110,7 @@ fun verifyOtgJar(jar: File): String {
                 if (classFile(plugin) !in names) problems += "$cfgName: plugin $plugin is not in the jar"
             }
         }
-        val referenced = Regex("""otg[a-z-]*\.mixins(_[a-z]+)?\.json""").let { re ->
+        val referenced = Regex("""bte[a-z-]*\.mixins(_[a-z]+)?\.json""").let { re ->
             listOf("fabric.mod.json", "META-INF/neoforge.mods.toml").flatMap { meta ->
                 re.findAll(zip.getInputStream(zip.getEntry(meta)).readBytes().decodeToString()).map { it.value }.toList()
             }

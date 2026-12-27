@@ -85,7 +85,7 @@ final class PackPresetsScreen extends EditorScreen {
 
     /** @param preselected a preset folder or WorldPreset file, or null */
     PackPresetsScreen(Screen parent, @Nullable Path preselected) {
-        super(Component.translatable("otg.pack.title"), parent);
+        super(Component.translatable("bte.pack.title"), parent);
         this.preselected = preselected;
         findPresets();
         entries.stream().filter(entry -> entry.path().equals(preselected)).findFirst().ifPresent(entry -> toggle(entry, true));
@@ -132,13 +132,13 @@ final class PackPresetsScreen extends EditorScreen {
     @Override
     protected void create() {
         addTitle();
-        contentsTitle = addRenderableWidget(new StringWidget(EditorText.gray(Component.translatable(entries.isEmpty() ? "otg.pack.nothing.title" : "otg.pack.contents")), font));
+        contentsTitle = addRenderableWidget(new StringWidget(EditorText.gray(Component.translatable(entries.isEmpty() ? "bte.pack.nothing.title" : "bte.pack.contents")), font));
         contents = addRenderableWidget(new RowList());
         fields = addRenderableWidget(new RowList());
         notes = addRenderableWidget(new MultiLineTextWidget(Component.empty(), font));
-        working = addRenderableWidget(new StringWidget(Component.translatable("otg.pack.working"), font));
-        pack = button(Component.translatable("otg.pack.pack"), () -> pack(false, false));
-        removeFiles = button(Component.translatable("otg.pack.remove_files"), () -> {
+        working = addRenderableWidget(new StringWidget(Component.translatable("bte.pack.working"), font));
+        pack = button(Component.translatable("bte.pack.pack"), () -> pack(false, false));
+        removeFiles = button(Component.translatable("bte.pack.remove_files"), () -> {
             logo = null;
             languages.clear();
             check();
@@ -152,7 +152,7 @@ final class PackPresetsScreen extends EditorScreen {
     }
 
     private void addBox(String key, Consumer<String> onEdit) {
-        EditBox box = EditorText.box(font, Component.translatable("otg.pack." + key), "", text -> {
+        EditBox box = EditorText.box(font, Component.translatable("bte.pack." + key), "", text -> {
             onEdit.accept(text);
             check();
         });
@@ -163,7 +163,7 @@ final class PackPresetsScreen extends EditorScreen {
     private void fillContents(boolean keepPlace) {
         List<RowList.Row> rows = new ArrayList<>();
         for (Entry entry : entries) {
-            Component kind = entry.source() != null ? Component.translatable("otg.pack.from_jar", entry.source())
+            Component kind = entry.source() != null ? Component.translatable("bte.pack.from_jar", entry.source())
                 : EditorText.tr(entry.isWorld() ? "new.world" : "new.dimension");
             Checkbox box = Checkbox.builder(Component.literal(entry.label()).append("\n").append(EditorText.gray(kind)), font)
                 .maxWidth(listWidth - 30).selected(chosen.contains(entry)).onValueChange((widget, isTicked) -> {
@@ -171,7 +171,7 @@ final class PackPresetsScreen extends EditorScreen {
                     readChosen();
                 }).build();
             box.setTooltip(entry.source() == null ? Tooltip.create(Component.literal(entry.fileName()))
-                : Tooltip.create(Component.translatable("otg.pack.from_jar.tooltip", entry.source())));
+                : Tooltip.create(Component.translatable("bte.pack.from_jar.tooltip", entry.source())));
             rows.add(new RowList.Row(Component.empty()).addWide(box));
         }
         contents.setRows(rows, keepPlace);
@@ -250,20 +250,20 @@ final class PackPresetsScreen extends EditorScreen {
     }
 
     private Component notes() {
-        if (entries.isEmpty()) return Component.translatable("otg.pack.nothing");
+        if (entries.isEmpty()) return Component.translatable("bte.pack.nothing");
         List<Component> lines = new ArrayList<>();
         Set<String> missing = PresetPacker.missing(presets);
-        if (!missing.isEmpty()) lines.add(Component.translatable("otg.pack.missing", String.join(", ", missing)).withColor(WARNING));
+        if (!missing.isEmpty()) lines.add(Component.translatable("bte.pack.missing", String.join(", ", missing)).withColor(WARNING));
         List<String> foreign = chosen.stream().filter(entry -> entry.source() != null).map(Entry::label).toList();
-        if (!foreign.isEmpty()) lines.add(Component.translatable("otg.pack.foreign", String.join(", ", foreign)).withColor(WARNING));
+        if (!foreign.isEmpty()) lines.add(Component.translatable("bte.pack.foreign", String.join(", ", foreign)).withColor(WARNING));
         if (logo == null && languages.isEmpty()) {
-            lines.add(EditorText.gray(Component.translatable("otg.pack.drop")));
+            lines.add(EditorText.gray(Component.translatable("bte.pack.drop")));
         } else {
             List<String> files = new ArrayList<>(languages.keySet());
             if (logo != null) files.addFirst(logo.getFileName().toString());
-            lines.add(Component.translatable("otg.pack.files", String.join(", ", files)));
+            lines.add(Component.translatable("bte.pack.files", String.join(", ", files)));
         }
-        lines.add(EditorText.gray(Component.translatable("otg.pack.place")));
+        lines.add(EditorText.gray(Component.translatable("bte.pack.place")));
         MutableComponent text = Component.empty();
         for (Component line : lines) text.append(line).append("\n");
         return text;
@@ -297,25 +297,25 @@ final class PackPresetsScreen extends EditorScreen {
 
     private void decide(Findings findings, String jarVersion) {
         if (!findings.withoutVersion().isEmpty()) {
-            ask(Component.translatable("otg.pack.no_version", fileNames(findings.withoutVersion())), new AskScreen.Answer(Component.translatable("otg.pack.write_version"),
+            ask(Component.translatable("bte.pack.no_version", fileNames(findings.withoutVersion())), new AskScreen.Answer(Component.translatable("bte.pack.write_version"),
                 () -> writeVersions(findings.withoutVersion().stream().map(preset -> new PresetPacker.Outdated(preset, 1, 0)).toList(), version)));
             return;
         }
         List<PresetPacker.Outdated> outdated = findings.comparison().outdated();
-        AskScreen.Answer packAnyway = new AskScreen.Answer(Component.translatable("otg.pack.pack_anyway"), () -> packAgain(false));
+        AskScreen.Answer packAnyway = new AskScreen.Answer(Component.translatable("bte.pack.pack_anyway"), () -> packAgain(false));
         if (!outdated.isEmpty()) {
-            ask(Component.translatable("otg.pack.changed", fileNames(outdated.stream().map(PresetPacker.Outdated::preset).toList())),
-                new AskScreen.Answer(Component.translatable("otg.pack.raise_version"), () -> writeVersions(outdated, raisedJarVersion(jarVersion.strip(), outdated))), packAnyway);
+            ask(Component.translatable("bte.pack.changed", fileNames(outdated.stream().map(PresetPacker.Outdated::preset).toList())),
+                new AskScreen.Answer(Component.translatable("bte.pack.raise_version"), () -> writeVersions(outdated, raisedJarVersion(jarVersion.strip(), outdated))), packAnyway);
         } else if (!findings.comparison().unreadableJars().isEmpty()) {
-            ask(Component.translatable("otg.pack.unreadable_jar", String.join(", ", findings.comparison().unreadableJars())), packAnyway);
+            ask(Component.translatable("bte.pack.unreadable_jar", String.join(", ", findings.comparison().unreadableJars())), packAnyway);
         } else if (findings.exists()) {
-            ask(Component.translatable("otg.pack.exists", findings.target().getFileName().toString()),
-                new AskScreen.Answer(Component.translatable("otg.pack.replace"), () -> packAgain(true)));
+            ask(Component.translatable("bte.pack.exists", findings.target().getFileName().toString()),
+                new AskScreen.Answer(Component.translatable("bte.pack.replace"), () -> packAgain(true)));
         } else {
             LOG.info("Packed {}", findings.target());
-            minecraft.gui.setScreen(new AskScreen(Component.translatable("otg.pack.done"),
-                Component.literal(Constants.PRESET_JARS_FOLDER + "/" + findings.target().getFileName()).append("\n\n").append(Component.translatable("otg.pack.done.next")),
-                new AskScreen.Answer(Component.translatable("otg.pack.open_folder"), () -> Blaze3D.openPath(findings.target().getParent())),
+            minecraft.gui.setScreen(new AskScreen(Component.translatable("bte.pack.done"),
+                Component.literal(Constants.PRESET_JARS_FOLDER + "/" + findings.target().getFileName()).append("\n\n").append(Component.translatable("bte.pack.done.next")),
+                new AskScreen.Answer(Component.translatable("bte.pack.open_folder"), () -> Blaze3D.openPath(findings.target().getParent())),
                 new AskScreen.Answer(CommonComponents.GUI_DONE, this::onClose)));
         }
     }
@@ -393,11 +393,11 @@ final class PackPresetsScreen extends EditorScreen {
 
     private static Component message(Throwable e) {
         if (e instanceof PresetPacker.PackException problem) {
-            return Component.translatable("otg.pack.error." + problem.key, Stream.of(problem.args).map(String::valueOf).toArray());
+            return Component.translatable("bte.pack.error." + problem.key, Stream.of(problem.args).map(String::valueOf).toArray());
         }
         LOG.error("Could not pack the presets", e);
-        return e instanceof IOException && e.getMessage() != null ? Component.translatable("otg.pack.error.disk", e.getMessage())
-            : Component.translatable("otg.pack.error.other", e.toString());
+        return e instanceof IOException && e.getMessage() != null ? Component.translatable("bte.pack.error.disk", e.getMessage())
+            : Component.translatable("bte.pack.error.other", e.toString());
     }
 
     @Override
@@ -416,7 +416,7 @@ final class PackPresetsScreen extends EditorScreen {
                     problem = message(e);
                 }
             } else {
-                problem = Component.translatable("otg.pack.error.dropped_file", fileName);
+                problem = Component.translatable("bte.pack.error.dropped_file", fileName);
             }
         }
         check();
@@ -448,7 +448,7 @@ final class PackPresetsScreen extends EditorScreen {
         boolean isHigh = bottom - top > 220;
         List<RowList.Row> rows = new ArrayList<>();
         boxes.forEach((key, box) -> {
-            RowList.Row row = new RowList.Row(Component.translatable("otg.pack." + key)).color(EditorText.GRAY).labelWidth(48);
+            RowList.Row row = new RowList.Row(Component.translatable("bte.pack." + key)).color(EditorText.GRAY).labelWidth(48);
             rows.add((isHigh ? row.labelAbove() : row).addWide(box));
         });
         int fieldsHeight = 4 * (isHigh ? 36 : 25) + 4;

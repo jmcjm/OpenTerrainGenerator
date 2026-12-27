@@ -22,7 +22,7 @@ public class FabricPortalBlocks {
 
     public static void register() {
         for (String color : PortalColors.COLORS) {
-            Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "otg_portal_" + color);
+            Identifier id = Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "bte_portal_" + color);
             SharedBTEPortalBlock block = new SharedBTEPortalBlock(
                     BlockBehaviour.Properties.of()
                             // 26.3 requires the block id on the properties before construction

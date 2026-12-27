@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Player;
 public class BTEComponents implements EntityComponentInitializer {
 
     public static final ComponentKey<BTEPlayerComponent> BTE_PLAYER = ComponentRegistry.getOrCreate(
-            Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "otg_player"),
+            Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "bte_player"),
             BTEPlayerComponent.class
     );
 

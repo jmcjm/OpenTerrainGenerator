@@ -26,7 +26,7 @@ public interface IMaterialReader
 		}
 	}
 	default LocalMaterialBase read(String input) throws InvalidConfigException {
-		if (input.startsWith("#") || input.startsWith("otg:")) {
+		if (input.startsWith("#") || input.startsWith("bte:")) {
 			return readTag(input);
 		}
 		return readMaterial(input);

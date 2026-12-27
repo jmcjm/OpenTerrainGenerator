@@ -15,7 +15,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 
-@Mod("otg")
+@Mod("bte")
 public class BTEPlugin {
     public BTEPlugin(IEventBus modBus) {
         BTELog.setLogger(new io.github.jmcjm.bte.shared.util.BTELogger());

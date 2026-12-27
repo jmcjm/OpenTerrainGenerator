@@ -17,7 +17,7 @@ public class SharedMaterialTag extends LocalMaterialTag {
 
     public static LocalMaterialTag ofString(String tag) {
         if (!tag.contains(":") ||
-                (!tag.startsWith("#") && !tag.startsWith("otg"))
+                (!tag.startsWith("#") && !tag.startsWith("bte"))
         ) {
             return null;
         }

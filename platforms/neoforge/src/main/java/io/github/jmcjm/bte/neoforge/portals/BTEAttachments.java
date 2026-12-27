@@ -8,10 +8,10 @@ import java.util.function.Supplier;
 
 public class BTEAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, "otg");
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, "bte");
 
     // Transient (not serialized) — portal state resets on relog, same as CCA behavior
     public static final Supplier<AttachmentType<BTEPlayerData>> BTE_PLAYER =
-            ATTACHMENT_TYPES.register("otg_player",
+            ATTACHMENT_TYPES.register("bte_player",
                     () -> AttachmentType.builder(BTEPlayerData::new).build());
 }

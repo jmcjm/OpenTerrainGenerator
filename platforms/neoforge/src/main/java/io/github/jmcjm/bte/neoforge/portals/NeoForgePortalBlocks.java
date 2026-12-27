@@ -23,7 +23,7 @@ public class NeoForgePortalBlocks {
 
     static {
         for (String color : PortalColors.COLORS) {
-            String id = "otg_portal_" + color;
+            String id = "bte_portal_" + color;
             final String c = color;
             // registerBlock sets the block id on the properties, which 26.3 requires before construction
             DeferredHolder<Block, SharedBTEPortalBlock> holder = BLOCKS.registerBlock(id,

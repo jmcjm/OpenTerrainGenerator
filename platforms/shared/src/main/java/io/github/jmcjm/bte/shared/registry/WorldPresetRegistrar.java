@@ -88,7 +88,7 @@ public class WorldPresetRegistrar {
                 Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, normalizedId));
 
             if (worldPresets.containsKey(key)) {
-                BTELog.warn("WorldPreset '{}' (otg:{}) collides with an already-registered world preset; skipping", config.DisplayName, normalizedId);
+                BTELog.warn("WorldPreset '{}' (bte:{}) collides with an already-registered world preset; skipping", config.DisplayName, normalizedId);
                 registeredNames.add(normalizedId);
                 continue;
             }
@@ -99,7 +99,7 @@ public class WorldPresetRegistrar {
                 config.DisplayName);
 
             registeredNames.add(normalizedId);
-            BTELog.info("Registered WorldPreset '{}' as otg:{}", config.DisplayName, normalizedId);
+            BTELog.info("Registered WorldPreset '{}' as bte:{}", config.DisplayName, normalizedId);
         }
     }
 

@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public record BiomeColorsPayload(Map<String, BiomeColorRules> rules) implements CustomPacketPayload {
 
-    public static final Type<BiomeColorsPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("otg", "biome_colors"));
+    public static final Type<BiomeColorsPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("bte", "biome_colors"));
     public static final StreamCodec<FriendlyByteBuf, BiomeColorsPayload> CODEC =
         CustomPacketPayload.codec(BiomeColorsPayload::write, BiomeColorsPayload::read);
 

@@ -28,7 +28,7 @@ public final class ModPortalBlocks {
         private BlocksById(Map<Identifier, Holder.Reference<Block>> blocks) {
             super(blocks);
             for (String color : PortalColors.COLORS) {
-                this.aliases.put(Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "otg_portal_" + color),
+                this.aliases.put(Identifier.fromNamespaceAndPath(Constants.MOD_ID_SHORT, "bte_portal_" + color),
                         Blocks.NETHER_PORTAL.builtInRegistryHolder());
             }
         }

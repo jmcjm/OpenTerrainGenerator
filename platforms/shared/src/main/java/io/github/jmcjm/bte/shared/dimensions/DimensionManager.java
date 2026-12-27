@@ -75,7 +75,7 @@ public class DimensionManager {
                     BTELog.error("Failed to regenerate datapack for {}: {}", info.getName(), e.getMessage());
                 }
             } else {
-                BTELog.warn("The preset {} is not installed, so the dimension otg:{} of this world is not there. Its data is kept, and it returns with the preset",
+                BTELog.warn("The preset {} is not installed, so the dimension bte:{} of this world is not there. Its data is kept, and it returns with the preset",
                         info.getPreset(), info.getName());
             }
         }
@@ -209,11 +209,11 @@ public class DimensionManager {
         String normalizedName = DimensionNameUtils.normalizeName(presetName);
 
         if (storage.exists(normalizedName)) {
-            return CreateResult.error("Dimension otg:" + normalizedName + " already exists");
+            return CreateResult.error("Dimension bte:" + normalizedName + " already exists");
         }
         // Such as a dimension of the WorldPreset: it has a seed already, and a datapack file would replace its generator.
         if (server.getLevel(DimensionKeys.bte(normalizedName)) != null) {
-            return CreateResult.error("Dimension otg:" + normalizedName + " already exists");
+            return CreateResult.error("Dimension bte:" + normalizedName + " already exists");
         }
 
         long seed = new Random().nextLong();
@@ -238,7 +238,7 @@ public class DimensionManager {
                 datapack.deleteDimensionFiles(normalizedName);
                 storage.removeDimension(normalizedName);
                 GameRuleManager.unregister(DimensionKeys.bte(normalizedName));
-                storage.removeGameRules("otg:" + normalizedName);
+                storage.removeGameRules("bte:" + normalizedName);
             } catch (Exception ignored) { BTELog.error("Failed to cleanup after failed dimension creation: {}", ignored.getMessage()); }
             return CreateResult.error("Failed to create dimension: " + e.getMessage());
         }
@@ -275,7 +275,7 @@ public class DimensionManager {
             datapack.deleteDimensionFiles(normalizedName);
             storage.removeDimension(normalizedName);
             GameRuleManager.unregister(DimensionKeys.bte(normalizedName));
-            storage.removeGameRules("otg:" + normalizedName);
+            storage.removeGameRules("bte:" + normalizedName);
             io.github.jmcjm.bte.shared.portals.SharedPortalRegistry.removeLevel(DimensionKeys.bte(normalizedName));
 
             if (purge) {
@@ -507,7 +507,7 @@ public class DimensionManager {
                 if (rawName == null) continue;
                 String normalizedName = DimensionNameUtils.normalizeName(rawName);
                 ResourceKey<Level> levelKey = DimensionKeys.bte(normalizedName);
-                applyWorldPresetDimensionGameRules(config, dim, levelKey, "otg:" + normalizedName, server);
+                applyWorldPresetDimensionGameRules(config, dim, levelKey, "bte:" + normalizedName, server);
             }
         }
     }

@@ -79,7 +79,7 @@ public class TempServerManager {
         if (tempWorldName != null) {
             scheduleDelete(tempWorldName);
         }
-        tempWorldName = "otg-preview-" + UUID.randomUUID().toString().substring(0, 8);
+        tempWorldName = "bte-preview-" + UUID.randomUUID().toString().substring(0, 8);
         statusCallback.accept("Creating preview world...");
 
         WorldOptions worldOptions = new WorldOptions(seed, false, false);
