@@ -8,11 +8,11 @@ architectury {
     common("fabric", "neoforge")
 }
 
-val otg: Configuration = configurations.create("otg")
+val bte: Configuration = configurations.create("bte")
 
 configurations {
     implementation {
-        extendsFrom(otg)
+        extendsFrom(bte)
     }
 }
 
@@ -35,12 +35,12 @@ dependencies {
 
     minecraft ("com.mojang:minecraft:${project.property("minecraft_version")}")
 
-    otg(project(":common:common-core"))
+    bte(project(":common:common-core"))
 
     compileOnly ("org.projectlombok:lombok:1.18.48")
     annotationProcessor ("org.projectlombok:lombok:1.18.48")
 
-    // Distant Horizons 3.5.0 for 26.4.1, one jar for Fabric and NeoForge. Never shipped with OTG and only used in
+    // Distant Horizons 3.5.0 for 26.4.1, one jar for Fabric and NeoForge. Never shipped with BTE and only used in
     // io.github.jmcjm.bte.shared.distanthorizons.
     compileOnly("maven.modrinth:distanthorizons:uKIztHql")
 
@@ -83,7 +83,7 @@ tasks {
         }
 
         exclude("architectury.common.json")
-        configurations = listOf(otg)
+        configurations = listOf(bte)
         archiveClassifier.set("deobf-all")
     }
 }

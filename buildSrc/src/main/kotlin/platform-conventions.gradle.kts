@@ -6,18 +6,18 @@ plugins {
     id("com.gradleup.shadow")
 }
 
-// Create otgPlatform extension
-val otgPlatform = extensions.create<OTGPlatformExtension>("otgPlatform")
+// Create btePlatform extension
+val btePlatform = extensions.create<BTEPlatformExtension>("btePlatform")
 
 tasks {
     jar {
         manifest.attributes(
-            "Specification-Title" to "openterraingenerator",
-            "Specification-Vendor" to "Team OTG",
+            "Specification-Title" to "BetterTerrainEngine",
+            "Specification-Vendor" to "jmcjm",
             "Specification-Version" to "1", // We are version 1 of ourselves
             "Implementation-Title" to project.name,
             "Implementation-Version" to project.version,
-            "Implementation-Vendor" to "Team OTG",
+            "Implementation-Vendor" to "jmcjm",
             // This will cause jar + any tasks dependent on it to be out-of-date every build (timestamp will be different run-to-run) // todo: Remove if not needed
             "Implementation-Timestamp" to SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ").format(Date()),
         )
@@ -61,11 +61,11 @@ tasks {
     // Not part of `build`: the release artifact is the merged Fabric+NeoForge jar.
     // Run `./gradlew :platforms:<platform>:copyPlatformJar` to get a per-loader jar for debugging.
     register<CopyFile>("copyPlatformJar") {
-        sourceFile.set(otgPlatform.productionJar)
+        sourceFile.set(btePlatform.productionJar)
         destination.set(rootProject.layout.buildDirectory.dir("distributions").map {
-            val build = project.property("otg_build").toString()
+            val build = project.property("bte_build").toString()
             val suffix = if (build.isEmpty()) "" else "-$build"
-            it.file("${project.property("archive_base_name")}-${project.name}-${project.property("minecraft_version")}-${project.property("otg_version")}$suffix.jar")
+            it.file("${project.property("archive_base_name")}-${project.name}-${project.property("minecraft_version")}-${project.property("bte_version")}$suffix.jar")
         })
     }
 }

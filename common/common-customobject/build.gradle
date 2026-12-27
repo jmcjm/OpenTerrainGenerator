@@ -1,4 +1,4 @@
-description = "Core files of OpenTerrainGenerator"
+description = "Core files of BetterTerrainEngine"
 
 dependencies {
     api(project(":common:common-util"))

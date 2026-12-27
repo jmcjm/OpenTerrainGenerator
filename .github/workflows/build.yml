@@ -21,8 +21,8 @@ jobs:
     - name: Check that the tag matches the version
       if: github.ref_type == 'tag'
       run: |
-        version=$(sed -n 's/^otg_version=//p' gradle.properties)
-        build=$(sed -n 's/^otg_build=//p' gradle.properties)
+        version=$(sed -n 's/^bte_version=//p' gradle.properties)
+        build=$(sed -n 's/^bte_build=//p' gradle.properties)
         expected="26.4-${version}${build:+-$build}"
         if [ "$GITHUB_REF_NAME" != "$expected" ]; then
           echo "::error::Tag $GITHUB_REF_NAME does not match gradle.properties ($expected)"
@@ -59,8 +59,8 @@ jobs:
       run: |
         go test -count=1 ./...
         property() { sed -n "s/^$1=//p" ../../gradle.properties; }
-        build=$(property otg_build)
-        name="unofficial-otg-worldpacker-$(property minecraft_version)-$(property otg_version)${build:+-$build}"
+        build=$(property bte_build)
+        name="betterterrainengine-worldpacker-$(property minecraft_version)-$(property bte_version)${build:+-$build}"
         for target in linux/amd64/linux-x86_64 linux/arm64/linux-arm64 \
                       windows/amd64/windows-x86_64.exe windows/arm64/windows-arm64.exe \
                       darwin/amd64/macos-x86_64 darwin/arm64/macos-arm64; do
@@ -71,7 +71,7 @@ jobs:
     - name: Upload Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: otg-unofficial-${{ github.sha }}
+        name: betterterrainengine-${{ github.sha }}
         path: build/distributions/*.jar
         retention-days: 14
 
@@ -95,7 +95,7 @@ jobs:
         name: "Dev Build ${{ github.ref_name }} (${{ steps.sha.outputs.SHORT_SHA }})"
         prerelease: true
         body: |
-          **UNOFFICIAL** automatic development build from `${{ github.ref_name }}` branch.
+          Automatic development build from `${{ github.ref_name }}` branch.
 
           Commit: ${{ github.sha }}
           Message: ${{ github.event.head_commit.message }}
@@ -107,9 +107,9 @@ jobs:
       if: github.ref_type == 'tag'
       uses: softprops/action-gh-release@v2
       with:
-        name: "OTG ${{ github.ref_name }}"
+        name: "BTE ${{ github.ref_name }}"
         body_path: .github/release-notes/${{ github.ref_name }}.md
         files: |
           build/distributions/*.jar
-          build/distributions/unofficial-otg-worldpacker-*
+          build/distributions/betterterrainengine-worldpacker-*
         fail_on_unmatched_files: true

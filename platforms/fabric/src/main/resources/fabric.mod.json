@@ -3,19 +3,20 @@
   "id": "bte",
   "version": "${version}",
 
-  "name": "OpenTerrainGenerator",
-  "description": "OTG: Generate anything!",
+  "name": "BetterTerrainEngine",
+  "description": "Custom world generation from presets. An independent fork of OpenTerrainGenerator by Team OTG.",
   "authors": [
+    "jmcjm",
     "Team OTG"
   ],
   "contact": {
-    "homepage": "https://discord.gg/UXzdVTH",
-    "sources": "https://github.com/PG85/OpenTerrainGenerator",
-    "issues": "https://github.com/PG85/OpenTerrainGenerator/issues"
+    "homepage": "https://jmcjm.github.io/BetterTerrainEngine/",
+    "sources": "https://github.com/jmcjm/BetterTerrainEngine",
+    "issues": "https://github.com/jmcjm/BetterTerrainEngine/issues"
   },
 
   "license": "MIT",
-  "icon": "OTGlogo.png",
+  "icon": "BTElogo.png",
 
   "environment": "*",
   "entrypoints": {

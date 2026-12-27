@@ -8,18 +8,18 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
 }
 
-val otg: Configuration = configurations.create("otg")
+val bte: Configuration = configurations.create("bte")
 configurations {
     implementation {
-        extendsFrom(otg)
+        extendsFrom(bte)
     }
 }
 
 dependencies {
     paperweight.paperDevBundle(project.property("paper_dev_bundle_version").toString())
 
-    otg(project(":common:common-core"))
-    otg("com.github.ben-manes.caffeine:caffeine:3.1.8")
+    bte(project(":common:common-core"))
+    bte("com.github.ben-manes.caffeine:caffeine:3.1.8")
 }
 
 // Paper changes signatures of vanilla methods and a plugin has neither mixins nor access wideners, so the shared
@@ -45,9 +45,9 @@ sourceSets.main {
 
 tasks {
     processResources {
-        val build = project.property("otg_build").toString()
+        val build = project.property("bte_build").toString()
         val properties = mapOf(
-            "version" to project.property("otg_version").toString() + if (build.isEmpty()) "" else "-$build",
+            "version" to project.property("bte_version").toString() + if (build.isEmpty()) "" else "-$build",
             "minecraft_version" to project.property("minecraft_version").toString(),
         )
         inputs.properties(properties)
@@ -61,11 +61,11 @@ tasks {
             include(dependency("com.github.ben-manes.caffeine:caffeine"))
         }
         relocate("com.github.benmanes.caffeine", "io.github.jmcjm.bte.dependency.caffeine")
-        configurations = listOf(otg)
+        configurations = listOf(bte)
         archiveClassifier.set("all")
     }
 }
 
-otgPlatform {
+btePlatform {
     productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
 }

@@ -26,10 +26,10 @@ architectury {
     neoForge()
 }
 
-val otg: Configuration = configurations.create("otg")
+val bte: Configuration = configurations.create("bte")
 configurations {
     implementation {
-        extendsFrom(otg)
+        extendsFrom(bte)
     }
 }
 
@@ -38,10 +38,10 @@ dependencies {
 
     minecraft("com.mojang:minecraft:${project.property("minecraft_version")}")
 
-    otg(project(":common:common-core"))
-    otg(project(":platforms:shared"))
+    bte(project(":common:common-core"))
+    bte(project(":platforms:shared"))
 
-    otg("com.github.ben-manes.caffeine:caffeine:3.1.8")
+    bte("com.github.ben-manes.caffeine:caffeine:3.1.8")
     // Dev runs: libraries bundled into the production shadowJar must be put on the game
     // module path explicitly (FML module isolation does not see plain classpath entries)
     "forgeRuntimeLibrary"("com.github.ben-manes.caffeine:caffeine:3.1.8")
@@ -88,7 +88,7 @@ loom {
 
 tasks {
     processResources {
-        inputs.property("version", project.property("otg_version"))
+        inputs.property("version", project.property("bte_version"))
         inputs.property("minecraft_version", project.property("minecraft_version"))
         inputs.property("neo_version", project.property("neo_version"))
 
@@ -116,11 +116,11 @@ tasks {
         from(zipTree(project(":platforms:shared").tasks.named("transformProductionNeoForge").map { it.outputs.files.singleFile }))
         relocate("com.github.benmanes.caffeine", "io.github.jmcjm.bte.dependency.caffeine")
         exclude("architectury.common.json")
-        configurations = listOf(otg)
+        configurations = listOf(bte)
         archiveClassifier.set("all")
     }
 }
 
-otgPlatform {
+btePlatform {
     productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
 }

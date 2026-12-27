@@ -17,10 +17,10 @@ architectury {
     fabric()
 }
 
-val otg: Configuration = configurations.create("otg")
+val bte: Configuration = configurations.create("bte")
 configurations {
     implementation {
-        extendsFrom(otg)
+        extendsFrom(bte)
     }
 }
 
@@ -30,10 +30,10 @@ dependencies {
 
     minecraft("com.mojang:minecraft:${project.property("minecraft_version")}")
 
-    otg(project(":common:common-core"))
-    otg(project(":platforms:shared")) { isTransitive = false }
+    bte(project(":common:common-core"))
+    bte(project(":platforms:shared")) { isTransitive = false }
 
-    otg("com.github.ben-manes.caffeine:caffeine:3.1.8")
+    bte("com.github.ben-manes.caffeine:caffeine:3.1.8")
 
     compileOnly("org.projectlombok:lombok:1.18.48")
     annotationProcessor("org.projectlombok:lombok:1.18.48")
@@ -50,7 +50,7 @@ loom {
 
 tasks {
     processResources {
-        inputs.property("version", project.property("otg_version"))
+        inputs.property("version", project.property("bte_version"))
         inputs.property("minecraft_version", project.property("minecraft_version"))
         inputs.property("fabric_loader_version", project.property("fabric_loader_version"))
 
@@ -83,11 +83,11 @@ tasks {
         from(sourceSets["client"].output)
         relocate("com.github.benmanes.caffeine", "io.github.jmcjm.bte.dependency.caffeine")
         exclude("architectury.common.json")
-        configurations = listOf(otg)
+        configurations = listOf(bte)
         archiveClassifier.set("all")
     }
 }
 
-otgPlatform {
+btePlatform {
     productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
 }

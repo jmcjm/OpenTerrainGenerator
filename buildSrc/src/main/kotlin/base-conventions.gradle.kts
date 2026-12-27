@@ -25,17 +25,17 @@ configure<JavaPluginExtension> {
 }
 
 configure<BasePluginExtension> {
-    version = if (project.property("otg_build").toString() == "") {
-        project.property("otg_version").toString()
+    version = if (project.property("bte_build").toString() == "") {
+        project.property("bte_version").toString()
     } else {
-        project.property("otg_version").toString() + "-SNAPSHOT"
+        project.property("bte_version").toString() + "-SNAPSHOT"
     }
-    group = project.property("otg_group").toString()
+    group = project.property("bte_group").toString()
 }
 
 configure<PublishingExtension> {
     publications.create<MavenPublication>("maven") {
-        artifactId = "otg-${project.name}"
+        artifactId = "bte-${project.name}"
         from(components["java"])
     }
 }

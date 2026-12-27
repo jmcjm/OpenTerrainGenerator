@@ -19,8 +19,8 @@ subprojects {
     }
 }
 
-version = project.property("otg_version").toString()
-group = project.property("otg_group").toString()
+version = project.property("bte_version").toString()
+group = project.property("bte_group").toString()
 
 listOf(
     project(":platforms:shared"),
@@ -38,12 +38,12 @@ listOf(
 
 // Forgix merges the Fabric and NeoForge production jars into one jar that runs on either loader;
 // files that differ between the inputs are renamed per loader (<Name>_fabric / <Name>_neoforge).
-val otgBuild = project.property("otg_build").toString()
+val bteBuild = project.property("bte_build").toString()
 
 forgix {
     silence.set(true)
     archiveBaseName.set("${project.property("archive_base_name")}-neoforge-fabric")
-    archiveVersion.set("${project.property("minecraft_version")}-${project.property("otg_version")}" + if (otgBuild.isEmpty()) "" else "-$otgBuild")
+    archiveVersion.set("${project.property("minecraft_version")}-${project.property("bte_version")}" + if (bteBuild.isEmpty()) "" else "-$bteBuild")
     archiveClassifier.set("")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
 }
@@ -52,10 +52,10 @@ forgix {
 gradle.projectsEvaluated {
     forgix {
         fabric {
-            inputJar.set(project(":platforms:fabric").extensions.getByType<OTGPlatformExtension>().productionJar)
+            inputJar.set(project(":platforms:fabric").extensions.getByType<BTEPlatformExtension>().productionJar)
         }
         neoforge {
-            inputJar.set(project(":platforms:neoforge").extensions.getByType<OTGPlatformExtension>().productionJar)
+            inputJar.set(project(":platforms:neoforge").extensions.getByType<BTEPlatformExtension>().productionJar)
         }
     }
 }
@@ -71,7 +71,7 @@ val mergeJars = tasks.named("mergeJars") {
 // fails at boot, and only on the side that loads it. Shared mixins must compile to a single top-level class (no
 // enum switches, anonymous or local classes): Forgix appends the loader suffix after the '$' of a nested class,
 // which breaks Mixin's handling of mixin inner classes.
-fun verifyOtgJar(jar: File): String {
+fun verifyBteJar(jar: File): String {
     ZipFile(jar).use { zip ->
         val names = zip.entries().asSequence().map { it.name }.toSet()
         val required = listOf("fabric.mod.json", "META-INF/neoforge.mods.toml", "bte-fabric.mixins.json", "bte-neoforge.mixins.json")
@@ -124,13 +124,13 @@ fun verifyOtgJar(jar: File): String {
 val verifyMergedJar = tasks.register("verifyMergedJar") {
     val merged = mergeJars.map { (it as org.gradle.jvm.tasks.Jar).archiveFile.get().asFile }
     inputs.file(merged)
-    doLast { logger.lifecycle("verifyMergedJar: " + verifyOtgJar(merged.get())) }
+    doLast { logger.lifecycle("verifyMergedJar: " + verifyBteJar(merged.get())) }
 }
 
-// Checks any built jar the same way: ./gradlew verifyJar -Pjar=/path/to/otg.jar
+// Checks any built jar the same way: ./gradlew verifyJar -Pjar=/path/to/bte.jar
 tasks.register("verifyJar") {
     val jar = providers.gradleProperty("jar")
-    doLast { logger.lifecycle("verifyJar: " + verifyOtgJar(File(jar.get()))) }
+    doLast { logger.lifecycle("verifyJar: " + verifyBteJar(File(jar.get()))) }
 }
 mergeJars.configure { finalizedBy(verifyMergedJar) }
 

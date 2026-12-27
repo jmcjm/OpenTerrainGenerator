@@ -1,4 +1,4 @@
-description = "Core files of OpenTerrainGenerator"
+description = "Core files of BetterTerrainEngine"
 
 dependencies {
     compileOnly 'org.projectlombok:lombok:1.18.48'
