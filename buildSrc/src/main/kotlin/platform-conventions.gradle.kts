@@ -40,8 +40,8 @@ tasks {
         }
 
         // Apply relocations for shaded dependencies
-        relocate("com.fasterxml.jackson", "com.pg85.otg.dependency.jackson")
-        relocate("org.yaml.snakeyaml", "com.pg85.otg.dependency.snakeyaml")
+        relocate("com.fasterxml.jackson", "io.github.jmcjm.bte.dependency.jackson")
+        relocate("org.yaml.snakeyaml", "io.github.jmcjm.bte.dependency.snakeyaml")
         // Relocate META-INF/services together with the classes: a service file that still names
         // com.fasterxml.jackson.* points at classes that are not in the jar (FML 12 rejects it
         // as a module `provides`; ServiceLoader lookups through the relocated classes find nothing).

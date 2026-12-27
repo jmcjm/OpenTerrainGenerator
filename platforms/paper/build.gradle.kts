@@ -28,15 +28,15 @@ dependencies {
 val sharedSources = tasks.register<Sync>("sharedSources") {
     from(project(":platforms:shared").file("src/main/java"))
     into(layout.buildDirectory.dir("generated/sources/shared"))
-    exclude("com/pg85/otg/shared/mixin/**")
-    exclude("com/pg85/otg/shared/platform/**")
-    exclude("com/pg85/otg/shared/gamerules/GameRuleManager.java")
-    exclude("com/pg85/otg/shared/dimensions/SharedDimensionHelper.java")
-    exclude("com/pg85/otg/shared/registry/RegistryLoadHook.java")
+    exclude("io/github/jmcjm/bte/shared/mixin/**")
+    exclude("io/github/jmcjm/bte/shared/platform/**")
+    exclude("io/github/jmcjm/bte/shared/gamerules/GameRuleManager.java")
+    exclude("io/github/jmcjm/bte/shared/dimensions/SharedDimensionHelper.java")
+    exclude("io/github/jmcjm/bte/shared/registry/RegistryLoadHook.java")
     // Distant Horizons is a mod and does not run on Paper.
-    exclude("com/pg85/otg/shared/distanthorizons/**")
+    exclude("io/github/jmcjm/bte/shared/distanthorizons/**")
     // For distant terrain and the previews of the editor.
-    exclude("com/pg85/otg/shared/gen/DetachedLevel.java")
+    exclude("io/github/jmcjm/bte/shared/gen/DetachedLevel.java")
 }
 
 sourceSets.main {
@@ -60,7 +60,7 @@ tasks {
         dependencies {
             include(dependency("com.github.ben-manes.caffeine:caffeine"))
         }
-        relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
+        relocate("com.github.benmanes.caffeine", "io.github.jmcjm.bte.dependency.caffeine")
         configurations = listOf(otg)
         archiveClassifier.set("all")
     }

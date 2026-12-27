@@ -20,13 +20,13 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "com.pg85.otg.fabric.OTGPlugin"
+      "io.github.jmcjm.bte.fabric.BTEPlugin"
     ],
     "client": [
-      "com.pg85.otg.fabric.client.OTGClientPlugin"
+      "io.github.jmcjm.bte.fabric.client.BTEClientPlugin"
     ],
     "cardinal-components-entity": [
-      "com.pg85.otg.fabric.portals.components.OTGComponents"
+      "io.github.jmcjm.bte.fabric.portals.components.BTEComponents"
     ]
   },
   "accessWidener": "META-INF/otg.accesswidener",

@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.pg85.otg.client.mixin",
+  "package": "io.github.jmcjm.bte.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "BiomeColorsFoliageMixin",

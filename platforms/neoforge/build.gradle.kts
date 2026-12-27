@@ -114,7 +114,7 @@ tasks {
         }
         dependsOn(":platforms:shared:transformProductionNeoForge")
         from(zipTree(project(":platforms:shared").tasks.named("transformProductionNeoForge").map { it.outputs.files.singleFile }))
-        relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
+        relocate("com.github.benmanes.caffeine", "io.github.jmcjm.bte.dependency.caffeine")
         exclude("architectury.common.json")
         configurations = listOf(otg)
         archiveClassifier.set("all")

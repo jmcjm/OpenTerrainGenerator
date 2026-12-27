@@ -41,7 +41,7 @@ dependencies {
     annotationProcessor ("org.projectlombok:lombok:1.18.48")
 
     // Distant Horizons 3.5.0 for 26.4.1, one jar for Fabric and NeoForge. Never shipped with OTG and only used in
-    // com.pg85.otg.shared.distanthorizons.
+    // io.github.jmcjm.bte.shared.distanthorizons.
     compileOnly("maven.modrinth:distanthorizons:uKIztHql")
 
     testImplementation(project(":common:common-test"))

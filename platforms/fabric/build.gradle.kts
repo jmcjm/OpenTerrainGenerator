@@ -81,7 +81,7 @@ tasks {
         from(zipTree(project(":platforms:shared").tasks.named("transformProductionFabric").map { it.outputs.files.singleFile }))
         // Shadow packs only the main source set; splitEnvironmentSourceSets() puts the client entrypoint in "client".
         from(sourceSets["client"].output)
-        relocate("com.github.benmanes.caffeine", "com.pg85.otg.dependency.caffeine")
+        relocate("com.github.benmanes.caffeine", "io.github.jmcjm.bte.dependency.caffeine")
         exclude("architectury.common.json")
         configurations = listOf(otg)
         archiveClassifier.set("all")
