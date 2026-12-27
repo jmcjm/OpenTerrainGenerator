@@ -19,7 +19,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public class BTEPlugin {
     public BTEPlugin(IEventBus modBus) {
         BTELog.setLogger(new io.github.jmcjm.bte.shared.util.BTELogger());
-        BTELog.info("OTG Engine starting");
+        BTELog.info("BTE Engine starting");
         BTEMaterialReader.set(new SharedMaterialReader());
         BTE.startEngine(new NeoForgeEngine());
 
@@ -32,7 +32,7 @@ public class BTEPlugin {
         NeoForge.EVENT_BUS.register(PortalIgnitionHandler.class);
         modBus.addListener(BTEPlugin::registerPayloads);
 
-        BTELog.info("OTG Engine started");
+        BTELog.info("BTE Engine started");
     }
 
     // Optional: a vanilla client or a server without BTE has no such channel, and nobody is kicked for it.

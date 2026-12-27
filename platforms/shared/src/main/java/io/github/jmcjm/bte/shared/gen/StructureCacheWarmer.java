@@ -35,7 +35,7 @@ public final class StructureCacheWarmer {
         }
 
         Path worldSaveFolder = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).getParent();
-        Thread thread = new Thread(() -> warm(generators, worldSaveFolder), "OTG structure cache warmup");
+        Thread thread = new Thread(() -> warm(generators, worldSaveFolder), "BTE structure cache warmup");
         thread.setDaemon(true);
         // Chunk generation and the server thread matter more than finishing this early.
         thread.setPriority(Thread.MIN_PRIORITY);

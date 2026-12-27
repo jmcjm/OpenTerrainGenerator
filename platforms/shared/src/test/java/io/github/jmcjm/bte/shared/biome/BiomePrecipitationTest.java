@@ -33,7 +33,7 @@ class BiomePrecipitationTest {
 
     @Test
     void zeroWetnessWithoutCounterpartHasNoPrecipitation() {
-        DimensionPreset preset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
+        DimensionPreset preset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("bte.resourcesDir")), "DefaultPreset");
         assertNotNull(preset);
         HolderLookup.Provider registries = VanillaRegistries.createWorldLookup();
         BiomeFactory factory = new BiomeFactory(registries.lookupOrThrow(Registries.PLACED_FEATURE),

@@ -37,7 +37,7 @@ public class StructureCommand {
         ServerLevel level = source.getLevel();
         CustomStructureCache structureCache = accessor.getStructureCache(level);
         if (structureCache == null) {
-            source.sendFailure(Component.literal("No OTG structure cache found. Is this an OTG world?"));
+            source.sendFailure(Component.literal("No BTE structure cache found. Is this a BTE world?"));
             return 0;
         }
 
@@ -49,7 +49,7 @@ public class StructureCommand {
         CustomStructure structure = structureCache.getChunkData(playerChunk);
         if (structure == null || structure.start == null) {
             source.sendSuccess(
-                () -> Component.literal("No OTG structure found at chunk [" + playerChunk.getChunkX() + ", " + playerChunk.getChunkZ() + "]."),
+                () -> Component.literal("No BTE structure found at chunk [" + playerChunk.getChunkX() + ", " + playerChunk.getChunkZ() + "]."),
                 false
             );
             return 1;

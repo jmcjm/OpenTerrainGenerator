@@ -68,7 +68,7 @@ public final class PresetDatapack {
     public static NoiseGeneratorSettings noiseSettings(Holder<NoiseGeneratorSettings> holder) {
         NoiseGeneratorSettings settings = holder.unwrapKey().map(noiseSettings::get).orElse(null);
         if (settings == null) {
-            throw new IllegalStateException("The bte:bte generator needs the noise settings of an OTG preset, not " + holder.getRegisteredName());
+            throw new IllegalStateException("The bte:bte generator needs the noise settings of a BTE preset, not " + holder.getRegisteredName());
         }
         return settings;
     }
@@ -89,7 +89,7 @@ public final class PresetDatapack {
                     .autoEnableOnServerStart(true)
                     .position(false, Datapack.Position.TOP));
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not write the datapack with the OTG presets to " + this.folder, e);
+            throw new UncheckedIOException("Could not write the datapack with the BTE presets to " + this.folder, e);
         }
     }
 
@@ -126,7 +126,7 @@ public final class PresetDatapack {
                 count += writeAdded(data, registries, before, ops);
             }
         }
-        BTELog.info("Wrote {} registry entries of the OTG presets to {} ({} ms)", count, this.folder, (System.nanoTime() - start) / 1_000_000);
+        BTELog.info("Wrote {} registry entries of the BTE presets to {} ({} ms)", count, this.folder, (System.nanoTime() - start) / 1_000_000);
     }
 
     private <T> int writeAdded(RegistryDataLoader.RegistryData<T> data, PrivateRegistries registries,
@@ -154,7 +154,7 @@ public final class PresetDatapack {
         version.add(format.major());
         version.add(format.minor());
         JsonObject pack = new JsonObject();
-        pack.addProperty("description", "OTG presets. Generated at every start, changes are lost.");
+        pack.addProperty("description", "BTE presets. Generated at every start, changes are lost.");
         pack.add("min_format", version);
         pack.add("max_format", version);
         JsonObject root = new JsonObject();

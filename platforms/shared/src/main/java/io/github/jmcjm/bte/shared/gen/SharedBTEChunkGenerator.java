@@ -1655,7 +1655,7 @@ public abstract class SharedBTEChunkGenerator extends PlatformChunkGenerator {
         addFact.accept("Preset", this.preset.getFolderName());
         addFact.accept("Biome", surfaceBiome.getBiomeSettings().getIdentitySettings().getDisplayName());
         addUndergroundDebugFacts(addFact, randomState, blockPos, quartX, quartY, quartZ);
-        addFact.accept("OTG Debug", "{ " + bteWorldInfo.toString() + " }");
+        addFact.accept("BTE Debug", "{ " + bteWorldInfo.toString() + " }");
     }
 
     /** Underground placement facts for the debug screen; depth is also shown on vanilla's scale, {@code (surface - y) / 128}. */

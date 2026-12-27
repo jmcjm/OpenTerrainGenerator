@@ -13,8 +13,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 public class BTEWorldStorage {
-    private static final String STORAGE_FILE = "otg_world_data.json";
-    private static final String LEGACY_FILE = "otg_dimensions.json";
+    private static final String STORAGE_FILE = "bte_world_data.json";
     /** Since version 3 a dimension generates from its stored seed; before, from the seed of the world. */
     private static final int VERSION = 3;
     private static final ObjectMapper mapper = new ObjectMapper()
@@ -47,10 +46,7 @@ public class BTEWorldStorage {
         this.data = new StorageData();
     }
 
-    /**
-     * The stored seeds by dimension name, before the world is loaded; empty before version 3. An older version of OTG
-     * that opens the world rewrites the datapack files without them, but keeps the version and the seeds here.
-     */
+    /** The stored seeds by dimension name, before the world is loaded; empty before version 3. */
     public static Map<String, Long> readSeeds(Path worldPath) {
         Path storagePath = worldPath.resolve(STORAGE_FILE);
         Map<String, Long> seeds = new HashMap<>();
@@ -69,12 +65,9 @@ public class BTEWorldStorage {
     /** @param worldSeed the seed of the world, which dimensions from before version 3 generate from */
     public void load(long worldSeed) {
         Path storagePath = worldPath.resolve(STORAGE_FILE);
-        Path legacyPath = worldPath.resolve(LEGACY_FILE);
 
         if (Files.exists(storagePath)) {
             loadCurrent(storagePath, worldSeed);
-        } else if (Files.exists(legacyPath)) {
-            migrateFromV1(legacyPath, worldSeed);
         } else {
             data = new StorageData();
         }
@@ -89,7 +82,7 @@ public class BTEWorldStorage {
                 data.setVersion(VERSION);
                 save();
             }
-            BTELog.info("Loaded {} OTG dimensions from storage", data.getDimensions().size());
+            BTELog.info("Loaded {} BTE dimensions from storage", data.getDimensions().size());
         } catch (IOException e) {
             BTELog.error("Failed to load world storage, starting fresh: {}", e.getMessage());
             try {
@@ -97,35 +90,6 @@ public class BTEWorldStorage {
             } catch (IOException ignored) {
                 BTELog.error("Failed to backup corrupt storage file: {}", ignored.getMessage());
             }
-            data = new StorageData();
-        }
-    }
-
-    private void migrateFromV1(Path legacyPath, long worldSeed) {
-        BTELog.info("Migrating from otg_dimensions.json to otg_world_data.json");
-        try {
-            String json = Files.readString(legacyPath);
-            var legacyData = mapper.readTree(json);
-            data = new StorageData();
-
-            var dimsNode = legacyData.get("dimensions");
-            if (dimsNode != null && dimsNode.isArray()) {
-                for (var dimNode : dimsNode) {
-                    try {
-                        DimensionInfo info = mapper.treeToValue(dimNode, DimensionInfo.class);
-                        info.setSeed(worldSeed);
-                        data.getDimensions().put(info.getName(), info);
-                    } catch (Exception e) {
-                        BTELog.error("Skipping corrupt dimension entry during v1 migration: {}", e.getMessage());
-                    }
-                }
-            }
-
-            save();
-            Files.move(legacyPath, legacyPath.resolveSibling(LEGACY_FILE + ".v1backup"));
-            BTELog.info("Migration complete: {} dimensions migrated", data.getDimensions().size());
-        } catch (IOException e) {
-            BTELog.error("Failed to migrate v1 storage: {}", e.getMessage());
             data = new StorageData();
         }
     }

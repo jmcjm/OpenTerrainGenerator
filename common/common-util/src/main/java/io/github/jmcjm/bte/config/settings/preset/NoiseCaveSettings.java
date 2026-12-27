@@ -184,7 +184,7 @@ public class NoiseCaveSettings extends ConfigSection {
             t -> ((NoiseCaveSettings) t).isBeardifier(),
             "Structures with terrain adaptation beard_box or encapsulate (ancient cities, trial chambers) shape the",
             "rock around them as vanilla's beardifier does, applied per block where noise caves are carved: ancient",
-            "cities get their open space, trial chambers are kept in rock that caves do not cut through. OTG's",
+            "cities get their open space, trial chambers are kept in rock that caves do not cut through. BTE's",
             "terrain fill then leaves those structures out of its own structure kernel. Other adaptations (villages)",
             "stay with the terrain fill. Default false (all of them go through the terrain fill's kernel)."
     );
@@ -193,8 +193,8 @@ public class NoiseCaveSettings extends ConfigSection {
             "NoiseCaveVanillaCarvers", false,
             t -> ((NoiseCaveSettings) t).isVanillaCarvers(),
             "Also runs vanilla's minecraft:cave and minecraft:cave_extra_underground carvers on top of noise caves, as",
-            "vanilla does: OTG-built biomes get both with vanilla's carver seeds, template biomes keep their own.",
-            "They add narrow winding tunnels. Default false: OTG-built biomes run no vanilla cave carvers (template biomes",
+            "vanilla does: BTE-built biomes get both with vanilla's carver seeds, template biomes keep their own.",
+            "They add narrow winding tunnels. Default false: BTE-built biomes run no vanilla cave carvers (template biomes",
             "still run their minecraft:cave_extra_underground)."
     );
 
@@ -231,8 +231,8 @@ public class NoiseCaveSettings extends ConfigSection {
             "NoiseCaveAquiferSurfaceDepth", 0.0, 0.0, 64.0,
             t -> ((NoiseCaveSettings) t).getAquiferSurfaceDepth(),
             "NoiseCaveAquifers: Vanilla only. The terrain height the aquifer floods caves against.",
-            "0 - the top of OTG's terrain, on the 8-block noise grid. Default.",
-            "Above 0 - like vanilla's preliminary surface: the smooth column centre of OTG's terrain (biome height,",
+            "0 - the top of BTE's terrain, on the 8-block noise grid. Default.",
+            "Above 0 - like vanilla's preliminary surface: the smooth column centre of BTE's terrain (biome height,",
             "  continental extra height, no 3D noise) lowered until its smooth density reaches this value, on the",
             "  8-block grid and never above the terrain top. Higher values put it deeper, by more where the terrain",
             "  is flat and volatile, so more caves near the coast flood to the water level, as in vanilla."

@@ -17,7 +17,7 @@ public class DimensionPresetWriter {
         writer.putSetting(DimensionPresetInfo.SETTINGS_MODE, presetConfig.getPresetInfo().getSettingsMode(),
                 "Each time " + Constants.MOD_ID + " reads the config files it can also write to them. With this setting you can change how this behaves. Possible modes:",
                 "WriteAll - Auto-update settings from old versions, order them, add comments, reset invalid settings and remove custom comments. (Recommended)",
-                "WriteWithoutComments - Same as WriteAll, but removes all comments, both the ones added by OTG and custom ones. Removing comments is a recommended optimization for release versions of presets.",
+                "WriteWithoutComments - Same as WriteAll, but removes all comments, both the ones added by BTE and custom ones. Removing comments is a recommended optimization for release versions of presets.",
                 "WriteDisable - Doesn't write to the config files. Errors are not corrected, old settings are read but are not corrected. Custom comments won't be removed with this mode."
         );
 
@@ -35,12 +35,12 @@ public class DimensionPresetWriter {
 
         writer.putSetting(DimensionPresetInfo.MAJOR_VERSION, presetConfig.getPresetInfo().getMajorVersion(),
                 "The preset major version. Increase it when new chunks no longer fit the old ones in existing worlds.",
-                "OTG then overwrites the files of the installed preset with those in the preset jar and logs a warning."
+                "BTE then overwrites the files of the installed preset with those in the preset jar and logs a warning."
         );
 
         writer.putSetting(DimensionPresetInfo.MINOR_VERSION, presetConfig.getPresetInfo().getMinorVersion(),
                 "The preset minor version. Increase it with every other update.",
-                "OTG then overwrites the files of the installed preset with those in the preset jar."
+                "BTE then overwrites the files of the installed preset with those in the preset jar."
         );
 
         writer.putSetting(DimensionPresetInfo.REGISTRY_NAME, presetConfig.getPresetInfo().getRegistryName(),
@@ -84,22 +84,22 @@ public class DimensionPresetWriter {
         );
 
         writer.putSetting(GenerationSettings.OLD_GROUP_RARITY, presetConfig.getGenerationSettings().isOldGroupRarity(),
-                "Whether or not OTG should use the old group rarity"
+                "Whether or not BTE should use the old group rarity"
         );
 
         writer.putSetting(GenerationSettings.OLD_LAND_RARITY, presetConfig.getGenerationSettings().isOldLandRarity(),
-                "Whether or not OTG should use the old land rarity. Disabling this will make LandRarity work as a percentage"
+                "Whether or not BTE should use the old land rarity. Disabling this will make LandRarity work as a percentage"
         );
 
         writer.header2("Template Biomes",
-                "Template biomes allow you to include non-Open Terrain Generator (OTG) biomes, which can be from vanilla Minecraft or other mods, in your OTG presets.",
+                "Template biomes allow you to include non-BetterTerrainEngine (BTE) biomes, which can be from vanilla Minecraft or other mods, in your BTE presets.",
                 "",
                 "Syntax: TemplateBiome(BiomeConfigName, BiomeRegistryName or Tags/Categories[, more BiomeRegistryName or Tags/Categories[, ...]], minTemperature, maxTemperature)",
                 "BiomeConfigName: The name of the corresponding biome configuration. This is case sensitive.",
-                "BiomeRegistryName: The registry name of a non-OTG biome. For example, \"minecraft:plains\".",
+                "BiomeRegistryName: The registry name of a non-BTE biome. For example, \"minecraft:plains\".",
                 "Tags/Categories: Instead of using the BiomeRegistryName, you can use Forge Biome Dictionary IDs or Minecraft Biome Categories.",
                 "",
-                "OTG fetches all non-OTG biomes that match the specified category/tags and associates them with the BiomeConfig. The BiomeConfig must have the setting 'TemplateForBiome' set to true, or it will be ignored.",
+                "BTE fetches all non-BTE biomes that match the specified category/tags and associates them with the BiomeConfig. The BiomeConfig must have the setting 'TemplateForBiome' set to true, or it will be ignored.",
                 "",
                 "Example: TemplateBiome(MCForest, category.forest tag.overworld)",
                 "This adds all forest biomes in the overworld to the 'MCForest' biome configuration. Biomes are never added twice.",
@@ -113,7 +113,7 @@ public class DimensionPresetWriter {
                 "",
                 "MinTemperature/MaxTemperature: Optional parameters. Only biomes within this temperature range are allowed.",
                 "Example: TemplateBiome(TagPlains, category.plains -tag.overworld) or TemplateBiome(TagPlains, category.plains -tag.overworld, -0.2, 0.2)",
-                "The first example targets a BiomeConfig named 'TagPlains.bc', and adds to it all non-OTG biomes that are of category \"plains\" but do not have the 'overworld' tag.",
+                "The first example targets a BiomeConfig named 'TagPlains.bc', and adds to it all non-BTE biomes that are of category \"plains\" but do not have the 'overworld' tag.",
                 "The second example does the same, but also includes a temperature range between -0.2 and 0.2.",
                 "",
                 "Note:",
@@ -131,10 +131,10 @@ public class DimensionPresetWriter {
                 "GroupSize: A value from 0 to GenerationDepth. A lower number results in a larger group. All biomes in the group must have a BiomeSize number equal to or higher than this value.",
                 "GroupRarity: The relative spawn chance of the group.",
                 "BiomeName: The name of a corresponding biome configuration. This is case sensitive. It can also be a registry name (e.g., \"minecraft:plains\") if there is an associated TemplateBiome().",
-                "If the biome configuration is a template biome, all associated non-OTG biomes are added to the group.",
+                "If the biome configuration is a template biome, all associated non-BTE biomes are added to the group.",
                 "Tags/Categories: Instead of BiomeName, you can use Forge Biome Dictionary IDs or Minecraft Biome Categories.",
                 "",
-                "OTG fetches all non-OTG biomes that match the specified category/tags and adds them to the biome group. A TemplateBiome() that targets the biome must exist, or it will be ignored.",
+                "BTE fetches all non-BTE biomes that match the specified category/tags and adds them to the biome group. A TemplateBiome() that targets the biome must exist, or it will be ignored.",
                 "",
                 "Example: BiomeGroup(NormalBiomes, 1, 100, category.plains tag.overworld, tag.hot tag.dry)",
                 "This adds two entries: all plains biomes in the overworld, and all hot and dry biomes. Biomes are never added twice.",
@@ -157,7 +157,7 @@ public class DimensionPresetWriter {
         writer.addConfigFunctions(presetConfig.getGenerationSettings().getBiomeGroupManager().getGroups());
 
         writer.putSetting(GenerationSettings.BLACKLISTED_BIOMES, presetConfig.getGenerationSettings().getBlackListedBiomes(),
-                "When using biome dictionary tags and/or biome categories with biome groups, these (non-OTG) biomes are excluded. Example: minecraft:plains."
+                "When using biome dictionary tags and/or biome categories with biome groups, these (non-BTE) biomes are excluded. Example: minecraft:plains."
         );
 
         writer.header2("Isle & Border Biomes");
@@ -503,7 +503,7 @@ public class DimensionPresetWriter {
         writer.putSetting(StructureSettings.SHIPWRECK_SPACING, structureSettings.getShipwreckSpacing());
         writer.putSetting(StructureSettings.SHIPWRECK_SEPARATION, structureSettings.getShipwreckSeparation());
 
-        writer.header2("OTG Custom structures and objects (BO2/BO3/BO4)");
+        writer.header2("BTE Custom structures and objects (BO2/BO3/BO4)");
 
         writer.putSetting(ResourceSettings.CUSTOM_STRUCTURE_TYPE, presetConfig.getResourceSettings().getCustomStructureType(),
                 "Sets the type of structures the world should spawn, BO3 or BO4.",
@@ -549,7 +549,7 @@ public class DimensionPresetWriter {
         writer.header2("Caves");
 
         writer.putSetting(NoiseCaveSettings.NOISE_CAVES_ENABLED, presetConfig.getNoiseCaveSettings().isCavesEnabled(),
-                "Enables/disables noise-based caves (cheese/spaghetti/noodle) carved after OTG terrain.");
+                "Enables/disables noise-based caves (cheese/spaghetti/noodle) carved after BTE terrain.");
         writer.putSetting(NoiseCaveSettings.FINAL_DENSITY_OFFSET, presetConfig.getNoiseCaveSettings().getFinalDensityOffset(),
                 "Adds to final density before air/fluid decision; negative = larger caves, positive = fewer caves.");
         writer.putSetting(NoiseCaveSettings.FINAL_DENSITY_SCALE, presetConfig.getNoiseCaveSettings().getFinalDensityScale(),
@@ -709,7 +709,7 @@ public class DimensionPresetWriter {
         writer.putSetting(NoiseCaveSettings.ORE_GAP_AMPLITUDES, toStringList(presetConfig.getNoiseCaveSettings().getOreGapAmplitudes()));
 
         writer.putSetting(CarverSettings.USE_MODERN_CAVES, presetConfig.getCarverSettings().isUseModernCaves(),
-                "Enables the 1.18+ style noise-cave pipeline and aquifers. When false, OTG uses only legacy carvers."
+                "Enables the 1.18+ style noise-cave pipeline and aquifers. When false, BTE uses only legacy carvers."
         );
         writer.putSetting(CarverSettings.AQUIFERS_ENABLED, presetConfig.getCarverSettings().isAquifersEnabled(),
                 "Deprecated: has no effect. Noise caves are filled according to NoiseCaveAquifers, and",
@@ -721,11 +721,11 @@ public class DimensionPresetWriter {
                 "and DisableOreGen: false."
         );
         writer.putSetting(CarverSettings.LEGACY_CARVERS_ENABLED, presetConfig.getCarverSettings().isLegacyCarversEnabled(),
-                "If true, legacy OTG carvers (caves/ravines) can run when modern caves are disabled."
+                "If true, legacy BTE carvers (caves/ravines) can run when modern caves are disabled."
         );
 
         writer.putSetting(CarverSettings.CAVES_ENABLED, presetConfig.getCarverSettings().isCavesEnabled(),
-                "Enables/disables OTG caves. OTG should automatically disable caves/carvers for biomes when modded carvers are detected."
+                "Enables/disables BTE caves. BTE should automatically disable caves/carvers for biomes when modded carvers are detected."
         );
 
         writer.putSetting(CarverSettings.CAVE_RARITY, presetConfig.getCarverSettings().getCaveRarity(),
@@ -784,8 +784,8 @@ public class DimensionPresetWriter {
         writer.header2("Ravines");
 
         writer.putSetting(CarverSettings.RAVINES_ENABLED, presetConfig.getCarverSettings().isRavinesEnabled(),
-                "Enables/disables ravines. OTG should automatically disable ravines/carvers for biomes when modded carvers are detected.",
-                "With UseModernCaves: false this controls OTG's own ravines (the Ravine* settings below).",
+                "Enables/disables ravines. BTE should automatically disable ravines/carvers for biomes when modded carvers are detected.",
+                "With UseModernCaves: false this controls BTE's own ravines (the Ravine* settings below).",
                 "With UseModernCaves: true it controls the vanilla minecraft:canyon carver instead, which then runs",
                 "in every biome like in vanilla worlds; the Ravine* settings below are not used."
         );

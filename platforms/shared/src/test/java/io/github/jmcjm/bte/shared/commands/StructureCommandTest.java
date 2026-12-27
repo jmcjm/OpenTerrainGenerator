@@ -28,7 +28,7 @@ class StructureCommandTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        TestDimensionPresetLoader.initHeadless(Path.of(System.getProperty("otg.resourcesDir")));
+        TestDimensionPresetLoader.initHeadless(Path.of(System.getProperty("bte.resourcesDir")));
         BTEMaterialReader.set(new SharedMaterialReader());
         SharedMaterials.init();
     }

@@ -59,7 +59,7 @@ public final class BTEPaperPlugin extends JavaPlugin implements Listener {
         this.dimensionManager = new DimensionManager(new PaperDimensionHelper());
         this.dimensionManager.initialize(MinecraftServer.getServer());
         BTECommandRegistrar.setDimensionManager(this.dimensionManager);
-        BTELog.info("OTG Dimension Manager initialized");
+        BTELog.info("BTE Dimension Manager initialized");
         this.portals = new PaperPortals(this, MinecraftServer.getServer());
     }
 

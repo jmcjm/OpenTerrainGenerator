@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
  * has and the world lost is noticed, a portal the file lacks may not be.
  */
 final class PortalStore {
-    private static final String FILE = "otg_paper_portals.json";
+    private static final String FILE = "bte_paper_portals.json";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private record StoredPortal(String level, int x, int y, int z, String axis, int width, int height,
@@ -111,16 +111,16 @@ final class PortalStore {
                     index(read(portal));
                 } catch (RuntimeException e) {
                     unreadable++;
-                    BTELog.error("Could not read an OTG portal in {}: {}, {}", this.file, portal, e);
+                    BTELog.error("Could not read a BTE portal in {}: {}, {}", this.file, portal, e);
                 }
             }
-            BTELog.info("Loaded {} OTG portals", this.portals.size());
+            BTELog.info("Loaded {} BTE portals", this.portals.size());
             if (unreadable > 0) {
                 Files.copy(this.file, freeBackup());
                 save();
             }
         } catch (IOException | JsonParseException e) {
-            BTELog.error("Could not read {}, OTG keeps it as a backup: {}", this.file, e);
+            BTELog.error("Could not read {}, BTE keeps it as a backup: {}", this.file, e);
             try {
                 Files.move(this.file, freeBackup());
             } catch (IOException moveError) {
@@ -164,7 +164,7 @@ final class PortalStore {
             Files.writeString(temporary, GSON.toJson(new StoredPortals(1, stored)));
             Files.move(temporary, this.file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            BTELog.error("Could not save the OTG portals to {}: {}", this.file, e);
+            BTELog.error("Could not save the BTE portals to {}: {}", this.file, e);
         }
     }
 }

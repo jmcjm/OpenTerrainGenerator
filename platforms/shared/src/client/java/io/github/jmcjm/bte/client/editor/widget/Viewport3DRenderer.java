@@ -106,7 +106,7 @@ public final class Viewport3DRenderer {
         IndexType indexType = autoIndices.type();
 
         try (RenderPass pass = encoder.createRenderPass(
-                () -> "OTG preview viewport", RenderPassLayouts.COLOR_DEPTH, colorView, Optional.empty(), depthView, OptionalDouble.empty())) {
+                () -> "BTE preview viewport", RenderPassLayouts.COLOR_DEPTH, colorView, Optional.empty(), depthView, OptionalDouble.empty())) {
             pass.setUniform("Globals", globalsBuffer);
             pass.setUniform("Fog", fogBuffer);
             pass.setUniform("Projection", projection);
@@ -134,10 +134,10 @@ public final class Viewport3DRenderer {
 
     private static void ensureResources(GpuDevice device, int width, int height) {
         if (projectionBuffer == null) {
-            projectionBuffer = new ProjectionMatrixBuffer("OTG preview viewport");
-            globalsBuffer = device.createBuffer(() -> "OTG preview globals UBO",
+            projectionBuffer = new ProjectionMatrixBuffer("BTE preview viewport");
+            globalsBuffer = device.createBuffer(() -> "BTE preview globals UBO",
                 GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, GlobalSettingsUniform.UBO_SIZE);
-            terrainBuffer = device.createBuffer(() -> "OTG preview terrain UBO",
+            terrainBuffer = device.createBuffer(() -> "BTE preview terrain UBO",
                 GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, DynamicGpuData.TERRAIN_TRANSFORM_UBO_SIZE);
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 // Same contents as FogRenderer's "Empty fog" buffer: fog never applies
@@ -147,17 +147,17 @@ public final class Viewport3DRenderer {
                     .putFloat(Float.MAX_VALUE).putFloat(Float.MAX_VALUE)
                     .putFloat(Float.MAX_VALUE).putFloat(Float.MAX_VALUE)
                     .get();
-                fogBuffer = device.createBuffer(() -> "OTG preview no-fog UBO", GpuBuffer.USAGE_UNIFORM, noFog);
+                fogBuffer = device.createBuffer(() -> "BTE preview no-fog UBO", GpuBuffer.USAGE_UNIFORM, noFog);
             }
         }
 
         if (colorTexture == null || colorTexture.getWidth(0) != width || colorTexture.getHeight(0) != height) {
             closeTargets();
-            colorTexture = device.createTexture(() -> "OTG preview viewport color",
+            colorTexture = device.createTexture(() -> "BTE preview viewport color",
                 GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT,
                 GpuFormat.RGBA8_UNORM, width, height, 1, 1);
             colorView = device.createTextureView(colorTexture);
-            depthTexture = device.createTexture(() -> "OTG preview viewport depth",
+            depthTexture = device.createTexture(() -> "BTE preview viewport depth",
                 GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_RENDER_ATTACHMENT,
                 GpuFormat.D32_FLOAT, width, height, 1, 1);
             depthView = device.createTextureView(depthTexture);

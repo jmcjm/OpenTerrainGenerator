@@ -39,7 +39,7 @@ MaxSurfaceWetness: 1.0
 # leaves at its full range is written as -1..1, as in vanilla. 128 blocks = vanilla depth 1.
 # UndergroundBiomeRarity, UndergroundRegionSize and UndergroundVerticalScale are not used in this placement.
 # SurfaceDepthReference: Vanilla measures the depth as vanilla does (Y gradient plus vanilla's terrain offset),
-# not from OTG's solid surface: vanilla's low erosion comes with high terrain, so this box reaches the ancient
+# not from BTE's solid surface: vanilla's low erosion comes with high terrain, so this box reaches the ancient
 # city height (Y -27..-51) only on vanilla's depth. The other cave biomes stay on the solid surface.
 MinClimateTemperature: -1.0
 MaxClimateTemperature: 1.0

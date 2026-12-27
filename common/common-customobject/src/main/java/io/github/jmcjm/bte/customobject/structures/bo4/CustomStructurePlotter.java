@@ -244,7 +244,7 @@ public class CustomStructurePlotter
 			// TODO: When can structure.start be null? Should only be possible for bo3 structures?
 			if(structureStart != null)
 			{
-				throw new RuntimeException("This shouldn't happen, please contact Team OTG about this crash.");
+				throw new RuntimeException("This shouldn't happen, please report it at https://github.com/jmcjm/BetterTerrainEngine/issues");
 			}
 			// Nothing plotted in this chunk
 		}
@@ -319,7 +319,7 @@ public class CustomStructurePlotter
 			catch (InterruptedException e)
 			{
 				BTELog.error(LogCategory.STRUCTURE_PLOTTING, "Thread interrupted while waiting for structure plot: {}", e.getMessage());
-				throw new RuntimeException("This shouldn't happen, please ask for help on the OTG Discord or file an issue on the OTG github.");
+				throw new RuntimeException("This shouldn't happen, please report it at https://github.com/jmcjm/BetterTerrainEngine/issues");
 			}
 		}
 
@@ -1195,7 +1195,7 @@ public class CustomStructurePlotter
 				{
 					if(loadedStructure == null)
 					{
-						throw new RuntimeException("This shouldn't happen, please ask for help on the OTG Discord and/or file an issue on the OTG github.");
+						throw new RuntimeException("This shouldn't happen, please report it at https://github.com/jmcjm/BetterTerrainEngine/issues");
 					}
 				
 					// loadedStructures contains chunkcoords for every chunk ever plotted.

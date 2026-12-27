@@ -62,7 +62,7 @@ public class ExportBO4DataCommand {
         ServerLevel level = source.getLevel();
         CustomStructureCache structureCache = accessor.getStructureCache(level);
         if (structureCache == null) {
-            source.sendFailure(Component.literal("OTG is not enabled in this world."));
+            source.sendFailure(Component.literal("BTE is not enabled in this world."));
             return 0;
         }
 
@@ -71,7 +71,7 @@ public class ExportBO4DataCommand {
             ? BTE.getEngine().getDimensionPresetLoader().getDimensionPresetByShortNameOrFolderName(presetFolderName)
             : null;
         if (preset == null) {
-            source.sendFailure(Component.literal("Could not find OTG preset for this world."));
+            source.sendFailure(Component.literal("Could not find BTE preset for this world."));
             return 0;
         }
 
@@ -118,7 +118,7 @@ public class ExportBO4DataCommand {
                     isDone = true;
                     isRunning.set(false);
                 }
-            }, "OTG-ExportBO4Data").start();
+            }, "BTE-ExportBO4Data").start();
 
         } else {
             if (isDone) {
@@ -126,10 +126,10 @@ public class ExportBO4DataCommand {
                 String error = errorMessage;
                 errorMessage = null;
                 if (error != null) {
-                    source.sendFailure(Component.literal("OTG exportbo4data failed: " + error));
+                    source.sendFailure(Component.literal("BTE exportbo4data failed: " + error));
                 } else {
                     source.sendSuccess(
-                        () -> Component.literal("OTG exportbo4data is done."),
+                        () -> Component.literal("BTE exportbo4data is done."),
                         false
                     );
                 }
@@ -138,7 +138,7 @@ public class ExportBO4DataCommand {
                 final int progressTotal = total;
                 final String progressName = currentBoName;
                 source.sendSuccess(
-                    () -> Component.literal("OTG exportbo4data is running, "
+                    () -> Component.literal("BTE exportbo4data is running, "
                         + (progressCurrent == 0
                             ? "exporting structure start " + progressName
                             : "exporting " + progressCurrent + "/" + progressTotal)),

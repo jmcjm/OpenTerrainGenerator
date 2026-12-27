@@ -22,14 +22,14 @@ public class OutdatedSettings {
             "TemplateForBiome",
             false,
             t -> ((IdentitySettings)t).isTemplateForBiome(),
-            "Set this to true if this biome config is used with non-OTG biomes, configured in the DimensionPresetConfig via TemplateBiome()",
-            "OTG generates the terrain for the biome as configured in this file and spawns resources, but also allows the biome to spawn ",
-            "its own resources and mobs and apply its settings. Because of this, the following OTG settings cannot be used:",
+            "Set this to true if this biome config is used with non-BTE biomes, configured in the DimensionPresetConfig via TemplateBiome()",
+            "BTE generates the terrain for the biome as configured in this file and spawns resources, but also allows the biome to spawn ",
+            "its own resources and mobs and apply its settings. Because of this, the following BTE settings cannot be used:",
             "- Colors, Mob spawning, particles, sounds, vanilla structures, wetness, temperature.",
             "What can be configured: ",
             " - Biome generator settings.",
             " - Terrain settings.",
-            " - Resources. Non-OTG biome resources are currently spawned after all OTG resources in the resourcequeue.",
-            " - OTG settings not mentioned above that are handled by OTG and don't rely on MC logic."
+            " - Resources. Non-BTE biome resources are currently spawned after all BTE resources in the resourcequeue.",
+            " - BTE settings not mentioned above that are handled by BTE and don't rely on MC logic."
     );
 }

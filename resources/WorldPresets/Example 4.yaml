@@ -12,7 +12,7 @@
 # ---- How to use ----
 #
 # 1. Place this file in the WorldPresets/ folder inside your
-#    OTG config directory (typically config/OpenTerrainGenerator/).
+#    BTE config directory (typically config/BetterTerrainEngine/).
 #
 # 2. Set a unique DisplayName — this is what appears in the
 #    world creation GUI.
@@ -21,7 +21,7 @@
 #    name of the DimensionPreset folder you want to use.
 #    Leave blank or omit for vanilla generation.
 #
-# 4. Use the Dimensions list to add custom OTG dimensions
+# 4. Use the Dimensions list to add custom BTE dimensions
 #    with portal configuration.
 #
 # ---- GameRules ----
@@ -75,7 +75,7 @@
 Version: 1
 
 # MajorVersion / MinorVersion: the version of this file, for updates.
-# OTG replaces the file when it brings a newer one. Remove both lines
+# BTE replaces the file when it brings a newer one. Remove both lines
 # in your own copy.
 MajorVersion: 0
 MinorVersion: 1
@@ -85,7 +85,7 @@ MinorVersion: 1
 DisplayName: "Example World"
 
 # Description: optional, shown in the world creation GUI tooltip.
-Description: "An example WorldPreset with an OTG overworld, vanilla nether and end, plus a flat custom dimension."
+Description: "An example WorldPreset with a BTE overworld, vanilla nether and end, plus a flat custom dimension."
 
 # ModpackName: optional, for modpack identification.
 ModpackName: "My Awesome Modpack"
@@ -161,7 +161,7 @@ Overworld:
 # ============================================================
 # Nether
 # ============================================================
-# Set PresetFolderName to an OTG DimensionPreset name.
+# Set PresetFolderName to a BTE DimensionPreset name.
 # Omit the entire section or set PresetFolderName to null
 # for vanilla nether generation.
 # Nether:
@@ -181,7 +181,7 @@ Overworld:
 #
 # Required, one of:
 #   PresetFolderName — which DimensionPreset to use
-#   NonOTGWorldType — a world type without an OTG preset, together
+#   NonOTGWorldType — a world type without a BTE preset, together
 #                     with DimensionName, the name of the dimension
 #
 # Optional:

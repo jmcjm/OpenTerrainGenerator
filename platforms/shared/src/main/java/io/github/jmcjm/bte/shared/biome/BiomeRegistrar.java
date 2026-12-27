@@ -142,7 +142,7 @@ public final class BiomeRegistrar {
             presetIdMapping[bteBiomeId] = bteBiome;
 
             BTELog.info(LogCategory.BIOME_REGISTRY,
-                "Registered biome {} | {} with OTG id {}", resourceLocation, biomeSettings.getIdentitySettings().getBiomeName(), bteBiomeId);
+                "Registered biome {} | {} with BTE id {}", resourceLocation, biomeSettings.getIdentitySettings().getBiomeName(), bteBiomeId);
         }
 
         BiomeFactory.checkFeatureOrder(presetConfig.getConfigName(), dimensionBiomes);

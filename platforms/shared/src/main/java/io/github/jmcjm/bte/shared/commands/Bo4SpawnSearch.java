@@ -102,7 +102,7 @@ final class Bo4SpawnSearch {
         String message = this.bo4.getName() + " could not be plotted: "
                 + (searched == 0 ? "the search did not get past the chunks next to you" : "no place for it within " + searched + " chunks");
         message += this.busySlices * 2 > this.slices
-                ? ". OTG was busy with the structures of new chunks most of the time, so try again when fewer chunks generate."
+                ? ". BTE was busy with the structures of new chunks most of the time, so try again when fewer chunks generate."
                 : ". Check the height, water and frequency settings of the BO4, or try again further away, where the land is not generated yet.";
         this.source.sendFailure(Component.literal(message));
         return false;

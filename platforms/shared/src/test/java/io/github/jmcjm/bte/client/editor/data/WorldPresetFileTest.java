@@ -47,7 +47,7 @@ class WorldPresetFileTest {
         - DimensionName: "flat"
           # a world type of the game
           NonOTGWorldType: "flat"
-        - DimensionName: "no type, so OTG skips it"
+        - DimensionName: "no type, so BTE skips it"
 
         Settings:
           GenerateStructures: true
@@ -107,7 +107,7 @@ class WorldPresetFileTest {
     @ParameterizedTest
     @ValueSource(strings = { "Default.yaml", "Example 4.yaml" })
     void filesOfBteKeepTheirComments(String name) throws Exception {
-        String text = Files.readString(Path.of(System.getProperty("otg.resourcesDir"), "WorldPresets", name));
+        String text = Files.readString(Path.of(System.getProperty("bte.resourcesDir"), "WorldPresets", name));
         String saved = save(text, world -> {
             world.Description = "New";
             world.End = new BTEDimension("Void", 3);

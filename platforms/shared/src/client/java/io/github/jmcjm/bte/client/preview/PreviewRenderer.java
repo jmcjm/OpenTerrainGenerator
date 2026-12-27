@@ -126,7 +126,7 @@ public class PreviewRenderer {
                     if (mesh == null) continue;
                     int indexCount = mesh.drawState().indexCount();
                     GpuBuffer vertexBuffer = device.createBuffer(
-                        () -> "OTG preview section " + layer.label(), GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, mesh.vertexBuffer());
+                        () -> "BTE preview section " + layer.label(), GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, mesh.vertexBuffer());
                     // Same offsets as LevelRenderer.extractSectionDrawGroups for a buffer of its own:
                     // the faces start at texel 0, the baked quads after the last face.
                     long bakedFaceStartOffset = (long) (indexCount / 6) * layer.vertexBufferFaceSize();
@@ -137,7 +137,7 @@ public class PreviewRenderer {
                             .putFloat(1.0F) // ChunkVisibility: no fade-in
                             .putIVec2(0, (int) (bakedFaceStartOffset / texelSize))
                             .get();
-                        sectionInfo = device.createBuffer(() -> "OTG preview section info " + layer.label(), GpuBuffer.USAGE_UNIFORM, info);
+                        sectionInfo = device.createBuffer(() -> "BTE preview section info " + layer.label(), GpuBuffer.USAGE_UNIFORM, info);
                     }
                     section.setMesh(layer, new PreviewSection.LayerMesh(vertexBuffer, sectionInfo, indexCount));
                     maxIndexCount = Math.max(maxIndexCount, indexCount);

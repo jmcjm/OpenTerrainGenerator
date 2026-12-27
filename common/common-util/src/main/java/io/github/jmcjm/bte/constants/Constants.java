@@ -14,7 +14,7 @@ public class Constants
 	// Files
 
 	// Main Plugin Config
-	public static final String PluginConfigFilename = "OTG.ini";
+	public static final String PluginConfigFilename = "BTE.ini";
 	
 	// Folders
 	
@@ -39,7 +39,7 @@ public class Constants
 	
 	// Plugin Defaults
 	
-	public static final String MOD_ID = "OpenTerrainGenerator";
+	public static final String MOD_ID = "BetterTerrainEngine";
 	public static final String MOD_ID_SHORT = "bte";
 	
 	public static final int WORLD_START_MIN_Y = -2032; // Minimum possible Y value the world can start at

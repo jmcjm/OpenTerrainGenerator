@@ -203,7 +203,7 @@ public class DimensionManager {
         }
         DimensionPreset preset = BTE.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(presetName);
         if (preset == null) {
-            return CreateResult.error("Unknown preset '" + presetName + "'. Use /otg preset list");
+            return CreateResult.error("Unknown preset '" + presetName + "'. Use /bte preset list");
         }
 
         String normalizedName = DimensionNameUtils.normalizeName(presetName);
@@ -253,7 +253,7 @@ public class DimensionManager {
 
         Optional<DimensionInfo> dimOpt = storage.getDimension(normalizedName);
         if (dimOpt.isEmpty()) {
-            return DeleteResult.error("Unknown dimension '" + name + "'. Use /otg dimension list");
+            return DeleteResult.error("Unknown dimension '" + name + "'. Use /bte dimension list");
         }
 
         if (normalizedName.equals("overworld") || normalizedName.equals("the_nether") || normalizedName.equals("the_end")) {
@@ -556,7 +556,7 @@ public class DimensionManager {
             GameRules rules = GameRuleApplier.createGameRules(gameRuleSettings, overrides, server);
             GameRuleManager.register(Level.OVERWORLD, rules);
             storeGameRules(Level.OVERWORLD, GameRuleApplier.toMap(rules));
-            BTELog.info("Applied GameRules for OTG overworld (preset: {})", presetName);
+            BTELog.info("Applied GameRules for BTE overworld (preset: {})", presetName);
         }
     }
 

@@ -141,13 +141,13 @@ public final class BiomeFactory {
                 }
                 if (!offenders.isEmpty()) {
                     BTELog.warn(LogCategory.DECORATION,
-                        "Could not resolve the Registry() feature order cycle {} in step {} by re-sorting the conflicting biomes, re-sorting this step of every OTG biome",
+                        "Could not resolve the Registry() feature order cycle {} in step {} by re-sorting the conflicting biomes, re-sorting this step of every BTE biome",
                         featureNames(cycle), step);
                 }
             }
             if (offenders.isEmpty()) {
                 BTELog.error(LogCategory.DECORATION,
-                    "Feature order cycle in step {} through {} cannot be resolved by re-sorting OTG biomes; biomes involved: [{}]. "
+                    "Feature order cycle in step {} through {} cannot be resolved by re-sorting BTE biomes; biomes involved: [{}]. "
                         + "Minecraft will refuse to generate this dimension (\"Feature order cycle found\"); remove one of these biomes from the preset or change its feature order",
                     step, featureNames(cycle), ownerNames(cycle, graph, null));
                 unresolvableEdges.addAll(cycleEdges(cycle));

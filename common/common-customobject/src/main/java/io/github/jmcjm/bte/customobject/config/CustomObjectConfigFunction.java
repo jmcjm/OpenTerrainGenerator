@@ -65,7 +65,7 @@ public abstract class CustomObjectConfigFunction<T>
 		{
 			configFunction.load(stringArgs,  materialReader);
 		} catch (InvalidConfigException e) {
-			BTELog.error(LogCategory.CUSTOM_OBJECTS, "Invalid default config function, please report this to team OTG. Class: {}", clazz.getName(), e);
+			BTELog.error(LogCategory.CUSTOM_OBJECTS, "Invalid default config function, please report it at https://github.com/jmcjm/BetterTerrainEngine/issues Class: {}", clazz.getName(), e);
 		}
 
 		return configFunction;

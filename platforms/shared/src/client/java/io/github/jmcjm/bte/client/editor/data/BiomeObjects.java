@@ -101,7 +101,7 @@ public final class BiomeObjects {
         }
         if (function instanceof CustomStructureResource && parser.structureType() == CustomStructureType.BO3) {
             return anyParsed(later, parser, f -> f instanceof CustomStructureResource)
-                ? "Not used: with BO3 structures OTG takes only the last CustomStructure line" : null;
+                ? "Not used: with BO3 structures BTE takes only the last CustomStructure line" : null;
         }
         return null;
     }
@@ -134,9 +134,9 @@ public final class BiomeObjects {
             if (!(object instanceof StructuredCustomObject)) return "Only a BO3 or a BO4 can be a structure";
             boolean bo4 = object instanceof BO4;
             return bo4 == (structureType == CustomStructureType.BO4) ? null
-                : "The preset has CustomStructureType: " + structureType + ", so OTG skips a " + (bo4 ? "BO4" : "BO3") + " here";
+                : "The preset has CustomStructureType: " + structureType + ", so BTE skips a " + (bo4 ? "BO4" : "BO3") + " here";
         }
-        if (object instanceof BO4) return "OTG places a BO4 only from a CustomStructure line";
+        if (object instanceof BO4) return "BTE places a BO4 only from a CustomStructure line";
         if (kind == Kind.SAPLING && !object.canSpawnAsTree()) return "Only an object with Tree: true grows from a sapling";
         return null;
     }
@@ -243,7 +243,7 @@ public final class BiomeObjects {
         }
         boolean understood = parser.parse(line) instanceof IObjectNamingResource resource && resource.getNamedObjects().stream()
             .anyMatch(o -> o.argument() == position && o.name().equals(name));
-        return understood ? null : "OTG cannot read this name in a " + kind.function + " line";
+        return understood ? null : "BTE cannot read this name in a " + kind.function + " line";
     }
 
     private static boolean isNumber(String text, double min, double max, boolean whole) {

@@ -53,18 +53,18 @@ public final class BTEBootstrap implements PluginBootstrap {
         events.registerEventHandler(LifecycleEvents.DATAPACK_DISCOVERY.newHandler(datapack::discover).priority(1000));
         BiomeTagHandler.register(events);
         events.registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-            event.registrar().register(context.getPluginMeta(), command(), "OpenTerrainGenerator commands", List.of());
-            BTELog.info("Registered OTG commands");
+            event.registrar().register(context.getPluginMeta(), command(), "BetterTerrainEngine commands", List.of());
+            BTELog.info("Registered BTE commands");
         });
     }
 
     private static void startEngine(BootstrapContext context) {
-        BTELog.info("OTG Engine starting");
+        BTELog.info("BTE Engine starting");
         BTEMaterialReader.set(new SharedMaterialReader());
         // The mods set this once vanilla's biome bootstrap ran; PresetDatapack supplies the lookups here.
         SharedDimensionPresetBiomeLoader.BIOME_DATA_INITIALIZED = true;
         BTE.startEngine(new PaperEngine(context.getDataDirectory(), context.getPluginSource()));
-        BTELog.info("OTG Engine started");
+        BTELog.info("BTE Engine started");
     }
 
     /** The server's command source implements the API's, and Paper unwraps the nodes to the server's again. */

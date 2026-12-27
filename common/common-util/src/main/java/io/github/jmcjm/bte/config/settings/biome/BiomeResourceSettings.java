@@ -86,7 +86,7 @@ public class BiomeResourceSettings extends ConfigSection {
             "			or a block name",
             "IceSpikeType:  One of the ice spike types: " + StringHelper.join(IceSpikeType.values(), ","),
             "Object:		Any custom object (bo2 or bo3) file but without the file extension. ",
-            "RegistryKey:	Registry key for a (non-OTG) default or configured feature. For example: minecraft:plain_vegetation",
+            "RegistryKey:	Registry key for a (non-BTE) default or configured feature. For example: minecraft:plain_vegetation",
             "DecorationStage: Optional, one of the vanilla decoration stages.",
             "               Can be: RAW_GENERATION, LAKES, LOCAL_MODIFICATIONS, UNDERGROUND_STRUCTURES, ",
             "			SURFACE_STRUCTURES, STRONGHOLDS, UNDERGROUND_ORES, UNDERGROUND_DECORATION,",

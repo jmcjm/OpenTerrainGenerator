@@ -19,7 +19,7 @@ public class DimensionDatapack {
             {
               "pack": {
                 "pack_format": 15,
-                "description": "OTG Dynamic Dimensions"
+                "description": "BTE Dynamic Dimensions"
               }
             }
             """;

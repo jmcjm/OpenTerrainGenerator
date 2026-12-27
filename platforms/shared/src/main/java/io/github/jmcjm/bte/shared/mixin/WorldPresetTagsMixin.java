@@ -23,7 +23,7 @@ public class WorldPresetTagsMixin {
         // fullRegistries() wraps the composite registry access of all layers, worldgen included
         HolderLookup.Provider registries = self.fullRegistries().lookup();
         if (!(registries instanceof RegistryAccess registryAccess)) {
-            BTELog.error("Cannot bind OTG tags: unexpected registry provider {}", registries.getClass().getName());
+            BTELog.error("Cannot bind BTE tags: unexpected registry provider {}", registries.getClass().getName());
             return;
         }
         BTETagBinder.bindTags(registryAccess);

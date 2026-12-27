@@ -163,7 +163,7 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "the stone or deepslate stays. Ore veins win over the rule, as in vanilla.",
             "Blocks count as deep inside dry rock: stone_depth floor/ceiling and steep conditions never hold,",
             "water conditions always hold (no water above), and a y_above with add_stone_depth practically",
-            "always holds. above_preliminary_surface is not supported: OTG has no preliminary surface",
+            "always holds. above_preliminary_surface is not supported: BTE has no preliminary surface",
             "for material rules, so it treats nearly every Y above about -5 as above the surface.",
             "Leave empty for no rule (default)."
     );
@@ -256,7 +256,7 @@ public class UndergroundBiomeSettings extends ConfigSection {
             t -> ((UndergroundBiomeSettings) t).getMinClimateContinentalness(),
             "Minimum value of the climate continentalness noise for this underground biome to appear.",
             "The noise is vanilla's minecraft:continentalness noise, seeded from the world. It does not",
-            "describe OTG's land and oceans (those come from OTG's own layers); it only shapes the regions",
+            "describe BTE's land and oceans (those come from BTE's own layers); it only shapes the regions",
             "the way vanilla's cave biomes are shaped. Vanilla's dripstone caves use 0.8, sulfur caves -0.19.",
             "-2.0 = no lower limit (default).",
             CLIMATE_PLACEMENT_NOTE
@@ -340,12 +340,12 @@ public class UndergroundBiomeSettings extends ConfigSection {
             "SurfaceDepthReference", SurfaceDepthReference.SolidSurface,
             t -> ((UndergroundBiomeSettings) t).getSurfaceDepthReference(),
             "What MinSurfaceDepth and MaxSurfaceDepth are measured from. Only used with UndergroundBiomePlacement: Climate.",
-            "SolidSurface - blocks below OTG's solid surface. Default.",
+            "SolidSurface - blocks below BTE's solid surface. Default.",
             "Vanilla - vanilla's depth parameter, as vanilla's biome source computes it: a gradient over Y plus vanilla's",
             "  terrain offset for the column (128 blocks = depth 1). The biome then lies where vanilla puts it, whatever",
-            "  OTG's terrain above it. Vanilla's low erosion comes with high terrain, so a deep box such as the deep dark's",
-            "  (141..141) reaches the heights it has in vanilla; measured from OTG's solid surface it would not.",
-            "  It is never placed at or above OTG's solid surface."
+            "  BTE's terrain above it. Vanilla's low erosion comes with high terrain, so a deep box such as the deep dark's",
+            "  (141..141) reaches the heights it has in vanilla; measured from BTE's solid surface it would not.",
+            "  It is never placed at or above BTE's solid surface."
     );
 
     public static final Setting<Integer> UNDERGROUND_BIOME_START_OFFSET = Settings.intSetting(

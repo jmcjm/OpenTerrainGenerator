@@ -36,7 +36,7 @@ public class BTEPlugin implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		BTELog.setLogger(new BTELogger());
-		BTELog.info("OTG Engine starting");
+		BTELog.info("BTE Engine starting");
 		BTEMaterialReader.set(new SharedMaterialReader());
 		BTE.startEngine(new FabricEngine());
 
@@ -46,7 +46,7 @@ public class BTEPlugin implements ModInitializer {
 		registerPortals();
 		registerBiomeColors();
 
-		BTELog.info("OTG Engine started");
+		BTELog.info("BTE Engine started");
 	}
 
 	void registerWorldSave() {
@@ -65,7 +65,7 @@ public class BTEPlugin implements ModInitializer {
 	void registerCommands() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			BTECommandRegistrar.register(dispatcher, new FabricCommandWorldAccessor());
-			BTELog.info("Registered OTG commands");
+			BTELog.info("Registered BTE commands");
 		});
 	}
 
@@ -76,7 +76,7 @@ public class BTEPlugin implements ModInitializer {
 			dimensionManager = new DimensionManager(new FabricDimensionHelper());
 			dimensionManager.initialize(server);
 			BTECommandRegistrar.setDimensionManager(dimensionManager);
-			BTELog.info("OTG Dimension Manager initialized");
+			BTELog.info("BTE Dimension Manager initialized");
 		});
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
@@ -101,6 +101,6 @@ public class BTEPlugin implements ModInitializer {
 	void registerPortals() {
 		FabricPortalBlocks.register();
 		PortalIgnitionHandler.register();
-		BTELog.info("OTG Portal blocks and ignition handler registered");
+		BTELog.info("BTE Portal blocks and ignition handler registered");
 	}
 }

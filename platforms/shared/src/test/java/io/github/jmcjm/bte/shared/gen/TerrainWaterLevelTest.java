@@ -63,7 +63,7 @@ class TerrainWaterLevelTest {
         lookup = VanillaRegistries.createWorldLookup();
         overworld = lookup.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
         // The first preset loaded decides the folder of the test engine, where the generator looks for DefaultPreset.
-        defaultPreset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
+        defaultPreset = TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("bte.resourcesDir")), "DefaultPreset");
     }
 
     // NoiseColumn throws when air is set as a fluid, and the chunk of the structure never finished.

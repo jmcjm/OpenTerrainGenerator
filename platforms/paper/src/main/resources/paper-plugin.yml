@@ -1,7 +1,7 @@
-name: OpenTerrainGenerator
+name: BetterTerrainEngine
 version: "${version}"
-description: Generates OTG worlds from the presets in plugins/OpenTerrainGenerator
-website: https://github.com/jmcjm/OpenTerrainGenerator
+description: Generates BTE worlds from the presets in plugins/BetterTerrainEngine
+website: https://github.com/jmcjm/BetterTerrainEngine
 main: io.github.jmcjm.bte.paper.BTEPaperPlugin
 bootstrapper: io.github.jmcjm.bte.paper.BTEBootstrap
 api-version: "${minecraft_version}"

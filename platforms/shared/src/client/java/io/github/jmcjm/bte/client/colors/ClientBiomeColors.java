@@ -48,7 +48,7 @@ public final class ClientBiomeColors {
     public static void accept(BiomeColorsPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
         state = new State(minecraft.getConnection(), Map.copyOf(payload.rules()), new ConcurrentHashMap<>());
-        BTELog.info("Received grass and foliage colour rules for {} OTG biomes", payload.rules().size());
+        BTELog.info("Received grass and foliage colour rules for {} BTE biomes", payload.rules().size());
         ClientLevel level = minecraft.level;
         if (level != null) {
             level.clearTintCaches();

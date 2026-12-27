@@ -24,7 +24,7 @@ public class BOPreviewHelper {
     public static CustomObject findObject(String objectName, String presetName) {
         var engine = BTE.getEngine();
         if (engine == null) {
-            LOG.error("OTG engine not available");
+            LOG.error("BTE engine not available");
             return null;
         }
 

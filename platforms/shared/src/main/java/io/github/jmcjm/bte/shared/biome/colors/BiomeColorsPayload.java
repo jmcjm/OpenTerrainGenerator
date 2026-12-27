@@ -50,7 +50,7 @@ public record BiomeColorsPayload(Map<String, BiomeColorRules> rules) implements 
         try {
             int version = buf.readVarInt();
             if (version != FORMAT_VERSION) {
-                BTELog.warn("Server sent grass and foliage colour rules in format {}, this OTG reads {}; vanilla colours are kept",
+                BTELog.warn("Server sent grass and foliage colour rules in format {}, this BTE reads {}; vanilla colours are kept",
                     version, FORMAT_VERSION);
                 return unreadable(buf);
             }

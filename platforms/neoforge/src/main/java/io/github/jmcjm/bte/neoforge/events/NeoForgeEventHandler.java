@@ -35,7 +35,7 @@ public class NeoForgeEventHandler {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         BTECommandRegistrar.register(event.getDispatcher(), new NeoForgeCommandWorldAccessor());
-        BTELog.info("Registered OTG commands");
+        BTELog.info("Registered BTE commands");
     }
 
     @SubscribeEvent
@@ -48,7 +48,7 @@ public class NeoForgeEventHandler {
         dimensionManager = new DimensionManager(new NeoForgeDimensionHelper());
         dimensionManager.initialize(event.getServer());
         BTECommandRegistrar.setDimensionManager(dimensionManager);
-        BTELog.info("OTG Dimension Manager initialized");
+        BTELog.info("BTE Dimension Manager initialized");
     }
 
     @SubscribeEvent

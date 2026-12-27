@@ -67,7 +67,7 @@ tasks {
         doFirst { runDir.mkdirs() }
         // The presets are read from disk, not from the classpath: a changed .bc reruns the test, while the
         // absolute path stays out of the cache key, so another checkout can reuse the result.
-        jvmArgumentProviders.add(PresetResourcesArgument(rootProject.file(findProperty("otgResourcesDir") ?: "resources")))
+        jvmArgumentProviders.add(PresetResourcesArgument(rootProject.file(findProperty("bteResourcesDir") ?: "resources")))
     }
 
     shadowJar {
@@ -91,5 +91,5 @@ tasks {
 class PresetResourcesArgument(
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val resourcesDir: File
 ) : CommandLineArgumentProvider {
-    override fun asArguments() = listOf("-Dotg.resourcesDir=${resourcesDir.absolutePath}")
+    override fun asArguments() = listOf("-Dbte.resourcesDir=${resourcesDir.absolutePath}")
 }

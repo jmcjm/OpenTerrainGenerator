@@ -133,7 +133,7 @@ public abstract class BTEEngine
 		File jarFile = getJarFileFromModLoader();
 		if (jarFile == null || !jarFile.isFile())
 		{
-			this.logger.warn(LogCategory.MAIN, "OTG does not run from a jar file ({}). Skipping default preset unpack (copy manually for development).", jarFile);
+			this.logger.warn(LogCategory.MAIN, "BTE does not run from a jar file ({}). Skipping default preset unpack (copy manually for development).", jarFile);
 			jarFile = null;
 		}
 		this.presetSources = new PresetUnpacker(getBTERootFolder(), this.logger).unpack(jarFile, getPresetJarsFromModLoader());

@@ -55,7 +55,7 @@ public final class RegistryLoadHook {
             return;
         }
         if (lookups == null) {
-            throw new IllegalStateException("OTG: no decoding context recorded for the world registry load");
+            throw new IllegalStateException("BTE: no decoding context recorded for the world registry load");
         }
         BTERegistryHelper.loadBTEPresets(new BTERegistryHelper.LoadContext(registries, lookups), chunkGeneratorFactory, toBlockState);
     }

@@ -32,7 +32,7 @@ class CreatedDimensionSeedTest {
     @Test
     void oldDimensionsKeepTheWorldSeedAndNewOnesTheirOwn(@TempDir Path world) throws Exception {
         // A world of a version whose stored seed was never applied
-        Files.writeString(world.resolve("otg_world_data.json"), """
+        Files.writeString(world.resolve("bte_world_data.json"), """
                 {"version": 2, "dimensions": {"old": {"name": "old", "preset": "Old", "seed": 99, "created": 5}},
                  "gameRules": {}, "worldPreset": null, "portals": {}}""");
 

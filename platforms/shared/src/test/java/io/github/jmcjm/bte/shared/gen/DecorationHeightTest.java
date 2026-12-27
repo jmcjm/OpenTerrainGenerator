@@ -389,7 +389,7 @@ class DecorationHeightTest {
 
     // The first preset loaded decides the folder of the test engine, where the generator looks for DefaultPreset.
     private static DimensionPreset defaultPreset() {
-        return TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
+        return TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("bte.resourcesDir")), "DefaultPreset");
     }
 
     private static SharedWorldGenRegion region(Map<ChunkPos, ProtoChunk> chunks, float temperature, DimensionPreset biomes, DimensionPreset preset) {

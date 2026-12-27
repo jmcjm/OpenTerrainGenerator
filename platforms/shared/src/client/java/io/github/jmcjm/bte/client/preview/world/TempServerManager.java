@@ -54,7 +54,7 @@ public class TempServerManager {
                     // Best-effort cleanup during shutdown
                 }
             }
-        }, "OTG-Preview-Cleanup"));
+        }, "BTE-Preview-Cleanup"));
     }
 
     public boolean isRunning() {
@@ -183,7 +183,7 @@ public class TempServerManager {
             } catch (Exception e) {
                 LOG.warn("Failed to delete temp preview world: {}", name, e);
             }
-        }, "OTG-Preview-Cleanup").start();
+        }, "BTE-Preview-Cleanup").start();
     }
 
     private static void deleteDirRecursive(Path dir) {

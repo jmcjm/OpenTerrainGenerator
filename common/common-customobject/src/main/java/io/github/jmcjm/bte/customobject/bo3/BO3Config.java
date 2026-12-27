@@ -387,7 +387,7 @@ public class BO3Config extends CustomObjectConfigFile
 		writer.comment("This makes the BO3 much rarer: with MinDistance: 200 it gets one chunk in every 432x432 blocks, and the");
 		writer.comment("attempt there can still fail. With CustomObject(..), raise Rarity towards 100 and let MinDistance set the density.");
 		writer.comment("Only CustomObject(..) and Tree(..) use this. Ignored by Sapling(..), CustomStructure(..) (the start and");
-		writer.comment("its branches), BO3AtSpawn and the /otg spawn commands.");
+		writer.comment("its branches), BO3AtSpawn and the /bte spawn commands.");
 		writer.setting(BO3Settings.MIN_DISTANCE, this.minDistance);
 		
 		writer.comment("If you set this to true, the BO3 will be placed with a random rotation.");
@@ -626,7 +626,7 @@ public class BO3Config extends CustomObjectConfigFile
 		writer.comment(
 				"Usage: Entity(x,y,z,entityName,groupSize,NameTagOrNBTFileName) or Entity(x,y,z,mobName,groupSize)");
 		writer.comment(
-				"Use /otg entities to get a list of entities that can be used as entityName, this includes entities added by other mods and non-living entities.");
+				"Use /bte entities to get a list of entities that can be used as entityName, this includes entities added by other mods and non-living entities.");
 		writer.comment(
 				"NameTagOrNBTFileName can be either a nametag for the mob or an .txt file with nbt data (such as myentityinfo.txt).");
 		writer.comment(

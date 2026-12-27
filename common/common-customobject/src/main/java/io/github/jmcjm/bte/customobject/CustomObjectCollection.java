@@ -380,7 +380,7 @@ public class CustomObjectCollection {
             // UseWorld/UseBiome are legacy special objects not used by BTE, skip them.
             if (LEGACY_OBJECT_NAMES.contains(name.toLowerCase())) {
                 if (this.loggedLegacyObjects.add(name.toLowerCase())) {
-                    BTELog.info(LogCategory.CUSTOM_OBJECTS, "{} is not used by OTG, skipping.", name);
+                    BTELog.info(LogCategory.CUSTOM_OBJECTS, "{} is not used by BTE, skipping.", name);
                 }
                 return null;
             }

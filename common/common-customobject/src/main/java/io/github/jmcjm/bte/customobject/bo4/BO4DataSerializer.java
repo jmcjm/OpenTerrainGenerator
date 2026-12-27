@@ -264,7 +264,7 @@ class BO4DataSerializer
 			int bo4DataVersion = bufferDecompressed.getInt();
 			if(bo4DataVersion < 2)
 			{
-				throw new InvalidConfigException("Could not read BO4Data file " + config.getName() + ", it is outdated. Delete and re-export BO4Data files to fix this, or delete and reinstall your OTG preset.");
+				throw new InvalidConfigException("Could not read BO4Data file " + config.getName() + ", it is outdated. Delete and re-export BO4Data files to fix this, or delete and reinstall your BTE preset.");
 			}
 			// Version 3 added fixedRotation
 			if(bo4DataVersion > 2)
@@ -490,7 +490,7 @@ class BO4DataSerializer
 		catch (Exception e)
 		{
 			BTELog.error(LogCategory.CUSTOM_OBJECTS, "Exception reading BO4Data file", e);
-			throw new InvalidConfigException("Could not read BO4Data file " + config.getName() + ", it may be outdated or corrupted. Delete and re-export BO4Data files to fix this, or delete and reinstall your OTG preset.");
+			throw new InvalidConfigException("Could not read BO4Data file " + config.getName() + ", it may be outdated or corrupted. Delete and re-export BO4Data files to fix this, or delete and reinstall your BTE preset.");
 		}
 
 		return config;

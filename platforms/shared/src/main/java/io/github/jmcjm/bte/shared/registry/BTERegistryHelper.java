@@ -591,7 +591,7 @@ public final class BTERegistryHelper {
                             endNoise
                     );
                 } else {
-                    BTELog.error("Non-OTG dimension {} not yet supported", dimensionKey.identifier());
+                    BTELog.error("Non-BTE dimension {} not yet supported", dimensionKey.identifier());
                     continue;
                 }
 
@@ -617,7 +617,7 @@ public final class BTERegistryHelper {
             ChunkGeneratorFactory chunkGeneratorFactory,
             Function<LocalMaterialData, BlockState> toBlockState
     ) {
-        BTELog.info("Registering the following OTG presets: {}", BTE.getEngine().getDimensionPresetLoader().getAllDimensionPresets());
+        BTELog.info("Registering the following BTE presets: {}", BTE.getEngine().getDimensionPresetLoader().getAllDimensionPresets());
 
         registerBiomes(context);
 

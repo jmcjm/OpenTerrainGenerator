@@ -60,7 +60,7 @@ public class BiomePlacementConfig extends ConfigSection {
 
     @ColorSetting
     @LongDescription({
-            "The hexadecimal color value of this biome. Used in the output of the /otg map command,",
+            "The hexadecimal color value of this biome. Used in the output of the /bte map command,",
             "and used in the input of BiomeMode: FromImage."
     })
     private final Color biomeMapColor;

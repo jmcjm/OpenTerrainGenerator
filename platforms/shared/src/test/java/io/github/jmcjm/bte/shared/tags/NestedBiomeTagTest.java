@@ -82,12 +82,12 @@ class NestedBiomeTagTest {
 
         BTETagBinder.bindBiomeTags(biomes);
 
-        assertTrue(meadow.is(key(MINESHAFT)), "the tag OTG injects into");
+        assertTrue(meadow.is(key(MINESHAFT)), "the tag BTE injects into");
         assertTrue(meadow.is(key(MOD_TAG)), "a mod tag that lists #minecraft:has_structure/mineshaft");
         assertTrue(meadow.is(key(OUTER_TAG)), "a tag two includes up, through an optional reference");
         assertFalse(meadow.is(key(UNRELATED_TAG)), "a tag that does not include it");
         // Vanilla's has_structure/stronghold is #minecraft:is_overworld, but BTE's own structure switches decide it.
-        assertTrue(meadow.is(key(OVERWORLD)), "OTG puts the overworld biome in #minecraft:is_overworld");
+        assertTrue(meadow.is(key(OVERWORLD)), "BTE puts the overworld biome in #minecraft:is_overworld");
         assertFalse(meadow.is(key(STRONGHOLD)), "stronghold off for the biome keeps it out of has_structure/stronghold");
         assertTrue(plains.is(key(MOD_TAG)), "vanilla members stay");
     }

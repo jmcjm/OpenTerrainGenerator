@@ -38,7 +38,7 @@ public class CarverSettings extends ConfigSection {
     public static final Setting<Boolean> USE_MODERN_CAVES = Settings.booleanSetting(
             "UseModernCaves", false,
             t -> ((CarverSettings) t).isUseModernCaves(),
-            "Enables the 1.18+ style noise-cave pipeline and aquifers. When false, OTG uses only legacy carvers."
+            "Enables the 1.18+ style noise-cave pipeline and aquifers. When false, BTE uses only legacy carvers."
     );
     public static final Setting<Boolean> AQUIFERS_ENABLED = Settings.booleanSetting(
             "AquifersEnabled", true,
@@ -55,7 +55,7 @@ public class CarverSettings extends ConfigSection {
     public static final Setting<Boolean> LEGACY_CARVERS_ENABLED = Settings.booleanSetting(
             "LegacyCarversEnabled", true,
             t -> ((CarverSettings) t).isLegacyCarversEnabled(),
-            "If true, legacy OTG carvers (caves/ravines) can run when modern caves are disabled."
+            "If true, legacy BTE carvers (caves/ravines) can run when modern caves are disabled."
     );
 
     public static final Setting<Integer> CAVE_RARITY = Settings.intSetting(
@@ -143,7 +143,7 @@ public class CarverSettings extends ConfigSection {
     public static final Setting<Boolean> CAVES_ENABLED = Settings.booleanSetting(
             "CavesEnabled", true,
             t -> ((CarverSettings) t).isCavesEnabled(),
-            "Enables/disables OTG caves. OTG should automatically disable caves/carvers for biomes when modded carvers are detected."
+            "Enables/disables BTE caves. BTE should automatically disable caves/carvers for biomes when modded carvers are detected."
     );
     public static final Setting<Boolean> EVEN_CAVE_DISTRIBUTION = Settings.booleanSetting(
             "EvenCaveDistribution", false,
@@ -155,8 +155,8 @@ public class CarverSettings extends ConfigSection {
     public static final Setting<Boolean> RAVINES_ENABLED = Settings.booleanSetting(
             "RavinesEnabled", true,
             t -> ((CarverSettings) t).isRavinesEnabled(),
-            "Enables/disables ravines. OTG should automatically disable ravines/carvers for biomes when modded carvers are detected.",
-            "With UseModernCaves: false this controls OTG's own ravines (the Ravine* settings below).",
+            "Enables/disables ravines. BTE should automatically disable ravines/carvers for biomes when modded carvers are detected.",
+            "With UseModernCaves: false this controls BTE's own ravines (the Ravine* settings below).",
             "With UseModernCaves: true it controls the vanilla minecraft:canyon carver instead, which then runs",
             "in every biome like in vanilla worlds; the Ravine* settings below are not used."
     );

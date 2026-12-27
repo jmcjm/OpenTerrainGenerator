@@ -139,7 +139,7 @@ public final class PaperPortals implements Listener {
     private void discard(ServerLevel level, Portal portal) {
         this.store.remove(portal);
         updateFrameListener();
-        BTELog.info("Removed the OTG portal at {}", portal);
+        BTELog.info("Removed the BTE portal at {}", portal);
         for (BlockPos pos : portal.fillPositions()) {
             BlockState state = level.getBlockState(pos);
             if (state.is(Blocks.NETHER_PORTAL)
@@ -201,7 +201,7 @@ public final class PaperPortals implements Listener {
     private void record(Portal portal) {
         this.store.add(portal);
         updateFrameListener();
-        BTELog.info("Recorded the OTG portal at {}", portal);
+        BTELog.info("Recorded the BTE portal at {}", portal);
     }
 
     // ---- Where a portal leads ----
@@ -270,7 +270,7 @@ public final class PaperPortals implements Listener {
         ResourceKey<Level> dimension = dimensionOf(ignition.target(), level);
         if (this.server.getLevel(dimension) == null) {
             // The mod creates the dimension when the first player goes through. The click stays an ordinary one.
-            tell(player, "This world has no dimension " + dimension.identifier() + " for an OTG portal to lead to");
+            tell(player, "This world has no dimension " + dimension.identifier() + " for a BTE portal to lead to");
             return;
         }
 
@@ -325,7 +325,7 @@ public final class PaperPortals implements Listener {
             if (portal != null) {
                 this.store.remove(portal);
                 updateFrameListener();
-                BTELog.info("Removed the OTG portal at {}: another portal is created there", portal);
+                BTELog.info("Removed the BTE portal at {}: another portal is created there", portal);
             }
         }
     }
@@ -392,7 +392,7 @@ public final class PaperPortals implements Listener {
         ServerLevel destination = destination(portal, level);
         if (destination == null) {
             if (entity instanceof ServerPlayer player && portal.dimension() == null) {
-                tell(player, "OTG does not know where this portal leads. Break it and light it again");
+                tell(player, "BTE does not know where this portal leads. Break it and light it again");
             } else if (entity instanceof ServerPlayer player && !portal.dimension().equals(level.dimension())) {
                 tell(player, "This portal leads to " + portal.dimension().identifier() + ", which this world does not have");
             }

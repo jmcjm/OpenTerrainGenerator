@@ -111,7 +111,7 @@ public class DimensionCommands {
         if (result.success()) {
             ctx.getSource().sendSuccess(() -> Component.literal(
                     "Created dimension bte:" + result.info().getName() + " (seed: " + result.info().getSeed() + ")\n" +
-                    "Use /otg tp " + result.info().getName() + " to teleport there."
+                    "Use /bte tp " + result.info().getName() + " to teleport there."
             ), true);
             return 1;
         } else {
@@ -130,7 +130,7 @@ public class DimensionCommands {
         if (result.needsConfirmation()) {
             ctx.getSource().sendFailure(Component.literal(
                     "WARNING: This will permanently delete all world data for bte:" + result.dimensionName() + "\n" +
-                    "Type '/otg dimension delete " + result.dimensionName() + " --purge --confirm' to proceed"
+                    "Type '/bte dimension delete " + result.dimensionName() + " --purge --confirm' to proceed"
             ));
             return 0;
         }
@@ -159,11 +159,11 @@ public class DimensionCommands {
         List<DimensionInfo> dimensions = manager.listDimensions();
 
         if (dimensions.isEmpty()) {
-            ctx.getSource().sendSuccess(() -> Component.literal("No OTG dimensions created"), false);
+            ctx.getSource().sendSuccess(() -> Component.literal("No BTE dimensions created"), false);
             return 1;
         }
 
-        StringBuilder sb = new StringBuilder("OTG Dimensions (" + dimensions.size() + "):\n");
+        StringBuilder sb = new StringBuilder("BTE Dimensions (" + dimensions.size() + "):\n");
         for (DimensionInfo dim : dimensions) {
             sb.append("  - bte:").append(dim.getName())
               .append(" (").append(dim.getPreset()).append(")\n");
@@ -183,7 +183,7 @@ public class DimensionCommands {
 
         if (infoOpt.isEmpty()) {
             ctx.getSource().sendFailure(Component.literal(
-                    "Unknown dimension '" + dimensionName + "'. Use /otg dimension list"
+                    "Unknown dimension '" + dimensionName + "'. Use /bte dimension list"
             ));
             return 0;
         }
@@ -248,7 +248,7 @@ public class DimensionCommands {
             }
 
             ctx.getSource().sendFailure(Component.literal(
-                    "Unknown dimension '" + dimensionName + "'. Use /otg dimension list"
+                    "Unknown dimension '" + dimensionName + "'. Use /bte dimension list"
             ));
             return 0;
         }

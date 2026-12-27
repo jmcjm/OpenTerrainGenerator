@@ -268,12 +268,12 @@ public class GenerationSettings extends ConfigSection {
     public static final Setting<Boolean> OLD_GROUP_RARITY = Settings.booleanSetting(
             "OldGroupRarity", false,
             t -> ((GenerationSettings) t).isOldGroupRarity(),
-            "Whether or not OTG should use the old group rarity (pre-1.16)."
+            "Whether or not BTE should use the old group rarity (pre-1.16)."
     );
     public static final Setting<Boolean> OLD_LAND_RARITY = Settings.booleanSetting(
             "OldLandRarity", false,
             t -> ((GenerationSettings) t).isOldLandRarity(),
-            "Whether or not OTG should use the old land rarity.",
+            "Whether or not BTE should use the old land rarity.",
             "Disabling this will make LandRarity work as a percentage"
     );
     public static final Setting<List<String>> ISLE_BIOMES = Settings.stringListSetting(

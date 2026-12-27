@@ -49,7 +49,7 @@ class DefaultPresetDeepDarkTest {
     })
     void caveBiome(int solidSurfaceY, int y, double erosion, double humidity, double continentalness, double offset,
                    String expected) {
-        String resourcesDir = System.getProperty("otg.resourcesDir");
+        String resourcesDir = System.getProperty("bte.resourcesDir");
         DimensionPreset preset = TestDimensionPresetLoader.loadPreset(Path.of(resourcesDir), "DefaultPreset");
         assertNotNull(preset, "DefaultPreset not found under " + resourcesDir);
         List<BiomeConfig> configs = new ArrayList<>();

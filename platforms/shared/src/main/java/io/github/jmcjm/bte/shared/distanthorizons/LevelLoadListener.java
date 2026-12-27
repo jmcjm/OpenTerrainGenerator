@@ -30,7 +30,7 @@ final class LevelLoadListener extends DhApiLevelLoadEvent {
         try {
             DhChunkPath.check();
             check(DhApi.worldGenOverrides.registerWorldGeneratorOverride(wrapper, new BteLodGenerator(wrapper, level, generator, dimension)));
-            BTELog.info(LogCategory.MAIN, "OTG draws the distant terrain of {} for Distant Horizons {}", dimension, DhApi.getModVersion());
+            BTELog.info(LogCategory.MAIN, "BTE draws the distant terrain of {} for Distant Horizons {}", dimension, DhApi.getModVersion());
         } catch (Exception | LinkageError e) {
             DistantHorizonsSupport.logOff(dimension, e);
         }

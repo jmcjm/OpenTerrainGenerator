@@ -362,7 +362,7 @@ public class CustomStructureCache
 			{
 				if(loadedStructure == null)
 				{
-					throw new RuntimeException("This shouldn't happen, please ask for help on the OTG Discord and/or file an issue on the OTG github.");
+					throw new RuntimeException("This shouldn't happen, please report it at https://github.com/jmcjm/BetterTerrainEngine/issues");
 				}
 
 				for(ChunkCoordinate chunkCoord : loadedStructure.getValue())

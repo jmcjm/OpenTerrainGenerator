@@ -200,8 +200,8 @@ public class BO4 implements StructuredCustomObject
 
 		if(config == null)
 		{
-			BTELog.fatal(LogCategory.CUSTOM_OBJECTS, "Settings was null for BO4 {}. This should not be happening, please contact team OTG about this crash.", this.getName());
-			throw new RuntimeException("Settings was null for BO4 " + this.getName() + ". This should not be happening, please contact team OTG about this crash.");
+			BTELog.fatal(LogCategory.CUSTOM_OBJECTS, "Settings was null for BO4 {}. This should not be happening, please report it at https://github.com/jmcjm/BetterTerrainEngine/issues", this.getName());
+			throw new RuntimeException("Settings was null for BO4 " + this.getName() + ". This should not be happening, please report it at https://github.com/jmcjm/BetterTerrainEngine/issues");
 		}
 
 		// Ids that do not resolve were reported when the BO4 was read; here they count as unset.
@@ -717,7 +717,7 @@ public class BO4 implements StructuredCustomObject
 			}
 			if(outOfBounds)
 			{
-				BTELog.error(LogCategory.CUSTOM_OBJECTS, "BO4 {} tried to spawn blocks outside of the chunk being decorated, the blocks have been ignored. This can happen if a BO3 is not sliced into 16x16 pieces or has branches positioned in such a way that they cross a chunk border. OTG is more strict than TC in how branching BO4's used as CustomStructures() should be designed, BO4 creators have to design their BO4's and position their branches so that they fit neatly into a 16x16 grid. Hopefully in a future release OTG can be made to automatically slice branching structures instead of forcing the BO4 creator to do it.", this.getName());
+				BTELog.error(LogCategory.CUSTOM_OBJECTS, "BO4 {} tried to spawn blocks outside of the chunk being decorated, the blocks have been ignored. This can happen if a BO3 is not sliced into 16x16 pieces or has branches positioned in such a way that they cross a chunk border. BTE is more strict than TC in how branching BO4's used as CustomStructures() should be designed, BO4 creators have to design their BO4's and position their branches so that they fit neatly into a 16x16 grid. Hopefully in a future release BTE can be made to automatically slice branching structures instead of forcing the BO4 creator to do it.", this.getName());
 			}
 	
 			if((System.currentTimeMillis() - startTime) > 50)

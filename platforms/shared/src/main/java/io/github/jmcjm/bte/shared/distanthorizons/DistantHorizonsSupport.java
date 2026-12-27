@@ -20,7 +20,7 @@ public final class DistantHorizonsSupport {
             return;
         }
         if (!BTE.getEngine().getPluginConfig().getDistantHorizonsTerrain()) {
-            BTELog.info(LogCategory.MAIN, "DistantHorizonsTerrain is false: Distant Horizons draws OTG dimensions by itself");
+            BTELog.info(LogCategory.MAIN, "DistantHorizonsTerrain is false: Distant Horizons draws BTE dimensions by itself");
             return;
         }
         try {
@@ -34,7 +34,7 @@ public final class DistantHorizonsSupport {
     /** The one line that says why Distant Horizons is on its own again. */
     static void logOff(String dimension, Throwable reason) {
         StackTraceElement[] trace = reason.getStackTrace();
-        BTELog.warn(LogCategory.MAIN, "OTG's distant terrain is off for {}, Distant Horizons goes on by itself: {} (at {})",
+        BTELog.warn(LogCategory.MAIN, "BTE's distant terrain is off for {}, Distant Horizons goes on by itself: {} (at {})",
                 dimension, reason.toString(), trace.length > 0 ? trace[0].toString() : "an unknown place");
     }
 }

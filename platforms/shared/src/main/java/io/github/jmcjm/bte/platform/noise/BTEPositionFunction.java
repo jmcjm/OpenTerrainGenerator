@@ -61,7 +61,7 @@ public final class BTEPositionFunction implements DensityFunction {
 
     @Override
     public MapCodec<? extends DensityFunction> codec() {
-        throw new UnsupportedOperationException("OTGPositionFunction is runtime-only and not serializable");
+        throw new UnsupportedOperationException("BTEPositionFunction is runtime-only and not serializable");
     }
 
     private record Sampler(PositionSampler sampler) implements DensitySampler {

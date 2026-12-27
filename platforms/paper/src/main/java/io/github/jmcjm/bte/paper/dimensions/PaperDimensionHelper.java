@@ -5,7 +5,7 @@ import net.minecraft.server.MinecraftServer;
 
 public class PaperDimensionHelper extends BaseDimensionHelper {
 
-    private static final String UNSUPPORTED = "OTG on Paper cannot create or delete dimensions while the server runs. "
+    private static final String UNSUPPORTED = "BTE on Paper cannot create or delete dimensions while the server runs. "
             + "List them under Dimensions in a WorldPreset YAML before the world is created, or add them with a datapack.";
 
     @Override

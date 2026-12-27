@@ -71,7 +71,7 @@ public final class BannerView extends AbstractWidget {
     }
 
     private void upload(NativeImage picture) {
-        texture = TextureResources.from2dImage(() -> "OTG preset banner", picture);
+        texture = TextureResources.from2dImage(() -> "BTE preset banner", picture);
         Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture));
         pictureWidth = picture.getWidth();
         pictureHeight = picture.getHeight();

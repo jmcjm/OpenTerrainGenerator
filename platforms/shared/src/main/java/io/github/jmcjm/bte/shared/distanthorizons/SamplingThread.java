@@ -16,7 +16,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
  */
 public final class SamplingThread extends Thread {
     /** Distant Horizons knows its own threads by this prefix and drops block ticks for the real level on them. */
-    private static final String NAME = "DH-OTG biome sampler";
+    private static final String NAME = "DH-BTE biome sampler";
 
     SamplingThread(Runnable work) {
         super(work, NAME);

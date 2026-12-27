@@ -194,7 +194,7 @@ public class WorldPresetRegistrar {
                     // WorldPreset's overworld stem (that's the "main" generator of any preset).
                     stem = lookupWorldPresetStem(dim.NonOTGWorldType, context);
                     if (stem == null) {
-                        BTELog.warn("Non-OTG dimension '{}': WorldPreset '{}' not found, skipping dimension",
+                        BTELog.warn("Non-BTE dimension '{}': WorldPreset '{}' not found, skipping dimension",
                             dim.DimensionName, dim.NonOTGWorldType);
                         continue;
                     }

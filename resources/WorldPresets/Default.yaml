@@ -2,7 +2,7 @@
 # Default WorldPreset
 # ============================================================
 #
-# OTG overworld using DefaultPreset, vanilla nether and end.
+# BTE overworld using DefaultPreset, vanilla nether and end.
 # This is the simplest WorldPreset — a starting point for
 # customization.
 #
@@ -22,7 +22,7 @@
 Version: 1
 
 # MajorVersion / MinorVersion: the version of this file, for updates.
-# OTG replaces the file when it brings a newer one. Remove both lines
+# BTE replaces the file when it brings a newer one. Remove both lines
 # in your own copy.
 MajorVersion: 0
 MinorVersion: 1
@@ -32,7 +32,7 @@ MinorVersion: 1
 DisplayName: "OTG Default"
 
 # Description: optional tooltip in world creation GUI.
-Description: "OTG default terrain with vanilla nether and end."
+Description: "BTE default terrain with vanilla nether and end."
 
 # ============================================================
 # World-level GameRules
@@ -67,21 +67,21 @@ Overworld:
 # Nether
 # ============================================================
 # Omit PresetFolderName (or the entire section) for vanilla nether.
-# Set PresetFolderName to use an OTG DimensionPreset instead.
+# Set PresetFolderName to use a BTE DimensionPreset instead.
 # Nether:
 #   PresetFolderName: "MyNetherPreset"
 
 # ============================================================
 # End
 # ============================================================
-# Same as Nether — omit for vanilla, set PresetFolderName for OTG.
+# Same as Nether — omit for vanilla, set PresetFolderName for BTE.
 # End:
 #   PresetFolderName: "MyEndPreset"
 
 # ============================================================
 # Custom Dimensions
 # ============================================================
-# Each entry creates an additional OTG dimension accessible
+# Each entry creates an additional BTE dimension accessible
 # via portal from the overworld.
 #
 # Required:

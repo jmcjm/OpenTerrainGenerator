@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 public class PaperEngine extends BTEEngine {
-    private static final String PLUGIN_NAME = "OpenTerrainGenerator";
+    private static final String PLUGIN_NAME = "BetterTerrainEngine";
 
     private final Path pluginJar;
 

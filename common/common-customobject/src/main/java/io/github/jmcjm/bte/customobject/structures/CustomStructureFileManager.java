@@ -112,7 +112,7 @@ public class CustomStructureFileManager
 				}
 				catch (IOException e)
 				{
-					BTELog.error("OTG encountered an error writing " + occupiedChunksFile.getAbsolutePath() + ", skipping.", e);
+					BTELog.error("BTE encountered an error writing " + occupiedChunksFile.getAbsolutePath() + ", skipping.", e);
 				} finally {
 					try {
                         dos.close();
@@ -303,21 +303,21 @@ public class CustomStructureFileManager
 				{
 					output.put(regionCoord, PlottedChunksRegion.getFilledRegion());
 					BTELog.error(
-						"OTG encountered an error loading {} and could not load a backup, substituting a default filled region. "
-						+ "This may result in areas with missing BO4's, smoothing areas, /otg structure info and spawners/particles/moddata.",
+						"BTE encountered an error loading {} and could not load a backup, substituting a default filled region. "
+						+ "This may result in areas with missing BO4's, smoothing areas, /bte structure info and spawners/particles/moddata.",
 						occupiedChunksFile.getAbsolutePath()
 					);
 				} else {
 					BTELog.fatal(
-						"OTG encountered a critical error loading {} and could not load a backup, exiting. "
-						+ "OTG automatically backs up files before writing and will try to use the backup when loading. "
+						"BTE encountered a critical error loading {} and could not load a backup, exiting. "
+						+ "BTE automatically backs up files before writing and will try to use the backup when loading. "
 						+ "If your dimension's structure data files and backups have been corrupted, you can delete them,"
 						+ "at the risk of losing data for unspawned structure parts.",
 						occupiedChunksFile.getAbsolutePath()
 					);					
 					throw new RuntimeException(
-						"OTG encountered a critical error loading " + occupiedChunksFile.getAbsolutePath() + " and could not load a backup, exiting. "
-						+ "OTG automatically backs up files before writing and will try to use the backup when loading. "				
+						"BTE encountered a critical error loading " + occupiedChunksFile.getAbsolutePath() + " and could not load a backup, exiting. "
+						+ "BTE automatically backs up files before writing and will try to use the backup when loading. "				
 						+ "If your dimension's structure data files and backups have been corrupted, you can delete them,"
 						+ "at the risk of losing data for unspawned structure parts."
 					);
@@ -343,7 +343,7 @@ public class CustomStructureFileManager
 				}
 			}
 		} else {
-			BTELog.error("PlottedChunks region files were corrupted or exported with an incompatible version of OTG, ignoring.");
+			BTELog.error("PlottedChunks region files were corrupted or exported with an incompatible version of BTE, ignoring.");
 			return PlottedChunksRegion.getFilledRegion();
 		}
 		return new PlottedChunksRegion(chunksMatrix);
@@ -586,7 +586,7 @@ public class CustomStructureFileManager
 		}
 		catch (IOException e)
 		{
-			BTELog.error("OTG encountered an error writing " + structuresRegionFile.getAbsolutePath() + ", skipping.", e);
+			BTELog.error("BTE encountered an error writing " + structuresRegionFile.getAbsolutePath() + ", skipping.", e);
 		} finally {
 			try {
                 dos.close();
@@ -772,8 +772,8 @@ public class CustomStructureFileManager
 			if(!bSuccess)
 			{
 				BTELog.error(
-					"OTG encountered an error loading {} and could not load a backup, ignoring. "
-					+ "This may result in areas with missing BO4's, smoothing areas, /otg structure info and spawners/particles/moddata.",
+					"BTE encountered an error loading {} and could not load a backup, ignoring. "
+					+ "This may result in areas with missing BO4's, smoothing areas, /bte structure info and spawners/particles/moddata.",
 					structureDataFile.getAbsolutePath()
 				);
 			}
@@ -1006,7 +1006,7 @@ public class CustomStructureFileManager
 				dos2 = new DataOutputStream(fos);
 				dos2.write(compressedBytes, 0, compressedBytes.length);
 			} catch (IOException e) {
-				BTELog.error("OTG encountered an error writing " + occupiedChunksFile.getAbsolutePath() + ", skipping.", e);
+				BTELog.error("BTE encountered an error writing " + occupiedChunksFile.getAbsolutePath() + ", skipping.", e);
 			} finally {
 				try {
                     dos.close();
@@ -1106,7 +1106,7 @@ public class CustomStructureFileManager
 			}
 		}
 
-		BTELog.error("OTG encountered an error loading " + occupiedChunksFile.getAbsolutePath() + " and could not load a backup, skipping. ");
+		BTELog.error("BTE encountered an error loading " + occupiedChunksFile.getAbsolutePath() + " and could not load a backup, skipping. ");
 	}
 
 	private static void parseChunksMapFileFromStream(ByteBuffer buffer, HashMap<String, ArrayList<ChunkCoordinate>> spawnedStructuresByName, HashMap<String, HashMap<ChunkCoordinate, Integer>> spawnedStructuresByGroup) throws IOException

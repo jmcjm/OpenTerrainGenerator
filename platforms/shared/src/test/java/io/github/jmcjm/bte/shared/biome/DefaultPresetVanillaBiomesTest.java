@@ -81,7 +81,7 @@ class DefaultPresetVanillaBiomesTest {
         }
         reachesDepthZero.forEach((key, surface) -> (surface ? missingSurface : missingCaves).add(key));
 
-        String resourcesDir = System.getProperty("otg.resourcesDir");
+        String resourcesDir = System.getProperty("bte.resourcesDir");
         DimensionPreset preset = TestDimensionPresetLoader.loadPreset(Path.of(resourcesDir), "DefaultPreset");
         assertNotNull(preset, "DefaultPreset not found under " + resourcesDir);
         Map<IBiomeResourceLocation, BiomeSettings> byLocation = new LinkedHashMap<>();

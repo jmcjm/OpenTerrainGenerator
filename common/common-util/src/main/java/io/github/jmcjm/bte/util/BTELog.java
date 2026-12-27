@@ -91,9 +91,9 @@ public final class BTELog {
 		public void log(LogLevel level, LogCategory category, String message) {
 			if (!isEnabled(level, category)) return;
 			if (level.ordinal() >= LogLevel.WARN.ordinal()) {
-				System.err.println("[OTG] " + level.name() + " " + category.getLogTag() + " " + message);
+				System.err.println("[BTE] " + level.name() + " " + category.getLogTag() + " " + message);
 			} else {
-				System.out.println("[OTG] " + level.name() + " " + category.getLogTag() + " " + message);
+				System.out.println("[BTE] " + level.name() + " " + category.getLogTag() + " " + message);
 			}
 		}
 	}

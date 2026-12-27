@@ -96,7 +96,7 @@ class PresetVillagesTest {
                 DataFixers.getDataFixer(), BuiltInRegistries.BLOCK);
         overworld = registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
         // The first preset loaded decides the folder of the test engine, where the generator looks for DefaultPreset.
-        TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("otg.resourcesDir")), "DefaultPreset");
+        TestDimensionPresetLoader.loadPreset(Path.of(System.getProperty("bte.resourcesDir")), "DefaultPreset");
     }
 
     @Test

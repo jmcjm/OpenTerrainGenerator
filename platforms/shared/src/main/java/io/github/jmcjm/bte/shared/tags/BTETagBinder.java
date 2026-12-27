@@ -51,7 +51,7 @@ public final class BTETagBinder {
     }
 
     private static void bindWorldPresetTags(Registry<WorldPreset> presets) {
-        BTELog.info("Adding OTG presets to the world preset tags");
+        BTELog.info("Adding BTE presets to the world preset tags");
         Map<TagKey<WorldPreset>, List<Holder<WorldPreset>>> tagMap = currentTags(presets);
         int added = 0;
         for (Holder.Reference<WorldPreset> holder : presets.listElements().toList()) {
@@ -135,7 +135,7 @@ public final class BTETagBinder {
         int includedTagCount = addToIncludingTags(biomes, biomeTagMap, bteBiomes);
         added += includedTagCount;
 
-        BTELog.info("Injected {} structure tag, {} biome tag, {} inherited tag and {} including tag entries for OTG biomes",
+        BTELog.info("Injected {} structure tag, {} biome tag, {} inherited tag and {} including tag entries for BTE biomes",
                 structureTagCount, biomeTagCount, inheritedTagCount, includedTagCount);
         return added;
     }

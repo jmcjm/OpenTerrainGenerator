@@ -121,7 +121,7 @@ public class PreviewState {
                 serverManager.applyPreviewGameRules();
                 phase = Phase.GENERATING_CHUNKS;
                 statusText = "Generating chunks...";
-                showActionBar(mc, "OTG Preview: generating chunks...");
+                showActionBar(mc, "BTE Preview: generating chunks...");
                 generateChunksAsync();
             } else if (System.currentTimeMillis() - waitStartTime > SERVER_TIMEOUT_MS) {
                 LOG.error("Server start timed out after {}ms", SERVER_TIMEOUT_MS);
@@ -134,10 +134,10 @@ public class PreviewState {
             int done = chunkManager.getCompletedChunks();
             int total = chunkManager.getTotalChunks();
             if (total > 0) {
-                showActionBar(mc, "OTG Preview: " + done + "/" + total + " chunks");
+                showActionBar(mc, "BTE Preview: " + done + "/" + total + " chunks");
             }
         } else if (phase == Phase.COMPILING) {
-            showActionBar(mc, "OTG Preview: compiling meshes...");
+            showActionBar(mc, "BTE Preview: compiling meshes...");
         }
     }
 

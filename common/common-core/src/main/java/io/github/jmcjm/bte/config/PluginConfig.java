@@ -59,7 +59,7 @@ public final class PluginConfig extends PluginConfigBase
 	@Override
 	public void writeConfigSettings(SettingsMap writer)
 	{
-		writer.header1("Open Terrain Generator Config");
+		writer.header1("BetterTerrainEngine Config");
 		writer.putSetting(Constants.ConfigVersionSetting, Constants.ConfigVersion);
 
 		writer.putSetting(DimensionPresetInfo.SETTINGS_MODE, this.settingsMode,
@@ -68,7 +68,7 @@ public final class PluginConfig extends PluginConfigBase
 			"WriteWithoutComments - Write config files without help comments.",
 			"WriteDisable		 - Don't write config files, read-only.",
 			"Defaults to: WriteAll",
-			"Writing updates your configs to the currently installed version of OTG."
+			"Writing updates your configs to the currently installed version of BTE."
 		);
 
 		writer.putSetting(PluginConfigStandardValues.WORKER_THREADS, this.workerThreads,
@@ -79,7 +79,7 @@ public final class PluginConfig extends PluginConfigBase
 		);
 		
 		writer.putSetting(PluginConfigStandardValues.DISTANT_HORIZONS_TERRAIN, this.distantHorizonsTerrain,
-			"With the mod Distant Horizons on Fabric or NeoForge, OTG draws the far terrain of its dimensions itself,",
+			"With the mod Distant Horizons on Fabric or NeoForge, BTE draws the far terrain of its dimensions itself,",
 			"faster and closer to the real chunks. Set this to false to leave it to Distant Horizons.",
 			"Only distant terrain changes, never real chunks. Takes effect after a restart.",
 			"Defaults to: true"

@@ -163,7 +163,7 @@ public class ExportCommand {
         }
 
         if (!WorldEditHelper.isWorldEditAvailable()) {
-            source.sendFailure(Component.literal("WorldEdit is not installed. /otg export exports a WorldEdit selection and needs it on the server."));
+            source.sendFailure(Component.literal("WorldEdit is not installed. /bte export exports a WorldEdit selection and needs it on the server."));
             return 0;
         }
 
@@ -172,7 +172,7 @@ public class ExportCommand {
             selection = accessor.getWorldEditSelection(player);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             source.sendFailure(Component.literal("Could not read the WorldEdit selection. This version of WorldEdit may not work"
-                + " with this version of OTG; the server log has the error."));
+                + " with this version of BTE; the server log has the error."));
             // The overload with an Exception logs the stack trace, the one with Object... does not
             BTELog.error("Failed to read the WorldEdit selection", e instanceof Exception exception ? exception : new RuntimeException(e));
             return 0;
@@ -232,7 +232,7 @@ public class ExportCommand {
 
         LocalWorldGenRegion worldGenRegion = accessor.createCommandRegion(level, centerChunkX, centerChunkZ);
         if (worldGenRegion == null) {
-            source.sendFailure(Component.literal("Could not create world region. Is this an OTG world?"));
+            source.sendFailure(Component.literal("Could not create world region. Is this a BTE world?"));
             return 0;
         }
 

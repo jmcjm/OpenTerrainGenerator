@@ -44,7 +44,7 @@ public class DimensionSettings extends ConfigSection {
             t -> ((DimensionSettings) t).getDefaultDimensions(),
             "The default dimensions for the world, overworld, nether, end by default.",
             "Order of entries matter; first will be loaded as overworld, second as nether, third as the end.",
-            "Any additional dimensions will be loaded as OTG dimensions.",
+            "Any additional dimensions will be loaded as BTE dimensions.",
             "To specify another preset, use the format \"bte:my_preset\".",
             "The current preset can be referenced either with its full name, or \"this\"."
     );

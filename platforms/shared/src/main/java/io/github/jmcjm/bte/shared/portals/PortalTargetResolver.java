@@ -122,7 +122,7 @@ public final class PortalTargetResolver {
 
                 ArrayList<LocalMaterialData> frameBlocks = WorldPresetPortalResolver.portalBlocksOf(dim);
                 if (frameBlocks == null) {
-                    BTELog.info("Non-OTG dimension '{}' has no PortalBlocks — no OTG portal for it", dim.DimensionName);
+                    BTELog.info("Non-BTE dimension '{}' has no PortalBlocks — no BTE portal for it", dim.DimensionName);
                     continue;
                 }
 
@@ -209,7 +209,7 @@ public final class PortalTargetResolver {
                 .map(t -> t.levelKey().identifier() + " (" + PortalTarget.colorOf(t.portalKey()) + ")")
                 .collect(Collectors.joining(", "));
         if (!shared.isEmpty() && REPORTED_SHARED_COLORS.add(shared)) {
-            BTELog.info("{} dimensions have OTG portals and there are {} portal colors, so these share a color with another dimension: {}. Their portals still lead to the right one",
+            BTELog.info("{} dimensions have BTE portals and there are {} portal colors, so these share a color with another dimension: {}. Their portals still lead to the right one",
                     targets.size(), PortalColors.COLORS.size(), shared);
         }
     }

@@ -133,8 +133,8 @@ public final class PresetUnpacker {
                 install(bundled);
             } catch (IOException | RuntimeException e) {
                 boolean damaged = e instanceof ZipException || e instanceof EOFException;
-                this.logger.error(LogCategory.MAIN, "Could not unpack {} of {}, OTG tries again at the next start. {} Error: {}", bundled, bundled.jar().getName(),
-                        damaged ? "The jar is damaged, download it again." : "Check the free space and the write permissions of the OTG folder.", e);
+                this.logger.error(LogCategory.MAIN, "Could not unpack {} of {}, BTE tries again at the next start. {} Error: {}", bundled, bundled.jar().getName(),
+                        damaged ? "The jar is damaged, download it again." : "Check the free space and the write permissions of the BTE folder.", e);
             }
         }
         return chosen.values().stream().collect(Collectors.toMap(bundled -> bundled.folder() + "/" + bundled.name(), bundled -> bundled.jar().getName()));
@@ -191,7 +191,7 @@ public final class PresetUnpacker {
                 result.add(new Bundled(file, isBTE, true, world.getKey(), targets, version == null ? new Version(0, 0) : version));
             }
             if (result.isEmpty()) {
-                this.logger.info(LogCategory.MAIN, "{} depends on OTG and contains no presets", file.getName());
+                this.logger.info(LogCategory.MAIN, "{} depends on BTE and contains no presets", file.getName());
             }
             return result;
         } catch (IOException | RuntimeException e) {
@@ -223,7 +223,7 @@ public final class PresetUnpacker {
         Bundled other = chosen.get(bundled.key());
         boolean wins = other == null || !other.isBTE() && bundled.version().compareTo(other.version()) > 0;
         if (other != null) {
-            this.logger.warn(LogCategory.MAIN, "{} is in {} ({}) and in {} ({}). OTG uses the one in {}.", bundled,
+            this.logger.warn(LogCategory.MAIN, "{} is in {} ({}) and in {} ({}). BTE uses the one in {}.", bundled,
                     other.jar().getName(), other.version(), bundled.jar().getName(), bundled.version(), (wins ? bundled : other).jar().getName());
         }
         if (wins) {

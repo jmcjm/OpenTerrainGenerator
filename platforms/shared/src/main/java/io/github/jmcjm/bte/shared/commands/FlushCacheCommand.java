@@ -15,7 +15,7 @@ public class FlushCacheCommand {
                 .executes(ctx -> {
                     BTE.getEngine().getCustomObjectManager().reloadCustomObjectFiles();
                     ctx.getSource().sendSuccess(
-                        () -> Component.literal("OTG custom object cache flushed. Objects will reload on next use."),
+                        () -> Component.literal("BTE custom object cache flushed. Objects will reload on next use."),
                         true
                     );
                     return 1;

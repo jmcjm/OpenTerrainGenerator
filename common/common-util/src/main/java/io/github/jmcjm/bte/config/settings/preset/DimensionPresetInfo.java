@@ -27,7 +27,7 @@ public class DimensionPresetInfo extends ConfigSection {
             t -> ((DimensionPresetInfo) t).getSettingsMode(),
             "Each time " + Constants.MOD_ID + " reads the config files it can also write to them. With this setting you can change how this behaves. Possible modes:",
             "WriteAll - Auto-update settings from old versions, order them, add comments, reset invalid settings and remove custom comments. (Recommended)",
-            "WriteWithoutComments - Same as WriteAll, but removes all comments, both the ones added by OTG and custom ones. Removing comments is a recommended optimization for release versions of presets.",
+            "WriteWithoutComments - Same as WriteAll, but removes all comments, both the ones added by BTE and custom ones. Removing comments is a recommended optimization for release versions of presets.",
             "WriteDisable - Doesn't write to the config files. Errors are not corrected, old settings are read but are not corrected. Custom comments won't be removed with this mode."
     );
     public static final Setting<String> AUTHOR = Settings.stringSetting(
@@ -55,13 +55,13 @@ public class DimensionPresetInfo extends ConfigSection {
             "MajorVersion", 0 , 0, Integer.MAX_VALUE,
             t -> ((DimensionPresetInfo) t).getMajorVersion(),
             "The preset major version. Increase it when new chunks no longer fit the old ones in existing worlds.",
-            "OTG then overwrites the files of the installed preset with those in the preset jar and logs a warning."
+            "BTE then overwrites the files of the installed preset with those in the preset jar and logs a warning."
     );
     public static final Setting<Integer> MINOR_VERSION = Settings.intSetting(
             "MinorVersion", 0 , 0, Integer.MAX_VALUE,
             t -> ((DimensionPresetInfo) t).getMinorVersion(),
             "The preset minor version. Increase it with every other update.",
-            "OTG then overwrites the files of the installed preset with those in the preset jar."
+            "BTE then overwrites the files of the installed preset with those in the preset jar."
     );
 
     public static final Setting<Boolean> SELECTABLE_IN_WORLD_CREATION = Settings.booleanSetting(

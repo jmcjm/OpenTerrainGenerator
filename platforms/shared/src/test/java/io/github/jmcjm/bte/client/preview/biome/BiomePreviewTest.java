@@ -87,7 +87,7 @@ class BiomePreviewTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        TestDimensionPresetLoader.initHeadless(Path.of(System.getProperty("otg.resourcesDir")));
+        TestDimensionPresetLoader.initHeadless(Path.of(System.getProperty("bte.resourcesDir")));
         BTEMaterialReader.set(new SharedMaterialReader());
         SharedMaterials.init();
         HolderLookup.Provider vanilla = VanillaRegistries.createWorldLookup();
@@ -102,7 +102,7 @@ class BiomePreviewTest {
     @BeforeEach
     void ownEngine(@TempDir Path root) throws Exception {
         BTEEngine engine = new TestBTEEngine(root);
-        set(BTEEngine.class, engine, "pluginConfig", new PluginConfig(new SimpleSettingsMap("OTG.ini", root.resolve("OTG.ini")), root.resolve("OTG.ini")));
+        set(BTEEngine.class, engine, "pluginConfig", new PluginConfig(new SimpleSettingsMap("BTE.ini", root.resolve("BTE.ini")), root.resolve("BTE.ini")));
         this.engineBefore = set(BTE.class, null, "Engine", engine);
     }
 

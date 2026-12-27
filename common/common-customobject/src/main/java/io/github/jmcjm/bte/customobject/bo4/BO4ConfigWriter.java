@@ -132,7 +132,7 @@ class BO4ConfigWriter
 		writer.comment("If set to true removes all AIR blocks from the BO4 so that it can be flooded or buried.");
 		writer.setting(BO4Settings.REMOVEAIR, config.configRemoveAir);
 
-		writer.comment("Replaces all the non-air blocks that are above this BO4 or its smoothing area with the given block material (should be WATER or AIR or NONE), also applies to smoothing areas although OTG intentionally leaves some of the terrain above them intact. WATER can be used in combination with SpawnUnderWater to fill any air blocks underneath waterlevel with water (and any above waterlevel with air).");
+		writer.comment("Replaces all the non-air blocks that are above this BO4 or its smoothing area with the given block material (should be WATER or AIR or NONE), also applies to smoothing areas although BTE intentionally leaves some of the terrain above them intact. WATER can be used in combination with SpawnUnderWater to fill any air blocks underneath waterlevel with water (and any above waterlevel with air).");
 		writer.setting(BO4Settings.REPLACEABOVE, config.configReplaceAbove);
 
 		writer.comment("Replaces all air blocks underneath the BO4 (but not its smoothing area) with the specified material until a solid block is found.");
@@ -286,7 +286,7 @@ class BO4ConfigWriter
 		writer.comment("An EntityFunction spawns an entity instead of a block. The entity is spawned only once when the BO4 is spawned.");
 		writer.comment("Entities are persistent by default so they don't de-spawn when no player is near, they are only unloaded.");
 		writer.comment("Usage: Entity(x,y,z,entityName,groupSize,NameTagOrNBTFileName) or Entity(x,y,z,mobName,groupSize)");
-		writer.comment("Use /otg entities to get a list of entities that can be used as entityName, this includes entities added by other mods and non-living entities.");
+		writer.comment("Use /bte entities to get a list of entities that can be used as entityName, this includes entities added by other mods and non-living entities.");
 		writer.comment("NameTagOrNBTFileName can be either a nametag for the mob or an .txt file with nbt data (such as myentityinfo.txt).");
 		writer.comment("In the text file you can use the same mob spawning parameters used with the /summon command to equip the");
 		writer.comment("entity and give it custom attributes etc. You can copy the DATA part of a summon command including surrounding ");

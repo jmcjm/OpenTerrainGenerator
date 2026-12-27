@@ -57,7 +57,7 @@ public final class BTESurfaceLevelFunction implements DensityFunction {
 
     @Override
     public MapCodec<? extends DensityFunction> codec() {
-        throw new UnsupportedOperationException("OTGSurfaceLevelFunction is runtime-only and not serializable");
+        throw new UnsupportedOperationException("BTESurfaceLevelFunction is runtime-only and not serializable");
     }
 
     private record Sampler(IntBinaryOperator surfaceLevel) implements DensitySampler {

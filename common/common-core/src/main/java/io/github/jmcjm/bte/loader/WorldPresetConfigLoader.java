@@ -95,7 +95,7 @@ public class WorldPresetConfigLoader {
             }
             if (dim.isNonBTE() && (dim.DimensionName == null || dim.DimensionName.isBlank())) {
                 BTELog.error(LogCategory.CONFIGS,
-                    "WorldPreset '{}': non-OTG Dimensions entry needs a DimensionName, skipping entry", name);
+                    "WorldPreset '{}': non-BTE Dimensions entry needs a DimensionName, skipping entry", name);
                 return true;
             }
             if (!dim.hasPreset() && !dim.isNonBTE()) {
@@ -105,7 +105,7 @@ public class WorldPresetConfigLoader {
             }
             if (dim.isNonBTE() && dim.Seed != 0) {
                 BTELog.warn(LogCategory.CONFIGS,
-                    "WorldPreset '{}': Seed on non-OTG dimension '{}' is ignored (vanilla generators use the world seed)",
+                    "WorldPreset '{}': Seed on non-BTE dimension '{}' is ignored (vanilla generators use the world seed)",
                     name, dim.DimensionName);
             }
             return false;

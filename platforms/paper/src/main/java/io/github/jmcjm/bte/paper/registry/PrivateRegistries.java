@@ -84,7 +84,7 @@ final class PrivateRegistries implements HolderGetter.Provider {
                 T value = data.elementCodec().parse(ops, StrictJsonParser.parse(reader)).getOrThrow();
                 registry.register(key, value, RegistrationInfo.BUILT_IN);
             } catch (Exception e) {
-                BTELog.warn("OTG cannot use {} from datapack {}: {}", key.identifier(), resource.sourcePackId(), e.getMessage());
+                BTELog.warn("BTE cannot use {} from datapack {}: {}", key.identifier(), resource.sourcePackId(), e.getMessage());
             }
         });
 

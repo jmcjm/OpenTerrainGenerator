@@ -149,7 +149,7 @@ public class SpawnCommand {
 
         LocalWorldGenRegion region = accessor.createCommandRegion(level, chunkX, chunkZ);
         if (region == null) {
-            source.sendFailure(Component.literal("Could not create world region. Is this an OTG world?"));
+            source.sendFailure(Component.literal("Could not create world region. Is this a BTE world?"));
             return 0;
         }
 
@@ -163,7 +163,7 @@ public class SpawnCommand {
 
         CustomStructureCache cache = accessor.getStructureCache(level);
         if (cache == null) {
-            source.sendFailure(Component.literal("Could not get structure cache. Is this an OTG world?"));
+            source.sendFailure(Component.literal("Could not get structure cache. Is this a BTE world?"));
             return 0;
         }
 
@@ -244,7 +244,7 @@ public class SpawnCommand {
 
         LocalWorldGenRegion region = accessor.createCommandRegion(level, chunkX, chunkZ);
         if (region == null) {
-            source.sendFailure(Component.literal("Could not create world region. Is this an OTG world?"));
+            source.sendFailure(Component.literal("Could not create world region. Is this a BTE world?"));
             return 0;
         }
 
