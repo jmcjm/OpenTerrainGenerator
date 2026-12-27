@@ -286,7 +286,7 @@ class BO4ConfigWriter
 		writer.comment("An EntityFunction spawns an entity instead of a block. The entity is spawned only once when the BO4 is spawned.");
 		writer.comment("Entities are persistent by default so they don't de-spawn when no player is near, they are only unloaded.");
 		writer.comment("Usage: Entity(x,y,z,entityName,groupSize,NameTagOrNBTFileName) or Entity(x,y,z,mobName,groupSize)");
-		writer.comment("Use /bte entities to get a list of entities that can be used as entityName, this includes entities added by other mods and non-living entities.");
+		writer.comment("entityName is an id that the /summon command offers, this includes entities added by other mods and non-living entities.");
 		writer.comment("NameTagOrNBTFileName can be either a nametag for the mob or an .txt file with nbt data (such as myentityinfo.txt).");
 		writer.comment("In the text file you can use the same mob spawning parameters used with the /summon command to equip the");
 		writer.comment("entity and give it custom attributes etc. You can copy the DATA part of a summon command including surrounding ");

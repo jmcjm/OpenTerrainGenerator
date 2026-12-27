@@ -11,6 +11,7 @@
 - **Changed: water and lava in noise caves and ore veins lie elsewhere** than in OTG with the same seed, in presets that use them. Minecraft draws them from the id of the preset, which begins with `bte:` now. Biomes, terrain and the shapes of caves are the same. The sea floor can differ where a cave opens under water, and single structures can have another layout.
 - **DefaultPreset 0.32** has the RegistryName `bte_default`, and its world type is called BTE Default (`bte:bte_default`).
 - **Install only one of BTE and OTG.** Fabric and NeoForge refuse to start with both and say so. Paper starts both, so remove the old jar there yourself.
+- Fixed: comments in biome configs, BO3 and BO4 files named commands that do not exist, such as `/otg entities`. The ids of mobs and entities are those that `/summon` offers.
 - Removed: `otg_dimensions.json`, the file of the first versions of `/otg dimension create`, is no longer read.
 
 ## Minecraft 26.4 — Fabric + NeoForge

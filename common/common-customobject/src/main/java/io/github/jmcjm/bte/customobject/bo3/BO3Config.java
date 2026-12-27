@@ -626,7 +626,7 @@ public class BO3Config extends CustomObjectConfigFile
 		writer.comment(
 				"Usage: Entity(x,y,z,entityName,groupSize,NameTagOrNBTFileName) or Entity(x,y,z,mobName,groupSize)");
 		writer.comment(
-				"Use /bte entities to get a list of entities that can be used as entityName, this includes entities added by other mods and non-living entities.");
+				"entityName is an id that the /summon command offers, this includes entities added by other mods and non-living entities.");
 		writer.comment(
 				"NameTagOrNBTFileName can be either a nametag for the mob or an .txt file with nbt data (such as myentityinfo.txt).");
 		writer.comment(
