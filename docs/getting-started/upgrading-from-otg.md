@@ -3,7 +3,10 @@
 BetterTerrainEngine (BTE) is the successor of the unofficial OpenTerrainGenerator (OTG) builds for Minecraft 26.4. It has a new name, a new mod id and new folders. **Nothing is converted for you:** BTE does not look for the folders, ids and commands of OTG. This page says what to change by hand, in the order in which you do it.
 
 !!! danger "An existing world cannot be opened as it is"
-    A world made with OTG names OTG as its generator, and BTE does not answer to that name. The game or server stops while it loads the world, with an error about `otg:otg` or `Overworld settings missing`. Keep playing that world with OTG 0.12, or start a new one with BTE. There is no converter.
+    A world made with OTG names OTG as its generator, and BTE does not answer to that name. This is also true if only the Nether or one more dimension comes from an OTG preset. Keep playing that world with OTG 0.12, or start a new one with BTE. There is no converter.
+
+    - **Fabric and NeoForge** stop before they load or change the world. The log of the server names the dimensions of OTG, and in singleplayer a message leads back to the list of worlds.
+    - **Paper** stops while it loads the world, with `Unable to read or access the world gen settings file` and `otg:otg` in the error. `--safeMode`, which that error suggests, does not help.
 
 Stop the game or server and make a copy of the whole installation first.
 

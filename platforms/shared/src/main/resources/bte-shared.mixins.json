@@ -12,6 +12,7 @@
     "ChunkStatusTasksMixin",
     "ClimateSettingsAccessor",
     "CocoaDecoratorMixin",
+    "DedicatedServerMainMixin",
     "DragonFightAccessor",
     "EndGatewayMixin",
     "EndPortalBlockMixin",

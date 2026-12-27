@@ -10,7 +10,8 @@
     "MinecraftClientAccessor",
     "MinecraftInitMixin",
     "PaleMossDecoratorMixin",
-    "TitleScreenMixin"
+    "TitleScreenMixin",
+    "WorldOpenFlowsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

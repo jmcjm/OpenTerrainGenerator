@@ -3,7 +3,7 @@
 **2026-12-27 — OpenTerrainGenerator becomes BetterTerrainEngine**
 
 - **New name.** The unofficial build of OpenTerrainGenerator (OTG) is now a fork of its own: BetterTerrainEngine (BTE). It is based on OTG 0.12, whose changes stand [below](#minecraft-264-fabric-neoforge). The original by Team OTG is at [PG85/OpenTerrainGenerator](https://github.com/PG85/OpenTerrainGenerator).
-- **Nothing of OTG is converted or looked for.** [Upgrading from OTG](getting-started/upgrading-from-otg.md) says what to change by hand. A world made with OTG cannot be opened with BTE.
+- **Nothing of OTG is converted or looked for.** [Upgrading from OTG](getting-started/upgrading-from-otg.md) says what to change by hand. A world with dimensions made by OTG cannot be opened with BTE: Fabric and NeoForge say so and leave it unchanged, and Paper stops with an error.
 - **What has a new name:** the mod id and namespace (`otg` → `bte`), the folders `config/BetterTerrainEngine` and `plugins/BetterTerrainEngine`, `BTE.ini`, the command `/bte`, the world data `bte_world_data.json` and `bte_paper_portals.json`, the jars `betterterrainengine-…`, and for developers the packages `io.github.jmcjm.bte` and the Gradle properties `bte_…`.
 - **The in-game editor is BetterTerrainStudio,** with the button BTStudio on the title screen. Its values are in `.btstudio.json`.
 - **Jars of presets have to be packed again,** in BetterTerrainStudio or with WorldPacker: they now ask for `bte`.

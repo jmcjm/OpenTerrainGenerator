@@ -350,5 +350,7 @@
   "bte.pack.error.too_large": "%s is larger than %s MB and cannot be packed.",
   "bte.pack.error.write_version": "BTE cannot write into %1$s. Add MajorVersion: %2$s and MinorVersion: %3$s yourself.",
   "bte.pack.error.disk": "A file could not be read or written: %s",
-  "bte.pack.error.other": "The jar could not be made: %s. The log has more."
+  "bte.pack.error.other": "The jar could not be made: %s. The log has more.",
+  "bte.otg_world.title": "This World Belongs to OpenTerrainGenerator",
+  "bte.otg_world.message": "It was made with OpenTerrainGenerator (OTG), and BetterTerrainEngine cannot open it. Nothing in the world was changed. Play it with OTG, or read in the upgrade guide how to start a new world with BetterTerrainEngine."
 }

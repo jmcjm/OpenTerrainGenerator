@@ -35,6 +35,8 @@ val sharedSources = tasks.register<Sync>("sharedSources") {
     exclude("io/github/jmcjm/bte/shared/registry/RegistryLoadHook.java")
     // Distant Horizons is a mod and does not run on Paper.
     exclude("io/github/jmcjm/bte/shared/distanthorizons/**")
+    // Used by mixins only; Paper stops at an OTG world by itself.
+    exclude("io/github/jmcjm/bte/shared/dimensions/OtgWorldCheck.java")
     // For distant terrain and the previews of the editor.
     exclude("io/github/jmcjm/bte/shared/gen/DetachedLevel.java")
 }
