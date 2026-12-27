@@ -1,5 +1,9 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+### Release: 0.12
+
+---
+
 **2026-12-27 — The editor has a new layout**
 
 - **One start screen** with the tabs Dimension Presets and World Presets: search, list, and what there is to know about the selected preset. The hub with its arrows and the two Manage screens are gone.
@@ -22,16 +26,16 @@
 
 - **Fixed: Terrain 3D in the Biome Editor showed a landscape of sand, dirt and grass, whatever the biome was.** It had a small generator of its own that read none of the blocks, no `CustomHeightControl` and no resources. Now the generator of real worlds makes the picture: surface and ground, `SurfaceAndGroundControl`, `ReplacedBlocks`, water and ice, caves, trees, plants, BO2, BO3 and BO4 objects, and features from `Registry()`. It uses the values in the editor, saved or not, and starts no world.
 - The biome is shown where it lies in a world with the chosen seed, between its real neighbours, so isle and border biomes have the right height. The preview gives the coordinates. If it finds no such place, it shows the biome alone and says so.
-- New button **Objects** for the bare terrain, which is faster. The picture is built bit by bit, so large sizes no longer freeze the screen. A block of another mod that cannot be drawn ends the picture with a message, not the game. [Preview Biome](editor/index.md#preview-biome) lists what is not shown, such as villages and mobs.
-- Custom objects are shown as they are on disk: after a change to a BO file, **Generate** is enough. Saving in the editor also lets the next world read changed objects, without a restart. The preview names objects and `Registry()` features that do not exist.
-- **Fixed: Load BO in Preview World and the 3D view of an object ended the game** when a block of another mod could not be drawn.
+- The button **Show** leaves out the objects, which is faster. The picture is built bit by bit, so large sizes no longer freeze the screen. A block of another mod that cannot be drawn ends the picture with a message, not the game. [Preview Biome](editor/index.md#preview-biome) lists what is not shown, such as villages and mobs.
+- Custom objects are shown as they are on disk: after a change to a BO file, generating the preview again is enough. Saving in the editor also lets the next world read changed objects, without a restart. The preview names objects and `Registry()` features that do not exist.
+- **Fixed: the 3D view of an object ended the game** when a block of another mod could not be drawn.
 - Worlds do not change.
 
 **2026-12-27 — Walls, fences and panes connect across chunk borders**
 
 - **Fixed: some walls, fences, glass panes, iron bars and stairs of objects stood unconnected, or connected to a block that is not there.** At a chunk border the block beside them can come with a later chunk, and OTG did not shape them again. Blocks in the last row that a chunk can write to were never shaped at all. OTG now marks these blocks at chunk borders, and the game connects them once all chunks around are finished.
 - The same happened inside a chunk where an object of a later chunk, such as a tree, placed or removed a block beside a fence or pane. It now connects at once.
-- The result no longer depends on the order in which the chunks are generated. Waterlogged blocks at a chunk border are left out, because the game would let their water flow.
+- The result hardly depends on the order in which the chunks are generated any more: of 23,068 walls one still differed. Waterlogged blocks at a chunk border are left out, because the game would let their water flow.
 - This concerns all presets on Fabric, NeoForge and Paper. Only new chunks change.
 
 **2026-12-27 — Vines no longer lie flat in the air**
@@ -43,7 +47,7 @@
 
 **2026-12-26 — Editor: the objects of a biome**
 
-- **New: "Objects" in the Biome Editor,** in place of "Browse BO3". It lists the BO2, BO3 and BO4 objects of the selected biome with their line and chance, shows them in 3D, and can add and remove them. Names without a file, lines OTG cannot read and lines it does not use are marked. The BO Store in the hub still shows the whole preset.
+- **New: "Objects" in the Biome Editor,** in place of "Browse BO3". It lists the BO2, BO3 and BO4 objects of the selected biome with their line and chance, shows them in 3D, and can add and remove them. Names without a file, lines OTG cannot read and lines it does not use are marked.
 - **The preview buttons say what they show:** "Preview Biome" (was "Terrain 3D") and "Preview World" (was "Preview") have the same names on every screen, with a tooltip.
 - **Fixed: saving a biome moved its resource lines.** All of them, `Sapling` lines too, went to the place of the first one, away from their comments. Now every line that did not change stays where and as it is, with its spaces and line ends.
 - **Fixed: a setting with brackets in its value, such as `ReplacedBlocks: (GRASS_BLOCK,DIRT,0,255)`, was lost** at the next save of the biome, or went back to the old value. Such settings were listed under "Resources"; now they are properties like the others. In a preset file they were written a second time instead.
