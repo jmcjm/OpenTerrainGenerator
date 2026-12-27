@@ -1,7 +1,6 @@
 package com.pg85.otg.client.editor.screen;
 
 import com.pg85.otg.client.editor.data.*;
-import com.pg85.otg.config.settings.preset.TerrainSettings;
 import com.pg85.otg.client.editor.widget.ButtonRows;
 import com.pg85.otg.client.editor.widget.EditorText;
 import com.pg85.otg.client.editor.widget.PreviewButtons;
@@ -9,6 +8,7 @@ import com.pg85.otg.client.editor.widget.PropertyGridMode;
 import com.pg85.otg.client.editor.widget.PropertyGridWidget;
 import com.pg85.otg.client.editor.widget.ScrollableListWidget;
 import com.pg85.otg.client.preview.PreviewScreen;
+import com.pg85.otg.client.preview.biome.BiomePreviewView;
 import com.pg85.otg.presets.DimensionPreset;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -51,7 +51,6 @@ public class BiomeEditorScreen extends Screen {
     private List<String> savedResourceLines = List.of();
     private Path currentBiomePath;
     private Map<String, PropertyDefinition> biomeDefinitions;
-    private TerrainSettings presetTerrain;
 
     private String errorMessage;
     private String statusMessage;
@@ -76,14 +75,6 @@ public class BiomeEditorScreen extends Screen {
 
         if (biomeDefinitions == null) {
             biomeDefinitions = PropertyExtractor.extractBiomeDefinitions();
-        }
-
-        if (presetTerrain == null) {
-            Path configPath = WorldSettingsScreen.resolveConfigPath(preset.getFolder());
-            Map<String, PropertyDefinition> presetDefs = PropertyExtractor.extractPresetDefinitions();
-            ConfigLoader.LoadResult presetResult = ConfigLoader.load(configPath, presetDefs);
-            presetTerrain = BiomeHeightmapGenerator.presetTerrain(configPath,
-                presetResult != null ? presetResult.rawLines() : List.of());
         }
 
         if (biomeEntries.isEmpty()) {
@@ -160,8 +151,7 @@ public class BiomeEditorScreen extends Screen {
         Button biomePreviewButton = PreviewButtons.biome(btn -> {
             BiomeFileScanner.BiomeEntry selected = selectedEntry();
             if (!properties.isEmpty() && selected != null) {
-                String name = selected.name();
-                minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this, properties, presetTerrain, name));
+                openBiomePreview(selected);
             }
         }).build();
         Button objectsButton = Button.builder(Component.literal("Objects"), btn -> {
@@ -273,10 +263,19 @@ public class BiomeEditorScreen extends Screen {
         statusMessage = null;
     }
 
-    private void save() {
-        confirmingDelete = false;
-        if (currentBiomePath == null || properties.isEmpty()) return;
+    private void openBiomePreview(BiomeFileScanner.BiomeEntry biome) {
+        try {
+            List<String> lines = ConfigWriter.linesWithResources(Files.readAllLines(biome.path()), withGroupOverrides().values(), resourceEntries);
+            minecraft.gui.setScreen(new BiomeTerrainPreviewScreen(this,
+                new BiomePreviewView.EditedBiome(preset, biome.path(), biome.name(), lines)));
+        } catch (IOException e) {
+            LOG.error("Failed to read biome {}", biome.path(), e);
+            statusMessage = "Failed to read " + biome.name();
+        }
+    }
 
+    /** The values Save writes: a biome group can override some of those in the grid. */
+    private OverrideResolver.Resolution withGroupOverrides() {
         var overrides = GroupOverrideStore.load(preset.getFolder());
         Path iniPath = WorldSettingsScreen.resolveConfigPath(preset.getFolder());
         List<String> iniLines;
@@ -291,15 +290,19 @@ public class BiomeEditorScreen extends Screen {
         BiomeFileScanner.BiomeEntry selected = selectedEntry();
         String biomeName = selected != null ? selected.name() : null;
 
-        List<PropertyValue> toWrite = properties;
-        Map<String, String> changedBy = Map.of();
-        if (biomeName != null && !groups.isEmpty() && !overrides.isEmpty()) {
-            OverrideResolver.Resolution resolution =
-                OverrideResolver.resolve(properties, biomeName, groups, overrides, biomeDefinitions);
-            toWrite = resolution.values();
-            changedBy = resolution.changedBy();
+        if (biomeName == null || groups.isEmpty() || overrides.isEmpty()) {
+            return new OverrideResolver.Resolution(properties, Map.of());
         }
+        return OverrideResolver.resolve(properties, biomeName, groups, overrides, biomeDefinitions);
+    }
 
+    private void save() {
+        confirmingDelete = false;
+        if (currentBiomePath == null || properties.isEmpty()) return;
+
+        OverrideResolver.Resolution resolution = withGroupOverrides();
+        List<PropertyValue> toWrite = resolution.values();
+        Map<String, String> changedBy = resolution.changedBy();
         boolean success = ConfigWriter.saveWithResources(currentBiomePath, toWrite, resourceEntries);
         if (success) {
             List<String> replacedEdits = new ArrayList<>();

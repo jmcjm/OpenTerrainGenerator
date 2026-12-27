@@ -1,5 +1,14 @@
 ## Minecraft 26.4 — Fabric + NeoForge
 
+**2026-12-27 — The biome preview shows the biome**
+
+- **Fixed: Terrain 3D in the Biome Editor showed a landscape of sand, dirt and grass, whatever the biome was.** It had a small generator of its own that read none of the blocks, no `CustomHeightControl` and no resources. Now the generator of real worlds makes the picture: surface and ground, `SurfaceAndGroundControl`, `ReplacedBlocks`, water and ice, caves, trees, plants, BO2, BO3 and BO4 objects, and features from `Registry()`. It uses the values in the editor, saved or not, and starts no world.
+- The biome is shown where it lies in a world with the chosen seed, between its real neighbours, so isle and border biomes have the right height. The preview gives the coordinates. If it finds no such place, it shows the biome alone and says so.
+- New button **Objects** for the bare terrain, which is faster. The picture is built bit by bit, so large sizes no longer freeze the screen. A block of another mod that cannot be drawn ends the picture with a message, not the game. [Biome Preview](editor/index.md#biome-preview) lists what is not shown, such as villages and mobs.
+- Custom objects are shown as they are on disk: after a change to a BO file, **Generate** is enough. Saving in the editor also lets the next world read changed objects, without a restart. The preview names objects and `Registry()` features that do not exist.
+- **Fixed: Load BO in Preview World and the 3D view of an object ended the game** when a block of another mod could not be drawn.
+- Worlds do not change.
+
 **2026-12-27 — Vines no longer lie flat in the air**
 
 - **Fixed: vines hung as horizontal sheets in the air beside walls.** Presets converted from 1.12 write `up=true` for nearly every vine, because 1.12 did not store the top of a vine. OTG took it away only from vines that a full block held from the side, and not at the edge of the area a chunk decorates. Vines on cobblestone walls, stairs, other vines or nothing at all kept it.

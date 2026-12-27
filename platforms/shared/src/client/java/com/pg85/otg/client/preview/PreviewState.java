@@ -72,11 +72,23 @@ public class PreviewState {
         }
 
         statusText = "Compiling meshes...";
-        renderer.compileAll();
+        try {
+            renderer.compileAll();
+        } catch (Exception | LinkageError e) {
+            showFailure(objectName, e);
+            return;
+        }
         camera.fitTo(bounds.center(), bounds.radius());
 
         phase = Phase.DONE;
         statusText = "BO: " + objectName;
+    }
+
+    private static void showFailure(String what, Throwable failure) {
+        renderer.releaseBuffers();
+        previewWorld.clear();
+        phase = Phase.IDLE;
+        statusText = PreviewRenderer.describeFailure(what, failure);
     }
 
     private static long waitStartTime;
@@ -206,10 +218,8 @@ public class PreviewState {
                         // Server stops when user closes PreviewScreen (onClose → mc.disconnect()).
                         Minecraft.getInstance().gui.setScreen(new PreviewScreen());
                         LOG.info("PreviewScreen set successfully");
-                    } catch (Exception e) {
-                        LOG.error("Error during compilation phase", e);
-                        phase = Phase.IDLE;
-                        statusText = "Error: " + e.getMessage();
+                    } catch (Exception | LinkageError e) {
+                        showFailure("the preview world", e);
                         Minecraft.getInstance().gui.setScreen(new PreviewScreen());
                     }
                 });

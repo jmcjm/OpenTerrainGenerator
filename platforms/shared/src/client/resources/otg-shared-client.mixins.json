@@ -9,6 +9,7 @@
     "ClientTickMixin",
     "MinecraftClientAccessor",
     "MinecraftInitMixin",
+    "PaleMossDecoratorMixin",
     "TitleScreenMixin"
   ],
   "injectors": {

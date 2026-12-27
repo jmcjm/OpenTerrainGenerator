@@ -10,6 +10,7 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.pg85.otg.client.preview.world.PreviewWorld;
+import com.pg85.otg.util.OTGLog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.DynamicGpuData;
@@ -29,8 +30,14 @@ import net.minecraft.world.level.material.FluidState;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -49,6 +56,7 @@ public class PreviewRenderer {
 
     private final Map<Long, PreviewSection> sections = new ConcurrentHashMap<>();
     private final PreviewWorld world;
+    private final Queue<SectionPos> queue = new ArrayDeque<>();
     /** Reused across compileSection calls; render thread only. */
     private SectionBufferBuilderPack bufferPack;
     private int maxIndexCount;
@@ -86,6 +94,7 @@ public class PreviewRenderer {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         PreviewSection section = new PreviewSection();
+        boolean finished = false;
         try {
             BlockModelLighter.enableCaching();
 
@@ -134,10 +143,9 @@ public class PreviewRenderer {
                     maxIndexCount = Math.max(maxIndexCount, indexCount);
                 }
             }
-        } catch (RuntimeException e) {
-            section.close();
-            throw e;
+            finished = true;
         } finally {
+            if (!finished) section.close();
             BlockModelLighter.clearCache();
             pack.discardAll();
         }
@@ -153,37 +161,63 @@ public class PreviewRenderer {
             l -> new SectionBufferBuilder(pack.buffer(l), PrimitiveTopology.QUADS, l));
     }
 
+    /**
+     * Logs why there is no picture. A block of another mod whose model or colour throws must not end the game, and the
+     * unsaved work of the editor with it, so whoever compiles catches {@link Exception} and {@link LinkageError}.
+     *
+     * @return the text for the player
+     */
+    public static String describeFailure(String what, Throwable failure) {
+        OTGLog.error("Failed to show " + what, new Exception(failure));
+        // The text of a NullPointerException is about code.
+        return "Failed: " + (failure.getMessage() == null || failure instanceof NullPointerException
+            ? "error in the game or a mod, see the log" : failure.getMessage());
+    }
+
     /** Compiles every section with non-air blocks. Render thread only. */
     public void compileAll() {
+        queueAll();
+        compileQueued(Long.MAX_VALUE);
+    }
+
+    /** Leaves the work to {@link #compileQueued}; the upper ones come first, from the middle outwards. */
+    public void queueAll() {
         int minSection = world.getMinY() >> 4;
         int maxSection = (world.getMinY() + world.getHeight()) >> 4;
+        Collection<Long> chunkKeys = world.getChunkKeys();
+        double middleX = chunkKeys.stream().mapToInt(PreviewWorld::chunkXFromKey).average().orElse(0);
+        double middleZ = chunkKeys.stream().mapToInt(PreviewWorld::chunkZFromKey).average().orElse(0);
 
-        for (long chunkKey : world.getChunkKeys()) {
+        List<SectionPos> sections = new ArrayList<>();
+        for (long chunkKey : chunkKeys) {
             int cx = PreviewWorld.chunkXFromKey(chunkKey);
             int cz = PreviewWorld.chunkZFromKey(chunkKey);
             for (int sy = minSection; sy < maxSection; sy++) {
-                if (sectionHasBlocks(cx, sy, cz)) {
-                    compileSection(cx, sy, cz);
+                if (world.hasBlocks(cx, sy, cz)) {
+                    sections.add(SectionPos.of(cx, sy, cz));
                 }
             }
         }
+        sections.sort(Comparator.<SectionPos>comparingInt(s -> -s.y()).thenComparingDouble(s -> Math.hypot(s.x() - middleX, s.z() - middleZ)));
+        queue.clear();
+        queue.addAll(sections);
     }
 
-    private boolean sectionHasBlocks(int sectionX, int sectionY, int sectionZ) {
-        int baseX = SectionPos.sectionToBlockCoord(sectionX);
-        int baseY = SectionPos.sectionToBlockCoord(sectionY);
-        int baseZ = SectionPos.sectionToBlockCoord(sectionZ);
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-
-        for (int x = 0; x < 16; x += 2) {
-            for (int y = 0; y < 16; y += 2) {
-                for (int z = 0; z < 16; z += 2) {
-                    pos.set(baseX + x, baseY + y, baseZ + z);
-                    if (!world.getBlockState(pos).isAir()) return true;
-                }
+    /**
+     * Compiles queued sections until the time is up, one at least. Render thread only.
+     *
+     * @return whether sections are left
+     */
+    public boolean compileQueued(long nanos) {
+        long start = System.nanoTime();
+        while (!queue.isEmpty()) {
+            SectionPos section = queue.remove();
+            compileSection(section.x(), section.y(), section.z());
+            if (System.nanoTime() - start > nanos) {
+                break;
             }
         }
-        return false;
+        return !queue.isEmpty();
     }
 
     /**
@@ -209,6 +243,7 @@ public class PreviewRenderer {
     }
 
     public void releaseBuffers() {
+        queue.clear();
         sections.values().forEach(PreviewSection::close);
         sections.clear();
         maxIndexCount = 0;

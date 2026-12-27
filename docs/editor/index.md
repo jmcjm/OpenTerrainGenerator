@@ -177,9 +177,20 @@ Options:
 - **Gen Level** — Terrain (no decoration) or Full generation
 - **Load BO** — show a BO3/BO4 object by name
 
-### Biome Terrain Preview
+### Biome Preview
 
-From the Biome Editor, you can preview a single biome's terrain heightmap. This uses OTG's actual noise pipeline (BiomeHeight, BiomeVolatility, Fracture settings) to generate a terrain surface preview without starting a full server.
+**Terrain 3D** in the Biome Editor shows a piece of the world around the selected biome. It uses the values as they are in the editor, saved or not, and the generator of real worlds, so ground, water, ice, caves, trees, plants and objects are those the biome gets in a world. No world is started. The first preview takes a few seconds longer, because the features of the game are loaded.
+
+- **Seed** — the line below the title says where in a world with this seed the piece lies. Go there with `/tp` to compare.
+- **64 / 128 / 256** — blocks per side
+- **Objects** — turn off for the bare terrain, which is much faster
+- **Generate** — makes the preview again, for example with another seed or after you changed a BO2, BO3 or BO4 file
+
+The biome is shown between its real neighbours, so isle, border and river biomes have the height they have in a world. If OTG finds no place of the biome within a few seconds, it shows the biome alone and says so. Cave biomes are shown as if they lay on the surface.
+
+Not shown: villages and other structures of the game, mobs, dungeons, fossils, the contents of chests, water that starts to flow after the chunk is generated, and the object of `BO3AtSpawn`. Chests, signs and similar blocks are invisible. A few features of the game need a running world; the preview names those it had to leave out. It also names objects and `Registry()` features that the biome asks for but that do not exist; a world lacks them too.
+
+A world does not always generate its chunks in the same order. Where trees and objects of two chunks meet, it may therefore differ from the preview by a few blocks. In presets with BO4 structures, whole structures can stand elsewhere or be missing, because the first one to start takes the place.
 
 ## Pack Presets into a Jar
 

@@ -1,172 +1,113 @@
 package com.pg85.otg.client.editor.screen;
 
-import com.pg85.otg.client.editor.data.BiomeHeightmapGenerator;
-import com.pg85.otg.client.editor.data.PropertyValue;
-import com.pg85.otg.config.settings.preset.TerrainSettings;
-import com.pg85.otg.client.editor.widget.Viewport3DRenderer;
-import com.pg85.otg.client.preview.OrbitCamera;
-import com.pg85.otg.client.preview.PreviewRenderer;
-import com.pg85.otg.client.preview.world.PreviewWorld;
+import com.pg85.otg.client.editor.widget.EditorText;
+import com.pg85.otg.client.preview.biome.BiomePreview;
+import com.pg85.otg.client.preview.biome.BiomePreviewView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
-
+/** A biome as it generates, with the values it has in the editor. */
 public class BiomeTerrainPreviewScreen extends Screen {
 
-    private static final Logger LOG = LoggerFactory.getLogger(BiomeTerrainPreviewScreen.class);
-
     private final Screen parent;
-    private final List<PropertyValue> biomeProperties;
-    private final TerrainSettings presetTerrain;
-    private final String biomeName;
+    private final BiomePreviewView.EditedBiome biome;
+    private final BiomePreviewView view = new BiomePreviewView();
 
-    private PreviewWorld world;
-    private PreviewRenderer renderer;
-    private final OrbitCamera camera = new OrbitCamera();
-    private String statusText;
-    private boolean generating = false;
-
-    private long seed = 12345L;
+    private String seedText = "12345";
     private int size = 64;
-    private EditBox seedInput;
+    private boolean decorated = true;
+    private boolean started = false;
 
-    public BiomeTerrainPreviewScreen(Screen parent, List<PropertyValue> biomeProperties,
-                                      TerrainSettings presetTerrain, String biomeName) {
-        super(Component.literal("Terrain Preview — " + biomeName));
+    public BiomeTerrainPreviewScreen(Screen parent, BiomePreviewView.EditedBiome biome) {
+        super(Component.literal("Biome Preview — " + biome.name()));
         this.parent = parent;
-        this.biomeProperties = biomeProperties;
-        this.presetTerrain = presetTerrain;
-        this.biomeName = biomeName;
+        this.biome = biome;
     }
 
     @Override
     protected void init() {
         int barY = height - 25;
+        view.setBounds(0, 0, width, height - 30);
 
-        seedInput = new EditBox(font, 4, barY, 80, 18, Component.literal("Seed"));
-        seedInput.setValue(String.valueOf(seed));
+        EditBox seedInput = new EditBox(font, 4, barY, 80, 18, Component.literal("Seed"));
+        seedInput.setValue(seedText);
         seedInput.setHint(Component.literal("Seed"));
+        seedInput.setResponder(text -> seedText = text);
         addRenderableWidget(seedInput);
 
-        int sx = 90;
+        int x = 90;
         for (int s : new int[]{64, 128, 256}) {
-            final int sz = s;
-            var btn = addRenderableWidget(Button.builder(Component.literal(String.valueOf(s)), b -> {
-                size = sz;
+            Button sizeButton = addRenderableWidget(Button.builder(Component.literal(String.valueOf(s)), b -> {
+                size = s;
                 regenerate();
-            }).bounds(sx, barY, 32, 20).build());
-            if (s == size) btn.active = false;
-            sx += 36;
+                rebuildWidgets();
+            }).bounds(x, barY, 32, 20).build());
+            sizeButton.active = s != size;
+            x += 36;
         }
 
-        addRenderableWidget(Button.builder(Component.literal("Generate"), btn -> regenerate())
-            .bounds(sx + 4, barY, 60, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(decorated ? "Objects: On" : "Objects: Off"), b -> {
+            decorated = !decorated;
+            regenerate();
+            rebuildWidgets();
+        }).bounds(x + 4, barY, 70, 20).build());
+        x += 78;
 
-        addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())
+        addRenderableWidget(Button.builder(Component.literal("Generate"), b -> regenerate())
+            .bounds(x, barY, 60, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose())
             .bounds(width - 54, barY, 50, 20).build());
 
-        if (world == null) {
+        if (!started) {
+            started = true;
             regenerate();
         }
     }
 
     private void regenerate() {
-        try {
-            String seedText = seedInput.getValue().trim();
-            if (seedText.isEmpty()) {
-                seed = System.currentTimeMillis();
-            } else {
-                seed = Long.parseLong(seedText);
-            }
-        } catch (NumberFormatException e) {
-            seed = seedInput.getValue().hashCode();
+        view.generate(biome, new BiomePreview.Request(seed(), size, decorated));
+    }
+
+    private long seed() {
+        String text = seedText.trim();
+        if (text.isEmpty()) {
+            return System.currentTimeMillis();
         }
-
-        if (generating) return;
-
-        if (renderer != null) { renderer.releaseBuffers(); renderer = null; }
-        if (world != null) { world.clear(); }
-
-        generating = true;
-        statusText = "Generating " + size + "x" + size + "...";
-
-        final long genSeed = seed;
-        final int genSize = size;
-        PreviewWorld genWorld = new PreviewWorld();
-        world = genWorld;
-
-        CompletableFuture.supplyAsync(() ->
-            BiomeHeightmapGenerator.generate(genWorld, biomeProperties, presetTerrain, genSeed, genSize)
-        ).thenAcceptAsync(result -> {
-            // Mesh compilation must happen on render thread
-            renderer = new PreviewRenderer(genWorld);
-            renderer.compileAll();
-            camera.fitTo(result.center(), result.radius());
-            generating = false;
-            statusText = null;
-        }, minecraft);
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            return text.hashCode();
+        }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
-
-        int vpH = height - 30;
-
-        if (renderer != null && !renderer.isEmpty()) {
-            Viewport3DRenderer.render(graphics, 0, 0, width, vpH, camera, renderer);
-        } else {
-            graphics.fill(0, 0, width, vpH, 0xFF111111);
-            if (statusText != null) {
-                graphics.centeredText(font, statusText, width / 2, vpH / 2, 0xFFAAAA44);
-            }
-        }
-
+        view.render(graphics);
         graphics.centeredText(font, title, width / 2, 4, 0xFFFFFFFF);
+        if (view.note() != null) {
+            graphics.centeredText(font, EditorText.clip(font, view.note(), width - 8), width / 2, 16, 0xFFAAAAAA);
+        }
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        double mouseY = event.y();
-        if (mouseY < height - 30) {
-            camera.rotate((float) (-dragX * 0.01), (float) (dragY * 0.01));
-            return true;
-        }
-        return super.mouseDragged(event, dragX, dragY);
+        return view.mouseDragged(event.x(), event.y(), dragX, dragY) || super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaH, double deltaV) {
-        if (mouseY < height - 30) {
-            camera.zoom((float) (deltaV * 120));
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, deltaH, deltaV);
+        return view.mouseScrolled(mouseX, mouseY, deltaV) || super.mouseScrolled(mouseX, mouseY, deltaH, deltaV);
     }
 
     @Override
     public void onClose() {
-        if (renderer != null) {
-            try {
-                renderer.releaseBuffers();
-            } catch (Exception e) {
-                LOG.error("Failed to release renderer buffers", e);
-            }
-            renderer = null;
-        }
-        Viewport3DRenderer.releaseResources();
-        if (world != null) {
-            world.clear();
-            world = null;
-        }
+        view.close();
         minecraft.gui.setScreen(parent);
     }
 

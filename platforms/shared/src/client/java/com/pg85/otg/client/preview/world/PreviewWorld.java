@@ -26,10 +26,18 @@ public class PreviewWorld implements BlockAndTintGetter {
     private int maxY = 320;
 
     public void addChunkFromAccess(ChunkAccess access) {
+        addChunk(access, access.getPos().x(), access.getPos().z(), access.getMinY());
+    }
+
+    /**
+     * @param shownX chunk position in this world, which need not be the one the chunk was generated at
+     * @param floorY a multiple of 16; everything below it is left out
+     */
+    public void addChunk(ChunkAccess access, int shownX, int shownZ, int floorY) {
         int cx = access.getPos().x();
         int cz = access.getPos().z();
-        int chunkMinY = access.getMinY();
-        int chunkHeight = access.getHeight();
+        int chunkMinY = floorY;
+        int chunkHeight = access.getMinY() + access.getHeight() - floorY;
         PreviewChunk chunk = new PreviewChunk(chunkMinY, chunkHeight);
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -55,7 +63,7 @@ public class PreviewWorld implements BlockAndTintGetter {
             }
         }
 
-        chunks.put(chunkKey(cx, cz), chunk);
+        chunks.put(chunkKey(shownX, shownZ), chunk);
         minY = Math.min(minY, chunkMinY);
         maxY = Math.max(maxY, chunkMinY + chunkHeight);
     }
@@ -96,6 +104,11 @@ public class PreviewWorld implements BlockAndTintGetter {
 
     public boolean hasChunk(int cx, int cz) {
         return chunks.containsKey(chunkKey(cx, cz));
+    }
+
+    public boolean hasBlocks(int cx, int sectionY, int cz) {
+        PreviewChunk chunk = chunks.get(chunkKey(cx, cz));
+        return chunk != null && chunk.hasBlocks(sectionY);
     }
 
     public Collection<Long> getChunkKeys() {

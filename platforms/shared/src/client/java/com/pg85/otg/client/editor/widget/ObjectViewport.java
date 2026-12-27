@@ -54,7 +54,14 @@ public class ObjectViewport {
         // BO objects carry no biome — assign a neutral temperate one so leaves/grass tint with colour.
         world.fillBiome(PreviewBiomes.defaultForest());
         renderer = new PreviewRenderer(world);
-        renderer.compileAll();
+        try {
+            renderer.compileAll();
+        } catch (Exception | LinkageError e) {
+            renderer.releaseBuffers();
+            renderer = null;
+            description = PreviewRenderer.describeFailure(objectName, e);
+            return false;
+        }
         camera.fitTo(bounds.center(), bounds.radius());
         description = objectName + "  " + bounds.sizeX() + "x" + bounds.sizeY() + "x" + bounds.sizeZ()
             + "  " + bounds.blockCount() + " blocks";

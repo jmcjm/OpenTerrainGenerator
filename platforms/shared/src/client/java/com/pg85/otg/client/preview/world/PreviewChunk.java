@@ -6,11 +6,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Arrays;
+import java.util.BitSet;
 
 public class PreviewChunk {
 
     private final int minY;
     private final int height;
+    private final BitSet sectionsWithBlocks = new BitSet();
     private final BlockState[] blocks;        // flat array: [x + z*16 + (y-minY)*256]
     @SuppressWarnings("unchecked")
     private final Holder<Biome>[] biomes;     // quarter-res: [bx + bz*4 + by*16]
@@ -36,7 +38,16 @@ public class PreviewChunk {
         int ry = y - minY;
         if (x >= 0 && x < 16 && z >= 0 && z < 16 && ry >= 0 && ry < height) {
             blocks[x + z * 16 + ry * 256] = state;
+            if (!state.isAir()) {
+                sectionsWithBlocks.set((y >> 4) - (minY >> 4));
+            }
         }
+    }
+
+    /** Whether a block was ever placed in this section. */
+    public boolean hasBlocks(int sectionY) {
+        int index = sectionY - (minY >> 4);
+        return index >= 0 && sectionsWithBlocks.get(index);
     }
 
     public Holder<Biome> getBiome(int x, int y, int z) {
