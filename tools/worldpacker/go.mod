@@ -1,4 +1,4 @@
-module github.com/jmcjm/OpenTerrainGenerator/tools/worldpacker
+module github.com/jmcjm/BetterTerrainEngine/tools/worldpacker
 
 go 1.27.0
 

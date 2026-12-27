@@ -10,10 +10,10 @@ import (
 	"unicode"
 )
 
-// reservedIds belong to the game, a loader or OTG itself, or are words of Java: NeoForge uses the id as the name of a
+// reservedIds belong to the game, a loader or BTE itself, or are words of Java: NeoForge uses the id as the name of a
 // Java module, which cannot be one. Paper refuses its own names.
 var reservedIds = strings.Fields(`
-	minecraft java fabricloader fabric neoforge forge bukkit mojang spigot paper otg otg_default
+	minecraft java fabricloader fabric neoforge forge bukkit mojang spigot paper bte otg_default
 	abstract assert boolean break byte case catch char class const continue default do double else enum extends false final
 	finally float for goto if implements import instanceof int interface long native new null package private protected
 	public return short static strictfp super switch synchronized this throw throws transient true try void volatile while`)
@@ -27,15 +27,15 @@ type jarFile struct {
 	content []byte
 }
 
-// loaderFiles returns what Fabric, NeoForge and Paper need to accept the jar. OTG unpacks presets since 0.5; the "-" lets
-// Fabric accept test versions such as 0.5-dev1 too. Paper cannot ask for a version.
+// loaderFiles returns what Fabric, NeoForge and Paper need to accept the jar. BTE began with 0.12; the "-" lets
+// Fabric accept test versions such as 0.12-dev1 too. Paper cannot ask for a version.
 func (m metadata) loaderFiles() ([]jarFile, error) {
 	m.name, m.author, m.description = printable(m.name), printable(m.author), printable(m.description)
 	fabric, err := m.fabric()
 	if err != nil {
 		return nil, err
 	}
-	mainClass := "otgpreset." + m.id + ".PresetPlugin"
+	mainClass := "btepreset." + m.id + ".PresetPlugin"
 	return []jarFile{
 		{"META-INF/MANIFEST.MF", []byte("Manifest-Version: 1.0\n")},
 		{"fabric.mod.json", fabric},
@@ -56,7 +56,7 @@ func (m metadata) fabric() ([]byte, error) {
 		Icon          string            `json:"icon,omitzero"`
 		Environment   string            `json:"environment"`
 		Depends       map[string]string `json:"depends"`
-	}{1, m.id, m.version, m.name, m.description, []string{m.author}, m.logo, "*", map[string]string{"otg": ">=0.5-"}}, jsontext.WithIndent("  "))
+	}{1, m.id, m.version, m.name, m.description, []string{m.author}, m.logo, "*", map[string]string{"bte": ">=0.12-"}}, jsontext.WithIndent("  "))
 }
 
 func (m metadata) neoForge() string {
@@ -76,9 +76,9 @@ authors = %s
 description = %s
 %s
 [[dependencies.%s]]
-modId = "otg"
+modId = "bte"
 type = "required"
-versionRange = "[0.5,)"
+versionRange = "[0.12,)"
 ordering = "NONE"
 side = "BOTH"
 `, quote(m.id), quote(m.version), quote(m.name), quote(m.author), quote(m.description), logo, m.id)
@@ -93,7 +93,7 @@ description: %s
 authors: [%s]
 dependencies:
   server:
-    OpenTerrainGenerator:
+    BetterTerrainEngine:
       load: BEFORE
       required: true
       join-classpath: false

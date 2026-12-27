@@ -11,8 +11,8 @@ description = "a: b # c <d> 😀"
 logoFile = "logo.png"
 
 [[dependencies.my_one]]
-modId = "otg"
+modId = "bte"
 type = "required"
-versionRange = "[0.5,)"
+versionRange = "[0.12,)"
 ordering = "NONE"
 side = "BOTH"

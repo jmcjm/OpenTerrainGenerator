@@ -37,7 +37,7 @@ func readDimensionPreset(folder string, out io.Writer) (preset, error) {
 		return p, fmt.Errorf("Not a preset folder: %s", folder)
 	}
 	if strings.EqualFold(p.fileName, "DefaultPreset") {
-		return p, errors.New("DefaultPreset belongs to OTG. Rename the folder and give the preset its own RegistryName.")
+		return p, errors.New("DefaultPreset belongs to BTE. Rename the folder and give the preset its own RegistryName.")
 	}
 	p.configPath = filepath.Join(folder, dimensionPresetConfig)
 	if _, err := os.Stat(p.configPath); err != nil {
@@ -51,7 +51,7 @@ func readDimensionPreset(folder string, out io.Writer) (preset, error) {
 		return p, err
 	}
 	settings := map[string]string{}
-	// OTG also reads files in which lines end with a carriage return alone.
+	// BTE also reads files in which lines end with a carriage return alone.
 	for line := range strings.Lines(strings.ReplaceAll(text, "\r", "\n")) {
 		line = strings.TrimSpace(line)
 		if key, value, found := strings.Cut(line, ":"); found && !strings.HasPrefix(line, "#") && !strings.HasPrefix(line, "<") {
@@ -62,7 +62,7 @@ func readDimensionPreset(folder string, out io.Writer) (preset, error) {
 	if p.displayName == "" {
 		p.displayName = p.fileName
 	}
-	// ShortPresetName is the old name of RegistryName and wins in OTG too.
+	// ShortPresetName is the old name of RegistryName and wins in BTE too.
 	registryName, found := settings["shortpresetname"]
 	if !found {
 		registryName = settings["registryname"]
@@ -82,7 +82,7 @@ func readDimensionPreset(folder string, out io.Writer) (preset, error) {
 }
 
 func readWorldPreset(file string, out io.Writer) (preset, error) {
-	// OTG only reads files with the ending in lower case.
+	// BTE only reads files with the ending in lower case.
 	name, extension := filepath.Base(file), filepath.Ext(file)
 	p := preset{fileName: strings.TrimSuffix(name, extension) + strings.ToLower(extension), configPath: file}
 	p.files = map[string]string{"resources/WorldPresets/" + p.fileName: file}
@@ -92,7 +92,7 @@ func readWorldPreset(file string, out io.Writer) (preset, error) {
 		p.files["resources/WorldPresets/banners/"+strings.TrimSuffix(name, extension)+".png"] = banner
 	}
 	if strings.EqualFold(p.fileName, "Default.yaml") || strings.EqualFold(p.fileName, "Example 4.yaml") {
-		return p, fmt.Errorf("%s is the name of a WorldPreset of OTG. Rename the file: %s", p.fileName, file)
+		return p, fmt.Errorf("%s is the name of a WorldPreset of BTE. Rename the file: %s", p.fileName, file)
 	}
 	text, err := readText(file, out)
 	if err != nil {
@@ -108,7 +108,7 @@ func readWorldPreset(file string, out io.Writer) (preset, error) {
 	root := document.Content[0]
 	p.displayName, p.description = value(root, "DisplayName"), value(root, "Description")
 	if p.displayName == "" {
-		return p, fmt.Errorf("OTG skips a WorldPreset without a name. Add this line to %s:\n  DisplayName: \"My World\"", file)
+		return p, fmt.Errorf("BTE skips a WorldPreset without a name. Add this line to %s:\n  DisplayName: \"My World\"", file)
 	}
 	p.needs = presetFolderNames(root)
 	return p, p.setVersion(value(root, "MajorVersion"), value(root, "MinorVersion"))
@@ -138,7 +138,7 @@ func presetFolderNames(node *yaml.Node) []string {
 
 func (p *preset) setVersion(major, minor string) error {
 	if major == "" && minor == "" {
-		return fmt.Errorf("%s has no version, so OTG could never update it. Add these lines to %s:\n  MajorVersion: 1\n  MinorVersion: 0", p.fileName, p.configPath)
+		return fmt.Errorf("%s has no version, so BTE could never update it. Add these lines to %s:\n  MajorVersion: 1\n  MinorVersion: 0", p.fileName, p.configPath)
 	}
 	for _, part := range []struct {
 		name, value string
@@ -196,7 +196,7 @@ func (p *preset) collect(folder string) error {
 
 var unsafeName = regexp.MustCompile(`(?is)^(.*[. ]|.*[<>:"/\\|?*\x00-\x1f].*|(con|prn|aux|nul|com\d|lpt\d)(\..*)?)$`)
 
-// checkFileName refuses names Windows cannot have, or whose end it drops. OTG refuses a jar with one of them.
+// checkFileName refuses names Windows cannot have, or whose end it drops. BTE refuses a jar with one of them.
 func checkFileName(name, path string) error {
 	if !utf8.ValidString(name) {
 		return fmt.Errorf("The name of this file is not UTF-8, rename it: %q", path)
@@ -207,7 +207,7 @@ func checkFileName(name, path string) error {
 	return nil
 }
 
-// maxConfigBytes is for configs and language files. OTG skips a jar with a larger config.
+// maxConfigBytes is for configs and language files. BTE skips a jar with a larger config.
 const maxConfigBytes = 1 << 20
 
 // maxFileBytes is far above any file of a real preset.
@@ -231,7 +231,7 @@ func readSmallFile(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// readText reads a config as OTG does, which takes every file for UTF-8.
+// readText reads a config as BTE does, which takes every file for UTF-8.
 func readText(file string, out io.Writer) (string, error) {
 	content, err := readSmallFile(file)
 	if err != nil {
@@ -255,7 +255,7 @@ func worldType(displayName string) string {
 var camelCase = regexp.MustCompile(`([a-z])([A-Z])`)
 var notInResourceName = regexp.MustCompile(`[^a-z0-9_\-/.]`)
 
-// resourceName makes the namespace of the biome ids from a RegistryName, as OTGBiomeResourceLocation.stringToPath does.
+// resourceName makes the namespace of the biome ids from a RegistryName, as BTEBiomeResourceLocation.stringToPath does.
 func resourceName(name string) string {
 	name = strings.ToLower(camelCase.ReplaceAllString(name, "${1}_${2}"))
 	name = strings.NewReplacer(" ", "_", "+", "plus").Replace(name)

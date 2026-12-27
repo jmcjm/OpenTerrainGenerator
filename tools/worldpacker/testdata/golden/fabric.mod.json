@@ -10,6 +10,6 @@
   "icon": "logo.png",
   "environment": "*",
   "depends": {
-    "otg": ">=0.5-"
+    "bte": ">=0.12-"
   }
 }

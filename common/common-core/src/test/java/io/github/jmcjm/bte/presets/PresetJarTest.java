@@ -38,7 +38,7 @@ class PresetJarTest {
 
     @BeforeEach
     void createBteFolder() throws IOException {
-        this.bteFolder = Files.createDirectory(this.work.resolve("otg"));
+        this.bteFolder = Files.createDirectory(this.work.resolve("bte"));
     }
 
     @Test
@@ -57,7 +57,7 @@ class PresetJarTest {
             { "0.1", "none", "0.2", "0.2", "0.2", "none", "1" },
         };
         for (String[] row : rows) {
-            this.bteFolder = Files.createTempDirectory(this.work, "otg");
+            this.bteFolder = Files.createTempDirectory(this.work, "bte");
             start(jar("installed.jar", row[0], row[1]));
             start(jar("new.jar", row[2], row[3]));
             assertEquals(List.of(row[4], row[5], row[6]), List.of(installed(BIOME), installed(WORLD), "" + this.problems.size()),
@@ -209,7 +209,7 @@ class PresetJarTest {
     }
 
     private File bteJar(String presetVersion, String worldVersion) throws IOException {
-        return file("otg.jar", content("DefaultPreset", presetVersion, "Default.yaml", worldVersion));
+        return file("bte.jar", content("DefaultPreset", presetVersion, "Default.yaml", worldVersion));
     }
 
     /** @param worldVersion "-" for no WorldPreset, "none" for one without a version */

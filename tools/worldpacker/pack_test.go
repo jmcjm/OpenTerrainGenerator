@@ -253,7 +253,7 @@ func checkJar(t *testing.T, jar []byte, idAndVersion string, has []string, displ
 	if fabric.Version != version || paper.Version != version || !strings.Contains(neoForge, "\nversion = \""+version+"\"") {
 		t.Errorf("wrong version: %s %s %s", fabric.Version, paper.Version, neoForge)
 	}
-	if _, found := files[strings.ReplaceAll(paper.Main, ".", "/")+".class"]; !found || fabric.Depends["otg"] == "" {
+	if _, found := files[strings.ReplaceAll(paper.Main, ".", "/")+".class"]; !found || fabric.Depends["bte"] == "" {
 		t.Errorf("incomplete metadata: %v %v", paper, fabric)
 	}
 	if displayName != "" && fabric.Name != displayName || author != "" && fabric.Authors[0] != author {

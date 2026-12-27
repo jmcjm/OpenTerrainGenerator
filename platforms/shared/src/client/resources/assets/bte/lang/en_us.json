@@ -327,7 +327,7 @@
   "bte.pack.done.next": "Players put it into the mods folder on Fabric and NeoForge, or into the plugins folder on Paper.",
   "bte.pack.open_folder": "Open Folder",
   "bte.pack.error.no_preset": "There is no preset to pack.",
-  "bte.pack.error.belongs_to_otg": "%s belongs to BTE and cannot be packed.",
+  "bte.pack.error.belongs_to_bte": "%s belongs to BTE and cannot be packed.",
   "bte.pack.error.no_config": "There is no DimensionPresetConfig.ini in %s.",
   "bte.pack.error.registry_name": "The RegistryName \"%s\" of %s cannot be used for biome ids. Change it in the tab Settings of the preset.",
   "bte.pack.error.invalid_yaml": "%s is not a valid WorldPreset. %s",

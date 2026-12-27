@@ -54,7 +54,7 @@ import java.util.zip.CheckedInputStream;
  */
 public final class PresetPacker {
     /** Belong to the game, a loader or BTE itself, or are words of Java: NeoForge uses the id as the name of a Java module. */
-    private static final Set<String> RESERVED_IDS = Set.of(("minecraft java fabricloader fabric neoforge forge bukkit mojang spigot paper otg otg_default"
+    private static final Set<String> RESERVED_IDS = Set.of(("minecraft java fabricloader fabric neoforge forge bukkit mojang spigot paper bte otg_default"
             + " abstract assert boolean break byte case catch char class const continue default do double else enum extends false final"
             + " finally float for goto if implements import instanceof int interface long native new null package private protected"
             + " public return short static strictfp super switch synchronized this throw throws transient true try void volatile while").split(" "));
@@ -119,7 +119,7 @@ public final class PresetPacker {
             throw new PackException("no_preset", path);
         }
         if (belongsToBTE(absolute)) {
-            throw new PackException("belongs_to_otg", absolute.getFileName());
+            throw new PackException("belongs_to_bte", absolute.getFileName());
         }
         checkFileName(absolute);
         return Files.isDirectory(absolute) ? readDimensionPreset(absolute) : readWorldPreset(absolute);
@@ -376,7 +376,7 @@ public final class PresetPacker {
 
         String author = or(or(details.author(), "").strip(),
                 dimensions.stream().map(Preset::author).filter(text -> !text.isEmpty()).distinct().collect(Collectors.joining(", ")));
-        description = or(description, "Presets for OpenTerrainGenerator: "
+        description = or(description, "Presets for BetterTerrainEngine: "
                 + Stream.concat(dimensions.stream(), worlds.stream()).map(Preset::displayName).collect(Collectors.joining(", ")));
         return new Metadata(jarId, printable(name), version, printable(or(author, "Unknown")), printable(description));
     }
@@ -549,8 +549,8 @@ public final class PresetPacker {
     }
 
     /**
-     * What Fabric, NeoForge and Paper need to accept the jar. BTE unpacks presets since 0.5; the "-" lets Fabric accept
-     * test versions such as 0.5-dev1 too. Paper cannot ask for a version.
+     * What Fabric, NeoForge and Paper need to accept the jar. BTE began with 0.12; the "-" lets Fabric accept
+     * test versions such as 0.12-dev1 too. Paper cannot ask for a version.
      */
     private static Map<String, byte[]> loaderFiles(Metadata metadata, boolean hasLogo) throws IOException {
         String id = quote(metadata.id());
@@ -558,7 +558,7 @@ public final class PresetPacker {
         String name = quote(metadata.name());
         String author = quote(metadata.author());
         String description = quote(metadata.description());
-        String mainClass = "otgpreset." + metadata.id() + ".PresetPlugin";
+        String mainClass = "btepreset." + metadata.id() + ".PresetPlugin";
 
         Map<String, String> texts = new LinkedHashMap<>();
         texts.put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n");
@@ -574,7 +574,7 @@ public final class PresetPacker {
                   ],%s
                   "environment": "*",
                   "depends": {
-                    "otg": ">=0.5-"
+                    "bte": ">=0.12-"
                   }
                 }""".formatted(id, version, name, description, author, hasLogo ? "\n  \"icon\": \"logo.png\"," : ""));
         texts.put("META-INF/neoforge.mods.toml", """
@@ -590,9 +590,9 @@ public final class PresetPacker {
                 description = %s
                 %s
                 [[dependencies.%s]]
-                modId = "otg"
+                modId = "bte"
                 type = "required"
-                versionRange = "[0.5,)"
+                versionRange = "[0.12,)"
                 ordering = "NONE"
                 side = "BOTH"
                 """.formatted(id, version, name, author, description, hasLogo ? "logoFile = \"logo.png\"\n" : "", metadata.id()));
@@ -605,7 +605,7 @@ public final class PresetPacker {
                 authors: [%s]
                 dependencies:
                   server:
-                    OpenTerrainGenerator:
+                    BetterTerrainEngine:
                       load: BEFORE
                       required: true
                       join-classpath: false

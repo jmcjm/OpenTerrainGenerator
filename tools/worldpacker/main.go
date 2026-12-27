@@ -1,4 +1,4 @@
-// WorldPacker packs OTG presets into one jar for Fabric, NeoForge and Paper. OTG unpacks the presets of every jar that
+// WorldPacker packs BTE presets into one jar for Fabric, NeoForge and Paper. BTE unpacks the presets of every jar that
 // depends on it.
 package main
 

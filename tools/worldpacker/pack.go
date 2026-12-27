@@ -155,7 +155,7 @@ func checkTogether(dimensions, worlds []preset) error {
 		for _, p := range group.presets {
 			key := strings.ToLower(group.key(p))
 			if other, found := seen[key]; found {
-				return fmt.Errorf("Two presets have the same %s, OTG would load only one: %s and %s", group.what, other, p.configPath)
+				return fmt.Errorf("Two presets have the same %s, BTE would load only one: %s and %s", group.what, other, p.configPath)
 			}
 			seen[key] = p.configPath
 		}
@@ -219,7 +219,7 @@ func describe(opts *options, dimensions, worlds []preset) (metadata, error) {
 		for _, p := range slices.Concat(dimensions, worlds) {
 			names = append(names, p.displayName)
 		}
-		jar.description = "Presets for OpenTerrainGenerator: " + strings.Join(names, ", ")
+		jar.description = "Presets for BetterTerrainEngine: " + strings.Join(names, ", ")
 	}
 
 	// The strictest of the three loaders wants a letter first, then letters, digits and underscores.
