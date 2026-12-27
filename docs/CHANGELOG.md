@@ -1,3 +1,18 @@
+## BetterTerrainEngine
+
+**2026-12-27 — OpenTerrainGenerator becomes BetterTerrainEngine**
+
+- **New name.** The unofficial build of OpenTerrainGenerator (OTG) is now a fork of its own: BetterTerrainEngine (BTE). It is based on OTG 0.12, whose changes stand [below](#minecraft-264-fabric-neoforge). The original by Team OTG is at [PG85/OpenTerrainGenerator](https://github.com/PG85/OpenTerrainGenerator).
+- **Nothing of OTG is converted or looked for.** [Upgrading from OTG](getting-started/upgrading-from-otg.md) says what to change by hand. A world made with OTG cannot be opened with BTE.
+- **What has a new name:** the mod id and namespace (`otg` → `bte`), the folders `config/BetterTerrainEngine` and `plugins/BetterTerrainEngine`, `BTE.ini`, the command `/bte`, the world data `bte_world_data.json` and `bte_paper_portals.json`, the jars `betterterrainengine-…`, and for developers the packages `io.github.jmcjm.bte` and the Gradle properties `bte_…`.
+- **The in-game editor is BetterTerrainStudio,** with the button BTStudio on the title screen. Its values are in `.btstudio.json`.
+- **Jars of presets have to be packed again,** in BetterTerrainStudio or with WorldPacker: they now ask for `bte`.
+- **The format of presets is the same,** with `DimensionType: OTG`, `IsOTGPlus`, `NonOTGWorldType` and `NonOTGGeneratorSettings` as before.
+- **Changed: water and lava in noise caves and ore veins lie elsewhere** than in OTG with the same seed, in presets that use them. Minecraft draws them from the id of the preset, which begins with `bte:` now. Biomes, terrain and the shapes of caves are the same. The sea floor can differ where a cave opens under water, and single structures can have another layout.
+- **DefaultPreset 0.32** has the RegistryName `bte_default`, and its world type is called BTE Default (`bte:bte_default`).
+- **Install only one of BTE and OTG.** Fabric and NeoForge refuse to start with both and say so. Paper starts both, so remove the old jar there yourself.
+- Removed: `otg_dimensions.json`, the file of the first versions of `/otg dimension create`, is no longer read.
+
 ## Minecraft 26.4 — Fabric + NeoForge
 
 ### Release: 0.12

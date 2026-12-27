@@ -12,7 +12,7 @@ Identity and metadata for the preset.
 
 ### SettingsMode
 
-How OTG updates this config file on load.
+How BTE updates this config file on load.
 
 | Property | Value |
 |----------|-------|
@@ -42,7 +42,7 @@ Name shown in the world creation GUI. Defaults to the preset folder name if blan
 
 ### RegistryName
 
-Shortened name used in biome resource locations (e.g. `otg:<registry_name>/biome_name`). Defaults to folder name if blank.
+Shortened name used in biome resource locations (e.g. `<registry_name>:biome_name`). Defaults to folder name if blank.
 
 | Property | Value |
 |----------|-------|
@@ -58,7 +58,7 @@ Shortened name used in biome resource locations (e.g. `otg:<registry_name>/biome
 
 ### MajorVersion
 
-Increase it when new chunks no longer fit the old ones in existing worlds. OTG then overwrites the files of the installed preset with those in the preset jar and logs a warning, see [Updating](../getting-started/sharing-a-preset.md#updating).
+Increase it when new chunks no longer fit the old ones in existing worlds. BTE then overwrites the files of the installed preset with those in the preset jar and logs a warning, see [Updating](../getting-started/sharing-a-preset.md#updating).
 
 | Property | Value |
 |----------|-------|
@@ -67,7 +67,7 @@ Increase it when new chunks no longer fit the old ones in existing worlds. OTG t
 
 ### MinorVersion
 
-Increase it with every other update. OTG then overwrites the files of the installed preset with those in the preset jar.
+Increase it with every other update. BTE then overwrites the files of the installed preset with those in the preset jar.
 
 | Property | Value |
 |----------|-------|
@@ -125,7 +125,7 @@ How underground biomes (`IsUndergroundBiome: true`) are placed.
 | Options | `Noise3D`, `Climate` |
 
 - **Noise3D** — each underground biome fills organic 3D noise regions about 100 blocks across, sized by `UndergroundRegionSize`, `UndergroundVerticalScale` and `UndergroundBiomeRarity`. Climate and depth limits of a biome thin its regions out softly.
-- **Climate** — vanilla-style selection. Every underground biome is a target box over vanilla's five climate parameters (temperature, humidity, continentalness, erosion, weirdness: the `MinClimate*`/`MaxClimate*` biome settings) and over the depth below the solid surface (`MinSurfaceDepth`/`MaxSurfaceDepth`, 128 blocks = vanilla depth 1). At each position the biome whose box is nearest (sum of squared distances, as in vanilla's `Climate.ParameterList`) wins, unless "no underground biome" is at least as near: that competitor sits at depth 0 and 1 everywhere, like vanilla's surface biomes, with distance `min(d², (1 − d)²)` plus the climate distance to the range vanilla's surface biomes cover (temperature, humidity, erosion and weirdness −1..1, continentalness −1.2..1). A climate limit left open (−2..2) is therefore not the same as vanilla's full range −1..1: beyond ±1 the open side costs a biome nothing, while "no underground biome" pays the distance, so copy vanilla's full-range sides as −1..1. Regions come out hundreds to thousands of blocks wide and lens-shaped, like vanilla's cave biomes. `UndergroundBiomeRarity`, `UndergroundRegionSize`, `UndergroundVerticalScale`, `ClimateBlend` and `UndergroundBiomeStartOffset` are not used. The surface conditions (`MinSurfaceTemperature` and the rest, `RequireColdSurface`, `AllowedUndergroundBiomes`/`DisallowedUndergroundBiomes`) and `UndergroundMinY`/`UndergroundMaxY` still apply: where the nearest box belongs to a biome that fails them, there is no underground biome, and the neighbours do not grow into that space. The climate noises are vanilla's, seeded from the world; they do not follow OTG's surface biomes or terrain.
+- **Climate** — vanilla-style selection. Every underground biome is a target box over vanilla's five climate parameters (temperature, humidity, continentalness, erosion, weirdness: the `MinClimate*`/`MaxClimate*` biome settings) and over the depth below the solid surface (`MinSurfaceDepth`/`MaxSurfaceDepth`, 128 blocks = vanilla depth 1). At each position the biome whose box is nearest (sum of squared distances, as in vanilla's `Climate.ParameterList`) wins, unless "no underground biome" is at least as near: that competitor sits at depth 0 and 1 everywhere, like vanilla's surface biomes, with distance `min(d², (1 − d)²)` plus the climate distance to the range vanilla's surface biomes cover (temperature, humidity, erosion and weirdness −1..1, continentalness −1.2..1). A climate limit left open (−2..2) is therefore not the same as vanilla's full range −1..1: beyond ±1 the open side costs a biome nothing, while "no underground biome" pays the distance, so copy vanilla's full-range sides as −1..1. Regions come out hundreds to thousands of blocks wide and lens-shaped, like vanilla's cave biomes. `UndergroundBiomeRarity`, `UndergroundRegionSize`, `UndergroundVerticalScale`, `ClimateBlend` and `UndergroundBiomeStartOffset` are not used. The surface conditions (`MinSurfaceTemperature` and the rest, `RequireColdSurface`, `AllowedUndergroundBiomes`/`DisallowedUndergroundBiomes`) and `UndergroundMinY`/`UndergroundMaxY` still apply: where the nearest box belongs to a biome that fails them, there is no underground biome, and the neighbours do not grow into that space. The climate noises are vanilla's, seeded from the world; they do not follow BTE's surface biomes or terrain.
 
 ### GenerationDepth
 
@@ -602,7 +602,7 @@ Shifts the balance between valleys and peaks in the continental noise (`Continen
 
 ### BaseHeightFraction
 
-Where the column centre sits when a biome's `BiomeHeight` is `0`, as a fraction of the column span set by `WorldHeightScaleBits` (`2^bits / 8 + 1` noise cells, counted from Y 0): the centre is at `8 × (2^bits / 8 + 1) × value` blocks above Y 0. With `0.46875` (the default, OTG's value) that is Y 123.75 at 8 bits and Y 63.75 at 7 bits. A value of `0` puts the centre at Y 0. Lower values sink the surface (more sky, shallower ground); higher values raise it (higher surface, deeper underground).
+Where the column centre sits when a biome's `BiomeHeight` is `0`, as a fraction of the column span set by `WorldHeightScaleBits` (`2^bits / 8 + 1` noise cells, counted from Y 0): the centre is at `8 × (2^bits / 8 + 1) × value` blocks above Y 0. With `0.46875` (the default, BTE's value) that is Y 123.75 at 8 bits and Y 63.75 at 7 bits. A value of `0` puts the centre at Y 0. Lower values sink the surface (more sky, shallower ground); higher values raise it (higher surface, deeper underground).
 
 | Property | Value |
 |----------|-------|
@@ -837,11 +837,11 @@ Place biome surface block on top of all exposed stone.
 
 ## Legacy Caves & Ravines
 
-OTG's original cave and ravine carvers. These run alongside or instead of vanilla 1.18+ noise caves depending on configuration.
+BTE's original cave and ravine carvers. These run alongside or instead of vanilla 1.18+ noise caves depending on configuration.
 
 ### UseModernCaves
 
-Enable the 1.18+ noise cave pipeline and aquifers. When `false`, only legacy OTG carvers are used.
+Enable the 1.18+ noise cave pipeline and aquifers. When `false`, only legacy BTE carvers are used.
 
 | Property | Value |
 |----------|-------|
@@ -955,9 +955,9 @@ Chance for an additional cave pocket beyond the individual cave trigger.
 
 ### RavinesEnabled
 
-Enables or disables ravines. OTG should automatically disable ravines and carvers for biomes when modded carvers are detected. The meaning depends on [UseModernCaves](#usemoderncaves):
+Enables or disables ravines. BTE should automatically disable ravines and carvers for biomes when modded carvers are detected. The meaning depends on [UseModernCaves](#usemoderncaves):
 
-- `UseModernCaves: false` — controls OTG's own ravines, shaped by the `Ravine*` settings below.
+- `UseModernCaves: false` — controls BTE's own ravines, shaped by the `Ravine*` settings below.
 - `UseModernCaves: true` — controls the vanilla `minecraft:canyon` carver instead. It runs in every biome, with vanilla's seeding, so ravines start in the same chunks and follow the same paths as in a vanilla world with the same seed. The `Ravine*` settings below are not used. Template biomes that carry their own canyon carver keep it and do not get a second one.
 
 | Property | Value |
@@ -1025,7 +1025,7 @@ Modern noise-based cave generation. Requires `UseModernCaves: true`.
 
 Enable noise cave carving (cheese, spaghetti, and noodle caves).
 
-Noise caves meet the surface the way vanilla's overworld density does. OTG's terrain density is converted to the units of vanilla's terrain density (`sloped_cheese`) by dividing it by 128: OTG's 3D terrain noise is the same legacy noise as vanilla's `base_3d_noise`, scaled 128 times larger. Where the terrain density at a block is below 1.5625, only entrance tunnels and noodle caves carve, by vanilla's `min(density, 5 × entrances)`; below that depth every cave type carves, with the cheese caves damped by `clamp(1.5 - 0.64 × density, 0, 0.5)`. The underground term (damped cheese, spaghetti and pillars) is combined at the corners of vanilla's 4×8×4 lattice, with the damping of each corner's own terrain density, and interpolated, and the noodle caves join it per block, as vanilla does, so deep underground the caves are vanilla's. Which of the two zones a block is in, and the entrance term, are decided per block from the terrain density the terrain fill interpolated: vanilla interpolates them too, which in presets whose terrain density rises much faster than vanilla's would carve the top of the terrain away (see [`NoiseCaveVanillaEvaluation`](#noisecavevanillaevaluation) to interpolate them as vanilla does). How deep the entrance-only zone reaches follows the terrain: about 1.5625 × 256 × (0.9 × `BiomeVolatility` + 0.1) / `FalloffSteepness` blocks, so about 18 blocks under DefaultPreset's plains and deeper under rough biomes. With `NoiseCaveAquifers: None`, columns under terrain water get neither entrances nor noodle caves in that zone, so they do not hole the floors of oceans, rivers and lakes; where a preset's terrain density passes 1.5625 within a block or two under the floor, the deeper caves can still open there.
+Noise caves meet the surface the way vanilla's overworld density does. BTE's terrain density is converted to the units of vanilla's terrain density (`sloped_cheese`) by dividing it by 128: BTE's 3D terrain noise is the same legacy noise as vanilla's `base_3d_noise`, scaled 128 times larger. Where the terrain density at a block is below 1.5625, only entrance tunnels and noodle caves carve, by vanilla's `min(density, 5 × entrances)`; below that depth every cave type carves, with the cheese caves damped by `clamp(1.5 - 0.64 × density, 0, 0.5)`. The underground term (damped cheese, spaghetti and pillars) is combined at the corners of vanilla's 4×8×4 lattice, with the damping of each corner's own terrain density, and interpolated, and the noodle caves join it per block, as vanilla does, so deep underground the caves are vanilla's. Which of the two zones a block is in, and the entrance term, are decided per block from the terrain density the terrain fill interpolated: vanilla interpolates them too, which in presets whose terrain density rises much faster than vanilla's would carve the top of the terrain away (see [`NoiseCaveVanillaEvaluation`](#noisecavevanillaevaluation) to interpolate them as vanilla does). How deep the entrance-only zone reaches follows the terrain: about 1.5625 × 256 × (0.9 × `BiomeVolatility` + 0.1) / `FalloffSteepness` blocks, so about 18 blocks under DefaultPreset's plains and deeper under rough biomes. With `NoiseCaveAquifers: None`, columns under terrain water get neither entrances nor noodle caves in that zone, so they do not hole the floors of oceans, rivers and lakes; where a preset's terrain density passes 1.5625 within a block or two under the floor, the deeper caves can still open there.
 
 The settings `NoiseCaveSurfaceSuppressionRange`, `NoiseCaveSurfaceBreakthroughChance`, `NoiseCaveSurfaceBreakthroughScale` and `NoiseCaveSurfaceEntranceGradient` were removed. They are ignored when a preset still has them.
 
@@ -1143,11 +1143,11 @@ Vanilla's bottom slide. Over the lowest 24 blocks of the world (Y -64 to -40 in 
 
 ### NoiseCaveVanillaEvaluation
 
-Evaluates noise caves as vanilla does. Near the surface, at each corner of the 4×8×4 lattice, the corner's terrain density chooses the zone, the entrance term `min(density, 5 × entrances)` or the underground term is taken there, and the result is interpolated with the rest of the caves. The noodle caves join per block, computed there from their own sub-noises (toggle, thickness and the two ridges), each interpolated separately, and after the rest of the caves are scaled to vanilla's final density (`squeeze(0.64 × caves)`), as vanilla's are, so the aquifer and the beardifier see a noodle at vanilla's strength; with `false` the finished noodle value is interpolated from the corners instead, which makes noodle tunnels thinner and rarer than vanilla's, since the ridge term `max(|a|, |b|)` interpolated from the corners is never below the same term of the interpolated ridges. The corners above the surface have a negative terrain density, so in the cell the surface runs through they pull the interpolated term below zero under the surface where an entrance tunnel comes close, and the tunnel opens to the surface; that is where vanilla's cave entrances come from. With `false` the zone and the entrance term are decided per block from the block's own terrain density (see [`NoiseCavesEnabled`](#noisecavesenabled)), so a tunnel opens only where it reaches the surface itself; together with the thinner noodles, a preset then gets about half of vanilla's cave entrances on the same terrain. With `true`, where a preset's terrain density rises much faster than vanilla's within a cell, the same pull carves the top blocks of the terrain and lowers the surface over large areas; that is why it is off by default. Blocks above OTG's noise surface that a structure's terrain adaptation raised are never carved, either way. With `NoiseCaveAquifers: None`, columns under terrain water are evaluated per block either way, exactly as with `false`, so the corners never reach them and this setting opens no dry hole under the water; what can open there with `false` is described under [`NoiseCavesEnabled`](#noisecavesenabled).
+Evaluates noise caves as vanilla does. Near the surface, at each corner of the 4×8×4 lattice, the corner's terrain density chooses the zone, the entrance term `min(density, 5 × entrances)` or the underground term is taken there, and the result is interpolated with the rest of the caves. The noodle caves join per block, computed there from their own sub-noises (toggle, thickness and the two ridges), each interpolated separately, and after the rest of the caves are scaled to vanilla's final density (`squeeze(0.64 × caves)`), as vanilla's are, so the aquifer and the beardifier see a noodle at vanilla's strength; with `false` the finished noodle value is interpolated from the corners instead, which makes noodle tunnels thinner and rarer than vanilla's, since the ridge term `max(|a|, |b|)` interpolated from the corners is never below the same term of the interpolated ridges. The corners above the surface have a negative terrain density, so in the cell the surface runs through they pull the interpolated term below zero under the surface where an entrance tunnel comes close, and the tunnel opens to the surface; that is where vanilla's cave entrances come from. With `false` the zone and the entrance term are decided per block from the block's own terrain density (see [`NoiseCavesEnabled`](#noisecavesenabled)), so a tunnel opens only where it reaches the surface itself; together with the thinner noodles, a preset then gets about half of vanilla's cave entrances on the same terrain. With `true`, where a preset's terrain density rises much faster than vanilla's within a cell, the same pull carves the top blocks of the terrain and lowers the surface over large areas; that is why it is off by default. Blocks above BTE's noise surface that a structure's terrain adaptation raised are never carved, either way. With `NoiseCaveAquifers: None`, columns under terrain water are evaluated per block either way, exactly as with `false`, so the corners never reach them and this setting opens no dry hole under the water; what can open there with `false` is described under [`NoiseCavesEnabled`](#noisecavesenabled).
 
 With `true` the base column that structures are placed on (behind `getFirstFreeHeight`, which villages, pillager outposts and other jigsaw structures, `/locate` and structure starts use) holds the noise caves too, filled by the aquifer with `NoiseCaveAquifers: Vanilla`, as vanilla's column holds its final density; vanilla's carvers and other structures stay out of it, as in vanilla. One height query then costs about six times as much as with `false`, and `/locate structure` takes about twice as long (on DefaultPreset 0.27 s against 0.14 s on average; vanilla takes 0.47 s on its own terrain). The query has two known limits. It uses the preset's cave scales, not an underground biome's own `Cave…Scale` settings, so where underground biomes scale their caves, a structure can be placed by caves that differ from the carved ones. With `NoiseCaveAquifers: None` it takes a column to be under water when its top is below the preset's `WaterLevelMax`, while carving looks at the column's real top block, so the two can disagree where a biome's own water level differs from it. DefaultPreset is affected by neither.
 
-With `true`, structures whose terrain adaptation is `beard_thin` (villages, pillager outposts) also shape the caves under them, as vanilla's beardifier does when it adds them to the final density its caves come from: below a piece's floor, cave blocks are kept as rock by vanilla's formula, so cave mouths under houses are filled instead of leaving them standing over a hole. Only that positive part is added. Above the floor vanilla's term is negative and clears rock, but OTG's terrain fill has already shaped the ground around these structures with its own kernel, and the negative part would cut it a second time: on DefaultPreset it lowered the ground in the 12 blocks around village pieces in 3.8 % of the columns, and left less ground above the floors than vanilla has. These structures stay in the terrain fill, which raises their floors; the height query stays without them, as vanilla's does. Only used with `UseModernCaves` and `NoiseCavesEnabled`.
+With `true`, structures whose terrain adaptation is `beard_thin` (villages, pillager outposts) also shape the caves under them, as vanilla's beardifier does when it adds them to the final density its caves come from: below a piece's floor, cave blocks are kept as rock by vanilla's formula, so cave mouths under houses are filled instead of leaving them standing over a hole. Only that positive part is added. Above the floor vanilla's term is negative and clears rock, but BTE's terrain fill has already shaped the ground around these structures with its own kernel, and the negative part would cut it a second time: on DefaultPreset it lowered the ground in the 12 blocks around village pieces in 3.8 % of the columns, and left less ground above the floors than vanilla has. These structures stay in the terrain fill, which raises their floors; the height query stays without them, as vanilla's does. Only used with `UseModernCaves` and `NoiseCavesEnabled`.
 
 | Property | Value |
 |----------|-------|
@@ -1156,7 +1156,7 @@ With `true`, structures whose terrain adaptation is `beard_thin` (villages, pill
 
 ### NoiseCaveBeardifier
 
-Structures whose terrain adaptation is `beard_box` or `encapsulate` (ancient cities, trial chambers) shape the rock around them as vanilla's beardifier does. The beardifier is added per block to the cave density where noise caves are carved, on the scale of vanilla's final density, as vanilla adds it to its own (with `NoiseCaveVanillaEvaluation: false` OTG's noodle caves sit inside that scaled density, while vanilla adds its noodles unscaled, so noodles stop slightly further from these structures than in vanilla; with `true` they join unscaled, as in vanilla): inside and above the floor of an ancient city's pieces the rock is cleared, so the city stands in open space as in vanilla; around a trial chamber the rock is kept, so noise caves do not cut through it. The same density goes to the aquifer. OTG's terrain fill then leaves these structures out of its own structure kernel (the 1.16 kernel it applies to every jigsaw structure), so they are not adapted twice. Structures with other adaptations, such as villages (`beard_thin`), stay with the terrain fill (with [`NoiseCaveVanillaEvaluation`](#noisecavevanillaevaluation) they also keep the caves under them filled). The term can only clear or keep rock that the terrain fill placed; it cannot add rock where the fill left air.
+Structures whose terrain adaptation is `beard_box` or `encapsulate` (ancient cities, trial chambers) shape the rock around them as vanilla's beardifier does. The beardifier is added per block to the cave density where noise caves are carved, on the scale of vanilla's final density, as vanilla adds it to its own (with `NoiseCaveVanillaEvaluation: false` BTE's noodle caves sit inside that scaled density, while vanilla adds its noodles unscaled, so noodles stop slightly further from these structures than in vanilla; with `true` they join unscaled, as in vanilla): inside and above the floor of an ancient city's pieces the rock is cleared, so the city stands in open space as in vanilla; around a trial chamber the rock is kept, so noise caves do not cut through it. The same density goes to the aquifer. BTE's terrain fill then leaves these structures out of its own structure kernel (the 1.16 kernel it applies to every jigsaw structure), so they are not adapted twice. Structures with other adaptations, such as villages (`beard_thin`), stay with the terrain fill (with [`NoiseCaveVanillaEvaluation`](#noisecavevanillaevaluation) they also keep the caves under them filled). The term can only clear or keep rock that the terrain fill placed; it cannot add rock where the fill left air.
 
 With `false`, all of them go through the terrain fill's kernel, and ancient cities sit mostly in solid rock apart from their own template air. Only used with `UseModernCaves`.
 
@@ -1167,7 +1167,7 @@ With `false`, all of them go through the terrain fill's kernel, and ancient citi
 
 ### NoiseCaveVanillaCarvers
 
-Also runs vanilla's `minecraft:cave` and `minecraft:cave_extra_underground` carvers on top of noise caves, as vanilla does. OTG-built biomes carry no carvers, so they get both, with the carver seeds vanilla gives them (carver indices 0 and 1, the way `RavinesEnabled` runs the vanilla canyon at index 2); a biome with its own cave-type carver (a template biome, or a modded carver) keeps only its own. The carvers add the narrow winding tunnels vanilla has besides its noise caves, and with them much of the cave surface that sculk, moss and dripstone grow on, so presets that turn this on may want a higher `NoiseCaveCheeseOffset` to keep the total amount of cave air. What the tunnels fill with is set by [`NoiseCaveAquifers`](#noisecaveaquifers), as for the canyon. Chunks the carvers reach then build an aquifer for the carving mask, which costs generation time. Where a carver crosses a noise cave or the open air of a valley, nothing changes: no fluid is placed there. With `false`, OTG-built biomes run no vanilla cave carvers; template biomes still run their `minecraft:cave_extra_underground` (it is not among the default carvers noise caves replace), and with legacy caves it counts as a custom cave carver, which turns OTG's legacy caves off in that biome. Only used with `UseModernCaves`.
+Also runs vanilla's `minecraft:cave` and `minecraft:cave_extra_underground` carvers on top of noise caves, as vanilla does. BTE-built biomes carry no carvers, so they get both, with the carver seeds vanilla gives them (carver indices 0 and 1, the way `RavinesEnabled` runs the vanilla canyon at index 2); a biome with its own cave-type carver (a template biome, or a modded carver) keeps only its own. The carvers add the narrow winding tunnels vanilla has besides its noise caves, and with them much of the cave surface that sculk, moss and dripstone grow on, so presets that turn this on may want a higher `NoiseCaveCheeseOffset` to keep the total amount of cave air. What the tunnels fill with is set by [`NoiseCaveAquifers`](#noisecaveaquifers), as for the canyon. Chunks the carvers reach then build an aquifer for the carving mask, which costs generation time. Where a carver crosses a noise cave or the open air of a valley, nothing changes: no fluid is placed there. With `false`, BTE-built biomes run no vanilla cave carvers; template biomes still run their `minecraft:cave_extra_underground` (it is not among the default carvers noise caves replace), and with legacy caves it counts as a custom cave carver, which turns BTE's legacy caves off in that biome. Only used with `UseModernCaves`.
 
 | Property | Value |
 |----------|-------|
@@ -1185,7 +1185,7 @@ Second switch of the large ore veins, next to the `NoiseParamOre...` settings th
 
 ### NoiseCaveAquifersEnabled
 
-Whether an aquifer is built (and its noises are used). Despite the name it does not fill noise caves; [`NoiseCaveAquifers`](#noisecaveaquifers) does. Only used with `NoiseCaveAquifers: Vanilla`. When `false`, noise caves then stay dry (with a warning in the log), and vanilla carvers and ravines fill everything they carve below the preset's `WaterLevelMax` with water (lava below Y -54, or below `WaterLevelMax` if that is lower). OTG's legacy carvers (`UseModernCaves: false`) never use the aquifer.
+Whether an aquifer is built (and its noises are used). Despite the name it does not fill noise caves; [`NoiseCaveAquifers`](#noisecaveaquifers) does. Only used with `NoiseCaveAquifers: Vanilla`. When `false`, noise caves then stay dry (with a warning in the log), and vanilla carvers and ravines fill everything they carve below the preset's `WaterLevelMax` with water (lava below Y -54, or below `WaterLevelMax` if that is lower). BTE's legacy carvers (`UseModernCaves: false`) never use the aquifer.
 
 | Property | Value |
 |----------|-------|
@@ -1203,14 +1203,14 @@ What fills the space that noise caves, vanilla's cave carvers (`NoiseCaveVanilla
 | Options | `None`, `Vanilla` |
 
 - **None** — plain air: caves and ravines stay dry. Tunnels of the carvers and ravines have lava below Y -54 (or below `WaterLevelMax` if that is lower), noise caves have none. A sea, river or lake keeps its water, fills a tunnel or ravine that opens into its bed straight down, and flows on from there.
-- **Vanilla** — vanilla's aquifer decides every carved block, as in vanilla's column fill: air, water in pockets with their own fluid levels, rock barriers between pockets with different levels, and lava below Y -54 (and in some deep pockets whose level is below Y -10). The aquifer follows OTG's terrain height, so caves under the sea are flooded to the water level: the aquifer's global fluid level is the `WaterLevelMax` of the biome above (at its 4×4 column), with that biome's `WaterBlock` (after `ReplacedBlocks`), the level and block OTG's terrain fills its water with, and lava below Y -54 as in vanilla. A biome's `WaterLevelMin` is not applied: vanilla's aquifer takes the fluid of its deep pockets from the same global fluid, so below it caves would have no water at all. Where vanilla's deep dark exclusion applies (erosion below -0.225 and more than 115 blocks under the solid surface, or vanilla depth above 0.9 when the preset's deep dark uses `SurfaceDepthReference: Vanilla`), no water or lava pockets form, only the lava below Y -54 remains; the exclusion reads the same erosion and depth as `UndergroundBiomePlacement: Climate`, so it suppresses pockets wherever vanilla's exclusion predicate holds, and with `Climate` placement that covers most of the deep dark the placement puts there (not all of it: as in vanilla, the deep dark box reaches slightly past the exclusion at its erosion edge). It does not follow a deep dark placed with `UndergroundBiomePlacement: Noise3D`, whose regions come from their own noise. Cave entrances and noodle caves may then also open under water; ocean, river and lake water next to a dry carved block, also across a chunk border, is made to flow into it when the chunk is finished. Needs `NoiseCaveAquifersEnabled: true`.
+- **Vanilla** — vanilla's aquifer decides every carved block, as in vanilla's column fill: air, water in pockets with their own fluid levels, rock barriers between pockets with different levels, and lava below Y -54 (and in some deep pockets whose level is below Y -10). The aquifer follows BTE's terrain height, so caves under the sea are flooded to the water level: the aquifer's global fluid level is the `WaterLevelMax` of the biome above (at its 4×4 column), with that biome's `WaterBlock` (after `ReplacedBlocks`), the level and block BTE's terrain fills its water with, and lava below Y -54 as in vanilla. A biome's `WaterLevelMin` is not applied: vanilla's aquifer takes the fluid of its deep pockets from the same global fluid, so below it caves would have no water at all. Where vanilla's deep dark exclusion applies (erosion below -0.225 and more than 115 blocks under the solid surface, or vanilla depth above 0.9 when the preset's deep dark uses `SurfaceDepthReference: Vanilla`), no water or lava pockets form, only the lava below Y -54 remains; the exclusion reads the same erosion and depth as `UndergroundBiomePlacement: Climate`, so it suppresses pockets wherever vanilla's exclusion predicate holds, and with `Climate` placement that covers most of the deep dark the placement puts there (not all of it: as in vanilla, the deep dark box reaches slightly past the exclusion at its erosion edge). It does not follow a deep dark placed with `UndergroundBiomePlacement: Noise3D`, whose regions come from their own noise. Cave entrances and noodle caves may then also open under water; ocean, river and lake water next to a dry carved block, also across a chunk border, is made to flow into it when the chunk is finished. Needs `NoiseCaveAquifersEnabled: true`.
 
 ### NoiseCaveAquiferSurfaceDepth
 
 `NoiseCaveAquifers: Vanilla` only. The terrain height the aquifer compares its cells against: where that height (plus 8) is below the water level, cells near it can flood to the water level (deeper cells go through the aquifer's floodedness noise), which is how caves under the sea and near the coast fill with water.
 
-- **0** — the top of OTG's terrain on the 8-block noise grid, about 6 blocks under the real surface.
-- **Above 0** — a smooth reference like vanilla's preliminary surface: OTG's smooth column centre (blended biome height, continental extra height and jaggedness, without the 3D noise) lowered until its smooth density reaches this value, put on the 8-block grid and never above the terrain top. The drop scales with the biome volatility the way vanilla's scales with its terrain factor, so it is largest on flat, volatile terrain. Vanilla's own reference sits 16 – 18 blocks under its coasts and sea floors, so it floods many coastal caves to sea level; on DefaultPreset, `40` puts the reference 16 blocks under the coast (`0`: 6 blocks).
+- **0** — the top of BTE's terrain on the 8-block noise grid, about 6 blocks under the real surface.
+- **Above 0** — a smooth reference like vanilla's preliminary surface: BTE's smooth column centre (blended biome height, continental extra height and jaggedness, without the 3D noise) lowered until its smooth density reaches this value, put on the 8-block grid and never above the terrain top. The drop scales with the biome volatility the way vanilla's scales with its terrain factor, so it is largest on flat, volatile terrain. Vanilla's own reference sits 16 – 18 blocks under its coasts and sea floors, so it floods many coastal caves to sea level; on DefaultPreset, `40` puts the reference 16 blocks under the coast (`0`: 6 blocks).
 
 Ravines in such presets use the same reference.
 
@@ -1338,7 +1338,7 @@ The settings replace the placement of the vanilla structure set in this dimensio
 
 Changed values count for new chunks. In an existing world the structures in chunks that are already generated stay, and `/locate` and eyes of ender can point to places where nothing was built.
 
-Older versions of OTG wrote the separation of desert pyramids into `DesertPyramidSpacing` too. If OTG has rewritten your preset, both can be `8`. That is not a valid pair, so OTG logs a warning and keeps vanilla's placement. Set the spacing back to `32` or to your own value.
+Older versions of OTG wrote the separation of desert pyramids into `DesertPyramidSpacing` too. If OTG has rewritten your preset, both can be `8`. That is not a valid pair, so BTE logs a warning and keeps vanilla's placement. Set the spacing back to `32` or to your own value.
 
 | Structure | Spacing | Separation |
 |-----------|---------|------------|
@@ -1437,7 +1437,7 @@ Use `SpawnPointX`, `SpawnPointY`, `SpawnPointZ` and `SpawnPointAngle` as the spa
 
 - The spawn point is set when the world is created. Existing worlds keep theirs, and `/setworldspawn` can move it later.
 - As in vanilla, players appear on the surface at a random place around the point. For the exact column set the game rule `SpawnRadius: 0`.
-- In a dimension other than the overworld it is the place where players arrive with `/otg tp` and where they respawn with `RespawnInDimension`.
+- In a dimension other than the overworld it is the place where players arrive with `/bte tp` and where they respawn with `RespawnInDimension`.
 
 | Property | Value |
 |----------|-------|
@@ -1480,7 +1480,7 @@ The direction in which players look when they spawn, in degrees: `0` south, `90`
 
 ## Portal Settings
 
-Portal configuration for custom OTG dimensions. These settings only apply to custom dimensions — not the overworld, nether, or end.
+Portal configuration for custom BTE dimensions. These settings only apply to custom dimensions — not the overworld, nether, or end.
 
 ### PortalBlocks
 
@@ -1653,7 +1653,7 @@ Block travel ratio relative to other dimensions. `1.0` = normal (overworld). `8.
 
 ### CreateDragonFight
 
-Starts vanilla's dragon fight in this dimension: the Ender Dragon, ten obsidian pillars with end crystals, the exit portal, a gateway for each of the first 20 dragons, and four end crystals on the exit portal to bring the dragon back. It works in the End slot of a WorldPreset and in every other OTG dimension, several at a time; each one has its own fight, which is saved with the world.
+Starts vanilla's dragon fight in this dimension: the Ender Dragon, ten obsidian pillars with end crystals, the exit portal, a gateway for each of the first 20 dragons, and four end crystals on the exit portal to bring the dragon back. It works in the End slot of a WorldPreset and in every other BTE dimension, several at a time; each one has its own fight, which is saved with the world.
 
 - The fight takes place around 0, 0 and starts when a player comes near. The pillars reach up to Y 76 to 103 and the gateways are at Y 75, whatever the terrain looks like, so keep the terrain there below about Y 70.
 - The exit portal leads to the respawn point of the player, also from a dimension with `RespawnInDimension: true`. Outside the End slot there are no credits.

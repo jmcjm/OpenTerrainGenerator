@@ -2,7 +2,7 @@
 
 WorldPreset YAML files define complete worlds by composing multiple DimensionPresets. They control which preset generates each dimension (overworld, nether, end, custom), plus world-level settings like GameRules and portal configuration.
 
-Located in `WorldPresets/` inside your OTG config folder. Every `.yaml` or `.yml` file in this folder is automatically loaded at startup and appears in the world creation GUI.
+Located in `WorldPresets/` inside your BTE config folder. Every `.yaml` or `.yml` file in this folder is automatically loaded at startup and appears in the world creation GUI.
 
 ---
 
@@ -11,7 +11,7 @@ Located in `WorldPresets/` inside your OTG config folder. Every `.yaml` or `.yml
 ```yaml
 Version: 1
 DisplayName: "My World"
-Description: "OTG overworld with vanilla nether and end"
+Description: "BTE overworld with vanilla nether and end"
 Overworld:
   PresetFolderName: "DefaultPreset"
 Settings:
@@ -40,7 +40,7 @@ GameRules:
 
 # Overworld dimension
 Overworld:
-  PresetFolderName: "DefaultPreset"   # OTG DimensionPreset folder name
+  PresetFolderName: "DefaultPreset"   # BTE DimensionPreset folder name
 
 # Nether — omit or leave empty for vanilla
 Nether:
@@ -90,17 +90,17 @@ Settings:
 
 ### Version of a WorldPreset
 
-`MajorVersion` and `MinorVersion` matter for a WorldPreset that comes in a [jar](../getting-started/sharing-a-preset.md), and mean the same as in a DimensionPreset. OTG replaces the installed file when a jar brings a newer version, major compared first. The same or an older version never replaces it.
+`MajorVersion` and `MinorVersion` matter for a WorldPreset that comes in a [jar](../getting-started/sharing-a-preset.md), and mean the same as in a DimensionPreset. BTE replaces the installed file when a jar brings a newer version, major compared first. The same or an older version never replaces it.
 
-- **Without both lines the file is yours**, and no jar replaces it. If a jar brings a WorldPreset with the same file name, OTG logs a warning and leaves yours.
+- **Without both lines the file is yours**, and no jar replaces it. If a jar brings a WorldPreset with the same file name, BTE logs a warning and leaves yours.
 - **To keep your changes to a WorldPreset from a jar,** copy it to another file name with another `DisplayName`, and remove both lines. A copy made in the editor has no version either.
-- **`Default.yaml` and `Example 4.yaml`** belong to OTG. Without a version, as in OTG 0.4, they are replaced when OTG updates DefaultPreset.
+- **`Default.yaml` and `Example 4.yaml`** belong to BTE. Without a version, as in OTG 0.4, they are replaced when BTE updates DefaultPreset.
 
 ### Missing DimensionPresets
 
 Install all DimensionPresets of a WorldPreset before you create or open a world with it.
 
-- **Overworld:** without its DimensionPreset, OTG does not offer the WorldPreset and says so in the log. A server whose `level-type` names it then creates a normal Minecraft world, with only `Failed to parse level-type` in the log, and that world stays as it is when you install the preset later. An existing world does not start until the preset is back.
+- **Overworld:** without its DimensionPreset, BTE does not offer the WorldPreset and says so in the log. A server whose `level-type` names it then creates a normal Minecraft world, with only `Failed to parse level-type` in the log, and that world stays as it is when you install the preset later. An existing world does not start until the preset is back.
 - **Any other dimension** is left out of a new world. In an existing world, Minecraft removes the dimension from the world settings at the first start without its DimensionPreset, and it does not come back with the preset.
 
 ### Dimension Object
@@ -122,17 +122,16 @@ Additional dimension fields:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `NonOTGWorldType` | `string` | Use a non-OTG generator for this entry. Looks up the value as a WorldPreset in MC's registry. Vanilla types: `flat`, `amplified`, `large_biomes`, `normal`. Modded types: use `modid:name`, but only if the mod actually registers its own world preset — many worldgen mods (Biomes O' Plenty, for one) don't; they inject biomes into the vanilla overworld via TerraBlender, so you reference the vanilla type they inject into (`normal`) instead. Works on `Overworld`, `Nether`, `End` and `Dimensions` entries — the referenced preset's main (overworld) generator is always what gets mounted, so `flat` in the `Nether` slot means a flat nether, same semantics as an OTG preset in a slot. If the preset is not found: slots fall back to vanilla, custom entries are skipped. Mutually exclusive with `PresetFolderName`. |
-| `DimensionName` | `string` | Required for non-OTG `Dimensions` entries: the dimension's registry name (registered as `otg:<name>`). Ignored on `Overworld`/`Nether`/`End` (their keys are fixed) and optional for OTG entries (defaults to the preset folder name). |
+| `NonOTGWorldType` | `string` | Use a non-BTE generator for this entry. Looks up the value as a WorldPreset in MC's registry. Vanilla types: `flat`, `amplified`, `large_biomes`, `normal`. Modded types: use `modid:name`, but only if the mod actually registers its own world preset — many worldgen mods (Biomes O' Plenty, for one) don't; they inject biomes into the vanilla overworld via TerraBlender, so you reference the vanilla type they inject into (`normal`) instead. Works on `Overworld`, `Nether`, `End` and `Dimensions` entries — the referenced preset's main (overworld) generator is always what gets mounted, so `flat` in the `Nether` slot means a flat nether, same semantics as a BTE preset in a slot. If the preset is not found: slots fall back to vanilla, custom entries are skipped. Mutually exclusive with `PresetFolderName`. |
+| `DimensionName` | `string` | Required for non-BTE `Dimensions` entries: the dimension's registry name (registered as `bte:<name>`). Ignored on `Overworld`/`Nether`/`End` (their keys are fixed) and optional for BTE entries (defaults to the preset folder name). |
 | `NonOTGGeneratorSettings` | `string` | Reserved for future use. Currently not implemented. |
 
 ### Seed of a dimension
 
-With `Seed`, a dimension from an OTG preset has the same biomes, terrain, caves and OTG resources in every world, whatever the world seed is. It works on `Nether`, `End` and the entries in `Dimensions` with a `PresetFolderName`. The overworld always uses the world seed.
+With `Seed`, a dimension from a BTE preset has the same biomes, terrain, caves and BTE resources in every world, whatever the world seed is. It works on `Nether`, `End` and the entries in `Dimensions` with a `PresetFolderName`. The overworld always uses the world seed.
 
 - **Vanilla structures, vanilla features, ore veins and the water and lava of the aquifers in caves** still follow the world seed. Vanilla features include the ores and trees that a preset places with `Registry()`. Minecraft also blurs the edges between biomes with the world seed, so an edge can be a few blocks off.
-- **The seed is stored when the world is created.** Adding, changing or removing `Seed` later does not change an existing world. OTG logs a warning at the start if the file says something else than the world. This includes worlds from versions in which `Seed` had no effect: they keep generating from the world seed.
-- **Do not open the world with an older version of OTG.** It drops the stored seed when it saves. After that the dimension generates new chunks from the world seed for good, and they do not fit the old ones.
+- **The seed is stored when the world is created.** Adding, changing or removing `Seed` later does not change an existing world. BTE logs a warning at the start if the file says something else than the world.
 
 ### Settings Object
 
@@ -168,7 +167,7 @@ Dimensions:
 
 ### Available GameRules
 
-The names are those from before Minecraft 26.1; OTG sets the matching rule of the current version. `DoFireTick: false` sets `fire_spread_radius_around_player` to 0. `SpawnChunkRadius` no longer exists in Minecraft and is ignored.
+The names are those from before Minecraft 26.1; BTE sets the matching rule of the current version. `DoFireTick: false` sets `fire_spread_radius_around_player` to 0. `SpawnChunkRadius` no longer exists in Minecraft and is ignored.
 
 Boolean rules:
 
@@ -205,7 +204,7 @@ Integer rules:
 
 ## Portal Configuration
 
-Custom dimensions (entries in the `Dimensions` array) automatically get OTG portals. Configure the portal appearance and behavior per dimension.
+Custom dimensions (entries in the `Dimensions` array) automatically get BTE portals. Configure the portal appearance and behavior per dimension.
 
 ### Portal Colors
 
@@ -230,19 +229,19 @@ Build a portal frame from diamond blocks, light it with flint and steel, and you
 
 ## Using Vanilla Generation
 
-To use vanilla generation for a dimension instead of OTG, omit `PresetFolderName`:
+To use vanilla generation for a dimension instead of BTE, omit `PresetFolderName`:
 
 ```yaml
-# OTG overworld, vanilla nether and end
+# BTE overworld, vanilla nether and end
 Overworld:
   PresetFolderName: "DefaultPreset"
 # Nether and End sections omitted = vanilla
 ```
 
-## Non-OTG dimensions
+## Non-BTE dimensions
 
 Worldgen mods that normally replace the overworld (e.g. Biomes O' Plenty) can instead be
-mounted as a separate dimension, reachable through an OTG portal, with their own GameRules:
+mounted as a separate dimension, reachable through a BTE portal, with their own GameRules:
 
 ```yaml
 Overworld:
@@ -265,9 +264,9 @@ directly as `modid:name`.
 
 Notes:
 
-- `Seed` is ignored on non-OTG entries — vanilla and modded generators always use the world seed.
-- A non-OTG entry without `PortalBlocks` gets no OTG portal (reachable via commands or other mods only).
-- GameRules on non-OTG entries apply on top of vanilla defaults (there is no DimensionPreset ini layer).
+- `Seed` is ignored on non-BTE entries — vanilla and modded generators always use the world seed.
+- A non-BTE entry without `PortalBlocks` gets no BTE portal (reachable via commands or other mods only).
+- GameRules on non-BTE entries apply on top of vanilla defaults (there is no DimensionPreset ini layer).
 - On `Nether`/`End` slots, `NonOTGWorldType` mounts the referenced preset's overworld generator in that slot (`"minecraft:flat"` as the nether = a flat nether). The slot keeps its vanilla key, so nether/end portals lead there. Note the mounted stem carries the referenced preset's dimension type (skylight, height, etc.) — a flat nether has an overworld-like sky, and an End slot without the end dimension type has no dragon fight.
 
 ---

@@ -1,6 +1,6 @@
 # Custom Objects
 
-Custom objects are user-defined structures that OTG places in the world during terrain generation. OTG supports three formats:
+Custom objects are user-defined structures that BTE places in the world during terrain generation. BTE supports three formats:
 
 | Format | Use Case | Max Size | Branching | Collision Detection |
 |--------|----------|----------|-----------|---------------------|

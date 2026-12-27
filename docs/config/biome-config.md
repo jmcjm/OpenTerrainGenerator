@@ -38,7 +38,7 @@ The vanilla (or modded) biome this biome represents, for example `minecraft:fore
 
 Mob spawns are **not** inherited; use [InheritMobsBiomeName](#inheritmobsbiomename) for that.
 
-**Precedence:** a value set explicitly in this `.bc` file wins over the inherited one. OTG's own built-in defaults are only used for attributes the vanilla biome does not set. For `AmbientSound`, `MoodSound`, `AdditionsSound` and `Music`, an empty value inherits the vanilla biome's value and `none` disables it (see [Sounds & Music](#sounds-music)).
+**Precedence:** a value set explicitly in this `.bc` file wins over the inherited one. BTE's own built-in defaults are only used for attributes the vanilla biome does not set. For `AmbientSound`, `MoodSound`, `AdditionsSound` and `Music`, an empty value inherits the vanilla biome's value and `none` disables it (see [Sounds & Music](#sounds-music)).
 
 **Dimension check:** the vanilla biome must belong to the dimension the preset generates (judged by the `#minecraft:is_overworld`, `#minecraft:is_nether` and `#minecraft:is_end` tags; for `DimensionType: OTG` by the preset's position in `DefaultDimensions`). A biome from another dimension — for example `minecraft:crimson_forest` in an overworld preset — is rejected with a warning in the log, and the biome then inherits nothing: no tags, no attributes, no climate. The same applies to an id that is not a valid biome id or does not exist in the biome registry. Biomes that are in none of the three dimension tags (some modded biomes) are accepted.
 
@@ -69,9 +69,9 @@ Determines the base terrain block used for this biome and which dimension it bel
 
 ### BiomeTags
 
-A list of tag strings used by other mods to identify this biome and place modded blocks, items, and mobs. Tags also drive OTG's internal biome-property flags (e.g. `HOT`, `DRY`, `SANDY`).
+A list of tag strings used by other mods to identify this biome and place modded blocks, items, and mobs. Tags also drive BTE's internal biome-property flags (e.g. `HOT`, `DRY`, `SANDY`).
 
-At world load, these are bound to the Minecraft biome tag registry as the matching vanilla tags (`minecraft:is_forest`, `minecraft:is_taiga`, …) and `c:` convention tags (`c:is_snowy`, `c:is_cold/overworld`, …). Together with the dimension tag derived from `BiomeType` (`minecraft:is_overworld`/`is_nether`/`is_end` plus the `c:` counterpart), this is what makes tag-targeted biome modifiers from other mods (modded ores, mob spawns) apply to OTG biomes. Biomes with `TemplateForBiome: true` are unaffected — they reuse an existing registered biome that already carries its own tags.
+At world load, these are bound to the Minecraft biome tag registry as the matching vanilla tags (`minecraft:is_forest`, `minecraft:is_taiga`, …) and `c:` convention tags (`c:is_snowy`, `c:is_cold/overworld`, …). Together with the dimension tag derived from `BiomeType` (`minecraft:is_overworld`/`is_nether`/`is_end` plus the `c:` counterpart), this is what makes tag-targeted biome modifiers from other mods (modded ores, mob spawns) apply to BTE biomes. Biomes with `TemplateForBiome: true` are unaffected — they reuse an existing registered biome that already carries its own tags.
 
 | Property | Value |
 |----------|-------|
@@ -359,7 +359,7 @@ Multiplier on the DimensionPreset's effective `FractureVertical` for this biome 
 
 ### Jaggedness
 
-Amplitude of a ridged, high-frequency 2D height term — the OTG analogue of vanilla's peak `jaggedness`. The term is `(1 − |n|)²` of a small fractal noise seeded from the world seed: `1` along sharp crests, lower in between. It is added to the column's height centre, so `1.0` raises the terrain by up to about 8 blocks (one noise cell) along the crests and less between them. The term is never negative and averages about `0.5`, so it also lifts the whole biome: by about `0.5 × Jaggedness × 8` blocks on average (about 4 blocks per `1.0`). Lower `BiomeHeight` a little if the biome should keep its old mean height. Use it on peak biomes to get sharp, rugged tops.
+Amplitude of a ridged, high-frequency 2D height term — the BTE analogue of vanilla's peak `jaggedness`. The term is `(1 − |n|)²` of a small fractal noise seeded from the world seed: `1` along sharp crests, lower in between. It is added to the column's height centre, so `1.0` raises the terrain by up to about 8 blocks (one noise cell) along the crests and less between them. The term is never negative and averages about `0.5`, so it also lifts the whole biome: by about `0.5 × Jaggedness × 8` blocks on average (about 4 blocks per `1.0`). Lower `BiomeHeight` a little if the biome should keep its old mean height. Use it on peak biomes to get sharp, rugged tops.
 
 Blended across `SmoothRadius` like the other biome terrain settings: neighbouring biomes without `Jaggedness` count as `0`, so the effect fades out at the biome border. `0` turns the term off and costs nothing.
 
@@ -707,7 +707,7 @@ The colour of the fog rendered below the water surface in this biome.
 
 ### ParticleType
 
-A particle that floats in the air of this biome. `ParticleProbability` has to be above `0.0`. Only particles without options can be used, so `minecraft:dust` or `minecraft:block` cannot; OTG logs a warning for those. When the setting is empty, a biome with `VanillaBiome` keeps the particles of that biome.
+A particle that floats in the air of this biome. `ParticleProbability` has to be above `0.0`. Only particles without options can be used, so `minecraft:dust` or `minecraft:block` cannot; BTE logs a warning for those. When the setting is empty, a biome with `VanillaBiome` keeps the particles of that biome.
 
 | Property | Value |
 |----------|-------|
@@ -963,7 +963,7 @@ Miscellaneous creatures (iron golems, snow golems, villagers).
 
 ### InheritMobsBiomeName
 
-Inherit the mob spawn lists of another biome (OTG or vanilla). The inherited mobs are added to the lists of this biome. A mob that this biome names itself in the same list (`SpawnMonsters`, `SpawnCreatures`, ...) is not inherited, so its own weight and group size count.
+Inherit the mob spawn lists of another biome (BTE or vanilla). The inherited mobs are added to the lists of this biome. A mob that this biome names itself in the same list (`SpawnMonsters`, `SpawnCreatures`, ...) is not inherited, so its own weight and group size count.
 
 | Property | Value |
 |----------|-------|
@@ -1150,7 +1150,7 @@ On hilly ground large villages take much longer. Of six villages in DefaultPrese
 The setting applies to structures of the type `minecraft:jigsaw` in the structure tag `#minecraft:village`, so also to such villages of mods. The value is the depth itself, not a change to it: a mod village with depth `3` grows with `5`. Give large villages room with `VillageSpacing` in the DimensionPreset config: two villages can touch if their centres are less than 15 chunks apart.
 
 !!! note "Presets from OTG 1.12"
-    In OTG 1.12 `VillageSize` stood in the `WorldConfig.ini`, went from `0` to `10` and set how many of each house a village could have. OTG ignores that line today: write `VillageSize` into each biome config that has a `VillageType`. The numbers mean something else, too. A 1.12 village with `0` had 17 houses on average (fields included), which is `6` today. With `3` it had 37 and with `10` it had 42, as the streets ended before all houses were used up: both are about `10` today.
+    In OTG 1.12 `VillageSize` stood in the `WorldConfig.ini`, went from `0` to `10` and set how many of each house a village could have. BTE ignores that line today: write `VillageSize` into each biome config that has a `VillageType`. The numbers mean something else, too. A 1.12 village with `0` had 17 houses on average (fields included), which is `6` today. With `3` it had 37 and with `10` it had 42, as the streets ended before all houses were used up: both are about `10` today.
 
 ### MineshaftType
 
@@ -1469,11 +1469,11 @@ When `true`, the underground biome is eligible only below cold surface biomes: t
 
 ### MinClimateTemperature / MaxClimateTemperature / MinClimateHumidity / MaxClimateHumidity / MinClimateContinentalness / MaxClimateContinentalness / MinClimateErosion / MaxClimateErosion / MinClimateWeirdness / MaxClimateWeirdness
 
-Limits on the climate noise at the position's column. The noises are vanilla's own `minecraft:temperature`, `minecraft:vegetation` (humidity), `minecraft:continentalness`, `minecraft:erosion` and `minecraft:ridge` (weirdness) climate noises, seeded from the world, on the same scale as vanilla's biome parameters (mostly `-1`..`1`, occasionally beyond), so vanilla's cave-biome values can be copied: lush caves need humidity ≥ `0.7`, dripstone, sulfur and ice caves humidity ≤ `0.7`, and ice caves temperature ≤ `-0.8`. The values vary over thousands of blocks and do not depend on Y. Continentalness, erosion and weirdness do not describe OTG's land, oceans or mountains (those come from OTG's own layers and noise); they only shape the regions the way vanilla's cave biomes are shaped.
+Limits on the climate noise at the position's column. The noises are vanilla's own `minecraft:temperature`, `minecraft:vegetation` (humidity), `minecraft:continentalness`, `minecraft:erosion` and `minecraft:ridge` (weirdness) climate noises, seeded from the world, on the same scale as vanilla's biome parameters (mostly `-1`..`1`, occasionally beyond), so vanilla's cave-biome values can be copied: lush caves need humidity ≥ `0.7`, dripstone, sulfur and ice caves humidity ≤ `0.7`, and ice caves temperature ≤ `-0.8`. The values vary over thousands of blocks and do not depend on Y. Continentalness, erosion and weirdness do not describe BTE's land, oceans or mountains (those come from BTE's own layers and noise); they only shape the regions the way vanilla's cave biomes are shaped.
 
 With `UndergroundBiomePlacement: Noise3D` each limit thins the biome's regions out (see `ClimateBlend`). With `Climate` the limits are the sides of the biome's target box: outside the box the biome is not cut off, it is only farther from the position, and the nearest biome wins.
 
-They are independent of the surface biome above: OTG's surface biomes do not come from these noises, so lush caves can lie below a desert. Combine them with the surface filters (`MinSurfaceTemperature`, `RequireColdSurface`, …) where the cave should match the surface. A limit at its default (`-2.0` for minimums, `2.0` for maximums) is open; a biome with no limit set never samples the noise and places exactly as without these settings.
+They are independent of the surface biome above: BTE's surface biomes do not come from these noises, so lush caves can lie below a desert. Combine them with the surface filters (`MinSurfaceTemperature`, `RequireColdSurface`, …) where the cave should match the surface. A limit at its default (`-2.0` for minimums, `2.0` for maximums) is open; a biome with no limit set never samples the noise and places exactly as without these settings.
 
 | Property | Value |
 |----------|-------|
@@ -1503,7 +1503,7 @@ Limits on the depth in blocks below the **solid** surface of the column: the ter
 
 ### SurfaceDepthReference
 
-What `MinSurfaceDepth`/`MaxSurfaceDepth` are measured from, with `UndergroundBiomePlacement: Climate` only. `SolidSurface` counts blocks below OTG's solid surface. `Vanilla` uses vanilla's depth parameter as vanilla's biome source computes it: a gradient from 1.5 at Y -64 to -1.5 at Y 320, plus vanilla's terrain offset for the column (the `overworld/offset` function, from the same climate noises as the climate limits), still at 128 blocks per unit. The biome then lies where vanilla puts it, whatever OTG's terrain above it. This matters for deep boxes: vanilla's low erosion comes with high terrain, so the deep dark's box (`141`..`141`, erosion up to −0.375) reaches the ancient city height (Y −27..−51) in vanilla, while OTG's terrain does not rise with low erosion and the same box measured from OTG's solid surface rarely gets there. Each biome competes with "no underground biome" at its own depth. Where a biome on `Vanilla` and one on `SolidSurface` both beat it, the two are compared at vanilla's depth, as vanilla compares its cave biomes, so neither takes the other's place where vanilla keeps it; elsewhere biomes on the solid surface keep their depths. A biome on `Vanilla` is still never placed at or above OTG's solid surface.
+What `MinSurfaceDepth`/`MaxSurfaceDepth` are measured from, with `UndergroundBiomePlacement: Climate` only. `SolidSurface` counts blocks below BTE's solid surface. `Vanilla` uses vanilla's depth parameter as vanilla's biome source computes it: a gradient from 1.5 at Y -64 to -1.5 at Y 320, plus vanilla's terrain offset for the column (the `overworld/offset` function, from the same climate noises as the climate limits), still at 128 blocks per unit. The biome then lies where vanilla puts it, whatever BTE's terrain above it. This matters for deep boxes: vanilla's low erosion comes with high terrain, so the deep dark's box (`141`..`141`, erosion up to −0.375) reaches the ancient city height (Y −27..−51) in vanilla, while BTE's terrain does not rise with low erosion and the same box measured from BTE's solid surface rarely gets there. Each biome competes with "no underground biome" at its own depth. Where a biome on `Vanilla` and one on `SolidSurface` both beat it, the two are compared at vanilla's depth, as vanilla compares its cave biomes, so neither takes the other's place where vanilla keeps it; elsewhere biomes on the solid surface keep their depths. A biome on `Vanilla` is still never placed at or above BTE's solid surface.
 
 | Property | Value |
 |----------|-------|

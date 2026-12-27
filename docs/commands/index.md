@@ -1,11 +1,11 @@
 # Commands
 
-All OTG commands start with `/otg`. Most require operator permissions (level 2).
+All BTE commands start with `/bte`. Most require operator permissions (level 2).
 
 ## Command Tree
 
 ```
-/otg
+/bte
 ├── dimension
 │   ├── create <preset>
 │   ├── delete <dimension> [--purge [--confirm]]
@@ -23,53 +23,53 @@ All OTG commands start with `/otg`. Most require operator permissions (level 2).
 
 ## Dimension Management
 
-### /otg dimension create
+### /bte dimension create
 
-Creates a new OTG dimension at runtime — no restart required. Not available on Paper, where [dimensions come from a WorldPreset or a datapack](../getting-started/paper.md#more-dimensions).
+Creates a new BTE dimension at runtime — no restart required. Not available on Paper, where [dimensions come from a WorldPreset or a datapack](../getting-started/paper.md#more-dimensions).
 
 ```
-/otg dimension create <preset>
+/bte dimension create <preset>
 ```
 
 | Argument | Description |
 |----------|-------------|
 | `preset` | Name of a DimensionPreset folder |
 
-The dimension is registered as `otg:<name>` with a random seed and is immediately playable. Use `/otg tp` to visit it.
+The dimension is registered as `bte:<name>` with a random seed and is immediately playable. Use `/bte tp` to visit it.
 
-The dimension generates from the seed in the message, also after a restart. The world seed still decides [a few things](../config/world-presets.md#seed-of-a-dimension), such as vanilla structures. Dimensions created before OTG applied this seed keep generating from the world seed, and `/otg dimension info` shows that one. Do not open the world with an older version of OTG: it generates new chunks of the dimension from the world seed, and they do not fit the others.
+The dimension generates from the seed in the message, also after a restart. The world seed still decides [a few things](../config/world-presets.md#seed-of-a-dimension), such as vanilla structures.
 
 **Permission:** Op (level 2)
 
-### /otg dimension delete
+### /bte dimension delete
 
-Removes an OTG dimension. Players in the dimension are teleported to the overworld. Not available on Paper.
+Removes a BTE dimension. Players in the dimension are teleported to the overworld. Not available on Paper.
 
 ```
-/otg dimension delete <dimension>
-/otg dimension delete <dimension> --purge --confirm
+/bte dimension delete <dimension>
+/bte dimension delete <dimension> --purge --confirm
 ```
 
 Without `--purge`, the dimension is unregistered but world data remains on disk. A dimension created again from the same preset has a new seed, so its new chunks do not fit the old ones. With `--purge --confirm`, world data is permanently deleted.
 
 **Permission:** Op (level 2)
 
-### /otg dimension list
+### /bte dimension list
 
-Lists all OTG-managed dimensions with their preset.
+Lists all BTE-managed dimensions with their preset.
 
 ```
-/otg dimension list
+/bte dimension list
 ```
 
 **Permission:** All players
 
-### /otg dimension info
+### /bte dimension info
 
-Shows detailed information about a specific OTG dimension.
+Shows detailed information about a specific BTE dimension.
 
 ```
-/otg dimension info <dimension>
+/bte dimension info <dimension>
 ```
 
 Displays: dimension key, preset used, the seed it generates from, creation date.
@@ -80,15 +80,15 @@ Displays: dimension key, preset used, the seed it generates from, creation date.
 
 ## Teleportation
 
-### /otg tp
+### /bte tp
 
-Teleports to any dimension (vanilla or OTG).
+Teleports to any dimension (vanilla or BTE).
 
 ```
-/otg tp <dimension>
+/bte tp <dimension>
 ```
 
-Supports shorthand names: `overworld`, `nether`, `the_nether`, `end`, `the_end`, or any OTG dimension name.
+Supports shorthand names: `overworld`, `nether`, `the_nether`, `end`, `the_end`, or any BTE dimension name.
 
 **Permission:** All players (player-only, no console)
 
@@ -96,12 +96,12 @@ Supports shorthand names: `overworld`, `nether`, `the_nether`, `end`, `the_end`,
 
 ## Custom Objects
 
-### /otg spawn
+### /bte spawn
 
 Spawns a custom object at the player's location.
 
 ```
-/otg spawn <preset> <object> [rotation]
+/bte spawn <preset> <object> [rotation]
 ```
 
 | Argument | Description |
@@ -116,12 +116,12 @@ For BO4 structures: searches outward in a spiral for unpopulated chunks to plot 
 
 **Permission:** Op (level 2)
 
-### /otg export
+### /bte export
 
 Exports a WorldEdit selection as a BO3 or BO4 object.
 
 ```
-/otg export <name> <preset> [template] [flags...]
+/bte export <name> <preset> [template] [flags...]
 ```
 
 | Argument | Description |
@@ -146,34 +146,34 @@ Requires a WorldEdit selection (`//wand`, `//pos1`, `//pos2`).
 
 **Permission:** Op (level 2)
 
-### /otg structure
+### /bte structure
 
-Displays information about the OTG structure at the player's current chunk.
+Displays information about the BTE structure at the player's current chunk.
 
 ```
-/otg structure
+/bte structure
 ```
 
 Shows: object type, name, author, description. For BO4, also lists branches in the current chunk.
 
 **Permission:** All players
 
-### /otg flushcache
+### /bte flushcache
 
 Reloads the custom object cache from disk. Use after manually adding or editing BO3/BO4 files.
 
 ```
-/otg flushcache
+/bte flushcache
 ```
 
 **Permission:** Op (level 2)
 
-### /otg exportbo4data
+### /bte exportbo4data
 
 Generates `.BO4Data` files for all BO4 structures in the current preset. Runs in the background — run again to check progress.
 
 ```
-/otg exportbo4data
+/bte exportbo4data
 ```
 
 Only works in worlds with `CustomStructureType: BO4`. Can take several minutes for large presets.

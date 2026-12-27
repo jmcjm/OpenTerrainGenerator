@@ -2,7 +2,7 @@
 
 The mod for Fabric and NeoForge has an editor for presets, on Minecraft's title screen. You can change the settings of a preset, its biomes and biome groups, its custom objects, and the world presets that put dimensions together, without leaving the game.
 
-Click **OTG Editor** on the title screen.
+Click **BTStudio** on the title screen.
 
 ![The start screen: a list of presets on the left, and on the right the selected one with its banner, version and author](../assets/editor/start-screen.webp){ loading=lazy }
 
@@ -113,7 +113,7 @@ The pages of a biome:
 | Objects | The custom objects of this biome |
 | Resources | All resource lines: ores, trees, plants, objects |
 
-**Search settings** goes through the settings of all pages. A number in red is not one that OTG can use; the tooltip of the name has the range.
+**Search settings** goes through the settings of all pages. A number in red is not one that BTE can use; the tooltip of the name has the range.
 
 #### Own or Group
 
@@ -127,15 +127,15 @@ Biome groups can set values for their biomes. Where a group does that, the setti
 
 #### Objects
 
-The BO2, BO3 and BO4 objects that the biome names in its lines `CustomObject`, `Tree`, `Sapling` and `CustomStructure`. OTG takes these lines only from the file of the biome itself; biome groups do not add any.
+The BO2, BO3 and BO4 objects that the biome names in its lines `CustomObject`, `Tree`, `Sapling` and `CustomStructure`. BTE takes these lines only from the file of the biome itself; biome groups do not add any.
 
 ![The page Objects of Pale Webbed Forest: a line with five giant pale oaks is open, and the first of them is shown in 3D](../assets/editor/biome-objects.webp){ loading=lazy }
 
 - **A line with several objects** opens with a click.
 - **Select an object** to see it in 3D, with its line and its chance. `CustomObject` has no chance of its own, so the one from the object's file is shown. **Show in Objects** finds it in the tab Objects.
-- **Colors** mark what OTG will not place: a name without a file, an old name such as `UseWorld`, a line OTG cannot read, or a line it does not use. The tooltip says why. In presets with BO3 structures OTG uses only the last `CustomStructure` line of a biome.
+- **Colors** mark what BTE will not place: a name without a file, an old name such as `UseWorld`, a line BTE cannot read, or a line it does not use. The tooltip says why. In presets with BO3 structures BTE uses only the last `CustomStructure` line of a biome.
 - **X** takes an object and its chance out of its line, or the whole line. **Undo** takes back the changes made on this page.
-- **Add Object** asks for the object, the kind of line, a new or an existing line, and the chance, and shows the line before you add it. In presets with BO4 structures the chance of `CustomStructure` only says whether the structure can start in the biome or only its branches may enter it; how often it comes is the `Frequency` of the BO4. In an existing line the object goes before the first one with 100%, because OTG tries nothing after that one.
+- **Add Object** asks for the object, the kind of line, a new or an existing line, and the chance, and shows the line before you add it. In presets with BO4 structures the chance of `CustomStructure` only says whether the structure can start in the biome or only its branches may enter it; how often it comes is the `Frequency` of the BO4. In an existing line the object goes before the first one with 100%, because BTE tries nothing after that one.
 
 ![Add Object: the objects in their folders, the selected tree in 3D, and the line that it will get](../assets/editor/add-object.webp){ loading=lazy }
 
@@ -155,7 +155,7 @@ Beside the settings, or in a small window behind the button **Preview Biome**, y
 
 Every new picture reads the BO2, BO3 and BO4 files again, so it shows what you changed in them meanwhile.
 
-The biome is shown between its real neighbours, so isle, border and river biomes have the height they have in a world. If OTG finds no place of the biome within a few seconds, it shows the biome alone and says so. Cave biomes are shown as if they lay on the surface.
+The biome is shown between its real neighbours, so isle, border and river biomes have the height they have in a world. If BTE finds no place of the biome within a few seconds, it shows the biome alone and says so. Cave biomes are shown as if they lay on the surface.
 
 Not shown: villages and other structures of the game, mobs, dungeons, fossils, the contents of chests, water that starts to flow after the chunk is generated, and the object of `BO3AtSpawn`. Chests, signs and similar blocks are invisible. A few features of the game need a running world; the preview names those it had to leave out. It also names objects and `Registry()` features that the biome asks for but that do not exist; a world lacks them too.
 
@@ -177,7 +177,7 @@ If a biome is in several groups, the later group in the file wins.
 
 Save writes the value into the files of all biomes of the group, apart from those that say **Own**. The tab and the tooltip of **Save** say how many files that are.
 
-Earlier versions of the editor wrote a new group value only into the biomes that were saved after it. Such a biome shows the value of its file in yellow, because that is what OTG uses. **Save** writes the value of the group into all of them; as long as you do not, nothing changes. OTG itself reads only the biome files; which value comes from where is in `.otg-editor.json`.
+Earlier versions of the editor wrote a new group value only into the biomes that were saved after it. Such a biome shows the value of its file in yellow, because that is what BTE uses. **Save** writes the value of the group into all of them; as long as you do not, nothing changes. BTE itself reads only the biome files; which value comes from where is in `.btstudio.json`.
 
 ### Objects
 
@@ -200,7 +200,7 @@ Makes a temporary world from the saved files and shows a piece of it. Drag to tu
 - **Game Rules** — for all dimensions of the world. A rule on **Default** stays as the world has it.
 - **General** — name, description and modpack name. **Undo All Changes** goes back to the saved file.
 
-**Save** writes only the lines of the values that you changed. Comments and settings that OTG does not know stay.
+**Save** writes only the lines of the values that you changed. Comments and settings that BTE does not know stay.
 
 ## Pack Presets into a Jar
 
@@ -209,7 +209,7 @@ Makes one jar for Fabric, NeoForge and Paper from any of your presets. Select a 
 1. **Contents:** tick the presets. A world preset also ticks the dimension presets it uses; take out those you do not want in the jar.
 2. **Name, Version, Author and Id** come from the presets, in gray, as long as you enter nothing. With several dimension presets, enter a name. Later versions need the same id.
 3. **Logo and biome names** are optional: drop a `.png` and language files such as `en_us.json` onto the window.
-4. **Pack.** The jar goes to `PresetJars/` in the OTG folder, and **Open Folder** shows it. It is not installed in your own game.
+4. **Pack.** The jar goes to `PresetJars/` in the BTE folder, and **Open Folder** shows it. It is not installed in your own game.
 
 The editor asks before it changes or replaces a file:
 
@@ -218,9 +218,9 @@ The editor asks before it changes or replaces a file:
 - **That jar is damaged:** it names the jar, and you can pack without the comparison.
 - **The jar exists already:** it can replace it.
 
-Only the version lines of a file change. If OTG would not read the file correctly afterwards, it stays as it is, and the editor says which lines to add yourself. Configs and language files can have up to 1 MB, other files up to 512 MB.
+Only the version lines of a file change. If BTE would not read the file correctly afterwards, it stays as it is, and the editor says which lines to add yourself. Configs and language files can have up to 1 MB, other files up to 512 MB.
 
-The presets of OTG itself are not in the list, because OTG always uses its own; clone one to change it. Presets that came from another jar are marked. Ask their author before you share them.
+The presets of BTE itself are not in the list, because BTE always uses its own; clone one to change it. Presets that came from another jar are marked. Ask their author before you share them.
 
 ## File Reference
 
@@ -228,7 +228,7 @@ The presets of OTG itself are not in the list, because OTG always uses its own; 
 |------|----------|---------------------|
 | DimensionPresetConfig.ini | `DimensionPresets/{preset}/` | Settings, and the groups in Groups |
 | *.bc | `DimensionPresets/{preset}/Biomes/` | Biomes |
-| .otg-editor.json | `DimensionPresets/{preset}/` | Values of the groups, and Own or Group in Biomes |
+| .btstudio.json | `DimensionPresets/{preset}/` | Values of the groups, and Own or Group in Biomes |
 | BO2, BO3, BO4 | `DimensionPresets/{preset}/Objects/` | Objects |
 | banner.png, *.banner.png | `DimensionPresets/{preset}/`, `WorldPresets/` | Start screen |
 | *.yaml | `WorldPresets/` | World Presets |

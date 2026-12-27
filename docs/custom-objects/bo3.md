@@ -1,6 +1,6 @@
 # BO3
 
-BO3 (Block Object 3) is OTG's primary custom object format. It supports block placement, spawn conditions, entity spawning, branching structures, and tree growth from saplings.
+BO3 (Block Object 3) is BTE's primary custom object format. It supports block placement, spawn conditions, entity spawning, branching structures, and tree growth from saplings.
 
 ---
 

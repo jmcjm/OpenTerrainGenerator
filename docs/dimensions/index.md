@@ -1,6 +1,6 @@
 # Dimensions
 
-OTG supports creating custom dimensions at runtime with their own terrain, portals, and GameRules. Dimensions can be added via commands, WorldPreset YAML, or DimensionPresetConfig.ini — with the mod, no server restart required. On Paper they have to exist before the server starts; see [OTG on Paper](../getting-started/paper.md#more-dimensions).
+BTE supports creating custom dimensions at runtime with their own terrain, portals, and GameRules. Dimensions can be added via commands, WorldPreset YAML, or DimensionPresetConfig.ini — with the mod, no server restart required. On Paper they have to exist before the server starts; see [BTE on Paper](../getting-started/paper.md#more-dimensions).
 
 ---
 
@@ -9,10 +9,10 @@ OTG supports creating custom dimensions at runtime with their own terrain, porta
 ### Via Command (Runtime)
 
 ```
-/otg dimension create <preset>
+/bte dimension create <preset>
 ```
 
-Creates a dimension immediately from any installed DimensionPreset. The dimension is registered as `otg:<name>` and is playable right away.
+Creates a dimension immediately from any installed DimensionPreset. The dimension is registered as `bte:<name>` and is playable right away.
 
 ### Via WorldPreset YAML
 
@@ -37,7 +37,7 @@ Each DimensionPreset defines its own portal configuration. When installed, it ca
 
 ## Portals
 
-OTG dimensions are connected through colored portals, similar to Nether portals but fully configurable.
+BTE dimensions are connected through colored portals, similar to Nether portals but fully configurable.
 
 ### How Portals Work
 
@@ -46,9 +46,9 @@ OTG dimensions are connected through colored portals, similar to Nether portals 
 3. The portal activates with the dimension's **color**
 4. Step through to teleport
 
-Portal routing is color-based — each dimension has a unique color, and entering a portal of that color takes you to that dimension. Returning through the same portal sends you back. With more than 20 dimensions some [share a color](#available-portal-colors), and OTG remembers where their portals lead.
+Portal routing is color-based — each dimension has a unique color, and entering a portal of that color takes you to that dimension. Returning through the same portal sends you back. With more than 20 dimensions some [share a color](#available-portal-colors), and BTE remembers where their portals lead.
 
-On Paper, every portal has the purple fill of a Nether portal and the plugin remembers its destination. See [OTG on Paper](../getting-started/paper.md#portals).
+On Paper, every portal has the purple fill of a Nether portal and the plugin remembers its destination. See [BTE on Paper](../getting-started/paper.md#portals).
 
 ### Portal Configuration
 
@@ -70,9 +70,9 @@ These can be overridden per-dimension in a [WorldPreset YAML](../config/world-pr
 
 `default`, `beige`, `black`, `blue`, `crystalblue`, `darkblue`, `darkgreen`, `darkred`, `emerald`, `flame`, `gold`, `green`, `grey`, `lightblue`, `lightgreen`, `orange`, `pink`, `red`, `white`, `yellow`
 
-If two dimensions ask for the same color, the second one gets the next free color of this list. OTG goes through the DimensionPresets in alphabetical order, then through the non-OTG dimensions of the WorldPreset. The DimensionPresets of the overworld, Nether and End take a color too, unless their `PortalBlocks` is empty. So does every installed DimensionPreset in a world without a WorldPreset.
+If two dimensions ask for the same color, the second one gets the next free color of this list. BTE goes through the DimensionPresets in alphabetical order, then through the non-BTE dimensions of the WorldPreset. The DimensionPresets of the overworld, Nether and End take a color too, unless their `PortalBlocks` is empty. So does every installed DimensionPreset in a world without a WorldPreset.
 
-There are 20 colors. From the 21st dimension on, a dimension keeps the color it asks for and shares it; the log names these dimensions once. Each portal still leads to its own dimension: OTG saves the destination of these portals in `otg_world_data.json` in the world folder. A portal that was not lit or built by OTG, such as one pasted with a world editor, has no saved destination and leads to the first dimension of its color. Light it again to correct that. Give each dimension its own `PortalBlocks`: if two have the same frame and ignition item, a click always lights the portal to the first one.
+There are 20 colors. From the 21st dimension on, a dimension keeps the color it asks for and shares it; the log names these dimensions once. Each portal still leads to its own dimension: BTE saves the destination of these portals in `bte_world_data.json` in the world folder. A portal that was not lit or built by BTE, such as one pasted with a world editor, has no saved destination and leads to the first dimension of its color. Light it again to correct that. Give each dimension its own `PortalBlocks`: if two have the same frame and ignition item, a click always lights the portal to the first one.
 
 ### Teleportation Details
 
@@ -88,7 +88,7 @@ When a WorldPreset YAML is active, only dimensions listed in the YAML's `Dimensi
 
 ## Per-Dimension GameRules
 
-Each OTG dimension can have its own GameRules, independent of other dimensions. See [DimensionPresetConfig.ini — GameRules](../config/dimension-preset-config.md#gamerules) for all available rules.
+Each BTE dimension can have its own GameRules, independent of other dimensions. See [DimensionPresetConfig.ini — GameRules](../config/dimension-preset-config.md#gamerules) for all available rules.
 
 ### Override Hierarchy
 
@@ -117,13 +117,13 @@ Dimensions:
 
 ### How It Works
 
-The mod uses a mixin on `Level.getGameRules()` to return dimension-specific rules instead of the world default. The `GameRuleManager` stores a separate `GameRules` instance per dimension in a static map. Rules are persisted in `otg_world_data.json` and restored on server restart. Paper keeps the rules of each world itself.
+The mod uses a mixin on `Level.getGameRules()` to return dimension-specific rules instead of the world default. The `GameRuleManager` stores a separate `GameRules` instance per dimension in a static map. Rules are persisted in `bte_world_data.json` and restored on server restart. Paper keeps the rules of each world itself.
 
 ---
 
 ## Dimension Persistence
 
-OTG stores dimension metadata in `otg_world_data.json` inside the world folder:
+BTE stores dimension metadata in `bte_world_data.json` inside the world folder:
 
 ```json
 {
@@ -137,7 +137,7 @@ OTG stores dimension metadata in `otg_world_data.json` inside the world folder:
     }
   },
   "gameRules": {
-    "otg:customdim": {
+    "bte:customdim": {
       "minecraft:fire_spread_radius_around_player": 128,
       "minecraft:keep_inventory": true
     }
@@ -146,7 +146,7 @@ OTG stores dimension metadata in `otg_world_data.json` inside the world folder:
 }
 ```
 
-On server restart, all OTG dimensions are automatically recreated from this file. World data (chunks, entities) is stored in `dimensions/otg/<name>/` inside the world folder.
+On server restart, all BTE dimensions are automatically recreated from this file. World data (chunks, entities) is stored in `dimensions/bte/<name>/` inside the world folder.
 
 ---
 
@@ -173,9 +173,9 @@ Key settings:
 
 | Task | Method |
 |------|--------|
-| Create at runtime | `/otg dimension create <preset>` |
-| List all | `/otg dimension list` |
-| Get info | `/otg dimension info <name>` |
-| Teleport to | `/otg tp <name>` |
-| Delete (keep data) | `/otg dimension delete <name>` |
-| Delete (purge data) | `/otg dimension delete <name> --purge --confirm` |
+| Create at runtime | `/bte dimension create <preset>` |
+| List all | `/bte dimension list` |
+| Get info | `/bte dimension info <name>` |
+| Teleport to | `/bte tp <name>` |
+| Delete (keep data) | `/bte dimension delete <name>` |
+| Delete (purge data) | `/bte dimension delete <name> --purge --confirm` |

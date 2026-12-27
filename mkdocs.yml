@@ -1,8 +1,8 @@
-site_name: OpenTerrainGenerator
+site_name: BetterTerrainEngine
 site_description: Terrain generator for Minecraft - a mod for Fabric and NeoForge, and a plugin for Paper
-site_url: https://jmcjm.github.io/OpenTerrainGenerator/
-repo_url: https://github.com/jmcjm/OpenTerrainGenerator
-repo_name: OpenTerrainGenerator
+site_url: https://jmcjm.github.io/BetterTerrainEngine/
+repo_url: https://github.com/jmcjm/BetterTerrainEngine
+repo_name: BetterTerrainEngine
 
 theme:
   name: material
@@ -56,6 +56,7 @@ nav:
     - Your First World: getting-started/your-first-world.md
     - Creating a Preset: getting-started/creating-a-preset.md
     - Sharing a Preset: getting-started/sharing-a-preset.md
+    - Upgrading from OTG: getting-started/upgrading-from-otg.md
     - Updating an Older Preset: getting-started/updating-older-presets.md
   - Configuration:
     - DimensionPresetConfig.ini: config/dimension-preset-config.md
@@ -67,7 +68,7 @@ nav:
     - BO2: custom-objects/bo2.md
     - BO3: custom-objects/bo3.md
     - BO4: custom-objects/bo4.md
-  - In-Game Editor: editor/index.md
+  - BetterTerrainStudio: editor/index.md
   - Commands: commands/index.md
   - Dimensions: dimensions/index.md
   - Changelog: CHANGELOG.md

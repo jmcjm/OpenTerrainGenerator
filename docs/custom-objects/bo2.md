@@ -1,6 +1,6 @@
 # BO2
 
-BO2 is OTG's legacy custom object format — simpler than BO3 with fewer features, but still fully supported. BO2 objects can be used anywhere BO3 objects can — OTG handles them transparently.
+BO2 is BTE's legacy custom object format — simpler than BO3 with fewer features, but still fully supported. BO2 objects can be used anywhere BO3 objects can — BTE handles them transparently.
 
 ---
 

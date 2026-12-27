@@ -1,10 +1,10 @@
 # Updating an Older Preset
 
-OTG does not rewrite old presets to guess what they meant. When a preset uses something OTG cannot
-resolve, OTG logs an error that names the file and the line, skips what depends on it, and leaves the
+BTE does not rewrite old presets to guess what they meant. When a preset uses something BTE cannot
+resolve, BTE logs an error that names the file and the line, skips what depends on it, and leaves the
 text as it was when it saves the file again. Edit the preset, then reload.
 
-## Block ids OTG cannot resolve
+## Block ids BTE cannot resolve
 
 Three kinds of block id are refused:
 
@@ -17,13 +17,13 @@ Three kinds of block id are refused:
 The log shows one error per file and id, in the main log category, which is always on:
 
 ```
-[Main] Unknown block id othermod:moss_block in ./config/OpenTerrainGenerator/DimensionPresets/My Preset/Biomes/Plains.bc
+[Main] Unknown block id othermod:moss_block in ./config/BetterTerrainEngine/DimensionPresets/My Preset/Biomes/Plains.bc
 on line 212, the line or list entry is skipped and kept as written. Install the mod that adds it or correct the id.
 ```
 
 What is skipped:
 
-| Where the id stands | In game | When OTG saves the file |
+| Where the id stands | In game | When BTE saves the file |
 |---|---|---|
 | A resource or object line that places it (`Grass`, `Ore`, `Block`, `B`, ...) | the line places nothing | kept, under an `## INVALID ... ##` comment |
 | One candidate of a `RandomBlock` | the whole `RandomBlock` places nothing, so the chances of the others do not shift | kept, under the comment |
@@ -35,7 +35,7 @@ What is skipped:
 
 Nothing is ever placed or saved as air because an id was unknown, and an id that really is air
 (`AIR`, `minecraft:air`, `0`) stays air. When the missing mod is installed again, the preset works
-again as it is, without edits. A line you delete or change is read as you left it: OTG does not bring
+again as it is, without edits. A line you delete or change is read as you left it: BTE does not bring
 back the old text.
 
 ## Presets written for Minecraft 1.13–1.20
@@ -47,10 +47,10 @@ These presets use namespaced block ids (`minecraft:...`). Most still work unchan
 | `minecraft:grass` | short grass (the plant) | no longer exists |
 
 Mojang renamed the plant to `minecraft:short_grass` in 1.20.3. OTG's legacy 1.12 names read `GRASS`
-as the grass block, so `minecraft:grass` could mean either, and OTG refuses it instead of picking one:
+as the grass block, so `minecraft:grass` could mean either, and BTE refuses it instead of picking one:
 
 ```
-[Main] Ambiguous block id minecraft:grass in ./config/OpenTerrainGenerator/DimensionPresets/Biome Bundle/WorldBiomes/Webbed Forest.bc
+[Main] Ambiguous block id minecraft:grass in ./config/BetterTerrainEngine/DimensionPresets/Biome Bundle/WorldBiomes/Webbed Forest.bc
 on line 223, the line or list entry is skipped and kept as written. Use minecraft:short_grass for the plant or minecraft:grass_block for the block.
 ```
 
@@ -66,7 +66,7 @@ unambiguous and keep working: `GRASS` is the grass block and `LONG_GRASS:1` shor
 
 ## Presets written for Minecraft 1.12 and older
 
-OTG reads the block names of 1.12 and gives the block state OTG 1.12 placed, with the names of this version. It goes by
+BTE reads the block names of 1.12 and gives the block state OTG 1.12 placed, with the names of this version. It goes by
 the form of the name, because presets do not say which Minecraft version they were written for:
 
 | Written as | Example | Read as |
@@ -90,6 +90,6 @@ time they loaded a biome, and wrote it back. A preset that went through many loa
 `BiomeTags: FOREST, plains, plains, plains, ...`, and every biome counted as plains (the convention tag
 `c:is_plains`).
 
-OTG now reads `BiomeTags` as written, drops duplicates, and adds nothing. A `BiomeCategory` the file
+BTE now reads `BiomeTags` as written, drops duplicates, and adds nothing. A `BiomeCategory` the file
 writes still counts as a tag and is written back as its own setting. To clean such a preset, remove the
 `plains` entries OTG added and keep the ones the biome's original tags had.

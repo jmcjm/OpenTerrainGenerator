@@ -1,6 +1,6 @@
 # Sharing a Preset
 
-Pack your presets into one jar. Players drop it into `mods/` on Fabric or NeoForge, or into `plugins/` on Paper, and OTG unpacks it at the next start. The jar works on all three and needs OTG 0.5 or newer. With an older version, Fabric and NeoForge refuse to start and say so; Paper starts without the presets.
+Pack your presets into one jar. Players drop it into `mods/` on Fabric or NeoForge, or into `plugins/` on Paper, and BTE unpacks it at the next start. The jar works on all three and needs BTE. Jars that were made for OpenTerrainGenerator do not work: [pack them again](upgrading-from-otg.md#jars-of-presets).
 
 A jar can contain one or more DimensionPresets, one or more [WorldPresets](../config/world-presets.md), or both. With a WorldPreset, players can choose a world with your dimensions, portals and GameRules in world creation.
 
@@ -16,15 +16,15 @@ In the `DimensionPresetConfig.ini` (or `WorldConfig.ini`) of each DimensionPrese
 
 In the YAML of each WorldPreset, set `DisplayName`, `MajorVersion` and `MinorVersion`.
 
-Do not rename the preset folder or the YAML file later: OTG would install it a second time. Choose names nobody else uses, and save the files as UTF-8.
+Do not rename the preset folder or the YAML file later: BTE would install it a second time. Choose names nobody else uses, and save the files as UTF-8.
 
 ## Pack them in the game
 
-With the mod for Fabric or NeoForge, click **OTG Editor** on the title screen, select the preset and click **Pack into Jar**. The [editor page](../editor/index.md#pack-presets-into-a-jar) describes the steps.
+With the mod for Fabric or NeoForge, click **BTStudio** on the title screen, select the preset and click **Pack into Jar**. The [editor page](../editor/index.md#pack-presets-into-a-jar) describes the steps.
 
 ## Pack them with WorldPacker
 
-WorldPacker makes the same jars without the game, for example in a script. Download it from the [releases](https://github.com/jmcjm/OpenTerrainGenerator/releases). It is one file, `unofficial-otg-worldpacker-<version>-<system>`, and needs no installation. The commands below call it `worldpacker`.
+WorldPacker makes the same jars without the game, for example in a script. Download it from the [releases](https://github.com/jmcjm/BetterTerrainEngine/releases). It is one file, `betterterrainengine-worldpacker-<version>-<system>`, and needs no installation. The commands below call it `worldpacker`.
 
 **Windows:** drag your preset folders and files onto the program together. It asks for anything it cannot find out itself, and the jar appears next to them.
 
@@ -67,33 +67,33 @@ Players can read everything in the jar. Hidden files, such as a `.git` folder, a
 
 ## Updating
 
-Raise the version of what you have changed, pack again, and players replace the old jar with the new one. OTG looks at each DimensionPreset and each WorldPreset on its own.
+Raise the version of what you have changed, pack again, and players replace the old jar with the new one. BTE looks at each DimensionPreset and each WorldPreset on its own.
 
-| Change | Raise | What OTG does at the next start |
+| Change | Raise | What BTE does at the next start |
 |--------|-------|---------------------------------|
 | new chunks still fit the old ones | `MinorVersion` | Replaces the installed files |
 | new chunks look different, for example another biome layout | `MajorVersion`, and set `MinorVersion` to 0 | The same, with a warning in the log that new chunks in existing worlds can look different from the old ones |
 | no version raised | – | Nothing. The installed files stay as they are |
 
-OTG compares `MajorVersion` first, then `MinorVersion`: 1.0 is newer than 0.99. An older version never replaces a newer one. The version of the jar itself, `--version`, is only shown to players.
+BTE compares `MajorVersion` first, then `MinorVersion`: 1.0 is newer than 0.99. An older version never replaces a newer one. The version of the jar itself, `--version`, is only shown to players.
 
 A new major version also reaches players with existing worlds, which then get visible borders between old and new chunks. Tell them before they update; to stay on the old version, they keep the old jar.
 
-**Players who edit your presets** lose their changes with the next update: OTG replaces every file that is in the jar, also the GameRules in a WorldPreset. Files they added to a preset folder stay, and so do files that you have removed from it. To keep changes, make a [copy](creating-a-preset.md) with its own folder name and `RegistryName`, or [a copy of the WorldPreset](../config/world-presets.md#version-of-a-worldpreset).
+**Players who edit your presets** lose their changes with the next update: BTE replaces every file that is in the jar, also the GameRules in a WorldPreset. Files they added to a preset folder stay, and so do files that you have removed from it. To keep changes, make a [copy](creating-a-preset.md) with its own folder name and `RegistryName`, or [a copy of the WorldPreset](../config/world-presets.md#version-of-a-worldpreset).
 
-**A WorldPreset without a version** belongs to the player. If there is one with the file name of yours, OTG keeps it and logs a warning.
+**A WorldPreset without a version** belongs to the player. If there is one with the file name of yours, BTE keeps it and logs a warning.
 
-Removing the jar does not remove the presets. Existing worlds need them, so OTG leaves them in its folder. As long as the jar is there, OTG installs a deleted preset again.
+Removing the jar does not remove the presets. Existing worlds need them, so BTE leaves them in its folder. As long as the jar is there, BTE installs a deleted preset again.
 
 ## Problems
 
-OTG writes one line to the log for each of these, and the game starts anyway:
+BTE writes one line to the log for each of these, and the game starts anyway:
 
-- **Two jars contain the same preset:** OTG uses the newer one. Presets that OTG itself ships always win.
-- **A file in the jar is damaged:** OTG leaves the installed preset as it is and tries again at the next start. A jar that is damaged as a whole, such as a download that stopped halfway, never gets to OTG: Fabric and NeoForge refuse to start with it, Paper starts without it.
-- **The jar contains a file name that Windows cannot have:** OTG skips the jar, on every system.
-- **The jar depends on OTG but contains no presets:** nothing happens.
+- **Two jars contain the same preset:** BTE uses the newer one. Presets that BTE itself ships always win.
+- **A file in the jar is damaged:** BTE leaves the installed preset as it is and tries again at the next start. A jar that is damaged as a whole, such as a download that stopped halfway, never gets to BTE: Fabric and NeoForge refuse to start with it, Paper starts without it.
+- **The jar contains a file name that Windows cannot have:** BTE skips the jar, on every system.
+- **The jar depends on BTE but contains no presets:** nothing happens.
 
 ## Without WorldPacker
 
-OTG looks into every mod or plugin that depends on `otg` (`OpenTerrainGenerator` on Paper), required or optional. Your own mod can therefore bring presets in `resources/DimensionPresets/<preset>/` and `resources/WorldPresets/` inside its jar. A jar inside another jar is not searched. Give every WorldPreset a version, or OTG installs it once and never updates it.
+BTE looks into every mod or plugin that depends on `bte` (`BetterTerrainEngine` on Paper), required or optional. Your own mod can therefore bring presets in `resources/DimensionPresets/<preset>/` and `resources/WorldPresets/` inside its jar. A jar inside another jar is not searched. Give every WorldPreset a version, or BTE installs it once and never updates it.

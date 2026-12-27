@@ -10,9 +10,9 @@ The build needs **Java 25** and uses the Gradle 9.6 wrapper. If the default JDK 
 # Build all modules and create the distribution JAR
 ./gradlew build -Dorg.gradle.java.home=/path/to/jdk-25
 
-# Output: build/distributions/unofficial-otg-neoforge-fabric-<minecraft version>-<version>.jar  (one jar for Fabric and NeoForge, merged with Forgix)
-#         build/distributions/unofficial-otg-paper-<minecraft version>-<version>.jar  (the Paper plugin, not merged)
-# <version> is otg_version plus "-<otg_build>" from gradle.properties (e.g. 0.1, or 0.1-dev1 with otg_build=dev1)
+# Output: build/distributions/betterterrainengine-neoforge-fabric-<minecraft version>-<version>.jar  (one jar for Fabric and NeoForge, merged with Forgix)
+#         build/distributions/betterterrainengine-paper-<minecraft version>-<version>.jar  (the Paper plugin, not merged)
+# <version> is bte_version plus "-<bte_build>" from gradle.properties (e.g. 0.1, or 0.1-dev1 with bte_build=dev1)
 # Per-loader jars for debugging: ./gradlew :platforms:fabric:copyPlatformJar (or :platforms:neoforge:...)
 
 # Clean rebuild (use sparingly - gradle caching is enabled)
@@ -33,16 +33,16 @@ fixtures, which load presets without Minecraft. Gameplay testing is done manuall
 - Minecraft 26.x ships unobfuscated, so the platform modules use Architectury Loom in **no-remap** mode
   (`dev.architectury.loom-no-remap`). There is no intermediary/Yarn/MojMap remapping step.
 - The production JAR for each platform is its **shadowJar**; the plain `jar` output is not a usable mod.
-  Forgix (`mergeJars`) merges both shadowJars into `build/distributions/unofficial-otg-neoforge-fabric-<minecraft version>-<version>.jar`, and
+  Forgix (`mergeJars`) merges both shadowJars into `build/distributions/betterterrainengine-neoforge-fabric-<minecraft version>-<version>.jar`, and
   `verifyMergedJar` fails the build if a mixin config or loader metadata references a missing class or a
   shared mixin package contains a nested class (enum switch, anonymous class).
 - Access wideners use the `official` namespace (`accessWidener v2 official`).
 - Dev runs (`runServer`/`runClient`) do not unpack the bundled presets from the classes directory. Copy the repository's
-  `resources/` folder into `platforms/<platform>/run/config/OpenTerrainGenerator/` before the first dev run.
+  `resources/` folder into `platforms/<platform>/run/config/BetterTerrainEngine/` before the first dev run.
 
 ## Architecture
 
-OpenTerrainGenerator is a multi-platform Minecraft terrain generation mod using Architectury. Fabric, NeoForge and Paper are active platforms.
+BetterTerrainEngine is a multi-platform Minecraft terrain generation mod using Architectury. Fabric, NeoForge and Paper are active platforms.
 
 ### Module Structure
 
@@ -68,7 +68,7 @@ Dependency flow: `common-core` → `common-generator` + `common-customobject` + 
 
 Most runtime logic lives in `platforms/shared/` (~30k LOC of Java). Fabric (~820 LOC, 19 files) and NeoForge (~720 LOC, 16 files) are thin wrappers (median ~40 LOC/file, max ~100). Two patterns:
 
-1. **Abstract shared base** — `SharedOTGChunkGenerator`, `SharedOTGBiomeProvider`, `SharedDimensionHelper`, `SharedNBTHelper`, `SharedWorldGenRegion` contain all logic; platform subclasses add only CODEC definitions
+1. **Abstract shared base** — `SharedBTEChunkGenerator`, `SharedBTEBiomeProvider`, `SharedDimensionHelper`, `SharedNBTHelper`, `SharedWorldGenRegion` contain all logic; platform subclasses add only CODEC definitions
 2. **Composition** — `SharedDimensionPresetBiomeLoader` + `BiomePlatformAdapter` injected via constructor
 
 **Only genuinely platform-specific:** CODEC definitions, mod loader API (`FabricLoader` vs `ModList`), data attachments (Cardinals vs NeoForge Attachments), event bus wiring.
@@ -81,38 +81,38 @@ classes that it replaces with its own version under the same name (list in `plat
 
 - `shared.platform.GameInternals`, `PlatformChunkGenerator`: every access to Minecraft that differs. Shared code outside
   `shared.mixin` must not use a mixin accessor, a widened member or a method Paper changes directly; add it here, in both versions.
-- `OTGBootstrap` registers the generator codecs; `PresetDatapack` runs the shared registration on private copies of the
+- `BTEBootstrap` registers the generator codecs; `PresetDatapack` runs the shared registration on private copies of the
   world registries and writes the result to a datapack, which the server loads; `BiomeTagHandler` adds the biome tags.
-- `paper.portals`: OTG portals with the vanilla portal block as fill. `PaperPortals` has the event listeners and the travel, `PortalStore`
-  the record per portal (`otg_paper_portals.json` in the world folder), which replaces the colour of the mod's portal blocks.
+- `paper.portals`: BTE portals with the vanilla portal block as fill. `PaperPortals` has the event listeners and the travel, `PortalStore`
+  the record per portal (`bte_paper_portals.json` in the world folder), which replaces the colour of the mod's portal blocks.
 
 #### Shared module key packages (`platforms/shared/`)
 
 | Package | Contents |
 |---------|----------|
-| `shared.biome` | `SharedOTGBiomeProvider`, `SharedDimensionPresetBiomeLoader`, `BiomeRegistrar`, `BiomeFactory`, `BiomeTagMapper` (`BiomePlanResolver` lives in common-core) |
-| `shared.gen` | `SharedOTGChunkGenerator`, `SharedWorldGenRegion`, `SharedShadowChunkGenerator`, `SharedChunkBuffer` |
+| `shared.biome` | `SharedBTEBiomeProvider`, `SharedDimensionPresetBiomeLoader`, `BiomeRegistrar`, `BiomeFactory`, `BiomeTagMapper` (`BiomePlanResolver` lives in common-core) |
+| `shared.gen` | `SharedBTEChunkGenerator`, `SharedWorldGenRegion`, `SharedShadowChunkGenerator`, `SharedChunkBuffer` |
 | `shared.materials` | `SharedMaterials`, `SharedMaterialData`, `SharedMaterialReader`, `SharedMaterialTag` |
 | `shared.dimensions` | `SharedDimensionHelper`, `DimensionManager`, `DimensionKeys` |
-| `shared.commands` | `OTGCommandRegistrar`, `DimensionCommands`, `ExportCommand`, `SpawnCommand`, `StructureCommand` |
-| `shared.portals` | `SharedOTGPortalBlock`, `SharedOTGTeleporter`, portal config/ignition |
-| `shared.mixin` | Shared mixins and accessors registered in `otg-shared.mixins.json` (e.g. `BiomeDataMixin`, `WorldPresetTagsMixin`, `LevelGameRulesMixin`, `CocoaDecoratorMixin`); client-only mixins live in `platforms/shared/src/client` (`otg-shared-client.mixins.json`) |
+| `shared.commands` | `BTECommandRegistrar`, `DimensionCommands`, `ExportCommand`, `SpawnCommand`, `StructureCommand` |
+| `shared.portals` | `SharedBTEPortalBlock`, `SharedBTETeleporter`, portal config/ignition |
+| `shared.mixin` | Shared mixins and accessors registered in `bte-shared.mixins.json` (e.g. `BiomeDataMixin`, `WorldPresetTagsMixin`, `LevelGameRulesMixin`, `CocoaDecoratorMixin`); client-only mixins live in `platforms/shared/src/client` (`bte-shared-client.mixins.json`) |
 | `shared.platform` | `GameInternals`, `PlatformChunkGenerator` — what differs between the mod loaders and Paper; replaced in `platforms/paper` |
 | `shared.gamerules` | `GameRuleManager`, `GameRuleApplier` — per-dimension GameRules via mixin |
-| `platform.noise` | `OTGNoiseRouterData` — custom noise router with tunable cave scales |
+| `platform.noise` | `BTENoiseRouterData` — custom noise router with tunable cave scales |
 
 #### Access wideners
 All access wideners use the `official` namespace (MC 26.x is unobfuscated).
-- `otg-shared.accesswidener` — shared module
-- `otg.accesswidener` — Fabric
+- `bte-shared.accesswidener` — shared module
+- `bte.accesswidener` — Fabric
 - NeoForge uses `META-INF/accesstransformer.cfg` at runtime; keep it in sync with the access wideners
 
 ### Shadow JAR Relocation
 
 Dependencies are relocated to avoid classpath conflicts:
-- `com.fasterxml.jackson` → `com.pg85.otg.dependency.jackson`
-- `org.yaml.snakeyaml` → `com.pg85.otg.dependency.snakeyaml`
-- `com.github.benmanes.caffeine` → `com.pg85.otg.dependency.caffeine` (per platform)
+- `com.fasterxml.jackson` → `io.github.jmcjm.bte.dependency.jackson`
+- `org.yaml.snakeyaml` → `io.github.jmcjm.bte.dependency.snakeyaml`
+- `com.github.benmanes.caffeine` → `io.github.jmcjm.bte.dependency.caffeine` (per platform)
 
 `META-INF/services` files are merged and relocated together with the classes (shared config in
 `buildSrc/src/main/kotlin/platform-conventions.gradle.kts`). NeoForge (FML) refuses to load a jar whose service files
@@ -122,9 +122,9 @@ name classes that are not inside it.
 
 | Purpose | Location |
 |---------|----------|
-| Chunk generation (shared) | `platforms/shared/.../gen/SharedOTGChunkGenerator.java` |
-| Chunk generation (common) | `common/common-core/.../gen/OTGChunkGenerator.java` |
-| Biome provider | `platforms/shared/.../biome/SharedOTGBiomeProvider.java` |
+| Chunk generation (shared) | `platforms/shared/.../gen/SharedBTEChunkGenerator.java` |
+| Chunk generation (common) | `common/common-core/.../gen/BTEChunkGenerator.java` |
+| Biome provider | `platforms/shared/.../biome/SharedBTEBiomeProvider.java` |
 | Biome loading | `platforms/shared/.../biome/SharedDimensionPresetBiomeLoader.java` |
 | Tree spawning | `common/common-customobject/.../customobject/TreeObject.java` |
 | Cave/Ravine carvers | `common/common-generator/.../gen/carver/` |
@@ -133,8 +133,8 @@ name classes that are not inside it.
 | Dimension settings | `common/common-util/.../config/settings/preset/DimensionSettings.java` |
 | GameRule manager | `platforms/shared/.../gamerules/GameRuleManager.java` |
 | GameRule applier | `platforms/shared/.../gamerules/GameRuleApplier.java` |
-| World storage | `common/common-core/.../dimensions/OTGWorldStorage.java` |
-| Noise router (caves) | `platforms/shared/.../noise/OTGNoiseRouterData.java` |
+| World storage | `common/common-core/.../dimensions/BTEWorldStorage.java` |
+| Noise router (caves) | `platforms/shared/.../noise/BTENoiseRouterData.java` |
 
 ### Configuration Files
 
@@ -144,7 +144,7 @@ name classes that are not inside it.
 
 ### Preset Jars
 
-`PresetUnpacker` (common-core) copies the presets in OTG's jar and in every jar that depends on OTG to the OTG folder. Each
+`PresetUnpacker` (common-core) copies the presets in BTE's jar and in every jar that depends on BTE to the BTE folder. Each
 DimensionPreset and each WorldPreset has its own `MajorVersion` / `MinorVersion`: raise `MinorVersion` after a change to a
 bundled one, or installed copies stay as they are. OTG's WorldPresets had no version up to 0.4. Those copies, and deleted
 ones, are only written together with a new DefaultPreset.
@@ -181,7 +181,7 @@ Although the code in `sampleNoise()` compares `delta` (0-1) with `volatilityWeig
 - DefaultPreset biome "Extreme Hills" variants are named "Mountains" (folder `Biomes/extreme_hills/`)
 
 ### Carver Y-Coordinates
-Carvers handle negative Y by using `y - otgWorldInfo.minY()` as BitSet index.
+Carvers handle negative Y by using `y - bteWorldInfo.minY()` as BitSet index.
 
 ## Changelog
 

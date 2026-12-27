@@ -1,6 +1,6 @@
 # Resource Queue
 
-The resource queue is the list of resource entries at the end of a biome `.bc` file. Each entry spawns something during chunk decoration — ores, plants, trees, lakes, custom objects, dungeons — and `Registry(...)` entries run vanilla (or datapack) placed features. OTG processes its own entries in the order they appear; `Registry(...)` features run at the vanilla decoration step you declare.
+The resource queue is the list of resource entries at the end of a biome `.bc` file. Each entry spawns something during chunk decoration — ores, plants, trees, lakes, custom objects, dungeons — and `Registry(...)` entries run vanilla (or datapack) placed features. BTE processes its own entries in the order they appear; `Registry(...)` features run at the vanilla decoration step you declare.
 
 Resource keywords are **case-insensitive** (`Ore`, `ore`, and `ORE` all work). For the rest of the biome configuration, see [Biome Config](biome-config.md).
 
@@ -350,7 +350,7 @@ Tree(5,MyCustomTree(MinHeight=60;MaxHeight=120),60)
 
 ### Sapling
 
-Defines what grows from a sapling, mushroom or bamboo shoot in this biome, by random growth and by bone meal. OTG goes through the objects in order and grows the first one whose chance hits and that finds room. It makes ten such tries; if all fail, the sapling stays. A sapling without an entry grows as in vanilla.
+Defines what grows from a sapling, mushroom or bamboo shoot in this biome, by random growth and by bone meal. BTE goes through the objects in order and grows the first one whose chance hits and that finds room. It makes ten such tries; if all fail, the sapling stays. A sapling without an entry grows as in vanilla.
 
 **Syntax (standard):** `Sapling(SaplingType,Object,Chance[,Object2,Chance2,...])`
 **Syntax (custom block):** `Sapling(Custom,BlockID,WideTrunk,Object,Chance[,Object2,Chance2,...])`
@@ -641,7 +641,7 @@ Scatter(Dandelion,0,Surface,ALL_MATERIALS,8,60,60,128,minecraft:grass_block,mine
 
 ### Registry
 
-Runs a vanilla (or datapack-registered) placed feature by its resource location at the specified decoration step. This is the primary way to include vanilla features (vegetation, ores, structures) that OTG does not natively replicate.
+Runs a vanilla (or datapack-registered) placed feature by its resource location at the specified decoration step. This is the primary way to include vanilla features (vegetation, ores, structures) that BTE does not natively replicate.
 
 **Syntax:** `Registry(FeatureResourceLocation,DecorationStep)`
 
