@@ -27,7 +27,6 @@ theme:
     - navigation.sections
     - navigation.expand
     - navigation.indexes
-    - search.suggest
     - search.highlight
     - content.code.copy
     - content.tabs.link
