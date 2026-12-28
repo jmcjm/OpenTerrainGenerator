@@ -1,6 +1,6 @@
 # Sharing a Preset
 
-Pack your presets into one jar. Players drop it into `mods/` on Fabric or NeoForge, or into `plugins/` on Paper, and BTE unpacks it at the next start. The jar works on all three and needs BTE. Jars that were made for OpenTerrainGenerator do not work: [pack them again](upgrading-from-otg.md#jars-of-presets).
+Pack your presets into one jar. Players drop it into `mods/` on Fabric or NeoForge, or into `plugins/` on Paper, and BTE unpacks it at the next start. The jar works on all three and needs BTE. Jars that were made for OpenTerrainGenerator do not work: [pack them again](upgrading-from-otg.md#jars-of-presets). Presets for the official OTG 1.12.2 or 1.16.5 [need some edits](upgrading-from-otg.md#official) first.
 
 A jar can contain one or more DimensionPresets, one or more [WorldPresets](../config/world-presets.md), or both. With a WorldPreset, players can choose a world with your dimensions, portals and GameRules in world creation.
 

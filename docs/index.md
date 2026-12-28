@@ -2,9 +2,9 @@
 
 ![A valley of flowers between steep hills with cherry trees, and the name BetterTerrainEngine](assets/banner.webp)
 
-BetterTerrainEngine (BTE), a fork of [OpenTerrainGenerator (OTG)](https://github.com/PG85/OpenTerrainGenerator), is a terrain generator for Minecraft 26.4.1: a mod for **Fabric** and **NeoForge**, and a plugin for **Paper**. It gives you full control over world generation — biomes, terrain shape, caves, structures, and more.
+BetterTerrainEngine (BTE) is a terrain generator for Minecraft 26.4.1: a mod for **Fabric** and **NeoForge**, and a plugin for **Paper**. It gives you full control over world generation — biomes, terrain shape, caves, structures, and more.
 
-BTE is an independent fork of [OpenTerrainGenerator](https://github.com/PG85/OpenTerrainGenerator) by Team OTG. It is not made or supported by them. [Coming from OTG?](getting-started/upgrading-from-otg.md)
+BTE is an independent fork of [OpenTerrainGenerator (OTG)](https://github.com/PG85/OpenTerrainGenerator) by Team OTG. It is not made or supported by them. [Coming from OTG?](getting-started/upgrading-from-otg.md)
 
 ## In-Game Editor
 
@@ -25,7 +25,7 @@ The mod includes **BetterTerrainStudio** (BTStudio), a built-in editor — edit 
 - [BTE on Paper](getting-started/paper.md) — the plugin for Paper servers
 - [Your First World](getting-started/your-first-world.md) — create a world with a BTE preset
 - [Creating a Preset](getting-started/creating-a-preset.md) — build your own preset from scratch
-- [Upgrading from OTG](getting-started/upgrading-from-otg.md) — what to change by hand
+- [Upgrading from OTG](getting-started/upgrading-from-otg.md) — from the unofficial builds for 26.4, or from the official OTG for 1.12.2 and 1.16.5
 
 ## Reference
 

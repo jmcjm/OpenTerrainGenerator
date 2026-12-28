@@ -38,9 +38,28 @@ Nothing is ever placed or saved as air because an id was unknown, and an id that
 again as it is, without edits. A line you delete or change is read as you left it: BTE does not bring
 back the old text.
 
+## Height of the world
+
+Up to Minecraft 1.17 the overworld went from Y 0 to 255. A preset that does not say otherwise now gets
+Y -64 to 319, and rock and caves below Y 0. That also moves the terrain of biomes with `CustomHeightControl`:
+the list starts at the bottom of the world, so everything it shapes ends up 64 blocks lower.
+
+For a world as high as before, add this to the `DimensionPresetConfig.ini` or `WorldConfig.ini` before you create it:
+
+```properties
+MinY: 0
+Height: 256
+LogicalHeight: 256
+```
+
+To use the new depth instead, leave the lines out, put 8 zeros in front of every
+[`CustomHeightControl`](../config/biome-config.md#customheightcontrol) list, and add `Ore()` lines for
+`minecraft:deepslate` below Y 0. The height of an existing world cannot be changed.
+
 ## Presets written for Minecraft 1.13–1.20
 
-These presets use namespaced block ids (`minecraft:...`). Most still work unchanged. One does not:
+These presets use namespaced block ids (`minecraft:...`). Most still work unchanged, but not this one
+and not the [block tags of OTG](#block-tags-of-otg):
 
 | Id in the preset | Meant in 1.13–1.20.2 | Now |
 |---|---|---|
@@ -64,6 +83,29 @@ Replace each `minecraft:grass` with the id you mean:
 Legacy 1.12 names without a namespace (`GRASS`, `LONG_GRASS:1`, numeric ids such as `2` or `31:1`) are
 unambiguous and keep working: `GRASS` is the grass block and `LONG_GRASS:1` short grass, as in 1.12.
 
+### Block tags of OTG
+
+OTG for 1.16 had tags of its own, such as `otg:dirt`. BTE does not have them, and logs `Unknown block id otg:dirt`.
+Everything that asks for such a block stays away, often most trees and plants of a preset. Tags of
+Minecraft do the same job. In BTE they begin with `#`:
+
+| Old | New |
+|---|---|
+| `otg:stone` | `#minecraft:base_stone_overworld` |
+| `otg:dirt` | `#minecraft:dirt` |
+| `otg:stained_clay` | `#minecraft:terracotta` |
+| `otg:air` | `#minecraft:air` |
+| `otg:log` | `#minecraft:logs` |
+| `otg:concrete` | `#minecraft:concrete` |
+| `otg:red_flower` | `#minecraft:small_flowers` |
+| `otg:sandstone`, `otg:red_sandstone` | `minecraft:sandstone`, `minecraft:red_sandstone` |
+| `otg:quartz_block`, `otg:prismarine` | `minecraft:quartz_block`, `minecraft:prismarine` |
+| `otg:long_grass` | `minecraft:short_grass` |
+
+Replace them in the `.bc` files and in the BO2, BO3 and BO4 objects, with the search of a text editor that can
+handle a whole folder. The new tags are not exactly the same: `otg:dirt` also meant podzol. Where a list
+needs it, write `#minecraft:dirt,minecraft:podzol`.
+
 ## Presets written for Minecraft 1.12 and older
 
 BTE reads the block names of 1.12 and gives the block state OTG 1.12 placed, with the names of this version. It goes by
@@ -82,6 +124,36 @@ the form of the name, because presets do not say which Minecraft version they we
 - **Skulls, banners and beds** get their kind or colour from the NBT file of the object. Without one they are a skeleton
   skull, a black banner and a red bed. A banner or bed with a name of
   today, such as `minecraft:black_banner`, keeps the colour of the name.
+
+## Mobs of another biome
+
+`InheritMobsBiomeName` takes the mobs of another biome. If BTE does not find that biome, it logs
+`Parent biome minecraft:mountains not found for biome ...`, and the mobs are missing. There are two reasons:
+
+- **A name without `minecraft:`**, such as `Forest`, means a biome of the same preset. If the preset has none
+  with this name, write the one of Minecraft: `minecraft:forest`.
+- **Minecraft 1.18 renamed or removed the biome:**
+
+| Old | New |
+|---|---|
+| `mountains`, `mountain_edge` | `windswept_hills` |
+| `wooded_mountains` | `windswept_forest` |
+| `gravelly_mountains`, `modified_gravelly_mountains` | `windswept_gravelly_hills` |
+| `shattered_savanna`, `shattered_savanna_plateau` | `windswept_savanna` |
+| `snowy_tundra`, `snowy_mountains` | `snowy_plains` |
+| `giant_tree_taiga`, `giant_tree_taiga_hills` | `old_growth_pine_taiga` |
+| `giant_spruce_taiga`, `giant_spruce_taiga_hills` | `old_growth_spruce_taiga` |
+| `tall_birch_forest`, `tall_birch_hills` | `old_growth_birch_forest` |
+| `jungle_edge`, `modified_jungle_edge` | `sparse_jungle` |
+| `stone_shore` | `stony_shore` |
+| `mushroom_field_shore` | `mushroom_fields` |
+| `badlands_plateau`, `modified_badlands_plateau` | `badlands` |
+| `wooded_badlands_plateau`, `modified_wooded_badlands_plateau` | `wooded_badlands` |
+| `wooded_hills` | `forest` |
+| `desert_lakes` | `desert` |
+| `taiga_mountains`, `snowy_taiga_mountains` | `taiga`, `snowy_taiga` |
+| `modified_jungle` | `jungle` |
+| any other name with `_hills`, such as `desert_hills` | the name without `_hills` |
 
 ## BiomeTags and BiomeCategory
 
