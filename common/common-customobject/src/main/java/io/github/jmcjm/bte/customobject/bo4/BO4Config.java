@@ -1,5 +1,6 @@
 package io.github.jmcjm.bte.customobject.bo4;
 
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.config.settingtype.Setting;
 import io.github.jmcjm.bte.constants.Constants;
 import io.github.jmcjm.bte.constants.settings.ConfigMode;
@@ -146,6 +147,9 @@ public class BO4Config extends CustomObjectConfigFile
 
 	private String presetFolderName;
 
+	/** Those of the preset this object was loaded for. Its blocks and some settings are only read when it spawns. */
+	public final BlockFallbacks blockFallbacks;
+
 	final BO4BlockStorage blockStorage = new BO4BlockStorage();
 
 	boolean isBO4Data = false;
@@ -158,20 +162,22 @@ public class BO4Config extends CustomObjectConfigFile
 	public BO4Config(SettingsReaderBO4 reader, boolean init, String presetFolderName, Path bteRootFolder,  CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) throws InvalidConfigException
 	{
 		super(reader);
+		this.blockFallbacks = BlockFallbacks.current();
 		if(init)
 		{
 			init(presetFolderName, bteRootFolder,  customObjectManager, materialReader, manager, modLoadedChecker);
 		}
 	}
 
-	private BO4Config(SettingsReaderBO4 reader)
+	private BO4Config(SettingsReaderBO4 reader, BlockFallbacks blockFallbacks)
 	{
 		super(reader);
+		this.blockFallbacks = blockFallbacks;
 	}
 
 	BO4Config createBlankCopy()
 	{
-		return new BO4Config((SettingsReaderBO4) this.reader);
+		return new BO4Config(this.reader, this.blockFallbacks);
 	}
 
 	private void init(String presetFolderName, Path bteRootFolder,  CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) throws InvalidConfigException
@@ -729,7 +735,10 @@ public class BO4Config extends CustomObjectConfigFile
 
 	BO4Config readFromBO4DataFile(boolean getBlocks,  IMaterialReader materialReader) throws InvalidConfigException
 	{
-		return BO4DataSerializer.readFromBO4DataFile(this, getBlocks, materialReader);
+		try (BlockFallbacks.Scope ignored = this.blockFallbacks.enter())
+		{
+			return BO4DataSerializer.readFromBO4DataFile(this, getBlocks, materialReader);
+		}
 	}
 
 	@Override

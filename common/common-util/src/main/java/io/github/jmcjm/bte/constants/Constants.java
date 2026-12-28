@@ -59,6 +59,7 @@ public class Constants
 	// Files and folders
 	public static final String DIMENSION_PRESET_CONFIG_FILE = "DimensionPresetConfig.ini";
 	public static final String LEGACY_WORLD_CONFIG_FILE = "WorldConfig.ini";
+	public static final String FALLBACKS_FILE = "Fallbacks.ini";
 	public static final String BIOMES_FOLDER = "Biomes";
 	public static final String LEGACY_WORLD_BIOMES_FOLDER = "WorldBiomes";
 	public static final String OBJECTS_FOLDER = "Objects";

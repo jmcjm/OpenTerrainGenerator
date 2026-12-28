@@ -153,7 +153,7 @@ public class MaterialSet
 		if (base instanceof LocalMaterialTag tag) {
 			addTag(tag);
 		} else if (base instanceof LocalMaterialData data) {
-			addEntry(new Entry(data, specifiedProperties(input.trim()), input.trim()));
+			addEntry(new Entry(data, specifiedProperties(data.getReadText(input.trim())), input.trim()));
 		} else {
 			throw new InvalidConfigException("Invalid block check, material \"" + input + "\" could not be found.");
 		}

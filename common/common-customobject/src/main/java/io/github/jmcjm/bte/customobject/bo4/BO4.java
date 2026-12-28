@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Random;
 
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.constants.settings.ConfigMode;
 import io.github.jmcjm.bte.customobject.CustomObjectManager;
 import io.github.jmcjm.bte.customobject.bo4.bo4function.BO4BlockFunction;
@@ -205,11 +206,14 @@ public class BO4 implements StructuredCustomObject
 		}
 
 		// Ids that do not resolve were reported when the BO4 was read; here they count as unset.
-		bo3SurfaceBlock = orDefault(materialReader, replaceWithSurfaceBlock, LocalMaterials.GRASS);
-		bo3GroundBlock = orDefault(materialReader, replaceWithGroundBlock, LocalMaterials.DIRT);
-		bo3StoneBlock = orDefault(materialReader, replaceWithStoneBlock, LocalMaterials.STONE);
-		replaceBelowMaterial = config.replaceBelow != null && config.replaceBelow.equalsIgnoreCase("none") ? null : orDefault(materialReader, replaceBelow, null);
-		replaceAboveMaterial = config.replaceAbove != null && config.replaceAbove.equalsIgnoreCase("none") ? null : orDefault(materialReader, replaceAbove, null);
+		try (BlockFallbacks.Scope ignored = config.blockFallbacks.enter())
+		{
+			bo3SurfaceBlock = orDefault(materialReader, replaceWithSurfaceBlock, LocalMaterials.GRASS);
+			bo3GroundBlock = orDefault(materialReader, replaceWithGroundBlock, LocalMaterials.DIRT);
+			bo3StoneBlock = orDefault(materialReader, replaceWithStoneBlock, LocalMaterials.STONE);
+			replaceBelowMaterial = config.replaceBelow != null && config.replaceBelow.equalsIgnoreCase("none") ? null : orDefault(materialReader, replaceBelow, null);
+			replaceAboveMaterial = config.replaceAbove != null && config.replaceAbove.equalsIgnoreCase("none") ? null : orDefault(materialReader, replaceAbove, null);
+		}
 
 		boolean isOnBiomeBorder = false;
 

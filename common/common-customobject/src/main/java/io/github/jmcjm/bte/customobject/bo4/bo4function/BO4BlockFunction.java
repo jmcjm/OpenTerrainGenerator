@@ -74,7 +74,7 @@ public class BO4BlockFunction extends BlockFunction<BO4Config>
 		{
 			for(int i = 0; i < materials.length; i++)
 			{
-				if(materials[i].equals(this.material))
+				if(materials[i].isSameEntry(this.material))
 				{
 					stream.writeShort(i);
 					bFound = true;

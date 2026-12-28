@@ -34,6 +34,10 @@ public final class LegacyBlockEntities
 	 */
 	public static LocalMaterialData withContent(String text, LocalMaterialData written, NamedBinaryTag nbt, IMaterialReader materialReader)
 	{
+		if (written.isReplacement())
+		{
+			return written;
+		}
 		String name = written.getRegistryName();
 		String id = null;
 		if (nbt.getTag("SkullType") != null)

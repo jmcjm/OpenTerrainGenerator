@@ -65,6 +65,7 @@ nav:
     - Biome Config: config/biome-config.md
     - WorldPreset YAML: config/world-presets.md
     - Resource Queue: config/resource-queue.md
+    - Fallbacks.ini: config/fallbacks.md
   - Custom Objects:
     - Overview: custom-objects/overview.md
     - BO2: custom-objects/bo2.md

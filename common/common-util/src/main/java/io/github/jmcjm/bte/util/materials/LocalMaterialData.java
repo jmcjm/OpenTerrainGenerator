@@ -8,16 +8,22 @@ import io.github.jmcjm.bte.config.yaml.LocalMaterialDataDeserializer;
 import io.github.jmcjm.bte.config.yaml.LocalMaterialDataSerializer;
 import io.github.jmcjm.bte.util.biome.ReplaceBlockMatrix;
 
+import java.util.Objects;
+
 /**
  * Represents one of Minecraft's materials.
  * Immutable.
  */
 @JsonDeserialize(using = LocalMaterialDataDeserializer.class)
 @JsonSerialize(using = LocalMaterialDataSerializer.class)
-public abstract class LocalMaterialData extends LocalMaterialBase
+public abstract class LocalMaterialData extends LocalMaterialBase implements Cloneable
 {
 	@JsonProperty("material")
 	protected String rawEntry;
+
+	// Set when the Fallbacks.ini of a preset replaces a block: the text in the preset and the text this block was read from.
+	private String replacedText = null;
+	private String replacementText = null;
 
 	protected boolean isBlank = false;
 	protected boolean parsedDefaultMaterial = false;
@@ -46,6 +52,39 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 	public LocalMaterialData[] getDoublePlantHalves()
 	{
 		return null;
+	}
+
+	/** This block as the replacement of one that does not exist. It prints as {@code text}, so files keep what they say. */
+	public LocalMaterialData asReplacementOf(String text, String replacement)
+	{
+		try
+		{
+			LocalMaterialData material = (LocalMaterialData) super.clone();
+			material.replacedText = text;
+			material.replacementText = replacement;
+			return material;
+		}
+		catch (CloneNotSupportedException e)
+		{
+			throw new AssertionError(e);
+		}
+	}
+
+	public boolean isReplacement()
+	{
+		return this.replacedText != null;
+	}
+
+	/** The text this block was read from, for a block that a preset writes as {@code text}. */
+	public String getReadText(String text)
+	{
+		return this.replacementText != null ? this.replacementText : text;
+	}
+
+	/** Whether both are the same block and print the same text. */
+	public boolean isSameEntry(LocalMaterialData other)
+	{
+		return equals(other) && Objects.equals(this.replacedText, other.replacedText);
 	}
 
 	public boolean isBlank()
@@ -276,7 +315,7 @@ public abstract class LocalMaterialData extends LocalMaterialBase
 	@Override
 	public String toString()
 	{
-		return getName();
+		return this.replacedText != null ? this.replacedText : getName();
 	}
 	
 	public abstract boolean equals(Object other);

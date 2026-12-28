@@ -3,6 +3,7 @@
   "files": {
     "One/DimensionPresetConfig.ini": "MajorVersion: 1\nMinorVersion: 2\nRegistryName: MyOne\nDisplayName: \"One\" \\ \u0001ą\nAuthor: Ann\nDescription: a: b # c <d> 😀",
     "One/Biomes/Plains.bc": "plains",
+    "One/Fallbacks.ini": "BlockFallback(othermod:moss,minecraft:moss_block)",
     "One/.git/config": "hidden",
     "One/Biomes/Thumbs.db": "hidden",
     "Two/WorldConfig.ini": "MajorVersion: 1\nMinorVersion: 2\nShortPresetName: two\nRegistryName: other\nAuthor: Bob",
@@ -46,7 +47,7 @@
     "Port/COM1": ""
   },
   "cases": [
-    {"inputs": ["One"], "jar": "my_one-1.2.jar", "has": ["resources/DimensionPresets/One/DimensionPresetConfig.ini", "resources/DimensionPresets/One/Biomes/Plains.bc"], "name": "\"One\" \\ ą", "author": "Ann"},
+    {"inputs": ["One"], "jar": "my_one-1.2.jar", "has": ["resources/DimensionPresets/One/DimensionPresetConfig.ini", "resources/DimensionPresets/One/Biomes/Plains.bc", "resources/DimensionPresets/One/Fallbacks.ini"], "name": "\"One\" \\ ą", "author": "Ann"},
     {"inputs": ["One", "both.yaml", "logo.png", "en_us.json"], "jar": "my_one-1.2.jar", "has": ["resources/WorldPresets/both.yaml", "logo.png", "assets/my_one/lang/en_us.json"], "missing": ["Two"], "golden": true},
     {"inputs": ["both.yaml"], "jar": "both-1.2.jar", "has": ["resources/WorldPresets/both.yaml"], "missing": ["One", "Two"], "name": "Both", "author": "Unknown"},
     {"inputs": ["One", "both.yaml", "Two"], "options": {"name": "My Pack", "version": "3.0"}, "jar": "my_pack-3.0.jar", "has": ["resources/DimensionPresets/One/Biomes/Plains.bc", "resources/DimensionPresets/Two/WorldConfig.ini", "resources/WorldPresets/both.yaml"], "name": "My Pack", "author": "Ann, Bob"},

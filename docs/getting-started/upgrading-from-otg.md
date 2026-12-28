@@ -127,7 +127,7 @@ Leave the old jars behind, those of presets too. A preset jar for 1.12.2 or 1.16
 | Settings of the mod | `OTG.ini` | `OTG.ini` | `BTE.ini`. BTE makes a new one, do not copy the old |
 | Dimensions, modpacks | `config/OpenTerrainGenerator/*.yaml` | `DimensionConfigs/*.yaml` | `WorldPresets/*.yaml`, see [step 5](#official-dimensions) |
 
-Inside a preset, all names can stay: BTE reads `WorldConfig.ini`, `WorldBiomes/` and `WorldObjects/`. It does not read `Fallbacks.ini`. A block of a mod that is not installed is left out, and the log names it.
+Inside a preset, all names can stay: BTE reads `WorldConfig.ini`, `WorldBiomes/`, `WorldObjects/` and `Fallbacks.ini`. For a block of a mod that is not installed, BTE uses the replacement in [`Fallbacks.ini`](../config/fallbacks.md). Without one the block is left out, and the log names it.
 
 ### 4. Edit the presets { #official-presets }
 

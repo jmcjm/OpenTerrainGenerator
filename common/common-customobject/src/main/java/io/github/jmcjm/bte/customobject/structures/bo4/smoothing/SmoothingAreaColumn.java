@@ -2,6 +2,7 @@ package io.github.jmcjm.bte.customobject.structures.bo4.smoothing;
 
 import java.util.ArrayList;
 
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.customobject.bo4.BO4Config;
 import io.github.jmcjm.bte.customobject.structures.bo4.smoothing.SmoothingAreaBlock.enumSmoothingBlockType;
 import io.github.jmcjm.bte.config.settings.biome.BiomeSettings;
@@ -71,20 +72,22 @@ class SmoothingAreaColumn
 		BiomeSettings biomeConfig = worldGenRegion.getBiomeConfigForDecoration(this.x, this.z);
 
 		LocalMaterialData replaceAboveMaterial = null;
-		if(bo4Config.replaceAbove != null && !bo4Config.replaceAbove.trim().isEmpty())
-		{
-			replaceAboveMaterial = materialReader.readDerivedMaterial(bo4Config.replaceAbove);
-		}
-
 		LocalMaterialData smoothingSurfaceBlock = null;
 		LocalMaterialData smoothingGroundBlock = null;
-		if(bo4Config.smoothingSurfaceBlock != null && !bo4Config.smoothingSurfaceBlock.trim().isEmpty())
+		try (BlockFallbacks.Scope ignored = bo4Config.blockFallbacks.enter())
 		{
-			smoothingSurfaceBlock = materialReader.readDerivedMaterial(bo4Config.smoothingSurfaceBlock);
-		}
-		if(bo4Config.smoothingGroundBlock != null && !bo4Config.smoothingGroundBlock.trim().isEmpty())
-		{
-			smoothingGroundBlock = materialReader.readDerivedMaterial(bo4Config.smoothingGroundBlock);
+			if(bo4Config.replaceAbove != null && !bo4Config.replaceAbove.trim().isEmpty())
+			{
+				replaceAboveMaterial = materialReader.readDerivedMaterial(bo4Config.replaceAbove);
+			}
+			if(bo4Config.smoothingSurfaceBlock != null && !bo4Config.smoothingSurfaceBlock.trim().isEmpty())
+			{
+				smoothingSurfaceBlock = materialReader.readDerivedMaterial(bo4Config.smoothingSurfaceBlock);
+			}
+			if(bo4Config.smoothingGroundBlock != null && !bo4Config.smoothingGroundBlock.trim().isEmpty())
+			{
+				smoothingGroundBlock = materialReader.readDerivedMaterial(bo4Config.smoothingGroundBlock);
+			}
 		}
 		boolean needsReplaceBlocks;
 		LocalMaterialData surfaceBlock;

@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.config.biome.BiomeConfig;
 import io.github.jmcjm.bte.config.biome.BiomeResourcesManager;
 import io.github.jmcjm.bte.config.biome.BiomeTemplate;
@@ -148,6 +149,12 @@ public class LocalDimensionPresetLoader {
     }
 
     public static DimensionPreset loadPreset(Path presetDir) {
+        try (BlockFallbacks.Scope ignored = BlockFallbacks.load(presetDir).enter()) {
+            return readPreset(presetDir);
+        }
+    }
+
+    private static DimensionPreset readPreset(Path presetDir) {
         DimensionPresetConfig presetConfig = DimensionPresetConfigLoader.loadPresetConfig(presetDir);
         List<BiomeTemplate> biomeTemplatesImmutable = BiomeConfigLoader.loadBiomeTemplates(presetDir, presetConfig);
         List<BiomeSettings> biomeSettingsImmutable = BiomeConfigLoader.loadBiomeConfigs(presetDir, presetConfig);

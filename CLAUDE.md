@@ -141,6 +141,7 @@ name classes that are not inside it.
 
 - **DimensionPresetConfig.ini**: Per-dimension generation settings (height, caves, biome distribution, GameRules)
 - **\*.bc files**: Biome configurations in `resources/DimensionPresets/DefaultPreset/Biomes/`
+- **Fallbacks.ini** (optional, per DimensionPreset): replacements for blocks that do not exist. `BlockFallbacks` holds the rules; they are entered per thread while a preset or one of its objects is read
 - **WorldPresets/\*.yaml**: World preset configs — compose full worlds from multiple DimensionPresets with per-dimension GameRules
 
 ### Preset Jars

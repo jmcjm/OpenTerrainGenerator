@@ -1,5 +1,6 @@
 package io.github.jmcjm.bte.customobject;
 
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.constants.Constants;
 import io.github.jmcjm.bte.customobject.config.CustomObjectResourcesManager;
 import io.github.jmcjm.bte.interfaces.IMaterialReader;
@@ -25,6 +26,10 @@ public class CustomObjectCollection {
     private final Map<String, CustomObject> objectsByNameGlobalObjects = new ConcurrentHashMap<>();
     private final Set<String> objectsNotFoundGlobalObjects = ConcurrentHashMap.newKeySet();
 
+    // A preset with a Fallbacks.ini gets its own copies of the global objects, because their blocks depend on its rules.
+    private final Map<String, BlockFallbacks> fallbacksPerPreset = new ConcurrentHashMap<>();
+    private final Map<BlockFallbacks, Map<String, CustomObject>> globalObjectsPerFallbacks = new ConcurrentHashMap<>();
+
     private final HashMap<String, ArrayList<CustomObject>> objectsPerPreset = new HashMap<>();
     private final Map<String, Map<String, CustomObject>> objectsByNamePerPreset = new ConcurrentHashMap<>();
     private final Map<String, Set<String>> objectsNotFoundPerPreset = new ConcurrentHashMap<>();
@@ -43,42 +48,48 @@ public class CustomObjectCollection {
 
     public CustomObject loadObject(File file, String presetFolderName, Path bteRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) {
         synchronized (this.indexingFilesLock) {
-            if (!file.isFile()) {
-                throw new RuntimeException("Given path does not exist: " + file.getAbsolutePath());
+            try (BlockFallbacks.Scope ignored = fallbacksOf(presetFolderName, bteRootFolder).enter()) {
+                return loadObjectWithFallbacks(file, presetFolderName, bteRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
             }
-
-            String fileName = file.getName();
-            int index = fileName.lastIndexOf('.');
-            if (index == -1) return null;
-
-            String objectType = fileName.substring(index + 1);
-            String objectName = fileName.substring(0, index);
-
-            CustomObjectLoader loader = customObjectManager.getObjectLoaders().get(objectType.toLowerCase());
-            if (loader == null) return null;
-
-            CustomObject object = getCustomObject(file, presetFolderName, objectName, loader);
-            if (object.onEnable(presetFolderName, bteRootFolder, customObjectManager, materialReader, manager, modLoadedChecker) && object.loadChecks(modLoadedChecker)) {
-                // Only now, because loading can write the file anew.
-                this.fileStates.put(file, stateOf(file));
-                return object;
-            }
-            removeLoadedObject(presetFolderName, object);
-
-            // Fallback: try as BO4 (handles .bo3 with IsOTGPlus:true)
-            loader = customObjectManager.getObjectLoaders().get("bo4");
-            if (loader == null) return null;
-
-            object = getCustomObject(file, presetFolderName, objectName, loader);
-            if (object.onEnable(presetFolderName, bteRootFolder, customObjectManager, materialReader, manager, modLoadedChecker) && object.loadChecks(modLoadedChecker)) {
-                // Only now, because loading can write the file anew.
-                this.fileStates.put(file, stateOf(file));
-                return object;
-            }
-            removeLoadedObject(presetFolderName, object);
-            BTELog.error(LogCategory.CUSTOM_OBJECTS, "Failed to load custom object '{}' — rejected by both {} and BO4 loaders", objectName, objectType.toUpperCase());
-            return null;
         }
+    }
+
+    private CustomObject loadObjectWithFallbacks(File file, String presetFolderName, Path bteRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) {
+        if (!file.isFile()) {
+            throw new RuntimeException("Given path does not exist: " + file.getAbsolutePath());
+        }
+
+        String fileName = file.getName();
+        int index = fileName.lastIndexOf('.');
+        if (index == -1) return null;
+
+        String objectType = fileName.substring(index + 1);
+        String objectName = fileName.substring(0, index);
+
+        CustomObjectLoader loader = customObjectManager.getObjectLoaders().get(objectType.toLowerCase());
+        if (loader == null) return null;
+
+        CustomObject object = getCustomObject(file, presetFolderName, objectName, loader);
+        if (object.onEnable(presetFolderName, bteRootFolder, customObjectManager, materialReader, manager, modLoadedChecker) && object.loadChecks(modLoadedChecker)) {
+            // Only now, because loading can write the file anew.
+            this.fileStates.put(file, stateOf(file));
+            return object;
+        }
+        removeLoadedObject(presetFolderName, object);
+
+        // Fallback: try as BO4 (handles .bo3 with IsOTGPlus:true)
+        loader = customObjectManager.getObjectLoaders().get("bo4");
+        if (loader == null) return null;
+
+        object = getCustomObject(file, presetFolderName, objectName, loader);
+        if (object.onEnable(presetFolderName, bteRootFolder, customObjectManager, materialReader, manager, modLoadedChecker) && object.loadChecks(modLoadedChecker)) {
+            // Only now, because loading can write the file anew.
+            this.fileStates.put(file, stateOf(file));
+            return object;
+        }
+        removeLoadedObject(presetFolderName, object);
+        BTELog.error(LogCategory.CUSTOM_OBJECTS, "Failed to load custom object '{}' — rejected by both {} and BO4 loaders", objectName, objectType.toUpperCase());
+        return null;
     }
 
     private CustomObject getCustomObject(File file, String presetFolderName, String objectName, CustomObjectLoader loader) {
@@ -148,6 +159,8 @@ public class CustomObjectCollection {
             this.objectsPerPreset.clear();
             this.objectsByNamePerPreset.clear();
             this.objectsNotFoundPerPreset.clear();
+            this.globalObjectsPerFallbacks.clear();
+            this.fallbacksPerPreset.clear();
 
             // The file index survives, so indexGlobalObjectsFolder will not run again to re-add the vanilla trees.
             if (this.customObjectFilesGlobalObjects != null) {
@@ -165,6 +178,8 @@ public class CustomObjectCollection {
             this.objectsPerPreset.clear();
             this.objectsByNamePerPreset.clear();
             this.objectsNotFoundPerPreset.clear();
+            this.globalObjectsPerFallbacks.clear();
+            this.fallbacksPerPreset.clear();
 
             this.customObjectFilesGlobalObjects = null;
             this.globalTemplates = null;
@@ -254,7 +269,7 @@ public class CustomObjectCollection {
     public CustomObject getObjectByName(String name, String presetFolderName, Path bteRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader, CustomObjectResourcesManager manager, IModLoadedChecker modLoadedChecker) {
         // Worldgen asks for every object it places, from all of its threads. Only the first lookup of a name, which
         // may have to load the file, takes the lock.
-        CustomObject loaded = findLoaded(name, presetFolderName);
+        CustomObject loaded = findLoaded(name, presetFolderName, bteRootFolder);
         if (loaded != null || isKnownMissing(name, presetFolderName)) {
             return loaded;
         }
@@ -263,7 +278,7 @@ public class CustomObjectCollection {
         }
     }
 
-    private CustomObject findLoaded(String name, String presetFolderName) {
+    private CustomObject findLoaded(String name, String presetFolderName, Path bteRootFolder) {
         String nameLower = name.toLowerCase();
         if (presetFolderName != null) {
             Map<String, CustomObject> presetObjects = this.objectsByNamePerPreset.get(presetFolderName);
@@ -273,7 +288,31 @@ public class CustomObjectCollection {
                 return object;
             }
         }
-        return this.objectsByNameGlobalObjects.get(nameLower);
+        return findLoadedGlobal(nameLower, fallbacksOf(presetFolderName, bteRootFolder));
+    }
+
+    private CustomObject findLoadedGlobal(String nameLower, BlockFallbacks fallbacks) {
+        CustomObject shared = this.objectsByNameGlobalObjects.get(nameLower);
+        if (fallbacks == BlockFallbacks.NONE || shared instanceof TreeObject) {
+            return shared;
+        }
+        Map<String, CustomObject> own = this.globalObjectsPerFallbacks.get(fallbacks);
+        return own != null ? own.get(nameLower) : null;
+    }
+
+    /** The rules for the objects of a preset. A new global object belongs to no preset and is shared, so it follows none. */
+    public BlockFallbacks getBlockFallbacks(String presetFolderName, boolean isGlobal, Path bteRootFolder) {
+        return isGlobal ? BlockFallbacks.NONE : fallbacksOf(presetFolderName, bteRootFolder);
+    }
+
+    /** A global object looks for the one it inherits from without a preset, and then follows the rules it is loaded with. */
+    private BlockFallbacks fallbacksOf(String presetFolderName, Path bteRootFolder) {
+        if (presetFolderName == null || bteRootFolder == null) {
+            return BlockFallbacks.current();
+        }
+        BlockFallbacks known = this.fallbacksPerPreset.get(presetFolderName);
+        return known != null ? known : this.fallbacksPerPreset.computeIfAbsent(presetFolderName,
+                name -> BlockFallbacks.load(bteRootFolder.resolve(Constants.DIMENSION_PRESETS_FOLDER).resolve(name)));
     }
 
     private boolean isMissingInPreset(String name, String presetFolderName) {
@@ -356,6 +395,8 @@ public class CustomObjectCollection {
 
             // TODO: Rename folders
             Path presetPath = bteRootFolder.resolve(Constants.DIMENSION_PRESETS_FOLDER).resolve(presetFolderName);
+            File fallbacksFile = presetPath.resolve(Constants.FALLBACKS_FILE).toFile();
+            this.fileStates.put(fallbacksFile, stateOf(fallbacksFile));
             File objectsDir = presetPath.resolve(Constants.OBJECTS_FOLDER).toFile();
             if (!objectsDir.exists()) {
                 this.fileStates.put(objectsDir, stateOf(objectsDir));
@@ -388,7 +429,7 @@ public class CustomObjectCollection {
             String nameLower = name.toLowerCase();
 
             // Another thread may have loaded the object while this one waited for the lock.
-            CustomObject loaded = findLoaded(name, presetFolderName);
+            CustomObject loaded = findLoaded(name, presetFolderName, bteRootFolder);
             // TODO: If a user adds a new object while the game is running, it won't be picked up, even when developermode:true.
             if (loaded != null || isKnownMissing(name, presetFolderName)) {
                 return loaded;
@@ -419,14 +460,16 @@ public class CustomObjectCollection {
 
             // Search GlobalObjects
             if (!globalSearched) {
-                CustomObject object = this.objectsByNameGlobalObjects.get(nameLower);
+                BlockFallbacks fallbacks = fallbacksOf(presetFolderName, bteRootFolder);
+                CustomObject object = findLoadedGlobal(nameLower, fallbacks);
                 if (object != null) return object;
 
                 File file = this.customObjectFilesGlobalObjects.get(nameLower);
                 if (file != null) {
                     object = loadObject(file, presetFolderName, bteRootFolder, customObjectManager, materialReader, manager, modLoadedChecker);
                     if (object != null) {
-                        this.objectsByNameGlobalObjects.put(nameLower, object);
+                        (fallbacks == BlockFallbacks.NONE ? this.objectsByNameGlobalObjects
+                                : this.globalObjectsPerFallbacks.computeIfAbsent(fallbacks, k -> new ConcurrentHashMap<>())).put(nameLower, object);
                         return object;
                     }
                     BTELog.error(LogCategory.CUSTOM_OBJECTS, "Could not load custom object, it likely contains errors: {}", file);

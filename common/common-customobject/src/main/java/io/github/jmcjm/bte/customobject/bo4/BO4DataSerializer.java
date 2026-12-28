@@ -128,7 +128,7 @@ class BO4DataSerializer
 				randomBlockCount++;
 				for(LocalMaterialData material : ((BO4RandomBlockFunction)block).blocks)
 				{
-					if(!materials.contains(material))
+					if(materials.stream().noneMatch(material::isSameEntry))
 					{
 						materials.add(material);
 					}
@@ -137,7 +137,7 @@ class BO4DataSerializer
 				nonRandomBlockCount++;
 			}
 
-			if(block.material != null && !materials.contains(block.material))
+			if(block.material != null && materials.stream().noneMatch(block.material::isSameEntry))
 			{
 				materials.add(block.material);
 			}
@@ -157,7 +157,7 @@ class BO4DataSerializer
 
 		stream.writeShort(blocksArr.length);
 		for (LocalMaterialData localMaterialData : blocksArr) {
-			StreamHelper.writeStringToStream(stream, localMaterialData.getName());
+			StreamHelper.writeStringToStream(stream, localMaterialData.toString());
 		}
 
 		// TODO: This assumes that loading blocks in a different order won't matter, which may not be true?

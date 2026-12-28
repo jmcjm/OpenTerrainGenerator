@@ -1,5 +1,6 @@
 package io.github.jmcjm.bte.util;
 
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.exceptions.InvalidConfigException;
 import io.github.jmcjm.bte.interfaces.IMaterialReader;
 import io.github.jmcjm.bte.util.materials.LocalMaterialBase;
@@ -11,17 +12,37 @@ public final class BTEMaterialReader {
     private static IMaterialReader materialReader = new DummyMaterialReader();
     public static void set(IMaterialReader materialReader)
     {
-        BTEMaterialReader.materialReader = materialReader;
+        BTEMaterialReader.materialReader = new FallbackMaterialReader(materialReader);
     }
 
     /**
      * Gets the material reader - assumes there is only one MaterialReader shared by every preset
-     * After removing hardcoded block fallbacks, we don't see a need for preset-specific material readers
+     * It applies the Fallbacks.ini of the preset entered with {@link BlockFallbacks#enter()}.
      * @return The material reader
      */
     public static IMaterialReader get()
     {
         return BTEMaterialReader.materialReader;
+    }
+
+    private record FallbackMaterialReader(IMaterialReader reader) implements IMaterialReader {
+
+        @Override
+        public LocalMaterialData readMaterial(String material) throws InvalidConfigException {
+            LocalMaterialData replacement = BlockFallbacks.current().replace(material, this.reader);
+            return replacement != null ? replacement : this.reader.readMaterial(material);
+        }
+
+        @Override
+        public LocalMaterialData readDerivedMaterial(String material) {
+            LocalMaterialData replacement = BlockFallbacks.current().replace(material, this.reader);
+            return replacement != null ? replacement : this.reader.readDerivedMaterial(material);
+        }
+
+        @Override
+        public LocalMaterialTag readTag(String tag) throws InvalidConfigException {
+            return this.reader.readTag(tag);
+        }
     }
 
     private static class DummyMaterialReader implements IMaterialReader {

@@ -1,6 +1,7 @@
 package io.github.jmcjm.bte.gen.resource;
 
 import io.github.jmcjm.bte.config.biome.BiomeResourceBase;
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.config.settings.biome.BiomeSettings;
 import io.github.jmcjm.bte.constants.Constants;
 import io.github.jmcjm.bte.exceptions.InvalidConfigException;
@@ -25,6 +26,7 @@ public class GrassResource extends BiomeResourceBase implements IBasicResource
     private final double rarity;
     private GroupOption groupOption;
     private PlantType plant;
+    private String replacedPlant;
     private final MaterialSet sourceBlocks;
 
     public GrassResource(BiomeSettings biomeConfig, List<String> args) throws InvalidConfigException
@@ -42,9 +44,13 @@ public class GrassResource extends BiomeResourceBase implements IBasicResource
             readInt(secondArgument, 0, 16);
             // If so, parse it
             this.plant = PlantType.getPlant(args.get(0) + ":" + secondArgument, BTEMaterialReader.get());
+            if (this.plant.getName().equals(args.get(0) + ":" + secondArgument)) {
+                // Only the replacement of a missing block keeps this name. The line keeps its two arguments then.
+                this.replacedPlant = args.get(0) + "," + secondArgument;
+            }
         } catch (InvalidConfigException e) {
-            // Nope, second argument is not a number
-            this.plant = PlantType.getPlant(args.get(0), BTEMaterialReader.get());
+            // Nope, second argument is not a number, or there is no such block with this data
+            this.plant = getPlantWithoutData(args.get(0), secondArgument);
             if (secondArgument.equalsIgnoreCase(GroupOption.Grouped.toString())) {
                 this.groupOption = GroupOption.Grouped;
                 // For backwards compatibility, the second argument is not checked further
@@ -54,6 +60,14 @@ public class GrassResource extends BiomeResourceBase implements IBasicResource
         this.frequency = readInt(args.get(2), 1, 500);
         this.rarity = readRarity(args.get(3));
         this.sourceBlocks = readMaterials(args, 4);
+    }
+
+    // A rule of Fallbacks.ini for the id alone does not count for the id with data.
+    private static PlantType getPlantWithoutData(String plant, String secondArgument) throws InvalidConfigException {
+        BlockFallbacks fallbacks = secondArgument.matches("\\d+") ? BlockFallbacks.NONE : BlockFallbacks.current();
+        try (BlockFallbacks.Scope ignored = fallbacks.enter()) {
+            return PlantType.getPlant(plant, BTEMaterialReader.get());
+        }
     }
 
     @Override
@@ -179,9 +193,7 @@ public class GrassResource extends BiomeResourceBase implements IBasicResource
     public String toString()
     {
         return "Grass("
-               + this.plant.getName()
-               + ","
-               + this.groupOption
+               + (this.replacedPlant != null ? this.replacedPlant : this.plant.getName() + "," + this.groupOption)
                + ","
                + this.frequency
                + ","

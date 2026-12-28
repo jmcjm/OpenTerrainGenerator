@@ -1,6 +1,7 @@
 package io.github.jmcjm.bte.client.preview.biome;
 
 import com.mojang.serialization.Lifecycle;
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.BTE;
 import io.github.jmcjm.bte.client.editor.data.PresetReloader;
 import io.github.jmcjm.bte.client.preview.world.PreviewWorld;
@@ -119,7 +120,9 @@ public final class BiomePreview {
         this.registries = registries;
         // Loading writes into the configs, and the loaded preset has to stay as it is on disk.
         DimensionPresetConfig config = loaded.getConfig().clone();
-        this.edited = readEdited(biomeName, biomeFile, biomeLines, config);
+        try (BlockFallbacks.Scope ignored = BlockFallbacks.load(loaded.getFolder()).enter()) {
+            this.edited = readEdited(biomeName, biomeFile, biomeLines, config);
+        }
         this.preset = withBiome(loaded, config, this.edited);
         this.underground = this.edited.getUndergroundSettings() != null && this.edited.getUndergroundSettings().isUndergroundBiome();
 

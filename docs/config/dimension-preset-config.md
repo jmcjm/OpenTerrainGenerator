@@ -2,7 +2,7 @@
 
 The main configuration file for a DimensionPreset. Controls biome distribution, terrain shape, caves, structures, blocks, and dimension properties.
 
-Located at `DimensionPresets/<PresetName>/DimensionPresetConfig.ini`.
+Located at `DimensionPresets/<PresetName>/DimensionPresetConfig.ini`. A [`Fallbacks.ini`](fallbacks.md) next to it can name replacements for blocks of mods that are not installed.
 
 ---
 

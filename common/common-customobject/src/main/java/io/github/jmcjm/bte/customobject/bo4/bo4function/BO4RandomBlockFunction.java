@@ -222,7 +222,7 @@ public class BO4RandomBlockFunction extends BO4BlockFunction
 			{
 				for(int j = 0; j < materials.length; j++)
 				{
-					if(materials[j].equals(this.blocks[i]))
+					if(materials[j].isSameEntry(this.blocks[i]))
 					{
 						stream.writeShort(j);
 						bFound = true;

@@ -38,6 +38,9 @@ Nothing is ever placed or saved as air because an id was unknown, and an id that
 again as it is, without edits. A line you delete or change is read as you left it: BTE does not bring
 back the old text.
 
+To use another block instead of leaving it out, name it in the [`Fallbacks.ini`](../config/fallbacks.md)
+of the preset. Such blocks are not in the error log, and the text in the preset stays as it is.
+
 ## Height of the world
 
 Up to Minecraft 1.17 the overworld went from Y 0 to 255. A preset that does not say otherwise now gets
@@ -73,7 +76,8 @@ as the grass block, so `minecraft:grass` could mean either, and BTE refuses it i
 on line 223, the line or list entry is skipped and kept as written. Use minecraft:short_grass for the plant or minecraft:grass_block for the block.
 ```
 
-Replace each `minecraft:grass` with the id you mean:
+If the preset always means the same one, a line in its [`Fallbacks.ini`](../config/fallbacks.md) is enough:
+`BlockFallback(minecraft:grass,minecraft:short_grass)`. Otherwise replace each `minecraft:grass` with the id you mean:
 
 - `minecraft:short_grass` for the plant. This is almost always the right one in a 1.13–1.20 preset:
   `Grass(minecraft:grass,...)`, `SurfacePatch(...,minecraft:grass,...)`, `Block(...,minecraft:grass)` in

@@ -3,6 +3,7 @@ package io.github.jmcjm.bte.config.io;
 import io.github.jmcjm.bte.exceptions.UnresolvedMaterialException;
 import io.github.jmcjm.bte.util.BTELog;
 
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -18,6 +19,7 @@ public final class ConfigReadLocation
 	private static final ThreadLocal<Location> CURRENT = new ThreadLocal<>();
 	private static final ThreadLocal<Boolean> UNRESOLVED_IN_SETTING = new ThreadLocal<>();
 	private static final Set<Report> REPORTED = ConcurrentHashMap.newKeySet();
+	private static final Set<Report> REPORTED_REPLACEMENTS = ConcurrentHashMap.newKeySet();
 
 	private ConfigReadLocation() { }
 
@@ -63,12 +65,22 @@ public final class ConfigReadLocation
 		}
 	}
 
+	/** Logs once per Fallbacks.ini and block id that the file replaces the block. */
+	public static void reportReplacedMaterial(String fallbacksFile, String id, String replacement)
+	{
+		if (REPORTED_REPLACEMENTS.add(new Report(fallbacksFile, id.toLowerCase(Locale.ROOT))))
+		{
+			BTELog.info("Block {} does not exist here, {} is used instead, as {} says.", id, replacement, fallbacksFile);
+		}
+	}
+
 	/**
 	 * Starts a new round of reports, so that reloading presets reports their unresolved ids again.
 	 */
 	public static void resetReports()
 	{
 		REPORTED.clear();
+		REPORTED_REPLACEMENTS.clear();
 	}
 
 	/**

@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.jmcjm.bte.BTE;
+import io.github.jmcjm.bte.config.fallbacks.BlockFallbacks;
 import io.github.jmcjm.bte.constants.Constants;
 import io.github.jmcjm.bte.customobject.CustomObjectManager;
 import io.github.jmcjm.bte.customobject.bo3.BO3;
@@ -294,7 +295,8 @@ public class ExportCommand {
             }
         }
 
-        try {
+        try (BlockFallbacks.Scope ignored = customObjectManager.getGlobalObjects()
+                .getBlockFallbacks(preset.getFolderName(), isGlobal, bteRootFolder).enter()) {
             StructuredCustomObject exportedObject = ObjectCreator.create(
                 type,
                 lowCorner,
@@ -356,7 +358,7 @@ public class ExportCommand {
     }
 
     /** Loads a named template (.BO3Template / .BO4Template) from the preset or global templates. */
-    private static StructuredCustomObject loadNamedTemplate(
+    static StructuredCustomObject loadNamedTemplate(
         ObjectType type, String templateName, String presetFolderName, boolean isGlobal,
         Path bteRootFolder, CustomObjectManager customObjectManager, IMaterialReader materialReader,
         CustomObjectResourcesManager resourcesManager, IModLoadedChecker modLoadedChecker
@@ -375,11 +377,11 @@ public class ExportCommand {
             return null;
         }
 
-        if (!template.onEnable(presetFolderName, bteRootFolder, customObjectManager, materialReader, resourcesManager, modLoadedChecker)) {
-            return null;
+        try (BlockFallbacks.Scope ignored = customObjectManager.getGlobalObjects()
+                .getBlockFallbacks(presetFolderName, isGlobal, bteRootFolder).enter()) {
+            return template.onEnable(presetFolderName, bteRootFolder, customObjectManager, materialReader, resourcesManager, modLoadedChecker)
+                ? template : null;
         }
-
-        return template;
     }
 
     /**

@@ -226,7 +226,7 @@ public class SaplingResource extends ISaplingSpawner implements IObjectNamingRes
 		StringBuilder sb = new StringBuilder("Sapling(").append(this.saplingType);
 		if (this.saplingType == SaplingType.Custom)
 		{
-			sb.append(",").append(this.saplingMaterial.getName()).append(",").append(this.wideTrunk);
+			sb.append(",").append(this.saplingMaterial).append(",").append(this.wideTrunk);
 		}
 		for (int i = 0; i < this.treeNames.size(); i++)
 		{
