@@ -5,6 +5,7 @@ import io.github.jmcjm.bte.config.dimensions.WorldPresetConfig;
 import java.util.Locale;
 import io.github.jmcjm.bte.constants.Constants;
 import io.github.jmcjm.bte.presets.DimensionPreset;
+import io.github.jmcjm.bte.shared.gen.SharedBTEChunkGenerator;
 import io.github.jmcjm.bte.util.DimensionNameUtils;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.minecraft.BTEDimensionType;
@@ -118,7 +119,7 @@ public class WorldPresetRegistrar {
             if (config.Overworld.NonOTGWorldType != null && !config.Overworld.NonOTGWorldType.isBlank()) {
                 LevelStem vanillaOverworld = createVanillaLevelStem(
                     LevelStem.OVERWORLD, config.Overworld.NonOTGWorldType,
-                    context, dimensionTypes, noiseSettings, biomeRegistry);
+                    context, factory, dimensionTypes, noiseSettings, biomeRegistry);
                 if (vanillaOverworld != null) {
                     stems.put(LevelStem.OVERWORLD, vanillaOverworld);
                 }
@@ -134,7 +135,7 @@ public class WorldPresetRegistrar {
 
         if (config.Nether != null && config.Nether.isNonBTE()) {
             LevelStem stem = createVanillaLevelStem(
-                LevelStem.NETHER, config.Nether.NonOTGWorldType, context, dimensionTypes, noiseSettings, biomeRegistry);
+                LevelStem.NETHER, config.Nether.NonOTGWorldType, context, factory, dimensionTypes, noiseSettings, biomeRegistry);
             if (stem != null) {
                 stems.put(LevelStem.NETHER, stem);
             }
@@ -147,7 +148,7 @@ public class WorldPresetRegistrar {
             }
         } else {
             LevelStem vanillaNether = createVanillaLevelStem(
-                LevelStem.NETHER, null, context, dimensionTypes, noiseSettings, biomeRegistry);
+                LevelStem.NETHER, null, context, factory, dimensionTypes, noiseSettings, biomeRegistry);
             if (vanillaNether != null) {
                 stems.put(LevelStem.NETHER, vanillaNether);
             }
@@ -155,7 +156,7 @@ public class WorldPresetRegistrar {
 
         if (config.End != null && config.End.isNonBTE()) {
             LevelStem stem = createVanillaLevelStem(
-                LevelStem.END, config.End.NonOTGWorldType, context, dimensionTypes, noiseSettings, biomeRegistry);
+                LevelStem.END, config.End.NonOTGWorldType, context, factory, dimensionTypes, noiseSettings, biomeRegistry);
             if (stem != null) {
                 stems.put(LevelStem.END, stem);
             }
@@ -168,7 +169,7 @@ public class WorldPresetRegistrar {
             }
         } else {
             LevelStem vanillaEnd = createVanillaLevelStem(
-                LevelStem.END, null, context, dimensionTypes, noiseSettings, biomeRegistry);
+                LevelStem.END, null, context, factory, dimensionTypes, noiseSettings, biomeRegistry);
             if (vanillaEnd != null) {
                 stems.put(LevelStem.END, vanillaEnd);
             }
@@ -192,7 +193,7 @@ public class WorldPresetRegistrar {
                 if (dim.isNonBTE()) {
                     // Non-BTE generator mounted as a custom dimension: use the referenced
                     // WorldPreset's overworld stem (that's the "main" generator of any preset).
-                    stem = lookupWorldPresetStem(dim.NonOTGWorldType, context);
+                    stem = lookupWorldPresetStem(dim.NonOTGWorldType, context, factory, biomeRegistry);
                     if (stem == null) {
                         BTELog.warn("Non-BTE dimension '{}': WorldPreset '{}' not found, skipping dimension",
                             dim.DimensionName, dim.NonOTGWorldType);
@@ -255,6 +256,7 @@ public class WorldPresetRegistrar {
             ResourceKey<LevelStem> stemKey,
             String worldType,
             BTERegistryHelper.LoadContext context,
+            BTERegistryHelper.ChunkGeneratorFactory factory,
             HolderGetter<DimensionType> dimensionTypes,
             HolderGetter<NoiseGeneratorSettings> noiseSettings,
             Registry<Biome> biomeRegistry
@@ -262,7 +264,7 @@ public class WorldPresetRegistrar {
         // A world type mounts the MAIN (overworld) generator of that MC WorldPreset in this
         // slot: "flat" as the nether means a flat nether, like a BTE preset in the slot.
         if (worldType != null && !worldType.isBlank()) {
-            LevelStem fromPreset = lookupWorldPresetStem(worldType, context);
+            LevelStem fromPreset = lookupWorldPresetStem(worldType, context, factory, biomeRegistry);
             if (fromPreset != null) {
                 return fromPreset;
             }
@@ -274,11 +276,14 @@ public class WorldPresetRegistrar {
 
     /**
      * The main (overworld) LevelStem of a vanilla or modded WorldPreset; the overworld stem is
-     * what the preset is, whichever slot or custom dimension it is mounted in.
+     * what the preset is, whichever slot or custom dimension it is mounted in. Every call returns a new stem,
+     * because Minecraft refuses to register the same one for two dimensions.
      */
     private static LevelStem lookupWorldPresetStem(
             String worldType,
-            BTERegistryHelper.LoadContext context
+            BTERegistryHelper.LoadContext context,
+            BTERegistryHelper.ChunkGeneratorFactory factory,
+            Registry<Biome> biomeRegistry
     ) {
         String type = worldType.trim().toLowerCase(Locale.ROOT);
         Identifier loc = type.contains(":") ? Identifier.tryParse(type) : Identifier.withDefaultNamespace(type);
@@ -307,7 +312,12 @@ public class WorldPresetRegistrar {
         }
 
         BTELog.info("Using overworld generator from WorldPreset '{}' for NonOTGWorldType", loc);
-        return stem.get();
+        ChunkGenerator generator = stem.get().generator();
+        if (generator instanceof SharedBTEChunkGenerator bte) {
+            // BTE's generator holds the seed and the structures of one dimension.
+            generator = factory.create(bte.getPreset().getFolderName(), bte.getSettings(), biomeRegistry, bte.getDimensionSeed());
+        }
+        return new LevelStem(stem.get().type(), generator);
     }
 
     private static LevelStem createStandardVanillaLevelStem(

@@ -6,6 +6,10 @@
 - The text in the preset stays as written, and the log says once per block what is used instead. With the mod installed, or without the file, nothing changes.
 - A line for `minecraft:grass`, which BTE refuses because it has two meanings, is allowed.
 
+**2026-12-28 — WorldPresets with dimensions of Minecraft**
+
+- **Fixed: two dimensions of a WorldPreset with the same `NonOTGWorldType` stopped the first start** with "Adding duplicate value". They can now be the overworld and a dimension of its own, for example both `normal`.
+
 **2026-12-28 — Dimension rules of OTG 1.12.2 are back**
 
 - **New: fall or climb into another dimension.** `DimensionBelow` and `DimensionAbove` name a preset or a dimension, `DimensionBelowHeight` and `DimensionAboveHeight` say where; without them it is the bottom and top of the dimension. The fall is deadly without slow falling, an elytra or water, as in 1.12.2. See [Falling and climbing](config/dimension-preset-config.md#falling-and-climbing-into-another-dimension).
