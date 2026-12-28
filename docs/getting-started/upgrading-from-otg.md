@@ -215,12 +215,20 @@ Then look through the log for errors with `[Main]`. They name the file and the l
 | `/otg time`, `/otg weather` (1.12.2) | `/time`, `/weather` |
 | `/otg map`, `lookup`, `data`, `edit`, `region`, `update` and the other lists | None |
 
+### What works a little differently { #official-differences }
+
+BTE reads these settings of 1.12.2 from your presets. Next to the preset, a [WorldPreset](../config/world-presets.md#dimension-rules) can set them too.
+
+| Setting | 1.12.2 | BTE |
+|---------|--------|-----|
+| `DimensionBelowHeight`, `DimensionAboveHeight` | `0` and `256` when nothing is set | The bottom and top of the dimension |
+| `DimensionAbove` | You arrived at the bottom of the world, on a block of grass | You arrive on the ground, and on a block of grass only where there is none |
+
 ### What no longer exists
 
 BTE ignores these settings of 1.12.2, and there is nothing in their place:
 
 - **Rules for players in a dimension:** `GravityFactor`, `PlayersCanBreakBlocks`, `PlayersCanPlaceBlocks`, `ExplosionsCanBreakBlocks`, `WelcomeMessage`, `DepartMessage`, and the `ItemsToAdd…` and `ItemsToRemove…` settings.
-- **Falling or climbing into another dimension:** `DimensionBelow` and `DimensionAbove`.
 - **Border and pregenerator:** `WorldBorderRadius` and `PreGenerationRadius`. Minecraft has `/worldborder`.
 - **`BiomeMode: BeforeGroups`:** BTE has only `Normal` and `FromImage`. Such a preset needs [biome groups](../config/dimension-preset-config.md).
 - **`CustomObject(UseWorld)` and `UseBiome`:** BTE skips them. Name the objects instead.

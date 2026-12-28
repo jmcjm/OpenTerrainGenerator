@@ -30,6 +30,7 @@ public abstract class DimensionPresetSettings implements ConfigFile {
 	protected SpawnSettings spawnSettings;
 	protected PortalSettings portalSettings;
 	protected DimensionSettings dimensionSettings;
+	protected DimensionTravelSettings dimensionTravelSettings;
 	protected GenerationSettings generationSettings;
     protected TerrainSettings terrainSettings;
     protected NoiseCaveSettings noiseCaveSettings;

@@ -71,8 +71,8 @@ final class WorldPresetScreen extends TabbedScreen {
             .filter(preset -> preset.getFolderName().equalsIgnoreCase(folder)).findFirst().orElse(null);
     }
 
-    static int countRules(WorldPresetConfig.@Nullable GameRules rules) {
-        return GameRuleRows.count(rules);
+    static int countRules(WorldPresetConfig world) {
+        return GameRuleRows.count(world.DimensionRules) + GameRuleRows.count(world.GameRules);
     }
 
     @Override
@@ -109,7 +109,10 @@ final class WorldPresetScreen extends TabbedScreen {
                 other.Dimensions = world.Dimensions;
                 other.Settings = world.Settings;
             }
-            case RULES -> other.GameRules = world.GameRules;
+            case RULES -> {
+                other.GameRules = world.GameRules;
+                other.DimensionRules = world.DimensionRules;
+            }
             default -> {
                 other.DisplayName = world.DisplayName;
                 other.Description = world.Description;
@@ -245,9 +248,13 @@ final class WorldPresetScreen extends TabbedScreen {
                     .tooltip(EditorText.tip("worlds.options.tooltip")).build(), optionsWidth());
             }
             WorldPresetConfig.GameRules rules = editable.GameRules;
+            WorldPresetConfig.DimensionRules dimensionRules = editable.DimensionRules;
             Button rulesButton = Button.builder(EditorText.tr("worlds.game_rules"), button -> minecraft.gui.setScreen(new GameRulesScreen(
-                EditorText.tr("worlds.game_rules.title", name), WorldPresetScreen.this, rules == null ? new WorldPresetConfig.GameRules() : rules.clone(),
-                edited -> change(() -> {
+                EditorText.tr("worlds.game_rules.title", name), WorldPresetScreen.this,
+                dimensionRules == null ? new WorldPresetConfig.DimensionRules() : dimensionRules.clone(),
+                rules == null ? new WorldPresetConfig.GameRules() : rules.clone(),
+                (editedDimensionRules, edited) -> change(() -> {
+                    editable.DimensionRules = GameRuleRows.count(editedDimensionRules) > 0 ? editedDimensionRules : null;
                     editable.GameRules = GameRuleRows.count(edited) > 0 ? edited : null;
                     replace.accept(editable);
                 })))).build();
@@ -326,7 +333,9 @@ final class WorldPresetScreen extends TabbedScreen {
 
         private void fill(boolean keepPlace) {
             WorldPresetConfig.GameRules rules = world.GameRules == null ? new WorldPresetConfig.GameRules() : world.GameRules;
-            rows.setRows(GameRuleRows.of(rules, search.getValue(), () -> {
+            WorldPresetConfig.DimensionRules dimensionRules = world.DimensionRules == null ? new WorldPresetConfig.DimensionRules() : world.DimensionRules;
+            rows.setRows(GameRuleRows.of(dimensionRules, rules, search.getValue(), () -> {
+                world.DimensionRules = GameRuleRows.count(dimensionRules) > 0 || saved.DimensionRules != null ? dimensionRules : null;
                 world.GameRules = GameRuleRows.count(rules) > 0 || saved.GameRules != null ? rules : null;
                 edited();
             }), keepPlace);

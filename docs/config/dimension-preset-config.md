@@ -1754,6 +1754,69 @@ Maximum light level at which monsters can spawn.
 
 ---
 
+## Falling and Climbing into Another Dimension
+
+A dimension can lead into another one through its bottom and its top. A preset with floating islands over a second preset with land below needs one line in each file:
+
+```properties
+# In the preset Skylands
+DimensionBelow: Flatlands
+# In the preset Flatlands
+DimensionAbove: Skylands
+```
+
+- **Falling:** the player arrives at the top of the dimension below, over the same place, and keeps falling. **Without help this fall is deadly,** as in OTG 1.12.2. Slow falling, boots with feather falling, an elytra and water help as everywhere: effects stay, a glide goes on, and wings can be opened after the arrival. The fall counts from where it began in the dimension above. In a dimension with a ceiling, such as the Nether, the player arrives on the ground instead.
+- **Climbing:** the player arrives on the nearest ground, up to 16 blocks away. Where there is none, BTE places one block of grass: on the water of an ocean, on a sea of lava, or at the bottom of an empty world.
+- **The place is the same** in both dimensions. With a different [CoordinateScale](#coordinatescale) it is converted as for a portal. BTE keeps 16 blocks away from the world border.
+- **Only players** trigger it, as in OTG 1.12.2. What a player rides comes along. Mobs and items without a player fall into the void as usual, and spectators stay where they are.
+- A [WorldPreset](world-presets.md#dimension-rules) can set the same things for a world or for one dimension, also for dimensions without a BTE preset.
+
+### DimensionBelow
+
+Players who fall below `DimensionBelowHeight` go to this dimension. Empty means that nothing happens.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+Write one of these:
+
+- the name of a preset, as it is called in `DimensionPresets/`: `Skylands`
+- the id of a dimension: `bte:skylands`, `minecraft:overworld`, `minecraft:the_nether`
+- `overworld`, `the_nether` or `the_end`
+
+If the world has no such dimension, BTE writes one line into the log and nothing happens.
+
+### DimensionAbove
+
+Players who get above `DimensionAboveHeight` go to this dimension. Names as for `DimensionBelow`.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+### DimensionBelowHeight
+
+| Property | Value |
+|----------|-------|
+| Type | `int` |
+| Default | *(empty)*: the bottom of the dimension, which is its `MinY` |
+
+The lowest value that counts is 60 blocks under `MinY`, so that players are gone before the void hurts them.
+
+### DimensionAboveHeight
+
+| Property | Value |
+|----------|-------|
+| Type | `int` |
+| Default | *(empty)*: the top of the dimension, `MinY` + `Height` |
+
+In OTG 1.12.2 the defaults were `0` and `256`, the bottom and top of every world. If both heights together leave no room to stand in, BTE turns both directions off and says so in the log.
+
+---
+
 ## GameRules
 
 Per-dimension GameRule overrides. Set `OverrideGameRules: true` to enable.

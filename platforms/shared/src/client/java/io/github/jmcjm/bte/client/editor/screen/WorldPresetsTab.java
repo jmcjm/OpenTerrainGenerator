@@ -72,7 +72,7 @@ final class WorldPresetsTab extends PresetsTab<WorldPresetEntry> {
         facts.add(new Fact("fact.others", others.isEmpty() ? EditorText.tr("none") : Component.literal(others)));
         facts.add(new Fact("fact.structures", onOff(world.Settings != null && world.Settings.GenerateStructures)));
         facts.add(new Fact("fact.bonus_chest", onOff(world.Settings != null && world.Settings.BonusChest)));
-        int rules = WorldPresetScreen.countRules(world.GameRules);
+        int rules = WorldPresetScreen.countRules(world);
         facts.add(new Fact("fact.game_rules", rules == 0 ? EditorText.tr("worlds.no_changes") : WorkspaceScreen.count("count.changes", rules)));
         return facts;
     }

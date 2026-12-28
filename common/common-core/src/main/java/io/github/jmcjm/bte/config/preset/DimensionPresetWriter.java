@@ -841,6 +841,12 @@ public class DimensionPresetWriter {
 
         presetConfig.getDimensionSettings().writeSettings(writer);
 
+        writer.header2("Falling and climbing into another dimension",
+                "Can be overridden via a WorldPresetConfig YAML with a DimensionRules entry."
+        );
+
+        presetConfig.getDimensionTravelSettings().writeSettings(writer);
+
         writer.header1("Game rules",
                 "See: https://minecraft.fandom.com/wiki/Game_rule",
                 "These game rules apply per-dimension when OverrideGameRules is true.",

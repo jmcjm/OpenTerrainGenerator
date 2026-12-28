@@ -30,6 +30,7 @@ public class PropertyExtractor {
         PRESET_SETTING_CLASSES.put(SpawnSettings.class, PropertyCategory.STRUCTURES);
         PRESET_SETTING_CLASSES.put(ResourceSettings.class, PropertyCategory.STRUCTURES);
         PRESET_SETTING_CLASSES.put(DimensionSettings.class, PropertyCategory.DIMENSIONS);
+        PRESET_SETTING_CLASSES.put(DimensionTravelSettings.class, PropertyCategory.DIMENSIONS);
         PRESET_SETTING_CLASSES.put(PortalSettings.class, PropertyCategory.DIMENSIONS);
         PRESET_SETTING_CLASSES.put(ImageSettings.class, PropertyCategory.ADVANCED);
         PRESET_SETTING_CLASSES.put(GameRuleSettings.class, PropertyCategory.GAME_RULES);
@@ -113,6 +114,7 @@ public class PropertyExtractor {
             case FloatSetting s -> PropertyType.FLOAT;
             case DoubleSetting s -> PropertyType.DOUBLE;
             case StringSetting s -> PropertyType.STRING;
+            case OptionalIntSetting s -> PropertyType.STRING;
             case StringListSetting s -> PropertyType.STRING_LIST;
             case EnumSetting<?> s -> PropertyType.ENUM;
             case MaterialSetting s -> PropertyType.BLOCK;

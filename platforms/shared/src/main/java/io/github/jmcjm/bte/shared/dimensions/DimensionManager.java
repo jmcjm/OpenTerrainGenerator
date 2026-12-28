@@ -15,6 +15,7 @@ import io.github.jmcjm.bte.shared.gamerules.GameRuleApplier;
 import io.github.jmcjm.bte.shared.gamerules.GameRuleManager;
 import io.github.jmcjm.bte.shared.portals.WorldPresetPortalResolver;
 import io.github.jmcjm.bte.shared.registry.BTERegistryHelper;
+import io.github.jmcjm.bte.shared.rules.DimensionRulesManager;
 import io.github.jmcjm.bte.util.DimensionNameUtils;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.materials.LocalMaterialData;
@@ -121,6 +122,8 @@ public class DimensionManager {
             applyOverworldGameRulesIfBTE(server);
         }
 
+        DimensionRulesManager.load(server, this.activeWorldPresetConfig);
+
         // Load structure data now, in the background: the first chunk decoration may be one the
         // server thread is blocked on.
         StructureCacheWarmer.warmAll(server);
@@ -194,6 +197,7 @@ public class DimensionManager {
         while ((action = afterLevelsTicked.poll()) != null) {
             action.run();
         }
+        DimensionRulesManager.tick(server);
     }
 
     public CreateResult createDimension(String presetName) {
@@ -231,6 +235,7 @@ public class DimensionManager {
             storeGameRules(levelKey, GameRuleApplier.toMap(gameRules));
 
             helper.createDimensionRuntime(server, normalizedName, presetName, seed);
+            DimensionRulesManager.load(server, activeWorldPresetConfig);
             return CreateResult.success(info);
         } catch (Exception e) {
             BTELog.error("Failed to create dimension: {}", e.getMessage());
@@ -270,6 +275,7 @@ public class DimensionManager {
 
             if (helper.isDimensionLoaded(server, normalizedName)) {
                 helper.deleteDimensionRuntime(server, normalizedName);
+                DimensionRulesManager.load(server, activeWorldPresetConfig);
             }
 
             datapack.deleteDimensionFiles(normalizedName);
@@ -310,6 +316,7 @@ public class DimensionManager {
 
         try {
             helper.createDimensionRuntime(server, normalizedName, info.get().getPreset(), info.get().getSeed());
+            DimensionRulesManager.load(server, activeWorldPresetConfig);
             return true;
         } catch (Exception e) {
             BTELog.error("Failed to load dimension {} at runtime: {}", normalizedName, e.getMessage());
@@ -347,6 +354,7 @@ public class DimensionManager {
             persistGameRules(levelKey);
         }
         GameRuleManager.clear();
+        DimensionRulesManager.clear();
         io.github.jmcjm.bte.shared.portals.SharedPortalRegistry.clear();
     }
 

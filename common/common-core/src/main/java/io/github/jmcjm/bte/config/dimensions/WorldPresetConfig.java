@@ -34,6 +34,7 @@ public class WorldPresetConfig
 	public List<BTEDimension> Dimensions = new ArrayList<>();
 	public Settings Settings;
 	public GameRules GameRules;
+	public DimensionRules DimensionRules;
 	
 	// Parameterless constructor for deserialisation
 	public WorldPresetConfig() { }
@@ -75,6 +76,7 @@ public class WorldPresetConfig
 		}
 		clone.Settings = this.Settings == null ? null : this.Settings.clone();
 		clone.GameRules = this.GameRules == null ? null : this.GameRules.clone();
+		clone.DimensionRules = this.DimensionRules == null ? null : this.DimensionRules.clone();
 		
 		return clone;
 	}
@@ -103,6 +105,7 @@ public class WorldPresetConfig
 			clone.PortalIgnitionSource = this.PortalIgnitionSource;
 			clone.RespawnInDimension = this.RespawnInDimension;
 			clone.GameRules = this.GameRules == null ? null : this.GameRules.clone();
+			clone.DimensionRules = this.DimensionRules == null ? null : this.DimensionRules.clone();
 			return clone;
 		}
 	}
@@ -120,6 +123,7 @@ public class WorldPresetConfig
 		public String PortalIgnitionSource;
 		public Boolean RespawnInDimension;
 		public GameRules GameRules;
+		public DimensionRules DimensionRules;
 
 		public BTEDimension() {}
 
@@ -158,6 +162,7 @@ public class WorldPresetConfig
 			bteDimension.PortalIgnitionSource = this.PortalIgnitionSource;
 			bteDimension.RespawnInDimension = this.RespawnInDimension;
 			bteDimension.GameRules = this.GameRules == null ? null : this.GameRules.clone();
+			bteDimension.DimensionRules = this.DimensionRules == null ? null : this.DimensionRules.clone();
 			return bteDimension;
 		}
 	}
@@ -178,6 +183,26 @@ public class WorldPresetConfig
 		}
 	}
 	
+	/** Settings of a preset that a world can override. Null means "not specified in YAML, don't override". */
+	public static class DimensionRules implements Cloneable
+	{
+		public String DimensionBelow;
+		public String DimensionAbove;
+		public Integer DimensionBelowHeight;
+		public Integer DimensionAboveHeight;
+
+		@Override
+		public DimensionRules clone()
+		{
+			try
+			{
+				return (DimensionRules) super.clone();
+			} catch (CloneNotSupportedException e) {
+				throw new AssertionError(e);
+			}
+		}
+	}
+
 	// Nullable wrappers — null means "not specified in YAML, don't override".
 	public static class GameRules
 	{

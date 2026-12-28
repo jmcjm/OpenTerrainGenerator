@@ -266,6 +266,8 @@
   "bte.editor.worlds.new_only": "They count for worlds that you create from now on",
   "bte.editor.worlds.delete.open": "The world that is open now was made with it. That world stays as it is.",
   "bte.editor.rules.default": "Default",
+  "bte.editor.rules.turn_off": "To turn off what the preset or the world sets, write \"\" here.",
+  "bte.editor.rules.dimension": "Dimension Rules",
   "bte.editor.options.seed": "Seed",
   "bte.editor.options.seed.world": "Seed of the world",
   "bte.editor.options.seed.tooltip": "Empty: the same seed as the world.",

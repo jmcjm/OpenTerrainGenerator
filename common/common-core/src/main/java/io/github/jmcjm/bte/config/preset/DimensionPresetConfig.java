@@ -52,6 +52,7 @@ public class DimensionPresetConfig extends DimensionPresetSettings implements Cl
         visualSettings = VisualSettings.builder().fogColor(settingsReader.getSetting(VisualSettings.PRESET_FOG_COLOR)).build();
         blockSettings = BlockSettings.getBlockSettings(settingsReader);
         dimensionSettings = DimensionSettings.getDimensionSettings(settingsReader);
+        dimensionTravelSettings = DimensionTravelSettings.getDimensionTravelSettings(settingsReader);
         generationSettings = GenerationSettings.getGenerationSettings(
                 this, settingsReader, DimensionPresetResourcesManager.get(), biomes, settingsDir);
         resourceSettings = ResourceSettings.getResourceSettings(settingsReader);

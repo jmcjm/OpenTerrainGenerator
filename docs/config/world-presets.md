@@ -87,6 +87,7 @@ Settings:
 | `Dimensions` | `array` | No | Custom dimension list |
 | `Settings` | `object` | No | World creation settings |
 | `GameRules` | `object` | No | World-level GameRule overrides |
+| `DimensionRules` | `object` | No | World-level overrides of the [dimension rules](#dimension-rules) |
 
 ### Version of a WorldPreset
 
@@ -117,6 +118,7 @@ Used for `Overworld`, `Nether`, `End`, and each entry in `Dimensions`.
 | `PortalIgnitionSource` | `string` | — | Item to ignite portal |
 | `RespawnInDimension` | `boolean` | `false` | Players respawn in this dimension instead of overworld |
 | `GameRules` | `object` | — | Per-dimension GameRule overrides |
+| `DimensionRules` | `object` | — | Per-dimension overrides of the [dimension rules](#dimension-rules) |
 
 Additional dimension fields:
 
@@ -199,6 +201,33 @@ Integer rules:
 
     Every other rule is read from the dimension it applies to and honours a per-entry
     override.
+
+---
+
+## Dimension Rules
+
+`DimensionRules` holds settings of a DimensionPreset that a world can override, in the same three layers as the GameRules: the preset, then `DimensionRules` of the world, then `DimensionRules` of one dimension. What a layer leaves out comes from the layer before it.
+
+```yaml
+Overworld:
+  NonOTGWorldType: "normal"
+  DimensionRules:
+    DimensionAbove: "Skylands"        # Climb out of the world to get there
+
+Dimensions:
+  - PresetFolderName: "Skylands"
+    DimensionRules:
+      DimensionBelow: "minecraft:overworld"
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `DimensionBelow`, `DimensionAbove` | `string` | [Falling and climbing into another dimension](dimension-preset-config.md#falling-and-climbing-into-another-dimension) |
+| `DimensionBelowHeight`, `DimensionAboveHeight` | `int` | The heights for it |
+
+- **To turn off** what the preset or the world sets, write an empty text: `DimensionBelow: ""`. In BetterTerrainStudio, write `""` into the box; an empty box changes nothing.
+- **They work for every dimension of the WorldPreset,** also with `NonOTGWorldType`. A Nether or End that the file does not describe stays as it is, as with the GameRules.
+- **Existing worlds:** BTE reads these settings at every start, from the preset and from the WorldPreset the world was made with. A change counts from the next start on. GameRules are different: they are copied into the world once, and later you change them with `/gamerule`.
 
 ---
 

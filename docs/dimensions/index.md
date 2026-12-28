@@ -86,6 +86,21 @@ When a WorldPreset YAML is active, only dimensions listed in the YAML's `Dimensi
 
 ---
 
+## Falling and Climbing
+
+A dimension can also lead into another one without a portal: through its bottom and its top. See [Falling and Climbing into Another Dimension](../config/dimension-preset-config.md#falling-and-climbing-into-another-dimension).
+
+```yaml
+Dimensions:
+  - PresetFolderName: "Skylands"
+    DimensionRules:
+      DimensionBelow: "minecraft:overworld"
+```
+
+The fall into the dimension below is deadly without slow falling, an elytra or water.
+
+---
+
 ## Per-Dimension GameRules
 
 Each BTE dimension can have its own GameRules, independent of other dimensions. See [DimensionPresetConfig.ini — GameRules](../config/dimension-preset-config.md#gamerules) for all available rules.
