@@ -32,7 +32,7 @@ jobs:
 
       - run: pip install -r docs/requirements.txt
 
-      - run: mkdocs build --strict
+      - run: zensical build --clean --strict
 
       - uses: actions/upload-pages-artifact@v3
         with:
