@@ -9,12 +9,14 @@ import io.github.jmcjm.bte.shared.dimensions.DimensionManager;
 import io.github.jmcjm.bte.shared.dimensions.DimensionRespawn;
 import io.github.jmcjm.bte.shared.dimensions.FixedSpawnPoint;
 import io.github.jmcjm.bte.shared.gen.SharedBTEChunkGenerator;
+import io.github.jmcjm.bte.shared.platform.GameInternals;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.logging.LogCategory;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.clock.ServerClockManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
@@ -32,6 +34,8 @@ import org.bukkit.event.world.WorldSaveEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -71,6 +75,20 @@ public final class BTEPaperPlugin extends JavaPlugin implements Listener {
         if (!level.serverLevelData.isInitialized()) {
             this.newLevels.add(level.dimension());
         }
+        startWithTimeOfOverworld(level);
+    }
+
+    /** A BTE dimension that a datapack adds to an older world. Paper would start it at 0. */
+    private static void startWithTimeOfOverworld(ServerLevel level) {
+        Path data = level.getServer().storageSource.getDimensionPath(level.dimension()).resolve("data");
+        if (level.dimension() == Level.OVERWORLD || !GameInternals.hasTimePerDimension()
+                || !(level.getChunkSource().getGenerator() instanceof SharedBTEChunkGenerator)
+                || Files.exists(ServerClockManager.TYPE.id().withSuffix(".dat").resolveAgainst(data))) {
+            return;
+        }
+        level.getServer().overworld().clockManager().packState().clocks()
+                .forEach((definition, state) -> level.clockManager().getInstance(definition).loadFrom(state));
+        level.clockManager().setDirty();
     }
 
     /** {@code FixedSpawnPoint}: a new world gets the spawn point of its preset. */

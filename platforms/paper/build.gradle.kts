@@ -36,6 +36,9 @@ val sharedSources = tasks.register<Sync>("sharedSources") {
     exclude("io/github/jmcjm/bte/shared/gamerules/GameRuleManager.java")
     exclude("io/github/jmcjm/bte/shared/dimensions/SharedDimensionHelper.java")
     exclude("io/github/jmcjm/bte/shared/registry/RegistryLoadHook.java")
+    // Paper has a time per world itself.
+    exclude("io/github/jmcjm/bte/shared/time/DimensionClocks.java")
+    exclude("io/github/jmcjm/bte/shared/time/OwnTimeRules.java")
     // Distant Horizons is a mod and does not run on Paper.
     exclude("io/github/jmcjm/bte/shared/distanthorizons/**")
     // For distant terrain and the previews of the editor.

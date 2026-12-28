@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Seed, portal and respawn of one dimension of a world preset. */
+/** Seed, time, portal and respawn of one dimension of a world preset. */
 final class DimensionOptionsScreen extends EditorScreen {
 
     private final BTEDimension dimension;
@@ -42,7 +42,9 @@ final class DimensionOptionsScreen extends EditorScreen {
         cancel = button(CommonComponents.GUI_CANCEL, this::onClose);
 
         List<RowList.Row> list = new ArrayList<>();
-        list.add(seed());
+        // Generators of other mods and of Minecraft always take the seed of the world.
+        if (!dimension.isNonBTE()) list.add(seed());
+        list.add(text("options.time_group", dimension.TimeGroup, value -> dimension.TimeGroup = value == null ? null : value.trim(), "options.time_group.own"));
         if (dimension.isNonBTE()) list.add(text("options.generator", dimension.NonOTGGeneratorSettings, value -> dimension.NonOTGGeneratorSettings = value));
         list.add(text("options.portal_blocks", dimension.PortalBlocks, value -> dimension.PortalBlocks = value));
         list.add(text("options.portal_color", dimension.PortalColor, value -> dimension.PortalColor = value));
@@ -71,8 +73,12 @@ final class DimensionOptionsScreen extends EditorScreen {
     }
 
     private RowList.Row text(String key, @Nullable String value, Consumer<@Nullable String> onEdit) {
+        return text(key, value, onEdit, "rules.default");
+    }
+
+    private RowList.Row text(String key, @Nullable String value, Consumer<@Nullable String> onEdit, String hint) {
         EditBox box = EditorText.box(font, EditorText.tr(key), value == null ? "" : value, text -> onEdit.accept(text.isBlank() ? null : text));
-        box.setHint(EditorText.gray(EditorText.tr("rules.default")));
+        box.setHint(EditorText.gray(EditorText.tr(hint)));
         return new RowList.Row(EditorText.tr(key)).tooltip(EditorText.tr(key + ".tooltip")).labelWidth(150).addWide(box);
     }
 

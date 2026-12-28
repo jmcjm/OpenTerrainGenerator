@@ -101,6 +101,7 @@ classes that it replaces with its own version under the same name (list in `plat
 | `shared.platform` | `GameInternals`, `PlatformChunkGenerator` — what differs between the mod loaders and Paper; replaced in `platforms/paper` |
 | `shared.gamerules` | `GameRuleManager`, `GameRuleApplier` — per-dimension GameRules via mixin |
 | `shared.rules` | `DimensionRules` and what enforces them: `DimensionTravel` (DimensionBelow/Above), `DimensionGravity`, `PlayerVisits` (messages, items) — read at every start, nothing stored in the world |
+| `shared.time` | `DimensionClocks` (mod loaders: a clock manager per dimension, saved where Paper saves it), `TimeGroups` (`TimeGroup` of a WorldPreset: one `SharedClock` in the managers of all members, on Paper too) |
 | `platform.noise` | `BTENoiseRouterData` — custom noise router with tunable cave scales |
 
 #### Access wideners

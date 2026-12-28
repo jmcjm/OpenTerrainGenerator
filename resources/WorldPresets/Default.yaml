@@ -98,6 +98,8 @@ Overworld:
 #                         stored when the world is created; not for the Overworld
 #   RespawnInDimension  — if true, players without a bed respawn in this
 #                         dimension instead of overworld (default: false)
+#   TimeGroup           — dimensions with the same name here share one time of day
+#                         (default: each has its own), also Overworld, Nether, End
 #   GameRules           — per-dimension overrides (see above)
 #
 # ---- Portal gating ----

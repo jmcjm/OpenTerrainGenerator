@@ -13,10 +13,12 @@ import io.github.jmcjm.bte.shared.gen.SharedBTEChunkGenerator;
 import io.github.jmcjm.bte.shared.gen.StructureCacheWarmer;
 import io.github.jmcjm.bte.shared.gamerules.GameRuleApplier;
 import io.github.jmcjm.bte.shared.gamerules.GameRuleManager;
+import io.github.jmcjm.bte.shared.platform.GameInternals;
 import io.github.jmcjm.bte.shared.portals.WorldPresetPortalResolver;
 import io.github.jmcjm.bte.shared.registry.BTERegistryHelper;
 import io.github.jmcjm.bte.shared.registry.WorldPresetRegistrar;
 import io.github.jmcjm.bte.shared.rules.DimensionRulesManager;
+import io.github.jmcjm.bte.shared.time.TimeGroups;
 import io.github.jmcjm.bte.util.DimensionNameUtils;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.materials.LocalMaterialData;
@@ -55,7 +57,7 @@ public class DimensionManager {
     private MinecraftServer server;
     private @Nullable WorldPresetConfig activeWorldPresetConfig;
     private @Nullable Path activeWorldPresetConfigPath;
-    /** The active WorldPreset, or in a world without one the WorldPreset that its dimensions point to. */
+    /** For the DimensionRules and time groups: the active WorldPreset, or in a world without one the WorldPreset that its dimensions point to. */
     private @Nullable WorldPresetConfig dimensionRulesConfig;
     private Map<WorldPresetConfig.BTEDimension, ArrayList<LocalMaterialData>> activePortalBlocks = Map.of();
     private boolean levelsTicking;
@@ -104,12 +106,12 @@ public class DimensionManager {
         detectWorldPreset(server, worldPresetConfigs);
         WorldPresetConfig recognised = storage.getWorldPreset() == null ? recogniseByDimensions(server, worldPresetConfigs) : null;
         // Only a world that starts for the first time takes over GameRules and portals. In an older one players
-        // have set their own, and everything but the DimensionRules stays as it is.
+        // have set their own, and everything but the DimensionRules and time groups stays as it is.
         if (recognised != null && server.overworld().getGameTime() == 0) {
             storage.setWorldPreset(recognised.DisplayName);
             BTELog.info("Detected WorldPreset '{}' for this world by its dimensions", recognised.DisplayName);
         } else if (recognised != null) {
-            BTELog.info("The dimensions of this world are those of the WorldPreset '{}'. Its DimensionRules count here, its GameRules only in new worlds",
+            BTELog.info("The dimensions of this world are those of the WorldPreset '{}'. Its DimensionRules and TimeGroups count here, its GameRules only in new worlds",
                     recognised.DisplayName);
         }
 
@@ -139,6 +141,8 @@ public class DimensionManager {
         }
 
         DimensionRulesManager.load(server, this.dimensionRulesConfig);
+        GameInternals.takeOverTimeRule(server);
+        TimeGroups.load(server, this.dimensionRulesConfig);
 
         // Load structure data now, in the background: the first chunk decoration may be one the
         // server thread is blocked on.
@@ -205,6 +209,7 @@ public class DimensionManager {
 
     public void beforeLevelsTick() {
         DimensionRulesManager.beforeLevelsTick(server);
+        TimeGroups.tick();
         levelsTicking = true;
     }
 
@@ -251,8 +256,10 @@ public class DimensionManager {
             GameRuleManager.register(levelKey, gameRules);
             storeGameRules(levelKey, GameRuleApplier.toMap(gameRules));
 
+            GameInternals.forgetOldTimes(server);
             helper.createDimensionRuntime(server, normalizedName, presetName, seed);
             DimensionRulesManager.load(server, dimensionRulesConfig);
+            TimeGroups.load(server, dimensionRulesConfig);
             return CreateResult.success(info);
         } catch (Exception e) {
             BTELog.error("Failed to create dimension: {}", e.getMessage());
@@ -293,6 +300,7 @@ public class DimensionManager {
             if (helper.isDimensionLoaded(server, normalizedName)) {
                 helper.deleteDimensionRuntime(server, normalizedName);
                 DimensionRulesManager.load(server, dimensionRulesConfig);
+                TimeGroups.load(server, dimensionRulesConfig);
             }
 
             datapack.deleteDimensionFiles(normalizedName);
@@ -334,6 +342,7 @@ public class DimensionManager {
         try {
             helper.createDimensionRuntime(server, normalizedName, info.get().getPreset(), info.get().getSeed());
             DimensionRulesManager.load(server, dimensionRulesConfig);
+            TimeGroups.load(server, dimensionRulesConfig);
             return true;
         } catch (Exception e) {
             BTELog.error("Failed to load dimension {} at runtime: {}", normalizedName, e.getMessage());
@@ -372,6 +381,7 @@ public class DimensionManager {
         }
         GameRuleManager.clear();
         DimensionRulesManager.clear();
+        TimeGroups.clear();
         io.github.jmcjm.bte.shared.portals.SharedPortalRegistry.clear();
     }
 

@@ -373,6 +373,22 @@ class EditorScreensTest {
         assertEquals("{ \"bread\", \"5\" }", saved.Overworld.DimensionRules.ItemsToAddOnJoinDimension);
     }
 
+    @Test
+    void timeGroupOfADimensionWithoutAPresetIsSaved() throws Exception {
+        WorldPresetScreen world = world(null);
+        FakeClient.show(world, 640, 360);
+        List<Button> options = widgets(world).filter(Button.class::isInstance).map(Button.class::cast)
+            .filter(button -> button.getMessage().getString().equals("Options...")).toList();
+        options.getLast().onPress(null);
+        edit(FakeClient.shown(), "Time Group", "sky");
+        press(FakeClient.shown(), "Done");
+        press(world, "Save");
+
+        var other = WorldPresetFileScanner.scan(client.bteRoot).getFirst().config().Dimensions.getLast();
+        assertEquals("Other", other.DimensionName);
+        assertEquals("sky", other.TimeGroup);
+    }
+
     // BTE writes the file anew on the reload after a save, Sapling lines last. The next save starts from those lines.
     @Test
     void everySaveStartsFromTheLinesTheReloadWrote() throws Exception {

@@ -5,7 +5,14 @@ import io.github.jmcjm.bte.shared.mixin.ChunkGeneratorAccessor;
 import io.github.jmcjm.bte.shared.mixin.DragonFightAccessor;
 import io.github.jmcjm.bte.shared.mixin.MappedRegistryAccessor;
 import io.github.jmcjm.bte.shared.mixin.SpreadingPlacementAccessor;
+import io.github.jmcjm.bte.shared.mixin.ServerClockInstanceAccessor;
+import io.github.jmcjm.bte.shared.mixin.ServerClockManagerAccessor;
 import io.github.jmcjm.bte.shared.mixin.TimelineAccessor;
+import io.github.jmcjm.bte.shared.time.DimensionClocks;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.clock.ClockTimeMarker;
+import net.minecraft.world.clock.ServerClockManager;
+import net.minecraft.world.clock.WorldClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -129,6 +136,48 @@ public final class GameInternals {
 
     public static <T> void setGameRule(GameRules rules, GameRule<T> rule, T value, @Nullable MinecraftServer server) {
         rules.set(rule, value, server);
+    }
+
+    /** As {@code /gamerule} in {@code level}. */
+    public static <T> void setLevelGameRule(ServerLevel level, GameRule<T> rule, T value) {
+        level.getGameRules().set(rule, value, level.getServer());
+    }
+
+    /** False when the owner of a Paper server wants one time for all dimensions. */
+    public static boolean hasTimePerDimension() {
+        return true;
+    }
+
+    /** See {@link DimensionClocks#takeOverRule}. */
+    public static void takeOverTimeRule(MinecraftServer server) {
+        DimensionClocks.takeOverRule(server);
+    }
+
+    /** See {@link DimensionClocks#forgetOldTimes}. */
+    public static void forgetOldTimes(MinecraftServer server) {
+        DimensionClocks.forgetOldTimes(server);
+    }
+
+    /** The clocks of {@code level} alone. */
+    public static ServerClockManager ownClocks(ServerLevel level) {
+        return ((DimensionClocks.Owner) level).bte$ownClocks();
+    }
+
+    public static Map<Holder<WorldClock>, ServerClockManager.ServerClockInstance> clocks(ServerClockManager manager) {
+        return ((ServerClockManagerAccessor) manager).bte$getClocks();
+    }
+
+    public static Map<ResourceKey<ClockTimeMarker>, ClockTimeMarker> timeMarkers(ServerClockManager.ServerClockInstance clock) {
+        return ((ServerClockInstanceAccessor) clock).bte$getTimeMarkers();
+    }
+
+    /** The client learns from the rules of {@code level} whether {@code clock} stands still. */
+    public static void followRulesOf(ServerClockManager.ServerClockInstance clock, ServerLevel level) {
+        ((DimensionClocks.Owned) clock).bte$setLevel(level);
+    }
+
+    public static void sendTime(ServerPlayer player) {
+        DimensionClocks.send(player);
     }
 
     public static <T> Map<Identifier, List<T>> buildTags(TagLoader<T> loader, Map<Identifier, List<TagLoader.EntryWithSource>> files) {

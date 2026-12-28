@@ -240,13 +240,9 @@ final class WorldPresetScreen extends TabbedScreen {
                 row.add(spacer(), editWidth());
             }
             BTEDimension editable = dimension != null ? dimension : isOverworld ? new BTEOverWorld() : new BTEDimension();
-            if (remove != null && editable.isNonBTE()) {
-                row.add(spacer(), optionsWidth());
-            } else {
-                row.add(Button.builder(EditorText.tr("worlds.options"), button -> minecraft.gui.setScreen(
-                    new DimensionOptionsScreen(EditorText.tr("worlds.options.title", name), WorldPresetScreen.this, editable.clone(), edited -> change(() -> replace.accept(edited)))))
-                    .tooltip(EditorText.tip("worlds.options.tooltip")).build(), optionsWidth());
-            }
+            row.add(Button.builder(EditorText.tr("worlds.options"), button -> minecraft.gui.setScreen(
+                new DimensionOptionsScreen(EditorText.tr("worlds.options.title", name), WorldPresetScreen.this, editable.clone(), edited -> change(() -> replace.accept(edited)))))
+                .tooltip(EditorText.tip("worlds.options.tooltip")).build(), optionsWidth());
             WorldPresetConfig.GameRules rules = editable.GameRules;
             WorldPresetConfig.DimensionRules dimensionRules = editable.DimensionRules;
             Button rulesButton = Button.builder(EditorText.tr("worlds.game_rules"), button -> minecraft.gui.setScreen(new GameRulesScreen(

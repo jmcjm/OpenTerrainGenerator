@@ -5,6 +5,7 @@ import com.destroystokyo.paper.event.server.ServerTickEndEvent;
 import com.destroystokyo.paper.event.server.ServerTickStartEvent;
 import io.github.jmcjm.bte.shared.rules.DimensionRulesManager;
 import io.github.jmcjm.bte.shared.rules.PlayerVisits;
+import io.github.jmcjm.bte.shared.time.TimeGroups;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,6 +29,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.world.TimeSkipEvent;
 import org.bukkit.plugin.Plugin;
 
 import java.util.List;
@@ -52,11 +54,20 @@ final class PaperDimensionRules implements Listener {
     @EventHandler
     public void onTickStart(ServerTickStartEvent event) {
         DimensionRulesManager.beforeLevelsTick(MinecraftServer.getServer());
+        TimeGroups.tick();
     }
 
     @EventHandler
     public void onTickEnd(ServerTickEndEvent event) {
         DimensionRulesManager.afterLevelsTick(MinecraftServer.getServer());
+    }
+
+    /** Minecraft does not skip when it is morning already. Paper asks for a whole day then, when two dimensions of a group sleep. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onNightSkip(TimeSkipEvent event) {
+        if (event.getSkipReason() == TimeSkipEvent.SkipReason.NIGHT_SKIP && TimeGroups.isWakingUp(level(event.getWorld()))) {
+            event.setSkipAmount(0);
+        }
     }
 
     @EventHandler

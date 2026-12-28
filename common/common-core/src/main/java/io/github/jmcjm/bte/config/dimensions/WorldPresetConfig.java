@@ -104,6 +104,7 @@ public class WorldPresetConfig
 			clone.PortalMob = this.PortalMob;
 			clone.PortalIgnitionSource = this.PortalIgnitionSource;
 			clone.RespawnInDimension = this.RespawnInDimension;
+			clone.TimeGroup = this.TimeGroup;
 			clone.GameRules = this.GameRules == null ? null : this.GameRules.clone();
 			clone.DimensionRules = this.DimensionRules == null ? null : this.DimensionRules.clone();
 			return clone;
@@ -122,6 +123,8 @@ public class WorldPresetConfig
 		public String PortalMob;
 		public String PortalIgnitionSource;
 		public Boolean RespawnInDimension;
+		/** Dimensions with the same name here have one time together. */
+		public String TimeGroup;
 		public GameRules GameRules;
 		public DimensionRules DimensionRules;
 
@@ -161,6 +164,7 @@ public class WorldPresetConfig
 			bteDimension.PortalMob = this.PortalMob;
 			bteDimension.PortalIgnitionSource = this.PortalIgnitionSource;
 			bteDimension.RespawnInDimension = this.RespawnInDimension;
+			bteDimension.TimeGroup = this.TimeGroup;
 			bteDimension.GameRules = this.GameRules == null ? null : this.GameRules.clone();
 			bteDimension.DimensionRules = this.DimensionRules == null ? null : this.DimensionRules.clone();
 			return bteDimension;

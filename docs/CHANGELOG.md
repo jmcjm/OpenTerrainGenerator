@@ -1,5 +1,15 @@
 ## BetterTerrainEngine
 
+**2026-12-28 — A time of day for every dimension**
+
+- **Changed: every dimension has its own time of day** in worlds with BTE dimensions, now on Fabric and NeoForge as well. `/time`, sleeping and `/gamerule advance_time` act only on the dimension where they are used. Sky, monsters, villagers, difficulty and clocks follow it, and players need no mod for it. Until now every dimension had the time of the overworld.
+- **To keep one time for all dimensions,** give them all the same `TimeGroup` in the WorldPreset.
+- **A world without BTE dimensions** stays as Minecraft makes it on Fabric and NeoForge.
+- **New: `TimeGroup` in a WorldPreset** gives some dimensions one time together, for example three of six. It works for `Overworld`, `Nether`, `End` and `Dimensions`, on Paper too, and in BetterTerrainStudio under Dimensions, Options. See [Time of day](config/world-presets.md#time-of-day).
+- **Existing worlds:** each dimension starts with the present time, and the day count stays. On Fabric and NeoForge it also takes the present `advance_time` of the overworld, because no other one had an effect until now: a stopped time stays stopped everywhere. BTE reads the groups at every start.
+- **Paper** had separate times already. New there: the groups, and a BTE dimension that a datapack adds to an older world starts with the time of the overworld instead of 0. `time.affects-all-worlds: true` still gives all dimensions one time.
+- **BetterTerrainStudio:** dimensions without a DimensionPreset have the button Options too.
+
 ### Release: alpha-1.3
 
 ---

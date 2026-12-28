@@ -197,6 +197,9 @@ Overworld:
 #   RespawnInDimension — if true, players without a bed respawn
 #                        in this dimension (default: false,
 #                        only with PresetFolderName)
+#   TimeGroup — dimensions with the same name here share one
+#               time of day (default: each has its own). Also
+#               for Overworld, Nether and End
 #   GameRules — per-dimension GameRules override
 #
 # Use a different preset than the overworld: a portal to the

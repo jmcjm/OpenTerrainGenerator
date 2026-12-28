@@ -1,5 +1,10 @@
 package io.github.jmcjm.bte.shared.platform;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.clock.ClockTimeMarker;
+import net.minecraft.world.clock.ServerClockManager;
+import net.minecraft.world.clock.WorldClock;
+import io.papermc.paper.configuration.GlobalConfiguration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -67,6 +72,8 @@ public final class GameInternals {
     private static final MethodHandle PLACEMENT_FREQUENCY = getter(AbstractSpreadingStructurePlacement.class, "frequency");
     private static final MethodHandle PLACEMENT_SALT = getter(AbstractSpreadingStructurePlacement.class, "salt");
     private static final MethodHandle PLACEMENT_ZONE = getter(AbstractSpreadingStructurePlacement.class, "exclusionZone");
+    private static final MethodHandle CLOCKS = getter(ServerClockManager.class, "clocks");
+    private static final MethodHandle TIME_MARKERS = getter(ServerClockManager.ServerClockInstance.class, "timeMarkers");
     private static final MethodHandle BIND_HOLDER_VALUE;
 
     static {
@@ -182,6 +189,56 @@ public final class GameInternals {
     /** Paper's rules notify a level, not the server; BTE fills detached rules here, which no level uses yet. */
     public static <T> void setGameRule(GameRules rules, GameRule<T> rule, T value, @Nullable MinecraftServer server) {
         rules.set(rule, value, null);
+    }
+
+    /** As {@code /gamerule} in {@code level}. */
+    public static <T> void setLevelGameRule(ServerLevel level, GameRule<T> rule, T value) {
+        level.getGameRules().set(rule, value, level);
+    }
+
+    /** False when the owner of the server wants one time for all dimensions. */
+    public static boolean hasTimePerDimension() {
+        return !GlobalConfiguration.get().time.affectsAllWorlds;
+    }
+
+    /** Nothing to do: on Paper {@code advance_time} always counted per dimension. */
+    public static void takeOverTimeRule(MinecraftServer server) {
+    }
+
+    /** Nothing to do: Paper makes no dimensions at runtime. */
+    public static void forgetOldTimes(MinecraftServer server) {
+    }
+
+    /** The clocks of {@code level} alone. */
+    public static ServerClockManager ownClocks(ServerLevel level) {
+        return level.clockManager();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static Map<Holder<WorldClock>, ServerClockManager.ServerClockInstance> clocks(ServerClockManager manager) {
+        try {
+            return (Map<Holder<WorldClock>, ServerClockManager.ServerClockInstance>) CLOCKS.invoke(manager);
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public static Map<ResourceKey<ClockTimeMarker>, ClockTimeMarker> timeMarkers(ServerClockManager.ServerClockInstance clock) {
+        try {
+            return (Map<ResourceKey<ClockTimeMarker>, ClockTimeMarker>) TIME_MARKERS.invoke(clock);
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Nothing to do: on Paper the clock manager of each level passes its rule on. */
+    public static void followRulesOf(ServerClockManager.ServerClockInstance clock, ServerLevel level) {
+    }
+
+    /** With the time a plugin has set for this player. */
+    public static void sendTime(ServerPlayer player) {
+        player.connection.send(player.level().clockManager().createFullSyncPacket(player));
     }
 
     public static <T> Map<Identifier, List<T>> buildTags(TagLoader<T> loader, Map<Identifier, List<TagLoader.EntryWithSource>> files) {

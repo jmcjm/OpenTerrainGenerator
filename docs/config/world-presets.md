@@ -117,6 +117,7 @@ Used for `Overworld`, `Nether`, `End`, and each entry in `Dimensions`.
 | `PortalMob` | `string` | — | Mob that spawns at the portal, a zombified piglin by default |
 | `PortalIgnitionSource` | `string` | — | Item to ignite portal |
 | `RespawnInDimension` | `boolean` | `false` | Players respawn in this dimension instead of overworld |
+| `TimeGroup` | `string` | — | Dimensions with the same name here share one time of day. Without it, the dimension has its own. See [Time of day](#time-of-day) |
 | `GameRules` | `object` | — | Per-dimension GameRule overrides |
 | `DimensionRules` | `object` | — | Per-dimension overrides of the [dimension rules](#dimension-rules) |
 
@@ -198,10 +199,9 @@ Integer rules:
     dimension you set them on, so a per-dimension override on a nether/end/custom entry has
     no effect. Set these on the **Overworld** entry (or world-level):
 
-    - **`DoDaylightCycle`, `DoWeatherCycle`** — time and weather are stored once per world
-      save and advanced only by the overworld; Minecraft has no per-dimension clock. Other
-      dimensions show the value via `/gamerule` but keep following the overworld. For a
-      dimension with frozen time, use `FixedTime` in its `DimensionPresetConfig.ini`.
+    - **`DoWeatherCycle`** — on Fabric and NeoForge the weather is stored once per world
+      save and advanced only by the overworld. Other dimensions show the value via
+      `/gamerule` but keep following the overworld.
     - **`DoPatrolSpawning`, `DoTraderSpawning`, `DoInsomnia`** — the pillager-patrol,
       wandering-trader and phantom spawners only ever run on the overworld, so the rule is
       only read from the overworld's copy.
@@ -210,11 +210,53 @@ Integer rules:
       server's (overworld) rules when running `/function` and command chains. Command
       *blocks* read `MaxCommandChainLength`, `CommandBlockOutput` and `SendCommandFeedback`
       from their own level, so those still respond per-dimension.
-    - **`PlayersSleepingPercentage`** — in vanilla only the overworld allows sleeping (beds
-      explode elsewhere), so a per-dimension value never comes into play.
 
     Every other rule is read from the dimension it applies to and honours a per-entry
-    override.
+    override. `DoDaylightCycle` stops the [time](#time-of-day) of its dimension, and
+    `PlayersSleepingPercentage` counts the players in the dimension where they sleep, if its
+    preset has `BedWorks: true`.
+
+---
+
+## Time of day
+
+**Every dimension has its own time of day** in a world with BTE dimensions, on Fabric, NeoForge and Paper. That includes the End and the dimensions of other mods. `/time` and sleeping change only the dimension where they are used, and `/gamerule advance_time false` (`DoDaylightCycle`) stops only its time. Sun, moon, monsters, villagers, clocks and daylight detectors follow the time of their dimension.
+
+With `TimeGroup`, dimensions share one time. All with the same name belong together, and there can be several groups:
+
+```yaml
+Overworld:
+  PresetFolderName: "DefaultPreset"
+  TimeGroup: "surface"
+
+End:
+  TimeGroup: "surface"                # Also works for the End and Nether of Minecraft
+
+Dimensions:
+  - PresetFolderName: "Skylands"
+    TimeGroup: "surface"              # The same time as the overworld and the End
+  - DimensionName: "flat_world"
+    NonOTGWorldType: "flat"           # Without a TimeGroup: its own time
+```
+
+- **In a group,** `/time`, a night slept through and `/gamerule advance_time` in one dimension count for all of them. The players needed for sleeping are those in the dimension with the beds.
+- **The first dimension of a group decides at every start** which time and which `advance_time` the group has. The order is `Overworld`, `Nether`, `End`, then `Dimensions` from top to bottom.
+- **To stop the time everywhere,** use `/execute in <dimension> run gamerule advance_time false` once per dimension, or once in a group that has all of them.
+- **Existing worlds:** BTE reads `TimeGroup` at every start, so a change counts from the next start on. It needs a WorldPreset that BTE [recognises](#recognised). A dimension that leaves a group goes on from the time it had there. The log warns about a group with only one dimension, for example because of a misspelled name.
+- **A world without BTE dimensions** keeps the time of Minecraft on Fabric and NeoForge: `/time`, sleeping and `advance_time` work as without BTE. After the first `/bte dimension create`, the new dimension has its own time at once. The others get theirs at the next start, from the time they have then. When the last BTE dimension is gone, they all follow the overworld again from the next start on.
+- **A new dimension** starts with the present time of the overworld, also one from `/bte dimension create`.
+- **The Nether has no time of day,** nor has a preset with `EffectsLocation: minecraft:the_nether`. `/time set` says so there. What still counts time in it, such as the local difficulty, follows the overworld, or the group it is in. The first dimension of a group is then the first one that has a time. On Paper such a dimension counts by itself when it is in no group.
+- **The End** has a clock of its own in Minecraft, `minecraft:the_end`. In a group it runs together with the others.
+- **`FixedTime`** in a preset freezes the sky and the light as before. The time behind it, for the moon and villagers, goes on.
+- **`/time of <clock>`** also acts only on the dimension where it is used. For another one write `/execute in bte:skylands run time set noon`.
+- **Paper:** with `time.affects-all-worlds: true` in `config/paper-global.yml` all dimensions have one time, and `TimeGroup` does nothing.
+
+!!! note "Changed after alpha-1.3"
+    Up to alpha-1.3, all dimensions on Fabric and NeoForge had the time of the overworld. When you update, each one starts with that time, and the day count stays. From then on they go apart as soon as someone sleeps or uses `/time`. To keep one time for all, give every dimension the same `TimeGroup`.
+
+    Each dimension also starts with the `advance_time` of the overworld, so a stopped time stays stopped everywhere. A `DoDaylightCycle` on another entry of the WorldPreset had no effect before, and still has none in such a world. Use `/gamerule` in that dimension.
+
+    If you go back to alpha-1.3 for a while, all dimensions have one time there. With the newer version they then continue from the times they had before you went back.
 
 ---
 
