@@ -20,6 +20,9 @@ dependencies {
 
     bte(project(":common:common-core"))
     bte("com.github.ben-manes.caffeine:caffeine:3.1.8")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }
 
 // Paper changes signatures of vanilla methods and a plugin has neither mixins nor access wideners, so the shared
@@ -35,8 +38,6 @@ val sharedSources = tasks.register<Sync>("sharedSources") {
     exclude("io/github/jmcjm/bte/shared/registry/RegistryLoadHook.java")
     // Distant Horizons is a mod and does not run on Paper.
     exclude("io/github/jmcjm/bte/shared/distanthorizons/**")
-    // Used by mixins only; Paper stops at an OTG world by itself.
-    exclude("io/github/jmcjm/bte/shared/dimensions/OtgWorldCheck.java")
     // For distant terrain and the previews of the editor.
     exclude("io/github/jmcjm/bte/shared/gen/DetachedLevel.java")
 }
@@ -46,6 +47,14 @@ sourceSets.main {
 }
 
 tasks {
+    test {
+        useJUnitPlatform()
+        // Minecraft classes write logs/ into the working directory
+        val runDir = layout.buildDirectory.dir("test-run").get().asFile
+        workingDir = runDir
+        doFirst { runDir.mkdirs() }
+    }
+
     processResources {
         val build = project.property("bte_build").toString()
         val properties = mapOf(

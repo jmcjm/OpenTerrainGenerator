@@ -1,5 +1,6 @@
 package io.github.jmcjm.bte.shared.dimensions;
 
+import io.github.jmcjm.bte.util.BTELog;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtException;
@@ -21,7 +22,23 @@ public final class OtgWorldCheck {
 
     private static final String OTG = "otg:";
 
+    private static final String SETTINGS = "data/minecraft/world_gen_settings.dat";
+    /** Paper keeps a copy with all dimensions in the folder of each one. */
+    private static final String PAPER_SETTINGS = "dimensions/minecraft/overworld/" + SETTINGS;
+
     private OtgWorldCheck() {}
+
+    /** Says in the log of a server that it stops and why, if OTG made the world. */
+    public static boolean refuses(Path worldFolder, String levelName) {
+        List<String> dimensions = otgDimensions(worldFolder);
+        if (dimensions.isEmpty()) {
+            return false;
+        }
+        BTELog.error("The world '{}' was made with OpenTerrainGenerator (OTG), and BetterTerrainEngine cannot open it. Dimensions of OTG: {}. "
+                        + "The server stops, and nothing in the world was changed. Go on with OTG, or read in \"Upgrading from OTG\" how to start a new world with BTE: {}",
+                levelName, String.join(", ", dimensions), GUIDE);
+        return true;
+    }
 
     /** The ids of the dimensions, sorted; empty if there are none or the files cannot be read, which the game reports itself. */
     public static List<String> otgDimensions(Path worldFolder) {
@@ -31,9 +48,10 @@ public final class OtgWorldCheck {
             return List.of("minecraft:overworld");
         }
         // Minecraft before 26.1 keeps the dimensions in level.dat, and the game moves them only after this check.
-        CompoundTag current = read(worldFolder.resolve("data/minecraft/world_gen_settings.dat")).getCompoundOrEmpty("data");
-        CompoundTag old = levelData.getCompoundOrEmpty("WorldGenSettings");
-        CompoundTag dimensions = current.getCompoundOrEmpty("dimensions").copy().merge(old.getCompoundOrEmpty("dimensions"));
+        CompoundTag dimensions = new CompoundTag();
+        dimensions.merge(read(worldFolder.resolve(SETTINGS)).getCompoundOrEmpty("data").getCompoundOrEmpty("dimensions"));
+        dimensions.merge(read(worldFolder.resolve(PAPER_SETTINGS)).getCompoundOrEmpty("data").getCompoundOrEmpty("dimensions"));
+        dimensions.merge(levelData.getCompoundOrEmpty("WorldGenSettings").getCompoundOrEmpty("dimensions"));
         return dimensions.keySet().stream().filter(id -> isOtg(dimensions.getCompoundOrEmpty(id))).sorted().toList();
     }
 

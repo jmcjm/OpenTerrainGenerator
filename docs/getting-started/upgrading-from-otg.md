@@ -16,8 +16,7 @@ In both cases, first stop the game or server and make a copy of the whole instal
 !!! danger "An existing world cannot be opened as it is"
     A world made with OTG names OTG as its generator, and BTE does not answer to that name. This is also true if only the Nether or one more dimension comes from an OTG preset. Keep playing that world with OTG 0.12, or start a new one with BTE. There is no converter.
 
-    - **Fabric and NeoForge** stop before they load or change the world. The log of the server names the dimensions of OTG, and in singleplayer a message leads back to the list of worlds.
-    - **Paper** stops while it loads the world, with `Unable to read or access the world gen settings file` and `otg:otg` in the error. `--safeMode`, which that error suggests, does not help.
+    BTE stops before Minecraft loads or changes the world. The log of the server names the dimensions of OTG, and in singleplayer a message leads back to the list of worlds.
 
 ### 1. The jar
 
@@ -100,12 +99,12 @@ You start a new world and take your presets with you. BTE reads the preset files
 ### 1. Old worlds stay with the old OTG
 
 !!! danger "Do not open an old world with BTE"
-    No world of OTG 1.12.2 or 1.16.5 can go on in BTE, and there is no converter. Keep the old installation for the old world. If you want to try it anyway, use a copy: Minecraft may rewrite the files before anything goes wrong.
+    No world of OTG 1.12.2 or 1.16.5 can go on in BTE, and there is no converter. Keep the old installation for the old world.
 
-| World from | Fabric, NeoForge | Paper |
-|------------|------------------|-------|
-| 1.12.2 (Forge) | BTE refuses it and changes nothing. The log names the dimensions of OTG | **Opens without a warning, as a normal Minecraft world.** Minecraft converts it. Explored chunks keep their blocks, but new chunks are ordinary Minecraft terrain |
-| 1.16.5 (Forge) | BTE refuses it and changes nothing. The log names the dimensions of OTG | Minecraft converts the files first, then the server stops with `Overworld settings missing` |
+| World from | What happens on Fabric, NeoForge and Paper |
+|------------|--------------------------------------------|
+| 1.12.2 or 1.16.5 on Forge | BTE refuses it before Minecraft changes a file. A server stops and says why in the log, and in singleplayer a message leads back to the list of worlds |
+| 1.12.2 or 1.16.5 on Spigot | **BTE may not notice it.** The world does not always say that OTG made it. Minecraft then converts it into a normal Minecraft world: explored chunks keep their blocks, but new chunks are ordinary Minecraft terrain |
 
 Once converted, a world does not go back to the old version.
 

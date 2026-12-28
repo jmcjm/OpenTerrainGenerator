@@ -10,6 +10,7 @@ import io.github.jmcjm.bte.paper.registry.BiomeTagHandler;
 import io.github.jmcjm.bte.paper.registry.PresetDatapack;
 import io.github.jmcjm.bte.shared.biome.SharedDimensionPresetBiomeLoader;
 import io.github.jmcjm.bte.shared.commands.BTECommandRegistrar;
+import io.github.jmcjm.bte.shared.dimensions.OtgWorldCheck;
 import io.github.jmcjm.bte.shared.materials.SharedMaterialReader;
 import io.github.jmcjm.bte.shared.util.BTELogger;
 import io.github.jmcjm.bte.util.BTELog;
@@ -39,6 +40,11 @@ public final class BTEBootstrap implements PluginBootstrap {
     @Override
     public void bootstrap(BootstrapContext context) {
         BTELog.setLogger(new BTELogger());
+        ServerWorldFolder world = ServerWorldFolder.ofThisServer();
+        if (OtgWorldCheck.refuses(world.path(), world.levelName())) {
+            // An exception here would only disable the plugin, and the server would go on to convert the world.
+            System.exit(0);
+        }
         // Vanilla loads Blocks before anything else. Its initializer waits for worker threads that load Items, so it
         // deadlocks when Items is what loads it, which the codecs below could cause.
         Objects.requireNonNull(Blocks.AIR);

@@ -21,6 +21,7 @@ class OtgWorldCheckTest {
     @CsvSource(delimiter = '|', value = {
             "data/minecraft/world_gen_settings.dat | {data:{dimensions:%s}}                  | {type:'otg:otg'}                                             | minecraft:the_nether",
             "data/minecraft/world_gen_settings.dat | {data:{dimensions:%s}}                  | {type:'minecraft:noise',biome_source:{type:'otg:otg'}}       | minecraft:the_nether",
+            "dimensions/minecraft/overworld/data/minecraft/world_gen_settings.dat | {data:{dimensions:%s}} | {type:'otg:otg'}                               | minecraft:the_nether",
             "level.dat                             | {Data:{WorldGenSettings:{dimensions:%s}}} | {type:'otg:otg'}                                             | minecraft:the_nether",
             "level.dat                             | {Data:{generatorName:'OTG',generatorVersion:1}} | -                                                      | minecraft:overworld",
             "level.dat                             | {Data:{generatorName:'default',LevelName:'OTG',DataPacks:{Enabled:['file/otg']}}} | -                    |",

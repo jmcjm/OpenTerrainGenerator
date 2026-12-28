@@ -26,7 +26,7 @@ The build needs **Java 25** and uses the Gradle 9.6 wrapper. If the default JDK 
 ./gradlew publishToMavenLocal
 ```
 
-`./gradlew build` runs the JUnit tests in `common/common-core` and `platforms/shared`; `common/common-test` holds their
+`./gradlew build` runs the JUnit tests in `common/common-core`, `platforms/shared` and `platforms/paper`; `common/common-test` holds their
 fixtures, which load presets without Minecraft. Gameplay testing is done manually in-game.
 
 ### Toolchain (MC 26.4)
