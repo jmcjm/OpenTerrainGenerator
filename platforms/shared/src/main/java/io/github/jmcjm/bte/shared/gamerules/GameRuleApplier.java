@@ -105,24 +105,22 @@ public final class GameRuleApplier {
             WorldPresetConfig.@Nullable GameRules overrides,
             MinecraftServer server
     ) {
-        return createGameRules(presetRules, overrides, null, server);
+        return createGameRules(newDefaultRules(), presetRules, overrides, null, server);
     }
 
     /**
-     * Creates GameRules from three layers, each overriding only non-null fields:
-     * 1. DimensionPresetConfig.ini GameRules (base; vanilla defaults for non-BTE dimensions)
+     * Sets three layers on top of {@code rules}, each overriding only non-null fields:
+     * 1. DimensionPresetConfig.ini GameRules (none for non-BTE dimensions)
      * 2. WorldPreset YAML world-level GameRules
      * 3. WorldPreset YAML per-dimension GameRules
      */
     public static GameRules createGameRules(
+            GameRules rules,
             @Nullable GameRuleSettings presetRules,
             WorldPresetConfig.@Nullable GameRules worldLevelOverrides,
             WorldPresetConfig.@Nullable GameRules dimensionOverrides,
             MinecraftServer server
     ) {
-        GameRules rules = newDefaultRules();
-
-        // Null presetRules (non-BTE dimension) leaves vanilla defaults as the base.
         if (presetRules != null && presetRules.isOverrideGameRules()) {
             applyFromPreset(rules, presetRules, server);
         }

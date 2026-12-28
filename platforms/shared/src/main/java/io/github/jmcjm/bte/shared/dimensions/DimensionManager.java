@@ -15,6 +15,7 @@ import io.github.jmcjm.bte.shared.gamerules.GameRuleApplier;
 import io.github.jmcjm.bte.shared.gamerules.GameRuleManager;
 import io.github.jmcjm.bte.shared.portals.WorldPresetPortalResolver;
 import io.github.jmcjm.bte.shared.registry.BTERegistryHelper;
+import io.github.jmcjm.bte.shared.registry.WorldPresetRegistrar;
 import io.github.jmcjm.bte.shared.rules.DimensionRulesManager;
 import io.github.jmcjm.bte.util.DimensionNameUtils;
 import io.github.jmcjm.bte.util.BTELog;
@@ -43,6 +44,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.Optional;
 import java.util.Random;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class DimensionManager {
@@ -53,6 +55,8 @@ public class DimensionManager {
     private MinecraftServer server;
     private @Nullable WorldPresetConfig activeWorldPresetConfig;
     private @Nullable Path activeWorldPresetConfigPath;
+    /** The active WorldPreset, or in a world without one the WorldPreset that its dimensions point to. */
+    private @Nullable WorldPresetConfig dimensionRulesConfig;
     private Map<WorldPresetConfig.BTEDimension, ArrayList<LocalMaterialData>> activePortalBlocks = Map.of();
     private boolean levelsTicking;
     private final Queue<Runnable> afterLevelsTicked = new ArrayDeque<>();
@@ -98,6 +102,16 @@ public class DimensionManager {
             BTE.getEngine().getBTERootFolder());
 
         detectWorldPreset(server, worldPresetConfigs);
+        WorldPresetConfig recognised = storage.getWorldPreset() == null ? recogniseByDimensions(server, worldPresetConfigs) : null;
+        // Only a world that starts for the first time takes over GameRules and portals. In an older one players
+        // have set their own, and everything but the DimensionRules stays as it is.
+        if (recognised != null && server.overworld().getGameTime() == 0) {
+            storage.setWorldPreset(recognised.DisplayName);
+            BTELog.info("Detected WorldPreset '{}' for this world by its dimensions", recognised.DisplayName);
+        } else if (recognised != null) {
+            BTELog.info("The dimensions of this world are those of the WorldPreset '{}'. Its DimensionRules count here, its GameRules only in new worlds",
+                    recognised.DisplayName);
+        }
 
         // Cache active WorldPreset config for portal overrides and gating
         String activePresetName = storage.getWorldPreset();
@@ -114,6 +128,8 @@ public class DimensionManager {
             }
         }
 
+        this.dimensionRulesConfig = this.activeWorldPresetConfig != null ? this.activeWorldPresetConfig : recognised;
+
         reportChangedSeeds(server);
         applyWorldPresetGameRules(server);
 
@@ -122,7 +138,7 @@ public class DimensionManager {
             applyOverworldGameRulesIfBTE(server);
         }
 
-        DimensionRulesManager.load(server, this.activeWorldPresetConfig);
+        DimensionRulesManager.load(server, this.dimensionRulesConfig);
 
         // Load structure data now, in the background: the first chunk decoration may be one the
         // server thread is blocked on.
@@ -236,7 +252,7 @@ public class DimensionManager {
             storeGameRules(levelKey, GameRuleApplier.toMap(gameRules));
 
             helper.createDimensionRuntime(server, normalizedName, presetName, seed);
-            DimensionRulesManager.load(server, activeWorldPresetConfig);
+            DimensionRulesManager.load(server, dimensionRulesConfig);
             return CreateResult.success(info);
         } catch (Exception e) {
             BTELog.error("Failed to create dimension: {}", e.getMessage());
@@ -276,7 +292,7 @@ public class DimensionManager {
 
             if (helper.isDimensionLoaded(server, normalizedName)) {
                 helper.deleteDimensionRuntime(server, normalizedName);
-                DimensionRulesManager.load(server, activeWorldPresetConfig);
+                DimensionRulesManager.load(server, dimensionRulesConfig);
             }
 
             datapack.deleteDimensionFiles(normalizedName);
@@ -317,7 +333,7 @@ public class DimensionManager {
 
         try {
             helper.createDimensionRuntime(server, normalizedName, info.get().getPreset(), info.get().getSeed());
-            DimensionRulesManager.load(server, activeWorldPresetConfig);
+            DimensionRulesManager.load(server, dimensionRulesConfig);
             return true;
         } catch (Exception e) {
             BTELog.error("Failed to load dimension {} at runtime: {}", normalizedName, e.getMessage());
@@ -450,11 +466,59 @@ public class DimensionManager {
         }
     }
 
+    /**
+     * The WorldPreset of a world without a BTE preset in the overworld, nether and end, or null. Only its own dimensions
+     * can tell, so they have to be those of exactly one WorldPreset. Dimensions made with a command tell nothing.
+     */
+    private @Nullable WorldPresetConfig recogniseByDimensions(MinecraftServer server, List<WorldPresetConfig> configs) {
+        if (!isWithoutPresets(server)) return null;
+        Set<String> dimensions = new HashSet<>();
+        for (ResourceKey<Level> key : server.levelKeys()) {
+            if (Constants.MOD_ID_SHORT.equals(key.identifier().getNamespace()) && !storage.exists(key.identifier().getPath())) {
+                dimensions.add(key.identifier().getPath());
+            }
+        }
+        List<WorldPresetConfig> found = withDimensions(configs, dimensions, entry -> isInstalled(server, entry));
+        if (found.size() > 1) {
+            BTELog.warn("The dimensions of this world are those of several WorldPresets: {}. BTE cannot tell which one it was made with, so it uses none",
+                    found.stream().map(config -> config.DisplayName).toList());
+        }
+        return found.size() == 1 ? found.getFirst() : null;
+    }
+
+    private static boolean isWithoutPresets(MinecraftServer server) {
+        return Stream.of(Level.OVERWORLD, Level.NETHER, Level.END).map(server::getLevel)
+                .allMatch(level -> level == null || getBTEPresetFolderName(level) == null);
+    }
+
+    private static boolean isInstalled(MinecraftServer server, WorldPresetConfig.BTEDimension entry) {
+        return entry.hasPreset()
+                ? BTE.getEngine().getDimensionPresetLoader().getDimensionPresetByFolderName(entry.PresetFolderName) != null
+                : WorldPresetRegistrar.isWorldType(entry.NonOTGWorldType, server.registryAccess());
+    }
+
+    /**
+     * The WorldPresets without a BTE preset in the overworld, nether and end that have exactly these dimensions.
+     *
+     * @param isInstalled false for an entry that BTE leaves out when a world is created
+     */
+    static List<WorldPresetConfig> withDimensions(List<WorldPresetConfig> configs, Set<String> dimensions,
+                                                  Predicate<WorldPresetConfig.BTEDimension> isInstalled) {
+        if (dimensions.isEmpty()) return List.of();
+        return configs.stream().filter(config -> config.DisplayName != null && config.Dimensions != null)
+                .filter(config -> matchesDimensions(config, null, null, null))
+                .filter(config -> dimensions.equals(customDimKeys(config.Dimensions.stream().filter(isInstalled).toList())))
+                .toList();
+    }
+
     /** Normalized bte:* level-key paths this config's custom Dimensions entries produce. */
     private static Set<String> expectedCustomDimKeys(WorldPresetConfig config) {
+        return config.Dimensions == null ? Set.of() : customDimKeys(config.Dimensions);
+    }
+
+    private static Set<String> customDimKeys(List<WorldPresetConfig.BTEDimension> dimensions) {
         Set<String> keys = new HashSet<>();
-        if (config.Dimensions == null) return keys;
-        for (WorldPresetConfig.BTEDimension dim : config.Dimensions) {
+        for (WorldPresetConfig.BTEDimension dim : dimensions) {
             String rawName = dim.hasPreset() ? dim.PresetFolderName : dim.DimensionName;
             if (rawName != null && !rawName.isBlank()) {
                 keys.add(DimensionNameUtils.normalizeName(rawName));
@@ -499,15 +563,17 @@ public class DimensionManager {
     private void applyWorldPresetGameRules(MinecraftServer server) {
         WorldPresetConfig config = this.activeWorldPresetConfig;
         if (config == null) return;
+        // The rules chosen when the world was created. They stay where neither the preset nor the WorldPreset sets one.
+        Map<String, Object> chosen = isWithoutPresets(server) ? GameRuleApplier.toMap(server.overworld().getGameRules()) : Map.of();
 
-        applyWorldPresetDimensionGameRules(config, config.Overworld, Level.OVERWORLD, "minecraft:overworld", server);
+        applyWorldPresetDimensionGameRules(config, config.Overworld, Level.OVERWORLD, "minecraft:overworld", chosen, server);
 
         if (config.Nether != null && (config.Nether.hasPreset() || config.Nether.isNonBTE())) {
-            applyWorldPresetDimensionGameRules(config, config.Nether, Level.NETHER, "minecraft:the_nether", server);
+            applyWorldPresetDimensionGameRules(config, config.Nether, Level.NETHER, "minecraft:the_nether", chosen, server);
         }
 
         if (config.End != null && (config.End.hasPreset() || config.End.isNonBTE())) {
-            applyWorldPresetDimensionGameRules(config, config.End, Level.END, "minecraft:the_end", server);
+            applyWorldPresetDimensionGameRules(config, config.End, Level.END, "minecraft:the_end", chosen, server);
         }
 
         if (config.Dimensions != null) {
@@ -516,7 +582,7 @@ public class DimensionManager {
                 if (rawName == null) continue;
                 String normalizedName = DimensionNameUtils.normalizeName(rawName);
                 ResourceKey<Level> levelKey = DimensionKeys.bte(normalizedName);
-                applyWorldPresetDimensionGameRules(config, dim, levelKey, "bte:" + normalizedName, server);
+                applyWorldPresetDimensionGameRules(config, dim, levelKey, "bte:" + normalizedName, chosen, server);
             }
         }
     }
@@ -526,6 +592,7 @@ public class DimensionManager {
             WorldPresetConfig.BTEDimension dimEntry,
             ResourceKey<Level> levelKey,
             String storageKey,
+            Map<String, Object> chosen,
             MinecraftServer server
     ) {
         if (!storage.getGameRules(storageKey).isEmpty()) return;
@@ -540,6 +607,7 @@ public class DimensionManager {
         }
 
         GameRules rules = GameRuleApplier.createGameRules(
+            GameRuleApplier.fromMap(chosen),
             gameRuleSettings,
             config.GameRules,         // world-level overrides
             dimEntry.GameRules,       // per-dimension overrides

@@ -167,6 +167,20 @@ Dimensions:
       # KeepInventory not specified → inherits true from world-level
 ```
 
+### How BTE recognises the WorldPreset of a world { #recognised }
+
+BTE looks for the WorldPreset when a world starts for the first time, and then remembers its name.
+
+- **With a DimensionPreset** as the overworld, Nether or End, these presets tell which WorldPreset it is.
+- **Without one,** such as a vanilla overworld with a dimension `Skylands`, the entries in `Dimensions` tell. The world has to have the same dimensions as exactly one WorldPreset. If several have the same ones, BTE uses none of them and names them in the log.
+- **Without both,** such as a flat overworld alone, BTE cannot recognise the WorldPreset. Its GameRules and dimension rules do nothing.
+- **Dimensions made with `/bte dimension create`** do not count, so a normal world never gets a WorldPreset this way.
+
+A world without a DimensionPreset in these three places keeps the game rules you chose when you created it, where the WorldPreset sets no other value.
+
+!!! note "Worlds that have started before"
+    Up to alpha-1.2, BTE did not recognise a WorldPreset by its `Dimensions` alone. In a world from then, or one where several WorldPresets fitted at the first start, the [dimension rules](#dimension-rules) work from the next start on, as long as its dimensions are those of exactly one WorldPreset. Everything else stays as it is: BTE does not touch the game rules, which you may have changed with `/gamerule`, and the portals keep the settings of the DimensionPresets.
+
 ### Available GameRules
 
 The names are those from before Minecraft 26.1; BTE sets the matching rule of the current version. `DoFireTick: false` sets `fire_spread_radius_around_player` to 0. `SpawnChunkRadius` no longer exists in Minecraft and is ignored.
@@ -234,7 +248,7 @@ Dimensions:
 
 - **To turn off** what the preset or the world sets, write an empty text: `DimensionBelow: ""`. In BetterTerrainStudio, write `""` into the box; an empty box changes nothing.
 - **They work for every dimension of the WorldPreset,** also with `NonOTGWorldType`. A Nether or End that the file does not describe stays as it is, as with the GameRules.
-- **Existing worlds:** BTE reads these settings at every start, from the preset and from the WorldPreset the world was made with. A change counts from the next start on. GameRules are different: they are copied into the world once, and later you change them with `/gamerule`.
+- **Existing worlds:** BTE reads these settings at every start, from the preset and from the WorldPreset the world was made with. A change counts from the next start on. [How BTE recognises the WorldPreset](#recognised) says which worlds have one. GameRules are different: they are copied into the world once, and later you change them with `/gamerule`.
 
 ---
 

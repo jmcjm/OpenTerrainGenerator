@@ -9,6 +9,7 @@
 **2026-12-28 — WorldPresets with dimensions of Minecraft**
 
 - **Fixed: two dimensions of a WorldPreset with the same `NonOTGWorldType` stopped the first start** with "Adding duplicate value". They can now be the overworld and a dimension of its own, for example both `normal`.
+- **Fixed: a WorldPreset without a DimensionPreset as the overworld, Nether or End did nothing** but create the world, such as a vanilla overworld with a dimension `Skylands`. BTE now recognises it by its `Dimensions`, so its GameRules, portal settings and dimension rules work in new worlds. If several WorldPresets have the same dimensions, BTE uses none and says so in the log. In worlds that exist already only the dimension rules start to work; game rules and portals stay as they are. See [How BTE recognises the WorldPreset](config/world-presets.md#recognised).
 
 **2026-12-28 — Dimension rules of OTG 1.12.2 are back**
 

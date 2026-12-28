@@ -25,6 +25,8 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import io.github.jmcjm.bte.shared.i18n.BTETranslations;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.*;
 
 /** Registers WorldPreset YAML configs as MC WorldPresets, after the individual DimensionPresets are registered. */
@@ -285,8 +287,7 @@ public class WorldPresetRegistrar {
             BTERegistryHelper.ChunkGeneratorFactory factory,
             Registry<Biome> biomeRegistry
     ) {
-        String type = worldType.trim().toLowerCase(Locale.ROOT);
-        Identifier loc = type.contains(":") ? Identifier.tryParse(type) : Identifier.withDefaultNamespace(type);
+        Identifier loc = worldTypeId(worldType);
         if (loc == null) {
             BTELog.warn("Invalid NonOTGWorldType: '{}'", worldType);
             return null;
@@ -363,6 +364,17 @@ public class WorldPresetRegistrar {
         }
 
         return new LevelStem(dimType.get(), chunkGenerator);
+    }
+
+    private static @Nullable Identifier worldTypeId(String worldType) {
+        String type = worldType.trim().toLowerCase(Locale.ROOT);
+        return Identifier.tryParse(type);
+    }
+
+    /** Whether {@code NonOTGWorldType} names a world type that exists. */
+    public static boolean isWorldType(String worldType, RegistryAccess registries) {
+        Identifier id = worldTypeId(worldType);
+        return id != null && registries.lookupOrThrow(Registries.WORLD_PRESET).containsKey(id);
     }
 
     public static String normalizeId(String displayName) {
