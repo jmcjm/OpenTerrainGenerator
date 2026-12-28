@@ -93,6 +93,7 @@ import org.jspecify.annotations.Nullable;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -173,6 +174,8 @@ public abstract class SharedBTEChunkGenerator extends PlatformChunkGenerator {
     /** Top of BTE's terrain at quart resolution, as the aquifer samples it. */
     private final io.github.jmcjm.bte.util.ThreadSafeLRUCache<Long, Integer> aquiferSurfaceCache =
             new io.github.jmcjm.bte.util.ThreadSafeLRUCache<>(16384);
+
+    private final Set<String> loggedFailures = ConcurrentHashMap.newKeySet();
 
     private static final int TIMING_LOG_INTERVAL = 50;
     private final AtomicInteger fillNoiseCount = new AtomicInteger();
@@ -333,6 +336,15 @@ public abstract class SharedBTEChunkGenerator extends PlatformChunkGenerator {
 
     @Override
     protected void decorateBiomes(WorldGenLevel worldGenLevel, ChunkAccess chunkAccess, StructureManager structureManager) {
+        try {
+            decorate(worldGenLevel, chunkAccess, structureManager);
+        } catch (RuntimeException | Error e) {
+            logFailure("decoration", chunkAccess.getPos(), e);
+            throw e;
+        }
+    }
+
+    private void decorate(WorldGenLevel worldGenLevel, ChunkAccess chunkAccess, StructureManager structureManager) {
         long t0 = System.nanoTime();
         TerrainFluidFlow.markAcrossBorders(worldGenLevel, chunkAccess, this.internalGenerator.getCachedBiomeProvider());
         if (!BTE.getEngine().getPluginConfig().getDecorationEnabled()) {
@@ -524,6 +536,9 @@ public abstract class SharedBTEChunkGenerator extends PlatformChunkGenerator {
                     return chunk;
                 })
                 .whenComplete((chunk, error) -> {
+                    if (error != null) {
+                        logFailure("structures", chunkAccess.getPos(), error);
+                    }
                     long elapsed = System.nanoTime() - t0;
                     structuresTotalNs.addAndGet(elapsed);
                     int count = structuresCount.incrementAndGet();
@@ -1106,7 +1121,25 @@ public abstract class SharedBTEChunkGenerator extends PlatformChunkGenerator {
     ) {
         return CompletableFuture.supplyAsync(
                 () -> buildTerrainNow(chunkAccess, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes),
-                GameInternals.terrainExecutor());
+                GameInternals.terrainExecutor()).whenComplete((chunk, error) -> {
+                    if (error != null) {
+                        logFailure("terrain", chunkAccess.getPos(), error);
+                    }
+                });
+    }
+
+    /** The game drops the exception of a failed chunk and reports only the chunks that miss it, as "Parent chunk missing". */
+    private void logFailure(String step, ChunkPos chunk, Throwable error) {
+        Throwable cause = error;
+        while ((cause instanceof CompletionException || cause instanceof ReportedException) && cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        StackTraceElement[] trace = cause.getStackTrace();
+        if (this.loggedFailures.add(cause.getClass().getName() + (trace.length == 0 ? "" : trace[0]))) {
+            BTELog.error("Preset '" + this.preset.getFolderName() + "' cannot generate chunk " + chunk.x() + ", " + chunk.z() + " (" + step
+                            + "). The same error in other chunks is not logged again.",
+                    cause instanceof Exception exception ? exception : new RuntimeException(cause));
+        }
     }
 
     private ChunkAccess buildTerrainNow(

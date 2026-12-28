@@ -1,5 +1,11 @@
 ## BetterTerrainEngine
 
+**2026-12-28 — Worlds and presets of the official OTG**
+
+- **Fixed: a preset with ravines shorter than 4 blocks,** such as the original Flatlands (`RavineMinLength: 1`), never got a world. Longer ravines stay as they were, block for block.
+- Fixed: the same kind of error with `Kelp` and `Well` whose maximum height is not above the minimum, `Iceberg` with a `TotalChance` below 1, and tree objects whose minimum height is above the maximum.
+- **The log now names the cause when a chunk cannot be generated:** the preset, the chunk and the error, once per error. Before, it often said only `Parent chunk missing`.
+
 ### Release: alpha-1.1
 
 ---

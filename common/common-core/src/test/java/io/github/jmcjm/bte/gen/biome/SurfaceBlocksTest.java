@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,12 +85,36 @@ class SurfaceBlocksTest {
         assertTrue(ofTheBiome.contains("minecraft:water") && !ofTheBiome.contains("minecraft:lava"), ofTheBiome.toString());
     }
 
+    // RavineMinLength: 1, as in Flatlands of OTG 1.12.2, ended in an exception. The hashes of 4 and more are those of existing worlds.
+    @ParameterizedTest
+    @CsvSource({"1, 3, 45558257", "4, 7, 121868092", "84, 112, -1832946789"})
+    void ravinesOfEveryLengthAreCarved(int min, int max, int expected) throws IOException {
+        BTEChunkGenerator generator = generator("RavineRarity: 100\nRavineMinLength: " + min + "\nRavineMaxLength: " + max + "\n", "BiomeHeight: 1.0\n", WORLD);
+        Chunk chunk = new Chunk(ChunkCoordinate.fromChunkCoords(0, 0));
+        generator.populateNoise(WORLD, chunk, chunk.coordinate, ObjectLists.emptyList(), new Random(1L));
+        generator.carve(chunk, 1L, new BitSet(), false, true);
+        List<Integer> carved = chunk.blocks.entrySet().stream()
+                .filter(block -> block.getValue().isMaterial(LocalMaterials.CAVE_AIR)).map(Map.Entry::getKey).sorted().toList();
+        assertEquals(expected, carved.hashCode(), carved.size() + " blocks");
+    }
+
     /** The kinds of block in a few chunks of a world with one biome. */
     private Set<String> generate(String presetLines, String biomeLines) throws IOException {
         return generate(presetLines, biomeLines, WORLD);
     }
 
     private Set<String> generate(String presetLines, String biomeLines, BTEWorldInfo world) throws IOException {
+        BTEChunkGenerator generator = generator(presetLines, biomeLines, world);
+        Set<String> found = new TreeSet<>();
+        for (int chunkX = 0; chunkX < 4; chunkX++) {
+            Chunk chunk = new Chunk(ChunkCoordinate.fromChunkCoords(chunkX * 8, 0));
+            generator.populateNoise(world, chunk, chunk.coordinate, ObjectLists.emptyList(), new Random(chunkX));
+            chunk.blocks.values().forEach(block -> found.add(block.getRegistryName()));
+        }
+        return found;
+    }
+
+    private BTEChunkGenerator generator(String presetLines, String biomeLines, BTEWorldInfo world) throws IOException {
         Path presetDir = this.root.resolve("DimensionPresets/Test");
         Files.createDirectories(presetDir.resolve("Biomes"));
         Files.writeString(presetDir.resolve("Biomes/Land.bc"), "ConfigVersion: 3\nBiomeVolatility: 0.1\n" + biomeLines);
@@ -99,13 +124,7 @@ class SurfaceBlocksTest {
         int land = layers.names().entrySet().stream().filter(e -> e.getValue().equals("Land")).findFirst().orElseThrow().getKey();
         BTEChunkGenerator generator = new BTEChunkGenerator(layers.preset(), () -> (x, z) -> land, layers.biomes(), world);
         generator.setSeed(1L);
-        Set<String> found = new TreeSet<>();
-        for (int chunkX = 0; chunkX < 4; chunkX++) {
-            Chunk chunk = new Chunk(ChunkCoordinate.fromChunkCoords(chunkX * 8, 0));
-            generator.populateNoise(world, chunk, chunk.coordinate, ObjectLists.emptyList(), new Random(chunkX));
-            chunk.blocks.values().forEach(block -> found.add(block.getRegistryName()));
-        }
-        return found;
+        return generator;
     }
 
     private static final class Chunk extends ChunkBuffer {

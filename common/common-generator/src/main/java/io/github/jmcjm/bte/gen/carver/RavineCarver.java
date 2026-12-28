@@ -48,7 +48,10 @@ public class RavineCarver extends Carver
 		// int branchingFactor = (this.getBranchFactor() * 2 - 1) * 16;		
 		// int branchCount = branchingFactor - random.nextInt(branchingFactor / 4);
 		int branchCount = RandomHelper.numberInRange(random, this.presetConfig.getCarverSettings().getRavineMinLength(), this.presetConfig.getCarverSettings().getRavineMaxLength());
-		branchCount = branchCount - random.nextInt(branchCount / 4);		
+		if (branchCount >= 4)
+		{
+			branchCount = branchCount - random.nextInt(branchCount / 4);
+		}
 		double yawPitchRatio = presetConfig.getCarverSettings().getRavineDepth();
 
 		this.carveRavine(noiseProvider, chunk, random.nextLong(), mainChunkX, mainChunkZ, x, y, z, width, yaw, pitch, 0, branchCount, yawPitchRatio, bitSet, cachedBiomeProvider, bteWorldInfo);

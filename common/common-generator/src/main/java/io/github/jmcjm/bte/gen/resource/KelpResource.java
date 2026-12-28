@@ -50,7 +50,7 @@ public class KelpResource extends FrequencyResourceBase
             return;
         }
 
-        int height = minHeight + random.nextInt(maxHeight - minHeight);
+        int height = minHeight + random.nextInt(Math.max(1, maxHeight - minHeight));
 
         // Iterate upwards
         int dy;

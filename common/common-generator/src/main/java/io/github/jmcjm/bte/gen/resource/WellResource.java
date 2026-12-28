@@ -38,7 +38,7 @@ public class WellResource extends FrequencyResourceBase
     @Override
     public void spawn(IWorldGenRegion worldGenRegion, Random random, int x, int z)
     {
-        int y = random.nextInt(this.maxAltitude - this.minAltitude) + this.minAltitude;
+        int y = random.nextInt(Math.max(1, this.maxAltitude - this.minAltitude)) + this.minAltitude;
 
         LocalMaterialData worldMaterial;
         while (

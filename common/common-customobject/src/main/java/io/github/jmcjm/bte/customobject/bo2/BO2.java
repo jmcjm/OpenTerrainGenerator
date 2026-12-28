@@ -352,7 +352,7 @@ public class BO2 extends CustomObjectConfigFile implements CustomObject
 			{
 				solidHeight = maxY;
 			}
-			y = random.nextInt(solidHeight - minY) + minY;
+			y = random.nextInt(Math.max(1, solidHeight - minY)) + minY;
 		} else {
 			y = worldGenRegion.getHighestBlockAboveYAt(x, z);
 		}

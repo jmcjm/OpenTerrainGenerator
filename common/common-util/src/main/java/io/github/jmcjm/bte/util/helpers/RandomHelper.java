@@ -43,7 +43,7 @@ public class RandomHelper
 	}
 
 	/**
-	 * Returns a random number between min and max, inclusive.
+	 * Returns a random number between min and max, inclusive; min if max is smaller.
 	 *
 	 * @param random The random number generator.
 	 * @param min The minimum value.
@@ -52,6 +52,6 @@ public class RandomHelper
 	 */
 	public static int numberInRange(Random random, int min, int max)
 	{
-		return min + random.nextInt(max - min + 1);
+		return min + random.nextInt(Math.max(1, max - min + 1));
 	}
 }

@@ -65,7 +65,7 @@ public class IcebergResource extends BiomeResourceBase implements IBasicResource
     public void spawnForChunkDecoration(IWorldGenRegion world, Random random)
     {
         double currentRarity = 0;
-        int rarity = random.nextInt((int) this.totalRarity);
+        int rarity = random.nextInt(Math.max(1, (int) this.totalRarity));
         int materialIndex = -1;
         for (int i = 0; i < this.rarities.length; i++) {
             currentRarity += this.rarities[i];

@@ -144,9 +144,8 @@ Do this before you create a world.
 
     Without them the world goes from Y -64 to 319, and the terrain of many old presets changes. The ground of Flatlands, for example, is then at Y -49 instead of 15. [More about it](updating-older-presets.md#height-of-the-world)
 
-2. **Short ravines.** If `RavineMinLength` or `RavineMaxLength` is below `4`, set it to `4`. With a smaller number the world does not generate, and the log says `Exception generating new chunk`.
-3. **Blocks and mobs.** Presets for 1.16.5 nearly always need this: `otg:dirt`, `otg:stone` and `minecraft:grass` no longer exist, and without them trees and plants are missing. In presets for both versions, `InheritMobsBiomeName` can name a biome that Minecraft has renamed. [Updating an Older Preset](updating-older-presets.md) has the replacements.
-4. **Settings with a new name:**
+2. **Blocks and mobs.** Presets for 1.16.5 nearly always need this: `otg:dirt`, `otg:stone` and `minecraft:grass` no longer exist, and without them trees and plants are missing. In presets for both versions, `InheritMobsBiomeName` can name a biome that Minecraft has renamed. [Updating an Older Preset](updating-older-presets.md) has the replacements.
+3. **Settings with a new name:**
 
     | 1.12.2 | BTE |
     |--------|-----|
@@ -160,7 +159,7 @@ Do this before you create a world.
 
     BTE reads the other names that have changed, such as `ShortPresetName`, `DimensionPortalMaterials` and `BiomeDictId`, and writes the new ones when it saves the file.
 
-5. **Biome borders, only 1.16.5.** Add `ImprovedBiomeBorders: true` to get beaches and other border biomes as wide as in 1.16.5.
+4. **Biome borders, only 1.16.5.** Add `ImprovedBiomeBorders: true` to get beaches and other border biomes as wide as in 1.16.5.
 
 ### 5. Dimensions and modpacks { #official-dimensions }
 
