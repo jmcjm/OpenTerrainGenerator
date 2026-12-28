@@ -1,5 +1,9 @@
 ## BetterTerrainEngine
 
+### Release: alpha-1.4
+
+---
+
 **2026-12-28 — A time of day for every dimension**
 
 - **Changed: every dimension has its own time of day** in worlds with BTE dimensions, now on Fabric and NeoForge as well. `/time`, sleeping and `/gamerule advance_time` act only on the dimension where they are used. Sky, monsters, villagers, difficulty and clocks follow it, and players need no mod for it. Until now every dimension had the time of the overworld.
