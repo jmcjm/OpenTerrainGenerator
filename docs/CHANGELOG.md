@@ -1,5 +1,9 @@
 ## BetterTerrainEngine
 
+### Release: alpha-1.3
+
+---
+
 **2026-12-28 — Fallbacks.ini is back**
 
 - **New: BTE reads the [`Fallbacks.ini`](config/fallbacks.md) of a preset,** as OTG 1.12.2 did: `BlockFallback(rubymod:ruby_ore,minecraft:diamond_ore)` names the block to use when the mod is not installed. Old files work, except that a replacement `minecraft:grass` has to become `minecraft:grass_block`. It counts for the preset config, biomes, resources, BO2, BO3, BO4 and `.BO4Data`, and for objects from `GlobalObjects/` by the preset that uses them.
