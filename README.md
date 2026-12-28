@@ -4,7 +4,7 @@
 
 A world generator for Minecraft that you control with config files: biomes, terrain shape, caves, ores, plants, custom structures and whole dimensions. A world is described by a *preset*, a folder you can edit, share and drop into any instance.
 
-BetterTerrainEngine (BTE) is the successor of OpenTerrainGenerator (OTG): an independent fork of [OpenTerrainGenerator](https://github.com/PG85/OpenTerrainGenerator) by Team OTG. It is not made or supported by them, so please do not ask them for help with it. Coming from OTG? See [what to change by hand](docs/getting-started/upgrading-from-otg.md).
+Coming from OTG? See [what to change by hand](docs/getting-started/upgrading-from-otg.md).
 
 This version is for **Minecraft 26.4.1**. One jar works on both Fabric and NeoForge; a second one is a plugin for Paper servers.
 
@@ -58,20 +58,9 @@ The jars end up in `build/distributions/`: `betterterrainengine-neoforge-fabric-
 
 Every push to `26.4` publishes a [development build](https://github.com/jmcjm/BetterTerrainEngine/releases/tag/dev-26.4). For a release, set the version in `gradle.properties`, add notes in `.github/release-notes/` and push a `26.4-<version>` tag.
 
-## Team OTG
-
-The authors of OpenTerrainGenerator, on which this fork is built:
-
-* <a href="https://github.com/PG85">PG85</a>
-* MCPitman
-* <a href="https://github.com/authvin">Authvin</a>
-* <a href="https://github.com/Coll1234567">Josh</a>
-* <a href="https://github.com/SuperCoder7979">SuperCoder79</a>
-* <a href="https://github.com/SXRWahrheit">Wahrheit</a>
-
 ## Original developers
 
-OpenTerrainGenerator is a fork of Terrain Control, which is the successor to <a href="http://www.minecraftforum.net/topic/313991-phoenixterrainmod/">PhoenixTerrainMod</a>, which was based on <a href="http://www.minecraftforum.net/topic/71565-biomemod/">BiomeTerrainMod</a>. 
+BetterTerrainEngine (BTE) is a fork of [OpenTerrainGenerator (OTG)](https://github.com/PG85/OpenTerrainGenerator) which is a fork of Terrain Control, which is the successor to <a href="http://www.minecraftforum.net/topic/313991-phoenixterrainmod/">PhoenixTerrainMod</a>, which was based on <a href="http://www.minecraftforum.net/topic/71565-biomemod/">BiomeTerrainMod</a>. 
 
 * Buycruss       - BiomeTerrainMod
 * R-T-B          - PhoenixTerrainMod
@@ -80,3 +69,9 @@ OpenTerrainGenerator is a fork of Terrain Control, which is the successor to <a 
 * <a href="https://github.com/Timethor">Timethor - TerrainControl</a>
 * <a href="https://github.com/rutgerkok">Rutgerkok - TerrainControl</a>
 * <a href="https://github.com/bloodmc">BloodMC - TerrainControl</a>
+* <a href="https://github.com/PG85">PG85 - OTG</a>
+* MCPitman - OTG
+* <a href="https://github.com/authvin">Authvin - OTG</a>
+* Josh - OTG
+* <a href="https://github.com/SuperCoder7979">SuperCoder79 - OTG</a>
+* <a href="https://github.com/SXRWahrheit">Wahrheit - OTG</a>
