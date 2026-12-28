@@ -53,6 +53,7 @@ public class DimensionPresetConfig extends DimensionPresetSettings implements Cl
         blockSettings = BlockSettings.getBlockSettings(settingsReader);
         dimensionSettings = DimensionSettings.getDimensionSettings(settingsReader);
         dimensionTravelSettings = DimensionTravelSettings.getDimensionTravelSettings(settingsReader);
+        playerRuleSettings = PlayerRuleSettings.getPlayerRuleSettings(settingsReader);
         generationSettings = GenerationSettings.getGenerationSettings(
                 this, settingsReader, DimensionPresetResourcesManager.get(), biomes, settingsDir);
         resourceSettings = ResourceSettings.getResourceSettings(settingsReader);

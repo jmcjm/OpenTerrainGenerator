@@ -31,6 +31,7 @@ public abstract class DimensionPresetSettings implements ConfigFile {
 	protected PortalSettings portalSettings;
 	protected DimensionSettings dimensionSettings;
 	protected DimensionTravelSettings dimensionTravelSettings;
+	protected PlayerRuleSettings playerRuleSettings;
 	protected GenerationSettings generationSettings;
     protected TerrainSettings terrainSettings;
     protected NoiseCaveSettings noiseCaveSettings;

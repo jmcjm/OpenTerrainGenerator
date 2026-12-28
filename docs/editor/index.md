@@ -94,7 +94,7 @@ The settings of the preset itself, in `DimensionPresetConfig.ini`. Hold the mous
 | Caves & Ravines | How many, how deep, and the caves of the game |
 | Structures | Villages, strongholds and other structures of the game |
 | Dimension | Settings of the dimension and its portal |
-| Game Rules | Game rules of this dimension |
+| Game Rules | [Rules for players](../config/dimension-preset-config.md#rules-for-players) and game rules of this dimension |
 | Image Map | Settings for `BiomeMode: FromImage` |
 
 ### Biomes
@@ -197,7 +197,7 @@ Makes a temporary world from the saved files and shows a piece of it. Drag to tu
 ![The tab Dimensions of a world preset: reBundled as the overworld, vanilla Nether and End, and DefaultPreset as one more dimension](../assets/editor/world-preset.webp){ loading=lazy }
 
 - **Dimensions** — the preset of each dimension. The overworld can also have a world type of the game, such as Superflat, and Nether and End can stay vanilla. **Add Dimension** adds more. **Options** has the seed, the portal and whether players respawn there. **Game Rules** sets rules for this dimension only. Below are the structures and the bonus chest for new worlds.
-- **Game Rules** — for all dimensions of the world. A rule on **Default** stays as the world has it.
+- **Game Rules** — for all dimensions of the world: first the [dimension rules](../config/world-presets.md#dimension-rules), then the game rules. A rule on **Default** stays as the world has it, and a dimension rule as its preset has it.
 - **General** — name, description and modpack name. **Undo All Changes** goes back to the saved file.
 
 **Save** writes only the lines of the values that you changed. Comments and settings that BTE does not know stay.

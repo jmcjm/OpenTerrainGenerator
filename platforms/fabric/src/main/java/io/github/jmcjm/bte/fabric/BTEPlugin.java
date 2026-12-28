@@ -16,6 +16,7 @@ import io.github.jmcjm.bte.fabric.portals.PortalIgnitionHandler;
 import io.github.jmcjm.bte.fabric.events.WorldSaveCallback;
 import io.github.jmcjm.bte.fabric.gen.BTEFabricChunkGenerator;
 import io.github.jmcjm.bte.shared.materials.SharedMaterialReader;
+import io.github.jmcjm.bte.shared.rules.PlayerVisits;
 import io.github.jmcjm.bte.shared.util.BTELogger;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.BTEMaterialReader;
@@ -23,6 +24,8 @@ import io.github.jmcjm.bte.util.BTEVersion;
 import io.github.jmcjm.bte.util.logging.LogCategory;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 
@@ -45,6 +48,7 @@ public class BTEPlugin implements ModInitializer {
 		registerCommands();
 		registerServerEvents();
 		registerPortals();
+		registerPlayerVisits();
 		registerBiomeColors();
 
 		BTELog.info("BTE Engine started");
@@ -87,6 +91,12 @@ public class BTEPlugin implements ModInitializer {
 			BiomeColorSync.clear();
 			BTELog.info("Server stopping");
 		});
+	}
+
+	void registerPlayerVisits() {
+		ServerPlayerEvents.JOIN.register(PlayerVisits::loggedIn);
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> PlayerVisits.changedDimension(player));
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> PlayerVisits.respawned(newPlayer, !alive));
 	}
 
 	void registerBiomeColors() {

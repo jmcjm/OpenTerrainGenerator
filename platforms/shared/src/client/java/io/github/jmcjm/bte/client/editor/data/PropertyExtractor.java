@@ -33,6 +33,7 @@ public class PropertyExtractor {
         PRESET_SETTING_CLASSES.put(DimensionTravelSettings.class, PropertyCategory.DIMENSIONS);
         PRESET_SETTING_CLASSES.put(PortalSettings.class, PropertyCategory.DIMENSIONS);
         PRESET_SETTING_CLASSES.put(ImageSettings.class, PropertyCategory.ADVANCED);
+        PRESET_SETTING_CLASSES.put(PlayerRuleSettings.class, PropertyCategory.GAME_RULES);
         PRESET_SETTING_CLASSES.put(GameRuleSettings.class, PropertyCategory.GAME_RULES);
     }
 

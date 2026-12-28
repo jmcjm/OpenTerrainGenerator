@@ -12,6 +12,7 @@ import io.github.jmcjm.bte.shared.distanthorizons.DistantHorizonsSupport;
 import io.github.jmcjm.bte.neoforge.gen.BTENeoForgeChunkGenerator;
 import io.github.jmcjm.bte.neoforge.portals.BTEAttachments;
 import io.github.jmcjm.bte.neoforge.portals.BTEPlayerData;
+import io.github.jmcjm.bte.shared.rules.PlayerVisits;
 import io.github.jmcjm.bte.util.BTELog;
 import io.github.jmcjm.bte.util.logging.LogCategory;
 import net.minecraft.server.level.ServerLevel;
@@ -80,6 +81,21 @@ public class NeoForgeEventHandler {
         if (event.getEntity() instanceof ServerPlayer player && player.connection.hasChannel(BiomeColorsPayload.TYPE)) {
             PacketDistributor.sendToPlayer(player, BiomeColorSync.payload());
         }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerVisitStart(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) PlayerVisits.loggedIn(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) PlayerVisits.changedDimension(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) PlayerVisits.respawned(player, !event.isEndConquered());
     }
 
     @SubscribeEvent

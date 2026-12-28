@@ -223,12 +223,16 @@ BTE reads these settings of 1.12.2 from your presets. Next to the preset, a [Wor
 |---------|--------|-----|
 | `DimensionBelowHeight`, `DimensionAboveHeight` | `0` and `256` when nothing is set | The bottom and top of the dimension |
 | `DimensionAbove` | You arrived at the bottom of the world, on a block of grass | You arrive on the ground, and on a block of grass only where there is none |
+| `GravityFactor` above `0.08` | Even jumping hurt | A fall of one block is always safe |
+| `ExplosionsCanBreakBlocks: false` | No explosion at all | Blocks stay, but the explosion still hurts players and mobs |
+| `WelcomeMessage`, `DepartMessage` | At every login and logout too | `WelcomeMessage` at every login, `DepartMessage` only when you go to another dimension |
+| Items for entering and leaving | Again at every login and logout | Not when you log out and in |
+| Death, and respawn in another dimension | Only `ItemsToAddOnRespawn` | Also counts as leaving the one and entering the other |
 
 ### What no longer exists
 
 BTE ignores these settings of 1.12.2, and there is nothing in their place:
 
-- **Rules for players in a dimension:** `GravityFactor`, `PlayersCanBreakBlocks`, `PlayersCanPlaceBlocks`, `ExplosionsCanBreakBlocks`, `WelcomeMessage`, `DepartMessage`, and the `ItemsToAdd…` and `ItemsToRemove…` settings.
 - **Border and pregenerator:** `WorldBorderRadius` and `PreGenerationRadius`. Minecraft has `/worldborder`.
 - **`BiomeMode: BeforeGroups`:** BTE has only `Normal` and `FromImage`. Such a preset needs [biome groups](../config/dimension-preset-config.md).
 - **`CustomObject(UseWorld)` and `UseBiome`:** BTE skips them. Name the objects instead.

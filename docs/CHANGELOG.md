@@ -9,6 +9,7 @@
 **2026-12-28 — Dimension rules of OTG 1.12.2 are back**
 
 - **New: fall or climb into another dimension.** `DimensionBelow` and `DimensionAbove` name a preset or a dimension, `DimensionBelowHeight` and `DimensionAboveHeight` say where; without them it is the bottom and top of the dimension. The fall is deadly without slow falling, an elytra or water, as in 1.12.2. See [Falling and climbing](config/dimension-preset-config.md#falling-and-climbing-into-another-dimension).
+- **New: rules for players per dimension.** `GravityFactor`, `PlayersCanBreakBlocks`, `PlayersCanPlaceBlocks`, `ExplosionsCanBreakBlocks`, `WelcomeMessage`, `DepartMessage`, and items that are given or taken when a player enters, leaves or respawns. Items can be written as in 1.12.2 or as in `/give`, and nobody gets them twice by logging in again. Players need no mod for any of it on Paper. See [Rules for players](config/dimension-preset-config.md#rules-for-players).
 - **They stand in the preset or in a WorldPreset,** in the new block [`DimensionRules`](config/world-presets.md#dimension-rules) for a world or one dimension, and in BetterTerrainStudio next to the game rules. BTE reads them at every start, so they also work in existing worlds. Nothing changes for presets that do not set them.
 
 ### Release: alpha-1.2

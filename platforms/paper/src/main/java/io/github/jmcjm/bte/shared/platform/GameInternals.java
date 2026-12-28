@@ -7,8 +7,11 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.attribute.EnvironmentAttribute;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
@@ -34,6 +37,8 @@ import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStr
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.timeline.AttributeTrack;
 import net.minecraft.world.timeline.Timeline;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
@@ -51,6 +56,10 @@ import java.util.function.Supplier;
  */
 public final class GameInternals {
 
+    private static final NamespacedKey VISITED_DIMENSION = new NamespacedKey("bte", "visited_dimension");
+    // As in Paper's ActivationRange.checkIfActive
+    private static final int NEW_ENTITY_TICKS = 20 * 10;
+    private static final int ITEM_TICK_INTERVAL = 4;
     private static final MethodHandle NOISES = getter(RandomState.class, "noises");
     private static final MethodHandle FEATURES_PER_STEP = getter(ChunkGenerator.class, "featuresPerStep");
     private static final MethodHandle LEVEL_HEIGHT = getter(ChunkAccess.class, "levelHeightAccessor");
@@ -87,6 +96,21 @@ public final class GameInternals {
     /** Always true: a plugin cannot see who asks for the decoration, and distant terrain plugins let the server generate. */
     public static boolean isChunkOfWorld(WorldGenLevel level, ChunkAccess chunk) {
         return true;
+    }
+
+    /** Whether {@code entity} moves in the coming tick: Paper leaves out entities far from every player. */
+    public static boolean ticksNext(Entity entity) {
+        return entity.defaultActivationState || entity.tickCount < NEW_ENTITY_TICKS || entity.activatedTick >= MinecraftServer.currentTick
+                || entity instanceof ItemEntity && (entity.tickCount + 1 + entity.getId()) % ITEM_TICK_INTERVAL == 0;
+    }
+
+    /** The dimension that the save of the player names. */
+    public static @Nullable String visitedDimension(ServerPlayer player) {
+        return player.getBukkitEntity().getPersistentDataContainer().get(VISITED_DIMENSION, PersistentDataType.STRING);
+    }
+
+    public static void setVisitedDimension(ServerPlayer player, String dimension) {
+        player.getBukkitEntity().getPersistentDataContainer().set(VISITED_DIMENSION, PersistentDataType.STRING, dimension);
     }
 
     @SuppressWarnings("unchecked")

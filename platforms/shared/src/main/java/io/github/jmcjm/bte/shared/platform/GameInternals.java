@@ -13,9 +13,11 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.util.Util;
 import net.minecraft.world.attribute.EnvironmentAttribute;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
@@ -67,6 +69,20 @@ public final class GameInternals {
         ServerLevel serverLevel = level.getLevel();
         return WorldChunkDecoration.isRunningFor(chunk)
                 && serverLevel.getServer().getLevel(serverLevel.dimension()) == serverLevel;
+    }
+
+    /** Whether {@code entity} moves in the coming tick. */
+    public static boolean ticksNext(Entity entity) {
+        return true;
+    }
+
+    /** The dimension that the save of the player names, see {@link VisitingPlayer}. */
+    public static @Nullable String visitedDimension(ServerPlayer player) {
+        return ((VisitingPlayer) player).bte$visitedDimension();
+    }
+
+    public static void setVisitedDimension(ServerPlayer player, String dimension) {
+        ((VisitingPlayer) player).bte$setVisitedDimension(dimension);
     }
 
     public static HolderGetter<NormalNoise> noises(RandomState randomState) {

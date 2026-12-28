@@ -218,12 +218,19 @@ Dimensions:
   - PresetFolderName: "Skylands"
     DimensionRules:
       DimensionBelow: "minecraft:overworld"
+      GravityFactor: 0.04
+      WelcomeMessage: "Mind the gap"
+      ItemsToAddOnJoinDimension: '{ "bread", "5" }'
 ```
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `DimensionBelow`, `DimensionAbove` | `string` | [Falling and climbing into another dimension](dimension-preset-config.md#falling-and-climbing-into-another-dimension) |
 | `DimensionBelowHeight`, `DimensionAboveHeight` | `int` | The heights for it |
+| `GravityFactor` | `double` | [Gravity](dimension-preset-config.md#gravityfactor), `0.08` as in Minecraft |
+| `PlayersCanBreakBlocks`, `PlayersCanPlaceBlocks`, `ExplosionsCanBreakBlocks` | `boolean` | [Protect the blocks](dimension-preset-config.md#playerscanbreakblocks) of a dimension |
+| `WelcomeMessage`, `DepartMessage` | `string` | [Chat messages](dimension-preset-config.md#welcomemessage) for players who come and go |
+| `ItemsToAddOnJoinDimension`, `ItemsToRemoveOnJoinDimension`, `ItemsToAddOnLeaveDimension`, `ItemsToRemoveOnLeaveDimension`, `ItemsToAddOnRespawn` | `string` | [Items](dimension-preset-config.md#items) given and taken. Put the text into single quotes: `'{ "bread", "5" }'` |
 
 - **To turn off** what the preset or the world sets, write an empty text: `DimensionBelow: ""`. In BetterTerrainStudio, write `""` into the box; an empty box changes nothing.
 - **They work for every dimension of the WorldPreset,** also with `NonOTGWorldType`. A Nether or End that the file does not describe stays as it is, as with the GameRules.

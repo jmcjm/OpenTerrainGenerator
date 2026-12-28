@@ -351,6 +351,28 @@ class EditorScreensTest {
             .filter(box -> box.isVisible() && box.getMessage().getString().equals(name)).findFirst().orElseThrow();
     }
 
+    @Test
+    void dimensionRulesOfTheWorldAndOfOneDimensionAreSaved() throws Exception {
+        WorldPresetScreen world = world(null);
+        FakeClient.show(world, 640, 360);
+        press(world, "Game Rules...");
+        Screen rules = FakeClient.shown();
+        edit(rules, "GravityFactor", "0.04");
+        edit(rules, "ItemsToAddOnJoinDimension", "{ \"bread\", \"5\" }");
+        press(rules, "Done");
+        selectTab(world, 1);
+        edit(world, "DimensionBelow", "Skylands");
+        edit(world, "WelcomeMessage", "\"\"");
+        press(world, "Save");
+
+        var saved = WorldPresetFileScanner.scan(client.bteRoot).getFirst().config();
+        assertEquals("Skylands", saved.DimensionRules.DimensionBelow);
+        // Turns off the message of the presets
+        assertEquals("", saved.DimensionRules.WelcomeMessage);
+        assertEquals(0.04, saved.Overworld.DimensionRules.GravityFactor);
+        assertEquals("{ \"bread\", \"5\" }", saved.Overworld.DimensionRules.ItemsToAddOnJoinDimension);
+    }
+
     // BTE writes the file anew on the reload after a save, Sapling lines last. The next save starts from those lines.
     @Test
     void everySaveStartsFromTheLinesTheReloadWrote() throws Exception {

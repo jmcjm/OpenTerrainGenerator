@@ -3,6 +3,7 @@ package io.github.jmcjm.bte.client.editor.widget;
 import io.github.jmcjm.bte.config.dimensions.WorldPresetConfig;
 import io.github.jmcjm.bte.config.settings.ConfigSection;
 import io.github.jmcjm.bte.config.settings.preset.DimensionTravelSettings;
+import io.github.jmcjm.bte.config.settings.preset.PlayerRuleSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
@@ -38,7 +39,7 @@ public final class GameRuleRows {
     /** The help texts of the presets, which have the same settings. */
     private static final Map<String, String> HELP = new HashMap<>();
     static {
-        Stream.of(DimensionTravelSettings.class).flatMap(section -> ConfigSection.getSettings(section).values().stream())
+        Stream.of(DimensionTravelSettings.class, PlayerRuleSettings.class).flatMap(section -> ConfigSection.getSettings(section).values().stream())
             .forEach(setting -> HELP.put(setting.getName(), String.join(" ", setting.getDescription())));
     }
 

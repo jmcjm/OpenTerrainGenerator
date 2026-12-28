@@ -188,6 +188,7 @@ public class DimensionManager {
     }
 
     public void beforeLevelsTick() {
+        DimensionRulesManager.beforeLevelsTick(server);
         levelsTicking = true;
     }
 
@@ -197,7 +198,7 @@ public class DimensionManager {
         while ((action = afterLevelsTicked.poll()) != null) {
             action.run();
         }
-        DimensionRulesManager.tick(server);
+        DimensionRulesManager.afterLevelsTick(server);
     }
 
     public CreateResult createDimension(String presetName) {

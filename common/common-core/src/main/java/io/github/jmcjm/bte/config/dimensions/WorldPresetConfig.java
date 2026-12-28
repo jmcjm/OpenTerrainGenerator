@@ -190,6 +190,17 @@ public class WorldPresetConfig
 		public String DimensionAbove;
 		public Integer DimensionBelowHeight;
 		public Integer DimensionAboveHeight;
+		public Double GravityFactor;
+		public Boolean PlayersCanBreakBlocks;
+		public Boolean PlayersCanPlaceBlocks;
+		public Boolean ExplosionsCanBreakBlocks;
+		public String WelcomeMessage;
+		public String DepartMessage;
+		public String ItemsToAddOnJoinDimension;
+		public String ItemsToRemoveOnJoinDimension;
+		public String ItemsToAddOnLeaveDimension;
+		public String ItemsToRemoveOnLeaveDimension;
+		public String ItemsToAddOnRespawn;
 
 		@Override
 		public DimensionRules clone()

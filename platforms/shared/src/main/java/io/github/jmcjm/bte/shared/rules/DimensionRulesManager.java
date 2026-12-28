@@ -22,6 +22,8 @@ import java.util.Set;
  */
 public final class DimensionRulesManager {
     private static Map<ResourceKey<Level>, DimensionRules> rules = Map.of();
+    private static boolean hasGravity;
+    private static boolean hasVisitRules;
     private static final Set<String> reported = new HashSet<>();
 
     private DimensionRulesManager() {}
@@ -31,11 +33,18 @@ public final class DimensionRulesManager {
         Map<ResourceKey<Level>, DimensionRules> loaded = new HashMap<>();
         for (ServerLevel level : server.getAllLevels()) {
             DimensionRules found = read(level, world);
-            if (found.leadsElsewhere()) {
+            if (found.changesAnything()) {
                 loaded.put(level.dimension(), found);
             }
         }
         rules = Map.copyOf(loaded);
+        boolean hadGravity = hasGravity;
+        hasGravity = loaded.values().stream().anyMatch(found -> found.gravity() != 1);
+        hasVisitRules = loaded.values().stream().anyMatch(DimensionRules::hasVisitRules);
+        if (hadGravity && !hasGravity) {
+            // The players of a deleted dimension stand in another one and still have its gravity.
+            DimensionGravity.tick(server);
+        }
         rules.forEach((dimension, found) -> {
             report(server, dimension, "DimensionBelow", found.below());
             report(server, dimension, "DimensionAbove", found.above());
@@ -48,7 +57,7 @@ public final class DimensionRulesManager {
         boolean isDescribed = entry != null && (entry.hasPreset() || entry.isNonBTE());
         return DimensionRules.of(level.dimension().identifier().toString(),
                 level.getChunkSource().getGenerator() instanceof SharedBTEChunkGenerator generator ? generator.getPreset().getConfig() : null,
-                level.getMinY(), level.getMaxY() + 1,
+                level.getMinY(), level.getMaxY() + 1, level.registryAccess(),
                 isDescribed ? world.DimensionRules : null, isDescribed ? entry.DimensionRules : null);
     }
 
@@ -74,8 +83,32 @@ public final class DimensionRulesManager {
         return rules.get(dimension);
     }
 
-    /** Called once per tick while no level ticks. */
-    public static void tick(MinecraftServer server) {
+    static boolean hasVisitRules() {
+        return hasVisitRules;
+    }
+
+    public static boolean canPlayersBreak(Level level) {
+        DimensionRules found = rules.get(level.dimension());
+        return found == null || found.canPlayersBreak();
+    }
+
+    public static boolean canPlayersPlace(Level level) {
+        DimensionRules found = rules.get(level.dimension());
+        return found == null || found.canPlayersPlace();
+    }
+
+    public static boolean canExplosionsBreak(Level level) {
+        DimensionRules found = rules.get(level.dimension());
+        return found == null || found.canExplosionsBreak();
+    }
+
+    public static void beforeLevelsTick(MinecraftServer server) {
+        if (hasGravity) {
+            DimensionGravity.tick(server);
+        }
+    }
+
+    public static void afterLevelsTick(MinecraftServer server) {
         if (!rules.isEmpty()) {
             rules.forEach((dimension, found) -> DimensionTravel.tick(server, dimension, found));
         }
@@ -83,6 +116,7 @@ public final class DimensionRulesManager {
 
     public static void clear() {
         rules = Map.of();
+        hasGravity = hasVisitRules = false;
         reported.clear();
     }
 }

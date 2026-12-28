@@ -136,6 +136,21 @@ The mod uses a mixin on `Level.getGameRules()` to return dimension-specific rule
 
 ---
 
+## Rules for Players
+
+A dimension can have its own gravity, protect its blocks from players and explosions, greet players, and give or take items when they come and go. See [Rules for Players](../config/dimension-preset-config.md#rules-for-players).
+
+```yaml
+Dimensions:
+  - PresetFolderName: "Moon"
+    DimensionRules:
+      GravityFactor: 0.02
+      PlayersCanBreakBlocks: false
+      WelcomeMessage: "Welcome to the moon"
+```
+
+---
+
 ## Dimension Persistence
 
 BTE stores dimension metadata in `bte_world_data.json` inside the world folder:

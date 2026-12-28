@@ -1817,6 +1817,103 @@ In OTG 1.12.2 the defaults were `0` and `256`, the bottom and top of every world
 
 ---
 
+## Rules for Players
+
+What players can do in a dimension, and what they are told and given there. These settings are from OTG 1.12.2 and read the same files. They work whatever `OverrideGameRules` says, and a [WorldPreset](world-presets.md#dimension-rules) can override each of them for a world or for one dimension.
+
+### GravityFactor
+
+How strongly everything falls. `0.04` is half the gravity: jumps are higher, falls slower, and a fall hurts only from 15 blocks on.
+
+| Property | Value |
+|----------|-------|
+| Type | `double` |
+| Default | `0.08`, the gravity of Minecraft |
+| Range | `0` to `1` |
+
+- **It works for** players, mobs, items, arrows and other thrown things, TNT, falling blocks, boats, minecarts and experience orbs. Players need no mod for it, also not on Paper.
+- **Fall damage** follows the formula of OTG 1.12.2. With half the gravity it starts at 15 blocks instead of 3, and each further block does a quarter of the damage. With more gravity than usual it starts earlier and grows faster, but unlike in 1.12.2 a fall of one block is always safe, so that jumping does not hurt.
+- **A boat with a player in it** falls as fast as usual, because the player's own game moves it. Fishing hooks keep the usual gravity too, as in 1.12.2.
+- With `0` nothing falls any more.
+
+### PlayersCanBreakBlocks
+
+With `false` no player can break blocks in this dimension. This includes creative mode and operators, as in OTG 1.12.2.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `true` |
+
+### PlayersCanPlaceBlocks
+
+With `false` no player can place blocks in this dimension, again including creative mode and operators. This counts for everything that becomes a block: also redstone, string, seeds, and buckets of powder snow. Buckets of water and lava, flint and steel, and tools still work.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `true` |
+
+### ExplosionsCanBreakBlocks
+
+With `false` explosions break no blocks and start no fire. They still hurt and push players and mobs; in OTG 1.12.2 the whole explosion was cancelled.
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `true` |
+
+### WelcomeMessage
+
+A chat message for a player who enters the dimension, and at every login there. Color codes such as `§a` work.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+### DepartMessage
+
+A chat message for a player who leaves the dimension for another one.
+
+| Property | Value |
+|----------|-------|
+| Type | `string` |
+| Default | *(empty)* |
+
+### Items
+
+| Setting | When |
+|---------|------|
+| `ItemsToAddOnJoinDimension` | Given to a player who enters the dimension |
+| `ItemsToRemoveOnJoinDimension` | Taken from a player who enters the dimension |
+| `ItemsToAddOnLeaveDimension` | Given to a player who leaves the dimension |
+| `ItemsToRemoveOnLeaveDimension` | Taken from a player who leaves the dimension |
+| `ItemsToAddOnRespawn` | Given to a player who respawns in the dimension after death |
+
+All of them are empty by default. Each item stands in braces, with its name and the amount in quotes:
+
+```properties
+ItemsToAddOnJoinDimension: { "minecraft:bread", "5" }, { "diamond_sword[enchantments={sharpness:5}]", "1" }
+ItemsToRemoveOnLeaveDimension: { "diamond_sword", "-1" }
+```
+
+- **The name** is written as in `/give`, with or without `minecraft:` and with components in brackets. A quote inside of it needs a backslash: `\"`.
+- **The format of OTG 1.12.2** works too: name, amount, data value and NBT, such as `{ "diamond_sword", "1", "0", "{ench:[{id:16,lvl:5}]}" }`. With a data value, BTE reads the name as 1.12.2 did: `"wool", "1", "14"` is red wool, and `"melon", "1", "0"` the slice.
+- **What is taken away** comes from the inventory and then from the ender chest. The amount `-1` takes all of it. In the old format the data value has to match, and `-1` fits every value. An item with more enchantments than the setting names is taken too. BTE does not look into shulker boxes and bundles.
+- **If the inventory is full,** the items lie on the ground, and only this player can pick them up.
+- **An item with a mistake** is left out, and the log names it.
+
+When a player counts as entering and leaving:
+
+- **Every way counts:** portals, commands, and [falling or climbing](#falling-and-climbing-into-another-dimension). First come the items of the dimension the player leaves, then those of the new one.
+- **Logging out and in changes nothing.** Only the first login of a new player counts as entering. In OTG 1.12.2 every login gave the items again.
+- **Respawning in another dimension** counts as leaving the one and entering the other, and then come the items of `ItemsToAddOnRespawn`. In OTG 1.12.2 only the last ones came.
+- **Players who were in the dimension before you added items** get nothing until they enter it again.
+- **Spectators** get no messages and no items, and lose none. When they play again, in another dimension than before, they leave the old one and enter the new one at that moment. Where they were in between does not matter.
+
+---
+
 ## GameRules
 
 Per-dimension GameRule overrides. Set `OverrideGameRules: true` to enable.

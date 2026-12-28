@@ -100,6 +100,7 @@ classes that it replaces with its own version under the same name (list in `plat
 | `shared.mixin` | Shared mixins and accessors registered in `bte-shared.mixins.json` (e.g. `BiomeDataMixin`, `WorldPresetTagsMixin`, `LevelGameRulesMixin`, `CocoaDecoratorMixin`); client-only mixins live in `platforms/shared/src/client` (`bte-shared-client.mixins.json`) |
 | `shared.platform` | `GameInternals`, `PlatformChunkGenerator` — what differs between the mod loaders and Paper; replaced in `platforms/paper` |
 | `shared.gamerules` | `GameRuleManager`, `GameRuleApplier` — per-dimension GameRules via mixin |
+| `shared.rules` | `DimensionRules` and what enforces them: `DimensionTravel` (DimensionBelow/Above), `DimensionGravity`, `PlayerVisits` (messages, items) — read at every start, nothing stored in the world |
 | `platform.noise` | `BTENoiseRouterData` — custom noise router with tunable cave scales |
 
 #### Access wideners
@@ -162,7 +163,7 @@ build. Test and build it in that folder with `go test ./...` and `CGO_ENABLED=0 
 
 - **DimensionPreset** (formerly "Preset"): defines terrain generation for a single dimension. Class: `DimensionPreset`, config: `DimensionPresetConfig.ini`, folder: `DimensionPresets/`
 - **WorldPreset**: YAML file composing a full world from multiple DimensionPresets. Class: `WorldPresetConfig`, folder: `WorldPresets/`
-- **GameRules hierarchy**: `DimensionPresetConfig.ini` (base) → WorldPreset YAML world-level (override) → WorldPreset YAML per-dimension (override)
+- **GameRules hierarchy**: `DimensionPresetConfig.ini` (base) → WorldPreset YAML world-level (override) → WorldPreset YAML per-dimension (override). The YAML block `DimensionRules` has the same layers
 
 ## Terrain and Version Notes
 

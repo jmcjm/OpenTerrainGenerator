@@ -49,7 +49,7 @@ public final class BTEPaperPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new DragonFightPortals(this), this);
         getServer().getPluginManager().registerEvents(new SaplingListener(), this);
-        getServer().getPluginManager().registerEvents(new PaperDimensionRules(), this);
+        getServer().getPluginManager().registerEvents(new PaperDimensionRules(this), this);
     }
 
     @EventHandler
