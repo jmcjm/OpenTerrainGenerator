@@ -25,9 +25,14 @@ public final class OtgWorldCheck {
 
     /** The ids of the dimensions, sorted; empty if there are none or the files cannot be read, which the game reports itself. */
     public static List<String> otgDimensions(Path worldFolder) {
+        CompoundTag levelData = read(worldFolder.resolve("level.dat")).getCompoundOrEmpty("Data");
+        // Minecraft before 1.16 has only the name of the world type, which is that of the overworld.
+        if (levelData.getStringOr("generatorName", "").equalsIgnoreCase("OTG")) {
+            return List.of("minecraft:overworld");
+        }
         // Minecraft before 26.1 keeps the dimensions in level.dat, and the game moves them only after this check.
         CompoundTag current = read(worldFolder.resolve("data/minecraft/world_gen_settings.dat")).getCompoundOrEmpty("data");
-        CompoundTag old = read(worldFolder.resolve("level.dat")).getCompoundOrEmpty("Data").getCompoundOrEmpty("WorldGenSettings");
+        CompoundTag old = levelData.getCompoundOrEmpty("WorldGenSettings");
         CompoundTag dimensions = current.getCompoundOrEmpty("dimensions").copy().merge(old.getCompoundOrEmpty("dimensions"));
         return dimensions.keySet().stream().filter(id -> isOtg(dimensions.getCompoundOrEmpty(id))).sorted().toList();
     }

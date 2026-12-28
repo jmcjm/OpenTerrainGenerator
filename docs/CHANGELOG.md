@@ -2,6 +2,7 @@
 
 **2026-12-28 — Worlds and presets of the official OTG**
 
+- **Fixed: a world of OTG 1.12.2 (Forge) became a normal Minecraft world** without a warning. BTE now refuses it like other worlds of OTG, before Minecraft changes a file.
 - **Fixed: a preset with ravines shorter than 4 blocks,** such as the original Flatlands (`RavineMinLength: 1`), never got a world. Longer ravines stay as they were, block for block.
 - Fixed: the same kind of error with `Kelp` and `Well` whose maximum height is not above the minimum, `Iceberg` with a `TotalChance` below 1, and tree objects whose minimum height is above the maximum.
 - **The log now names the cause when a chunk cannot be generated:** the preset, the chunk and the error, once per error. Before, it often said only `Parent chunk missing`.

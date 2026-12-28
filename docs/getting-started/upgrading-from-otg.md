@@ -104,7 +104,7 @@ You start a new world and take your presets with you. BTE reads the preset files
 
 | World from | Fabric, NeoForge | Paper |
 |------------|------------------|-------|
-| 1.12.2 | **Opens without a warning, as a normal Minecraft world.** Minecraft converts it. Explored chunks keep their blocks, but new chunks are ordinary Minecraft terrain | The same |
+| 1.12.2 (Forge) | BTE refuses it and changes nothing. The log names the dimensions of OTG | **Opens without a warning, as a normal Minecraft world.** Minecraft converts it. Explored chunks keep their blocks, but new chunks are ordinary Minecraft terrain |
 | 1.16.5 (Forge) | BTE refuses it and changes nothing. The log names the dimensions of OTG | Minecraft converts the files first, then the server stops with `Overworld settings missing` |
 
 Once converted, a world does not go back to the old version.
