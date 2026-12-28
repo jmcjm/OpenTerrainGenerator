@@ -1,6 +1,6 @@
 # Upgrading from OTG
 
-BetterTerrainEngine (BTE) is the successor of the unofficial OpenTerrainGenerator (OTG) builds for Minecraft 26.4. It has a new name, a new mod id and new folders. **Nothing is converted for you:** BTE does not look for the folders, ids and commands of OTG. This page says what to change by hand, in the order in which you do it.
+BetterTerrainEngine (BTE) is a fork of [OpenTerrainGenerator (OTG)](https://github.com/PG85/OpenTerrainGenerator) with its own name, mod id and folders. **Nothing is converted for you:** BTE does not look for the folders, ids and commands of OTG. This page is for players of [jmcjm's unofficial OTG builds](https://github.com/jmcjm/BetterTerrainEngine/releases) for Minecraft 26.4, up to 0.12, and says what to change by hand, in the order in which you do it.
 
 !!! danger "An existing world cannot be opened as it is"
     A world made with OTG names OTG as its generator, and BTE does not answer to that name. This is also true if only the Nether or one more dimension comes from an OTG preset. Keep playing that world with OTG 0.12, or start a new one with BTE. There is no converter.

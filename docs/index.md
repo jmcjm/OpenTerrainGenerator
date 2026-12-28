@@ -2,7 +2,7 @@
 
 ![A valley of flowers between steep hills with cherry trees, and the name BetterTerrainEngine](assets/banner.webp)
 
-BetterTerrainEngine (BTE), the successor of OpenTerrainGenerator (OTG), is a terrain generator for Minecraft 26.4.1: a mod for **Fabric** and **NeoForge**, and a plugin for **Paper**. It gives you full control over world generation — biomes, terrain shape, caves, structures, and more.
+BetterTerrainEngine (BTE), a fork of [OpenTerrainGenerator (OTG)](https://github.com/PG85/OpenTerrainGenerator), is a terrain generator for Minecraft 26.4.1: a mod for **Fabric** and **NeoForge**, and a plugin for **Paper**. It gives you full control over world generation — biomes, terrain shape, caves, structures, and more.
 
 BTE is an independent fork of [OpenTerrainGenerator](https://github.com/PG85/OpenTerrainGenerator) by Team OTG. It is not made or supported by them. [Coming from OTG?](getting-started/upgrading-from-otg.md)
 
