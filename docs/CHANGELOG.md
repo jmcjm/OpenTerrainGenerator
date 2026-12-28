@@ -1,5 +1,9 @@
 ## BetterTerrainEngine
 
+### Release: alpha-1.2
+
+---
+
 **2026-12-28 — Worlds and presets of the official OTG**
 
 - **Fixed: a world of OTG 1.12.2 (Forge) became a normal Minecraft world** without a warning. BTE now refuses it like other worlds of OTG, before Minecraft changes a file.
